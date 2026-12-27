@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Circuits } from './circuits.js'
 import { fixtureLight, fixtureUniforms, electric } from './fixture-light.js'
+import { workShadows, workVisibility } from './work-shadows.js'
 import { shipShadows } from './ship-shadows.js'
 
 export const defaultLight = {
@@ -98,6 +99,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     if (!sequencing) invalidate()
   })
   const fixtures = fixtureLight(plan, circuits)
+  const work = workShadows(renderer, ship, fixtures.workLamps, stats)
   const uniforms = {
     daylight: { value: settings.daylight / 100 },
     beamColor: { value: new T.Color() },
@@ -110,6 +112,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     const deck = zone === 'deck'
     const region = projections[zone] ?? projections.hull
     Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms)
+    if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms)
     if (shader.defines.DIFFUSER) {
       shader.vertexShader =
         'attribute float _fixture; varying float fixtureIndex;\n' +
@@ -128,7 +131,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       )
     shader.fragmentShader =
       declarations +
-      (wired ? fixtureUniforms : '') +
+      (wired ? fixtureUniforms + workVisibility : '') +
       shader.fragmentShader
         .replace(
           '#include <lights_fragment_end>',
@@ -203,6 +206,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
 
   function geometryChanged() {
     rebuild()
+    work.bake()
     apply()
     invalidate()
   }

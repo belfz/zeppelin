@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { canStand } from '../src/walk.js'
+import { canStand, stops } from '../src/walk.js'
 import { readFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +28,12 @@ try {
   const results = {}
   async function pose([x, y, yaw, pitch]) {
     assert.ok(canStand(nav, x, y), 'Obstructed view ' + [x, y])
-    await page.evaluate((p) => Object.assign(window.lounge.walk, p) && true, { x, y, yaw, pitch, bob: 0 })
+    await page.evaluate(
+      (p) => {
+        Object.assign(window.lounge.walk, p)
+      },
+      { x, y, yaw, pitch, bob: 0 },
+    )
   }
   async function shot(name) {
     await page.waitForTimeout(330)
@@ -57,7 +62,25 @@ try {
     await pose(view)
     await shot(name)
   }
-  await pose(views.optics)
+  // A registered shadow caster hidden from the colour pass isolates the
+  // change on the deck itself. Its geometry is detached only on unload.
+  async function floorPixels() {
+    return page.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.drawImage(document.querySelector('canvas'), 0, 0, 96, 60)
+      return Array.from(ctx.getImageData(0, 0, 96, 60).data)
+    })
+  }
+  const difference = (a, b) => a.reduce((sum, c, i) => sum + Math.abs(c - b[i]), 0) / (a.length * 0.75)
+  const hide = (visible) =>
+    page.evaluate((visible) => {
+      window.lounge.ship.children.find((n) => n.userData.consignment === 'P01-A').visible = visible
+    }, visible)
+  await pose([110.5, -1.35, Math.PI, -0.68])
+  await hide(false)
+  await shot('shadow-only')
+  const shadow = await floorPixels()
   const load = async (loaded) =>
     page.evaluate((loaded) => {
       const { setLoaded, walk, ship } = window.lounge
@@ -67,9 +90,49 @@ try {
       return walk.nav
     }, loaded)
   assert.ok(canStand(await load(false), 110.5, -3.46))
+  await shot('clear-floor')
+  const clear = await floorPixels()
+  await pose(views.optics)
   await shot('unloaded')
   assert.ok(!canStand(await load(true), 110.5, -3.46))
+  await pose([110.5, -1.35, Math.PI, -0.68])
+  await shot('shadow-restored')
+  const returned = await floorPixels()
+  results.shadow = { removed: difference(shadow, clear), restored: difference(shadow, returned) }
+  console.log('Floor shadow', results.shadow)
+  assert.ok(results.shadow.removed > 1 && results.shadow.restored < 0.1)
+  await hide(true)
+  await pose(views.optics)
   await shot('reloaded')
+  await pose([109.2, -1.65, -1.98, -0.05])
+  await shot('guard')
+  const bakes = () => page.evaluate(() => window.lounge.lighting.stats.workBakes)
+  const start = await bakes()
+  for (const [time, hour] of [
+    ['noon', 12],
+    ['night', 0],
+  ]) {
+    await page.evaluate((h) => window.lounge.voyage.setTime(Date.UTC(1936, 5, 1, h)), hour)
+    for (const state of ['on', 'off']) {
+      for (const [name, view] of Object.entries({
+        entry: stops['Cargo hold'],
+        load: views.optics,
+        empty: views.empty,
+      })) {
+        await pose(view)
+        await shot(time + '-' + name + '-' + state)
+      }
+      await pose(stops['Cargo hold'])
+      await page.waitForFunction(() => !document.querySelector('#ladder').hidden)
+      await page.keyboard.press('e')
+      await page.waitForFunction(
+        (n) => window.lounge.lighting.circuits.litRows === n,
+        state === 'on' ? 0 : 15,
+      )
+    }
+  }
+  assert.equal(await bakes(), start, 'Switch or sky change rebuilt the work atlas')
+  results.workBakes = start
   // Traverse the centre aisle in both directions with the real collision controller.
   await pose([93, 0, Math.PI / 2, 0])
   const walkReport = await page.evaluate(async () => {

@@ -1525,7 +1525,7 @@
     "circuit": "cargo",
     "position": [
      -17,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1534,8 +1534,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1543,7 +1543,7 @@
     "circuit": "cargo",
     "position": [
      -12,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1552,8 +1552,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1561,7 +1561,7 @@
     "circuit": "cargo",
     "position": [
      -7,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1570,8 +1570,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1579,7 +1579,7 @@
     "circuit": "cargo",
     "position": [
      -2,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1588,8 +1588,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1597,7 +1597,7 @@
     "circuit": "cargo",
     "position": [
      3,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1606,8 +1606,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1615,7 +1615,7 @@
     "circuit": "cargo",
     "position": [
      8,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1624,8 +1624,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1633,7 +1633,7 @@
     "circuit": "cargo",
     "position": [
      13,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1642,8 +1642,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1651,7 +1651,7 @@
     "circuit": "cargo",
     "position": [
      18,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1660,8 +1660,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1669,7 +1669,7 @@
     "circuit": "cargo",
     "position": [
      23,
-     -9.49,
+     -10.28,
      5
     ],
     "direction": [
@@ -1678,8 +1678,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1687,7 +1687,7 @@
     "circuit": "cargo",
     "position": [
      -17,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1696,8 +1696,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1705,7 +1705,7 @@
     "circuit": "cargo",
     "position": [
      -17,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1714,8 +1714,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1723,7 +1723,7 @@
     "circuit": "cargo",
     "position": [
      -12,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1732,8 +1732,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1741,7 +1741,7 @@
     "circuit": "cargo",
     "position": [
      -12,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1750,8 +1750,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1759,7 +1759,7 @@
     "circuit": "cargo",
     "position": [
      -7,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1768,8 +1768,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1777,7 +1777,7 @@
     "circuit": "cargo",
     "position": [
      -7,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1786,8 +1786,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1795,7 +1795,7 @@
     "circuit": "cargo",
     "position": [
      -2,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1804,8 +1804,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1813,7 +1813,7 @@
     "circuit": "cargo",
     "position": [
      -2,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1822,8 +1822,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1831,7 +1831,7 @@
     "circuit": "cargo",
     "position": [
      3,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1840,8 +1840,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1849,7 +1849,7 @@
     "circuit": "cargo",
     "position": [
      3,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1858,8 +1858,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1867,7 +1867,7 @@
     "circuit": "cargo",
     "position": [
      8,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1876,8 +1876,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1885,7 +1885,7 @@
     "circuit": "cargo",
     "position": [
      8,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1894,8 +1894,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1903,7 +1903,7 @@
     "circuit": "cargo",
     "position": [
      13,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1912,8 +1912,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1921,7 +1921,7 @@
     "circuit": "cargo",
     "position": [
      13,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1930,8 +1930,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1939,7 +1939,7 @@
     "circuit": "cargo",
     "position": [
      18,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1948,8 +1948,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1957,7 +1957,7 @@
     "circuit": "cargo",
     "position": [
      18,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -1966,8 +1966,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -1975,7 +1975,7 @@
     "circuit": "cargo",
     "position": [
      23,
-     -9.49,
+     -10.28,
      -5
     ],
     "direction": [
@@ -1984,8 +1984,8 @@
      0
     ],
     "beam": 145,
-    "output": 22,
-    "reach": 5.6,
+    "output": 44,
+    "reach": 5.8,
     "color": "ffd197"
    },
    {
@@ -1993,7 +1993,7 @@
     "circuit": "cargo",
     "position": [
      23,
-     -9.58,
+     -11.98,
      0
     ],
     "direction": [
@@ -2002,8 +2002,8 @@
      0
     ],
     "beam": 145,
-    "output": 9,
-    "reach": 4.8,
+    "output": 11,
+    "reach": 4.25,
     "color": "ffe0ac"
    },
    {
@@ -2011,8 +2011,8 @@
     "circuit": "cargo",
     "position": [
      23,
-     -11.52,
-     0
+     -11.77,
+     -1.24
     ],
     "direction": [
      0,
@@ -2029,7 +2029,7 @@
     "circuit": "cargo",
     "position": [
      27,
-     -11.52,
+     -11.77,
      0
     ],
     "direction": [
@@ -2047,7 +2047,7 @@
     "circuit": "cargo",
     "position": [
      31,
-     -11.52,
+     -11.77,
      0
     ],
     "direction": [
@@ -2065,7 +2065,7 @@
     "circuit": "cargo",
     "position": [
      35,
-     -11.52,
+     -11.77,
      0
     ],
     "direction": [
@@ -2083,7 +2083,7 @@
     "circuit": "cargo",
     "position": [
      39,
-     -11.52,
+     -11.77,
      0
     ],
     "direction": [
@@ -2101,7 +2101,7 @@
     "circuit": "cargo",
     "position": [
      43,
-     -11.52,
+     -11.77,
      0
     ],
     "direction": [
@@ -2119,7 +2119,7 @@
     "circuit": "cargo",
     "position": [
      47,
-     -11.52,
+     -11.77,
      0
     ],
     "direction": [
@@ -2259,12 +2259,6 @@
     94,
     -5.7,
     5.7
-   ],
-   [
-    108,
-    149,
-    -12,
-    12
    ]
   ]
  },
