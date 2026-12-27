@@ -4,6 +4,44 @@ import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
 import { PerspectiveCamera, Vector2 } from 'three'
 import { route, views } from './lounge.mjs'
 import { cabinMix, loopBuffer } from '../src/ambience.js'
+import { VoyageClock, departure } from '../src/voyage-clock.js'
+
+// The clock runs on unclamped frame timestamps, independent of walking physics.
+for (const fps of [24, 60, 144]) {
+  const clock = new VoyageClock()
+  for (let frame = 0; frame <= fps * 5; frame++) clock.tick((frame * 1000) / fps)
+  assert.equal(clock.utcMs, departure + 5000)
+  clock.rate = 0
+  clock.tick(6000)
+  clock.tick(7000)
+  assert.equal(clock.utcMs, departure + 5000)
+  clock.rate = 60
+  const restored = new VoyageClock(JSON.parse(JSON.stringify(clock)))
+  restored.tick(0)
+  restored.tick(1000)
+  clock.tick(8000)
+  assert.equal(restored.utcMs, departure + 65000)
+  assert.equal(restored.utcMs, clock.utcMs)
+  clock.disconnect()
+  clock.tick(9000)
+  clock.tick(90000)
+  assert.equal(clock.utcMs, restored.utcMs)
+  clock.tick(91000)
+  assert.equal(clock.utcMs, departure + 125000)
+}
+for (const [start, end] of [
+  ['1936-02-28', '1936-02-29'],
+  ['1936-02-29', '1936-03-01'],
+  ['1936-12-31', '1937-01-01'],
+]) {
+  const clock = new VoyageClock({ utcMs: Date.parse(start + 'T23:59:59Z') })
+  clock.tick(0)
+  clock.tick(1000)
+  assert.equal(clock.utcMs, Date.parse(end + 'T00:00:00Z'))
+}
+assert.throws(() => new VoyageClock({ utcMs: NaN }), RangeError)
+assert.throws(() => new VoyageClock({ rate: -1 }), RangeError)
+console.log('Verified voyage time, frame-rate independence, pause, restore, sleep and UTC rollovers.')
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
 const glb = readFileSync('public/aurelia.glb')

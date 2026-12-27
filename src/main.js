@@ -23,6 +23,7 @@ import {
 import { Ambience } from './ambience.js'
 import { defaultLight } from './deck-lighting.js'
 import { makeWorld } from './world.js'
+import { VoyageClock } from './voyage-clock.js'
 import { Walk, pilots, stops } from './walk.js'
 
 const $ = (sel) => document.querySelector(sel)
@@ -341,10 +342,20 @@ async function start() {
     setMode('interior')
     window.lounge = { walk, camera, renderer, lighting: world.deckLighting }
   } else setMode('exterior')
+  const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
+  const readout = $('#voyage-time')
+  let displayedSecond
+  document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
+    if (!document.hidden) voyage.tick(time)
+    if (help.open && displayedSecond !== Math.floor(voyage.utcMs / 1000)) {
+      displayedSecond = Math.floor(voyage.utcMs / 1000)
+      readout.dateTime = new Date(voyage.utcMs).toISOString()
+      readout.textContent = readout.dateTime.slice(0, 19).replace('T', ' ') + ' UTC'
+    }
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)

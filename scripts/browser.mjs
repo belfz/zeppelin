@@ -162,6 +162,14 @@ try {
   await soundState('suspended')
   await page.click('#help')
   assert.ok(await page.locator('dialog').isVisible())
+  const clock = page.locator('#voyage-time')
+  await page.waitForFunction(() => document.querySelector('#voyage-time').dateTime)
+  const initialTime = await clock.getAttribute('datetime')
+  assert.match(await clock.textContent(), /^1936-06-01 \d\d:\d\d:\d\d UTC$/)
+  await page.waitForFunction(
+    (start) => Date.parse(document.querySelector('#voyage-time').dateTime) > Date.parse(start),
+    initialTime,
+  )
   await page.locator('#volume').press('ArrowRight')
   await page.locator('#volume').press('End')
   await soundState('playing')
