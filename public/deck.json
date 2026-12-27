@@ -2167,6 +2167,42 @@
     "output": 0.76,
     "reach": 2.1,
     "color": "ffd197"
+   },
+   {
+    "id": "inspection-152",
+    "circuit": "cargo",
+    "position": [
+     27,
+     -13.64,
+     -1.02
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 6,
+    "reach": 2.95,
+    "color": "ffd197"
+   },
+   {
+    "id": "inspection-172",
+    "circuit": "cargo",
+    "position": [
+     47,
+     -13.64,
+     1.02
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 6,
+    "reach": 2.95,
+    "color": "ffd197"
    }
   ],
   "rooms": [
@@ -2986,6 +3022,22 @@
    "depth": 1.812,
    "consignment": "S08-A",
    "height": 1.169
+  },
+  {
+   "name": "Cargo Tool locker",
+   "x": 152.0,
+   "y": 1.585,
+   "angle": 0.0,
+   "width": 1.55,
+   "depth": 0.52
+  },
+  {
+   "name": "Cargo Inspection desk",
+   "x": 172.0,
+   "y": -1.6215,
+   "angle": 3.1415927410125732,
+   "width": 2.072,
+   "depth": 0.647
   }
  ],
  "freight": {
@@ -3317,6 +3369,32 @@
      3.46,
      -16
     ]
+   }
+  ]
+ },
+ "inspection": {
+  "frames": [
+   {
+    "station": 150,
+    "ring": "Ring 150",
+    "plates": "Cargo frame plates 150"
+   },
+   {
+    "station": 165,
+    "ring": "Ring 165",
+    "plates": "Cargo frame plates 165"
+   }
+  ],
+  "equipment": [
+   {
+    "station": 152,
+    "asset": "Cargo Tool locker",
+    "fixture": "inspection-152"
+   },
+   {
+    "station": 172,
+    "asset": "Cargo Inspection desk",
+    "fixture": "inspection-172"
    }
   ]
  },

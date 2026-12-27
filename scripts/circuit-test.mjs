@@ -17,8 +17,8 @@ export function verifyCircuits(plan, gltf, glb) {
   )
   // Both outer rows, the centre row and the aft gallery share the entrance lever.
   assert.throws(() => panel.setLevel('cargo', 0.05))
-  const cargo = fixtures.filter((f) => /^(hold-port|hold-starboard|emergency|gallery)-/.test(f.id))
-  assert.equal(cargo.length, 34)
+  const cargo = fixtures.filter((f) => /^(hold-port|hold-starboard|emergency|gallery|inspection)-/.test(f.id))
+  assert.equal(cargo.length, 36)
   const stations = [108, 113, 118, 123, 128, 133, 138, 143, 148, 152, 156, 160, 164, 168, 172]
   for (const on of [false, true]) {
     const heard = []

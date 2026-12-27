@@ -1,0 +1,170 @@
+{
+  "arrival": {
+    "draws": 284,
+    "triangles": 717337
+  },
+  "tools": {
+    "draws": 62,
+    "triangles": 301718
+  },
+  "spanners": {
+    "draws": 60,
+    "triangles": 296606
+  },
+  "desk": {
+    "draws": 53,
+    "triangles": 267364
+  },
+  "gauges": {
+    "draws": 56,
+    "triangles": 276750
+  },
+  "ledger": {
+    "draws": 48,
+    "triangles": 262132
+  },
+  "overlook": {
+    "draws": 67,
+    "triangles": 323520
+  },
+  "webbing": {
+    "draws": 80,
+    "triangles": 342700
+  },
+  "ring": {
+    "draws": 78,
+    "triangles": 335420
+  },
+  "gallery": {
+    "draws": 98,
+    "triangles": 374690
+  },
+  "entrance": {
+    "draws": 143,
+    "triangles": 506342
+  },
+  "optics": {
+    "draws": 104,
+    "triangles": 407560
+  },
+  "sacks": {
+    "draws": 58,
+    "triangles": 286331
+  },
+  "trunks": {
+    "draws": 66,
+    "triangles": 310416
+  },
+  "empty": {
+    "draws": 87,
+    "triangles": 424455
+  },
+  "lane": {
+    "draws": 93,
+    "triangles": 442511
+  },
+  "shadow-only": {
+    "draws": 64,
+    "triangles": 311079
+  },
+  "clear-floor": {
+    "draws": 64,
+    "triangles": 311079
+  },
+  "unloaded": {
+    "draws": 103,
+    "triangles": 403968
+  },
+  "shadow-restored": {
+    "draws": 64,
+    "triangles": 311079
+  },
+  "shadow": {
+    "removed": 6.043171296296296,
+    "restored": 0
+  },
+  "reloaded": {
+    "draws": 104,
+    "triangles": 407560
+  },
+  "guard": {
+    "draws": 207,
+    "triangles": 548483
+  },
+  "noon-entry-on": {
+    "draws": 154,
+    "triangles": 521483
+  },
+  "noon-load-on": {
+    "draws": 103,
+    "triangles": 407560
+  },
+  "noon-empty-on": {
+    "draws": 86,
+    "triangles": 424455
+  },
+  "noon-entry-off": {
+    "draws": 154,
+    "triangles": 521483
+  },
+  "noon-load-off": {
+    "draws": 103,
+    "triangles": 407560
+  },
+  "noon-empty-off": {
+    "draws": 86,
+    "triangles": 424455
+  },
+  "night-entry-on": {
+    "draws": 155,
+    "triangles": 521483
+  },
+  "night-load-on": {
+    "draws": 104,
+    "triangles": 407560
+  },
+  "night-empty-on": {
+    "draws": 87,
+    "triangles": 424455
+  },
+  "night-entry-off": {
+    "draws": 155,
+    "triangles": 521483
+  },
+  "night-load-off": {
+    "draws": 104,
+    "triangles": 407560
+  },
+  "night-empty-off": {
+    "draws": 87,
+    "triangles": 424455
+  },
+  "workBakes": 3,
+  "route": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+    "frames": 1909,
+    "fps": 60,
+    "frameMs": [
+      16.7,
+      16.7,
+      16.8
+    ],
+    "draws": [
+      118,
+      175,
+      184
+    ]
+  },
+  "cutaway": {
+    "draws": 106,
+    "triangles": 365995
+  },
+  "gallery-cutaway": {
+    "draws": 142,
+    "triangles": 493835
+  },
+  "stern": {
+    "draws": 45,
+    "triangles": 169280
+  }
+}

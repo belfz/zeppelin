@@ -1,7 +1,9 @@
 """Fixed services for the freight deck. All coordinates refer to the ship, never a load."""
 
+import itertools
 from math import cos, sin, tau
-from freight import Workshop, STEEL, TEAL, CREAM, ALLOY, GOLD, BLACK
+
+from freight import ALLOY, BLACK, CREAM, GOLD, STEEL, TEAL, Workshop
 
 
 def lantern(shop, x, y, z, scale=1):
@@ -27,7 +29,7 @@ def lantern(shop, x, y, z, scale=1):
         (0.15, 0.125),
         (0.075, 0.16),
     ]
-    for k, ((r, a), (s, b)) in enumerate(zip(profile, profile[1:])):
+    for k, ((r, a), (s, b)) in enumerate(itertools.pairwise(profile)):
         for j in range(24):
             u, v = j * tau / 24, (j + 1) * tau / 24
             tile = TEAL if k < 3 else STEEL if k == 3 else CREAM
@@ -45,7 +47,7 @@ def lantern(shop, x, y, z, scale=1):
         path = [
             point(r, t, h) for r, h in ((0.121, 0.056), (0.124, -0.089), (0.083, -0.149), (0.023, -0.163))
         ]
-        for a, b in zip(path, path[1:]):
+        for a, b in itertools.pairwise(path):
             shop.tube(a, b, 0.006 * scale, STEEL, 5, False)
     for h, r in [(-0.055, 0.126), (-0.132, 0.099)]:
         shop.hoop(point(0, 0, h), (scale * r, 0, 0), (0, scale * r, 0), 0.005 * scale, ALLOY, 16)

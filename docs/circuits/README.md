@@ -12,7 +12,7 @@ Choose **Interior → Lounge**. Face the plate and press **E** or tap the prompt
 | Cabins 01–12 | Inside each doorway | Only that cabin |
 | Pilots’ cabin | On the chart shelf to your right as you finish descending | Three bridge lights |
 | Forward service and service walkway | Port rail near the forward end of each passage | The lights along that passage |
-| Cargo hold and aft gallery | HOLD + AFT on the final port upright of the service walkway | 34 lamps in 15 steps, from far to near when switching off and near to far when switching on. |
+| Cargo hold and aft gallery | HOLD + AFT on the final port upright of the service walkway | 36 lamps in 15 steps, from far to near when switching off and near to far when switching on. |
 
 | Lounge on | Lounge off | Cargo entrance | Pilots’ cabin |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ Select **Cargo hold** to stand in front of the last upright on the right as you 
 
 Each step switches all fittings on one transverse beam. Shutdown starts at station 172 in the gallery and ends at station 108 near the switch. Startup reverses that order. The gallery entrance and final hold beam share station 148. At 20 m/s the sequence takes about 3.3 seconds, independent of voyage clock speed. The service walkway remains on its own circuit.
 
-Each step plays one positional contactor cue. Startup adds a short electrical buzz. Distance affects volume and high frequencies. The offline test counts 15 releases and 15 pickups and checks mute. The circuit test verifies all 34 fittings at every step and reverses the switch mid-sequence.
+Each step plays one positional contactor cue. Startup adds a short electrical buzz. Distance affects volume and high frequencies. The offline test counts 15 releases and 15 pickups and checks mute. The circuit test verifies all 36 fittings at every step and reverses the switch mid-sequence.
 
 ### Midnight comparison
 
@@ -57,7 +57,7 @@ Each step plays one positional contactor cue. Startup adds a short electrical bu
 
 ## Implementation
 
-- Blender exports 115 fittings, 19 switched groups. There are 20 physical levers because the aisle has two. Each pivot links to its group through GLB metadata. The [interaction code](../../src/switches.js) checks aim, front face, a 1.8 m reach and an unobstructed line to the pivot. It turns the lever through 68° in 120 ms. The positional click uses the interior audio mixer.
+- Blender exports 117 fittings, 19 switched groups. There are 20 physical levers because the aisle has two. Each pivot links to its group through GLB metadata. The [interaction code](../../src/switches.js) checks aim, front face, a 1.8 m reach and an unobstructed line to the pivot. It turns the lever through 68° in 120 ms. The positional click uses the interior audio mixer.
 - Each fitting in the [deck plan](../../public/deck.json) has a stable ID, circuit ID, ship-local position, unit direction, beam angle, tint, output and reach. Blender stores a one-based slot in the GLB’s `_FIXTURE` vertex attribute. Rebuild the manifest and GLB together.
 - [Circuits](../../src/circuits.js) exposes `toggle(id)`, `setLevel(id, fraction)`, `power(id)`, `toJSON()` and `restore(snapshot)`. Switches retain their settings through movement, camera changes and changes of time. Version 1 snapshots store group levels and off states by ID for future voyage saves. Restore applies the commanded state immediately and silently. Reloading currently starts with the lights on.
 - Each 12.5 cm tile lists up to four nearby fittings in the same room, with a separate layer for the control car. The shader evaluates beam, falloff and material response per pixel. Each diffuser reads its own slot. Circuit changes update a small power table and invalidate local reflections. The exterior approximates window glow separately for port, starboard and bridge. The [working lights](../hold-light/README.md) also account for nearby beams and freight.
