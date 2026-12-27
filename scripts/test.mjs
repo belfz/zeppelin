@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
 import { PerspectiveCamera, Vector2 } from 'three'
+import { route, views } from './lounge.mjs'
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
 const glb = readFileSync('public/aurelia.glb')
@@ -53,6 +54,24 @@ for (const side of [-1, 1]) {
 }
 assert.ok(!canStand(nav, 48, 0) && !canStand(nav, 174, 0))
 for (let x = 49; x <= 173; x += 0.1) accessible(x, 0)
+
+// Preserve the two port lounge aisles and all three comparison views when furnishing.
+for (const { x, y } of views) accessible(x, y)
+for (const [inner, outer] of [
+  [8.35, 9.55],
+  [9.9, 12],
+]) {
+  for (const [a, b, c, d] of nav.walls) {
+    const intrudes = a < route.to && b > route.from && -d < outer && -c > inner
+    assert.ok(!intrudes, 'Obstruction in port lounge aisle at ' + [a, b, c, d])
+  }
+  for (let i = route.from * 10; i <= route.to * 10; i++) accessible(i / 10, -(inner + outer) / 2)
+}
+assert.equal(route.y, -(9.9 + 12) / 2)
+for (const [x, rail] of nav.widths) {
+  if (x >= route.from && x <= route.to) assert.ok(rail - 0.048 >= 12, 'Rail encroaches at ' + x)
+}
+console.log('Port lounge camera positions and both walking routes are clear.')
 
 // Traverse the actual camera path and both landings without browser input.
 const walk = Object.assign(Object.create(Walk.prototype), {

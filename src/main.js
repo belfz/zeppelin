@@ -154,7 +154,7 @@ async function start() {
     if (walk.active) {
       if (stop) walk.go(stop)
       $('#location span').textContent = walk.update(camera, 0)
-      if (!touch) walk.lookAround()
+      if (!touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
     } else {
       walk.releaseMouse()
       reset()
@@ -269,12 +269,17 @@ async function start() {
     if (walk.active) walk.keys.add(e.code)
   })
   window.addEventListener('resize', resize)
-  setMode('exterior')
+  // Only the dedicated measurement build exposes the camera and render counters.
+  if (import.meta.env.MODE === 'baseline') {
+    setMode('interior')
+    window.lounge = { walk, camera, renderer }
+  } else setMode('exterior')
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
     if (walk.active) {
+      if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const action = walk.ladderAction
@@ -289,6 +294,9 @@ async function start() {
     }
     world.update(mode, camera, dt)
     renderer.render(world.scene, camera)
+    if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {
+      performance.mark('first-interior-render')
+    }
     $('#loading').hidden = true
   })
 }
