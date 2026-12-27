@@ -15,7 +15,7 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 
 Start on the port promenade. Walk aft to the first pair of chairs and round table between stations 73 and 79, or select **Seating bay** from the location menu to face them. Both the inner aisle and window promenade remain open.
 
-Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. The same action by the ladder at the rear of the control car takes you back up. You can also select **Pilots’ cabin** in the location menu or cutaway.
+Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. After landing, turn right to find the **BRIDGE** switch on the chart shelf. Press **E** to toggle the lights. Look back at the ladder and press **E** to climb up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 
@@ -31,9 +31,13 @@ For a quick [day and night comparison](docs/sky/README.md), choose **Interior �
 
 Pitch and roll in the voyage panel tilt the horizon and natural light relative to the ship. Try the [180° turn at the helm](docs/ship-light/README.md) to compare shadow direction on both sides, or run `npm run test:light` to reproduce the measurements.
 
-## Passenger deck lighting
+## Ship lighting
 
-Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. The lamps stay independent of the sky. Adjusting **Manual daylight** or selecting **Bow** or **Stern** overrides the passenger deck’s natural light. Enable **Follow voyage sky** to restore it. **Reset** also restores the lamps to 75%. The benchmark retains the manual 80% bow light. Click the scene to resume mouse look.
+Choose **Interior → Lounge** to face the switch near the aft corner of the cabin block. Press **E** or tap **Turn off · Lounge**. The lounge ceiling lights, wall sconces and port promenade lights go out together. The **Dining room** switch controls the dining room and the starboard promenade. The prompt shows the next action. You can also walk up to a switch and aim with the mouse or arrow keys.
+
+Each cabin has a switch just inside its door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** faces the **HOLD + AFT** switch on the last upright to your right as you approach the hold. Press **E** to extinguish the lights from the far end of the gallery back to the entrance. Press again to light them from near to far. You can reverse the sequence while it runs. Your settings follow you between locations and views until you reload the viewer.
+
+See the [switch locations and noon and midnight comparisons](docs/circuits/README.md). Run `npm run baseline` to reproduce the fixed 80% bow light and 75% lamp reference, plus the stern and lamps-only views.
 
 The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.
 
@@ -43,7 +47,7 @@ Enter **Interior** to start the ambience. Listen near the promenade windows, mov
 
 Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. Leaving the interior fades the mix out. Hiding the tab pauses it.
 
-The [Web Audio mixer](src/ambience.js) uses three original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The sounds represent steady cruise. Future throttle and airspeed controls can drive the mix independently.
+The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. The engine sounds represent steady cruise. Future throttle and airspeed controls can drive the mix independently.
 
 ## Model and scope
 

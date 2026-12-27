@@ -86,7 +86,7 @@ export function shipShadows(renderer, ship) {
     for (const root of ship.children) {
       // The exterior skin already blocks rays. Skip duplicate backing and
       // fast-spinning propellers so the static cache never freezes a blade.
-      if (root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
+      if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
       root.traverse((node) => {
         if (!node.isMesh || node.material.transparent) return
         const caster = new T.Mesh(node.geometry, opaque)

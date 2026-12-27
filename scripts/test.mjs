@@ -1,3 +1,4 @@
+import { verifyCircuits } from './circuit-test.mjs'
 import { attitude } from '../src/ship-shadows.js'
 import './astronomy-test.mjs'
 import { readFileSync } from 'node:fs'
@@ -67,6 +68,7 @@ const nav = JSON.parse(readFileSync('public/deck.json'))
 const glb = readFileSync('public/aurelia.glb')
 assert.equal(glb.toString('ascii', 0, 4), 'glTF')
 const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+verifyCircuits(nav.electrical,gltf,glb)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))
   .map(({ translation: [x, , z] }) => ({ x: x + 125, y: -z }))

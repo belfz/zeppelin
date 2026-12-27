@@ -6,20 +6,21 @@ export const pilots = 'Pilots’ cabin'
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
   'Starboard window': [76.72, 11.93, 0.39, -0.07],
-  Lounge: [90.9, -6.8, -1.02, -0.09],
+  Lounge: [90.42, -6.92, -0.75, -0.16],
   'Seating bay': [76, -9.14, 0, -0.30],
-  'Dining room': [66.8, 7.3, 1.93, -0.08],
+  'Dining room': [67.46, 6.93, 2.34, -0.16],
   Cabins: [67, 0, 1.56, -0.06],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
   [pilots]: [44.2, 0, -Math.PI / 2, -0.14],
-  'Cargo hold': [110, -6.8, 1.96, 0.08],
+  'Cargo hold': [104.48, -1.42, 1.77, 0.075],
   'Aft gallery': [171, 0, -1.56, 0.15],
 }
 export function locationName(x, y, onBridge = false) {
   if (onBridge) return pilots
   if (x < 64) return 'Forward service'
   if (x >= 148) return 'Aft gallery'
-  if (x >= 108) return 'Cargo hold'
+  // Include the entrance controls on the last bay of the service walkway.
+  if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
   if (Math.abs(y) < 5.76) return 'Cabins'
   if (y > 11.3 && x > 76 && x < 77.5) return 'Starboard window'
@@ -67,7 +68,8 @@ export class Walk {
     this.onLookChange = onLookChange
     this.go('Promenade')
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement === canvas && !this.active) this.releaseMouse()
+      // A menu may have released mouse look while the lock request was in flight.
+      if (document.pointerLockElement === canvas && (!this.active || !this.looking)) this.releaseMouse()
       else this.setLooking(document.pointerLockElement === canvas)
     })
     canvas.addEventListener('mousemove', (e) => {
