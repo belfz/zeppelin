@@ -51,6 +51,16 @@ try {
     lighting.update({ automatic: true })
   })
   const views = {
+    arrival: stops['Aft gallery'],
+    tools: [152, -0.53, 0, -0.26],
+    spanners: [152.2, 0.8, 0, -0.25],
+    desk: [172, 0.38, Math.PI, -0.23],
+    gauges: [172, -0.87, Math.PI, -0.05],
+    ledger: [172, -0.83, Math.PI, -0.55],
+    overlook: [172.75, 0, Math.PI / 2, 0.18],
+    webbing: [158, -0.6, 0.95, 0.98],
+    ring: [163.7, -0.1, 0.61, 0.26],
+    gallery: [149, 0, Math.PI / 2, 0.08],
     entrance: [108.9, 0, Math.PI / 2, 0.02],
     optics: [109.48, -1.35, 2.52, -0.35],
     sacks: [110.6, -5.06, Math.PI, -0.52],
@@ -143,7 +153,7 @@ try {
     for (const key of ['KeyW', 'KeyS']) {
       walk.keys.add(key)
       let last = await new Promise(requestAnimationFrame)
-      while (key === 'KeyW' ? walk.x < 170 : walk.x > 93.5) {
+      while (key === 'KeyW' ? walk.x < 172.8 : walk.x > 93.5) {
         const previous = walk.x
         const now = await new Promise(requestAnimationFrame)
         if (previous === walk.x) throw Error('Blocked at ' + walk.x)
@@ -178,6 +188,22 @@ try {
     controls.update()
   })
   await shot('cutaway')
+  await page.evaluate(() => {
+    const { camera, controls } = window.lounge
+    controls.target.set(36, -11.4, 0)
+    camera.position.set(54, -14, 24)
+    controls.update()
+  })
+  await shot('gallery-cutaway')
+  await page.keyboard.press('1')
+  await page.evaluate(() => {
+    const { camera, controls, voyage } = window.lounge
+    voyage.setTime(Date.UTC(1936, 5, 1, 12))
+    controls.target.set(91, 0, 0)
+    camera.position.set(125, -17, 81)
+    controls.update()
+  })
+  await shot('stern')
   writeFileSync(join(output, 'results.json'), JSON.stringify(results, null, 2) + '\n')
 } finally {
   await browser?.close()

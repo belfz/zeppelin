@@ -1,8 +1,10 @@
 """Working deck joinery, fittings and removable consignments. Metres, Z up."""
 
-from math import cos, sin, tau, pi, atan2
+from math import atan2, cos, pi, sin, tau
 from random import Random
-from mathutils import Vector as V, Quaternion
+
+from mathutils import Quaternion
+from mathutils import Vector as V
 
 PINE, PALE, OAK, DARK, STEEL, GOLD, ALLOY, BLACK, CANVAS, GREEN, BELT, CREAM, RED, TEAL, HIDE, BLUE = range(
     16
@@ -159,7 +161,7 @@ class Freight(Workshop):
         # Pinched canvas necks, asymmetric slumping, gathered folds and double seams.
         start = len(self.mesh.v)
         n = 20
-        last = None
+        low, last = 0.0, None
         height = self.rng.uniform(0.88, 1.08)
         for h, r in [
             (0, 0.18),
@@ -298,7 +300,7 @@ def build_freight(mesh, material, place, furniture, floor):
         for i, pair in enumerate(pairs):
             bay = f"{side}{i + 1:02d}"
             x = 110.5 + 5 * i
-            bays.append(dict(id=bay, start=x - 2.5, end=x + 2.5, side=side))
+            bays.append({"id": bay, "start": x - 2.5, "end": x + 2.5, "side": side})
             for lane, kind in enumerate(pair):
                 if not kind:
                     continue
@@ -318,7 +320,7 @@ def build_freight(mesh, material, place, furniture, floor):
                 footprint = furniture[-1]
                 footprint["consignment"] = shipment
                 footprint["height"] = round(obj.bound_box[6][2], 4)
-                loads.append(dict(id=shipment, bay=bay, kind=kind, position=[x, y, floor]))
+                loads.append({"id": shipment, "bay": bay, "kind": kind, "position": [x, y, floor]})
     for i, bay in enumerate(bays):
         x = bay["start"] + 2.5
         s = -1 if i < 8 else 1
@@ -334,4 +336,4 @@ def build_freight(mesh, material, place, furniture, floor):
                 shop.box(c, (0.22, 0.126, 0.024), STEEL)
                 shop.hoop((c[0], c[1], floor + 0.038), (0.066, 0, 0), (0, 0.037, 0.005), 0.009, ALLOY, 10)
     mesh.finish("Cargo bay fittings", weld=True)
-    return dict(bays=bays, loads=loads)
+    return {"bays": bays, "loads": loads}

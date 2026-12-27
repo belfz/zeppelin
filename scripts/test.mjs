@@ -187,6 +187,44 @@ for (const side of [-1,1]) {
   for(let x=109;x<=147;x+=.25) for(const y of [1.4,5.15,8.85]) accessible(x,y*side)
 }
 console.log('Verified linked load meshes, footprints, unload clearance and paths around all freight.')
+// Check the places used by the crew against the actual exported meshes.
+const byName = new Map(gltf.nodes.map((node) => [node.name, node]))
+const { frames, equipment } = nav.inspection
+assert.deepEqual(frames.map((f) => f.station), [150, 165])
+for (const { station, ring, plates } of frames) {
+  assert.ok(byName.has(ring) && ring === 'Ring ' + station)
+  const pair = byName.get(plates)
+  assert.equal(pair.extras.ringStation, station)
+  const { min, max } = gltf.accessors[gltf.meshes[pair.mesh].primitives[0].attributes.POSITION]
+  assert.ok(Math.abs((min[0] + max[0]) / 2 + 125 - station) < 0.001)
+  assert.ok(min[2] < -1.9 && max[2] > 1.9)
+  for (const y of [-1.25, 1.25]) accessible(station, y)
+}
+assert.deepEqual(equipment.map((item) => item.station), [152, 172])
+for (const { station, asset, fixture } of equipment) {
+  const prop = byName.get(asset)
+  assert.equal(prop.extras.inspectionStation, station)
+  assert.equal(prop.translation[0] + 125, station)
+  const item = nav.furniture.find((f) => f.name === asset)
+  assert.equal(item.x, station)
+  assert.ok(!canStand(nav, station, item.y))
+  accessible(station, Math.sign(item.y) * 0.75)
+  const light = nav.electrical.fixtures.find((f) => f.id === fixture)
+  assert.equal(light.circuit, 'cargo')
+  assert.equal(light.position[0] + 125, station)
+  assert.ok(light.position[1] > nav.floor + 2.2 && light.position[2] * item.y < 0)
+}
+for (const id of [5, 6, 7]) {
+  const tapes = gltf.nodes.find((n) => n.extras?.restrainedCell === id)
+  const cell = byName.get('Cell 0' + id)
+  const [web, silk] = [tapes, cell].map((n) => gltf.accessors[gltf.meshes[n.mesh].primitives[0].attributes.POSITION])
+  assert.ok(web.min[0] > silk.min[0] && web.max[0] < silk.max[0], 'Tapes crossing ring ' + id)
+  assert.ok(web.min[1] < silk.min[1] && web.min[1] > silk.min[1] - 0.11)
+}
+for (let x = 148; x <= 173.5; x += 0.25) {
+  for (const y of [-1, 0, 1]) accessible(x, y)
+}
+console.log('Verified inspection stops, frame IDs, cell restraints and the clear aft route.')
 for (const side of [-1, 1]) {
   for (let i = 0; i < 6; i++) accessible(68 + ((i + 0.5) * 22) / 6, side * 3.5)
   for (const x of [65, 78, 93]) accessible(x, side * 10.35)

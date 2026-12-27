@@ -10,6 +10,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sys.path.insert(0, str(root / "scripts"))
 from freight import build_freight
 from work_lamps import services
+from inspection import gallery, restraints
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -412,6 +413,25 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
                 M.face(ps[::side], lining, smooth=True)
         M.finish(panel + " Lining " + tag, weld=True)
 group("02   •   Empennage")
+# Stop each fin root between the linen backing and outer skin. Untrimmed,
+# the sunlit lower rudder protrudes into the view from the inspection rail.
+def fin_face(points, mat, uv=None, smooth=False):
+    d = [hypot(y, z) - 0.994 * radius(x) for x, y, z in points]
+    clipped, coords = [], []
+    for i, p in enumerate(points):
+        if (d[i-1] < 0) != (d[i] < 0):
+            t = d[i-1] / (d[i-1] - d[i])
+            clipped.append(V(points[i-1]).lerp(V(p), t))
+            if uv:
+                coords.append(V(uv[i-1]).lerp(V(uv[i]), t))
+        if d[i] >= 0:
+            clipped.append(p)
+            if uv:
+                coords.append(uv[i])
+    if len(clipped) >= 3:
+        M.face(clipped, mat, coords or None, smooth)
+
+
 # Biconvex control surfaces, rounded leading edge and hinged trailing edge.
 for k, title in enumerate(["Upper rudder", "Starboard stabilizer", "Lower rudder", "Port stabilizer"]):
 
@@ -438,12 +458,12 @@ for k, title in enumerate(["Upper rudder", "Starboard stabilizer", "Lower rudder
                 for j in range(10):
                     ps = [point(m, n * 0.1, sign) for m, n in [(x, j), (x, j + 1), (y, j + 1), (y, j)]]
                     uv = [((p[0] - 197) / 40, abs(p[2 if k % 2 == 0 else 1]) / 24) for p in ps]
-                    M.face(ps[::sign], tail if k % 2 == 0 else wing, uv[::sign], True)
+                    fin_face(ps[::sign], tail if k % 2 == 0 else wing, uv[::sign], True)
             for u in (0, 1):
-                M.face([point(x, u, -1), point(x, u, 1), point(y, u, 1), point(y, u, -1)], metal)
+                fin_face([point(x, u, -1), point(x, u, 1), point(y, u, 1), point(y, u, -1)], metal)
         for x in (a, b):
             for j in range(10):
-                M.face([point(x, n / 10, s) for n, s in [(j, -1), (j + 1, -1), (j + 1, 1), (j, 1)]], iron)
+                fin_face([point(x, n / 10, s) for n, s in [(j, -1), (j + 1, -1), (j + 1, 1), (j, 1)]], iron)
     for j in range(1, 10, 2):
         for s in [-1, 1]:
             tube(point(230.1, j / 10, s), point(231, j / 10, s), 0.08, iron)
@@ -772,6 +792,7 @@ for x in stations:
                 tube(hull(x, a, -0.49), hull(x + 15, b, -0.49), 0.021, iron, 4)
     M.finish("Ring %03d" % x)
 gas = material("Gas cell silk", tex="canvas")
+work_finish = surface("Freight atlas", "freight", (1, 1))
 for index, (a, b) in enumerate(zip(stations, stations[1:])):
     # Raised lower lobe allows headroom along the keel and above cargo.
     def cell(x, t, k):
@@ -807,6 +828,8 @@ for index, (a, b) in enumerate(zip(stations, stations[1:])):
     for x, k in (rings[0], rings[-1]):
         M.face([cell(x, j * pi / 18, k) for j in range(36)], iron)
     M.finish("Cell %02d" % (16 - index), weld=True)
+    if a < 174 and b > 148:
+        restraints(M, work_finish, cell, rings, 16-index)
 group("06   •   A deck", passenger=True)
 cream = surface("Ivory silk", "ivory", (0.56, 0.56))
 panel = surface("Chestnut veneer", "walnut", (1.8, 0.9))
@@ -1860,11 +1883,12 @@ bpy.data.objects.remove(prototype)
 
 
 group("13   •   Freight and removable loads")
-work_finish = surface("Freight atlas", "freight", (1, 1))
 freight = build_freight(M, work_finish, place, furniture, floor)
 group("14   •   Hold lighting")
 marker = material("Reserve amber", "ffc879", emit=1.5)
 services(M, work_finish, fixtures, box, bulb, marker, floor)
+group("15   •   Aft inspection gallery")
+inspection = gallery(M, work_finish, stations, place, floor, fixture, bulb, lamp)
 
 
 # Bounds for the player's feet and the full-height partitions on the same station grid.
@@ -1884,6 +1908,7 @@ nav = dict(
     walls=walls,
     furniture=furniture,
     freight=freight,
+    inspection=inspection,
     hull=[round(radius(max(0.48, x)), 4) for x in range(251)],
     widths=[[x, round(edge(x, floor) - 0.35, 4)] for x in range(64, 95)],
     zones=[[48, 64, 2.1], [64, 94, None], [94, 108, 2.1], [108, 148, 10], [148, 174, 2.1]],

@@ -1,6 +1,7 @@
 """One PBR sheet shared by the working decks. Top half materials, bottom half printed plates."""
 
 from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from surfaces import noise, save
@@ -70,10 +71,10 @@ for i in range(64):
     image = Image.new("RGB", (256, 128), ivory)
     draw = ImageDraw.Draw(image)
 
-    def text(x, y, string, size, color=ink, font="DIN Condensed Bold.ttf"):
+    def text(x, y, string, size, color=ink, font="DIN Condensed Bold.ttf", draw=draw):
         draw.text((x, y), string, font=ImageFont.truetype(fonts / font, size), anchor="mm", fill=color)
 
-    def plate(title, code, base=ink):
+    def plate(title, code, base=ink, draw=draw, text=text):
         draw.rectangle((0, 0, 255, 127), fill=base)
         draw.rounded_rectangle((7, 7, 248, 120), 6, outline=ivory, width=3)
         text(128, 28, title, 23, ivory, "DIN Alternate Bold.ttf")
@@ -116,6 +117,38 @@ for i in range(64):
             ["FRAGILE", "VORSICHT", "POST", "LUGGAGE", "OBEN", "ZOLL", "EXPRESS"][i - 25],
             red if i in (25, 26, 30) else ink,
         )
+    elif i in (32, 33):
+        plate("SPANT   /   FRAME", str((150, 165)[i - 32]))
+    elif i == 34:
+        plate("WERKZEUG", "TOOLS", "#833924")
+    elif i == 35:
+        # A two-page inspection ledger seen from above.
+        for x0 in (5, 132):
+            draw.rectangle((x0, 6, x0 + 118, 121), outline=ink)
+            text(x0 + 59, 16, "LZ 131   /   KONTROLLE", 12)
+            for x1 in (26, 80, 98):
+                draw.line((x0 + x1, 24, x0 + x1, 121), fill="#8d7f63")
+            for j in range(8):
+                y0 = 24 + j * 12
+                draw.line((x0, y0, x0 + 118, y0), fill="#8d7f63")
+                if x0 == 132 and j > 2:
+                    continue
+                text(x0 + 13, y0 + 7, str(60 + 15 * j), 10)
+                for k in range(4):
+                    draw.line(
+                        [(x0 + 30 + 10 * k + l, y0 + int(rng.integers(4, 10))) for l in range(9)], fill=ink
+                    )
+                draw.line([(x0 + 85, y0 + 5), (x0 + 91, y0 + 9), (x0 + 96, y0 + 1)], fill=red, width=2)
+        draw.line((128, 0, 128, 128), fill="#9a6636", width=3)
+    elif i in (36, 37):
+        text(128, 28, "LZ   131", 18)
+        text(128, 79, "mm WS" if i == 36 else "° C", 26)
+        text(128, 105, "ZELLE   05" if i == 36 else "LUFT", 13, red)
+    elif i == 38:
+        plate("KONTROLLE", "HECK")
+    elif i < 57:
+        draw.rectangle((0, 0, 255, 127), fill="#eee0be")
+        text(128, 64, str((i - 39) * 5 if i < 48 else (i - 51) * 10), 110)
     else:
         continue
     dust = rng.normal(0, 6, (128, 256, 1))

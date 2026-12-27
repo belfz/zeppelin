@@ -17,7 +17,7 @@ Start on the port promenade. Walk aft to the first pair of chairs and round tabl
 
 Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. After landing, turn right to find the **BRIDGE** switch on the chart shelf. Press **E** to toggle the lights. Look back at the ladder and press **E** to climb up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
-Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Inspect the [freight bays and loading plan](docs/freight/README.md), including the empty bay S04. Compare the [working lights and freight shadows](docs/hold-light/README.md) at noon and midnight. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
+Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the [aft inspection gallery](docs/inspection/README.md). Inspect the [freight bays and loading plan](docs/freight/README.md), including the empty bay S04. Compare the [working lights and freight shadows](docs/hold-light/README.md) at noon and midnight. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 
 ## Voyage clock
 
@@ -61,11 +61,12 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
+- `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
-- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
+- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
 
 ## References and design choices
 
