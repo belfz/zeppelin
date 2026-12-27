@@ -1,0 +1,72 @@
+{
+  "capturedAt": "2026-12-27T08:53:35.929Z",
+  "hardware": {
+    "cpu": "Apple M1 Max",
+    "arch": "arm64",
+    "memoryGiB": 64,
+    "os": "macOS 26.7.3"
+  },
+  "channel": "chrome",
+  "browserVersion": "159.0.8154.113",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "pixelRatio": 1,
+  "fov": 69,
+  "firstInteriorRenderMs": 747.6,
+  "glbRequestMs": 96,
+  "glbBytes": 26822312,
+  "glbSha256": "7b35c1cd3ef4ab446896e833c32a053dbbcd34af746cee6494308eadc1ded1f9",
+  "eyeHeightM": 1.66,
+  "views": [
+    {
+      "name": "entrance",
+      "x": 66,
+      "y": -9.05,
+      "yaw": 1.42,
+      "pitch": -0.085
+    },
+    {
+      "name": "opposite",
+      "x": 90.9,
+      "y": -7.45,
+      "yaw": -1.58,
+      "pitch": -0.065
+    },
+    {
+      "name": "handrail",
+      "x": 76,
+      "y": -11.7,
+      "yaw": 0,
+      "pitch": -0.245
+    }
+  ],
+  "route": {
+    "from": 73,
+    "to": 79,
+    "speed": 2.4,
+    "y": -10.95,
+    "pitch": -0.22,
+    "warmup": 2,
+    "passes": 12
+  },
+  "frames": 1809,
+  "elapsedMs": 30148.8,
+  "fps": 60.002,
+  "frameMs": {
+    "min": 16.5,
+    "median": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8
+  },
+  "drawCalls": {
+    "min": 64,
+    "median": 84,
+    "p95": 126,
+    "p99": 129,
+    "max": 129
+  }
+}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="740" viewBox="0 0 1060 740" role="img" aria-labelledby="title description">
+  <title id="title">Aurelia • Port lounge at stations 73–79</title>
+  <desc id="description">A dimensioned overhead plan. The proposed seating area lies against the cabin wall. Two uninterrupted routes run either side of the brass posts. The measured walk passes the windows 10.95 metres from the ship centre.</desc>
+  <style>
+    text{font-family:Arial,sans-serif;font-size:15px;fill:#223548}
+    .major{font-size:20px;font-weight:bold}
+    .small{font-size:13px;letter-spacing:1.5px;font-weight:bold}
+    .muted{fill:#4c6575}
+    .lead{fill:none;stroke:#718897;stroke-width:1.2}
+  </style>
+  <rect width="1060" height="740" fill="#faf8f3"/>
+  <text x="44" y="39" class="major">Port lounge   /   Stations 73–79</text>
+  <text x="1016" y="39" class="small" text-anchor="end">AURELIA    •    PLAN VIEW    /    METRES</text>
+  <!-- 86 px per metre. Station 73 at x=106. Port offset 5.70 at y=85. -->
+  <path d="M92 91.02H636V672L622 670.95 536 665.54 450 659.85 364 653.84 278 647.52 192 640.86 106 633.89 92 632.76Z" fill="#eee9de"/>
+  <path d="M92 79H636V91.02H92Z" fill="#2b4052"/>
+  <rect x="123.2" y="102.2" width="481.6" height="206.4" fill="#edd4b3" stroke="#ae6736" stroke-dasharray="6 4"/>
+  <rect x="106" y="312.9" width="516" height="103.2" fill="#c8e4da"/>
+  <rect x="106" y="446.2" width="516" height="180.6" fill="#c8e4da"/>
+  <g stroke="#517889" opacity=".23" stroke-dasharray="4 5">
+    <path d="M106 78V635 M192 78V641 M278 78V648 M364 78V654 M450 78V660 M536 78V666 M622 78V672"/>
+  </g>
+  <g text-anchor="middle" class="muted">
+    <text x="106" y="71">73</text><text x="192" y="71">74</text><text x="278" y="71">75</text>
+    <text x="364" y="71">76</text><text x="450" y="71">77</text><text x="536" y="71">78</text><text x="622" y="71">79</text>
+    <text x="364" y="198" class="major">Proposed seating</text>
+    <text x="364" y="224">5.60 × 2.40 m</text>
+    <text x="364" y="370" class="major">Inner aisle   ·   1.20 m</text>
+    <text x="364" y="490" class="major">Window promenade   ·   2.10 m</text>
+    <text x="364" y="570" class="small">MEASURED WALK</text>
+  </g>
+  <g stroke="#6b4c29" stroke-width="2" fill="#dfa850">
+    <circle cx="106" cy="429" r="10.58"/><circle cx="622" cy="429" r="10.58"/>
+  </g>
+  <path d="M106 536.5H622M118 529L106 536.5 118 544M610 529L622 536.5 610 544" fill="none" stroke="#12685e" stroke-width="3"/>
+  <path d="M106 633.89L192 640.86 278 647.52 364 653.84 450 659.85 536 665.54 622 670.95" fill="none" stroke="#624339" stroke-width="8.256"/>
+  <path d="M364 588L354 605H374Z" fill="#294b75"/>
+  <g class="lead">
+    <path d="M640 85H674 M610 202H674 M626 364H674 M636 429H674 M626 485H674 M628 536.5H674 M378 602H674 M632 671H674"/>
+  </g>
+  <g>
+    <text x="690" y="90" class="small">PORT OFFSET FROM CENTRELINE</text>
+    <text x="690" y="115">Cabin wall face at 5.77 m</text>
+    <text x="690" y="203" class="major">5.90–8.30 m</text>
+    <text x="690" y="228">Stations 73.20–78.80</text>
+    <text x="690" y="252" class="muted">Keep furniture inside the dashed boundary.</text>
+    <text x="690" y="369">8.35–9.55 m   ·   Keep clear</text>
+    <text x="690" y="434">9.70 m   ·   Brass posts at 73 and 79</text>
+    <text x="690" y="490">9.90–12.00 m   ·   Keep clear</text>
+    <text x="690" y="542">10.95 m   ·   Walk in both directions</text>
+    <text x="690" y="607">11.70 m   ·   Handrail camera facing inboard</text>
+    <text x="690" y="676">12.08–12.51 m   ·   Handrail centre</text>
+  </g>
+  <text x="92" y="713" class="small">← BOW</text>
+  <text x="636" y="713" class="small" text-anchor="end">STERN →</text>
+</svg>

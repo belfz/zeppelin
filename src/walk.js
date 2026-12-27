@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 // Local deck coordinates match Blender's station and transverse axes.
+export const WALK_SPEED = 2.4
 export const pilots = 'Pilots’ cabin'
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
@@ -170,7 +171,7 @@ export class Walk {
       key('KeyW') - key('KeyS') - this.stick.y,
     )
       .clampLength(0, 1)
-      .multiplyScalar(dt * (key('ShiftLeft') || key('ShiftRight') ? 5 : 2.4))
+      .multiplyScalar(dt * (key('ShiftLeft') || key('ShiftRight') ? 5 : WALK_SPEED))
     const dx = Math.cos(this.yaw) * v.x + Math.sin(this.yaw) * v.y
     const dy = -Math.sin(this.yaw) * v.x + Math.cos(this.yaw) * v.y
     const oldX = this.x,

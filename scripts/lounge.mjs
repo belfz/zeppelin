@@ -1,0 +1,42 @@
+import { WALK_SPEED } from '../src/walk.js'
+
+// Fixed in ship coordinates. Keep these poses independent of the room menu.
+export const views = [
+  { name: 'entrance', x: 66, y: -9.05, yaw: 1.42, pitch: -0.085 },
+  { name: 'opposite', x: 90.9, y: -7.45, yaw: -1.58, pitch: -0.065 },
+  { name: 'handrail', x: 76, y: -11.7, yaw: 0, pitch: -0.245 },
+]
+
+export const route = { from: 73, to: 79, speed: WALK_SPEED, y: -10.95, pitch: -0.22, warmup: 2, passes: 12 }
+
+// Playwright runs this function in the page. Three schedules its next frame
+// before this observer, so draw counts and player position describe the same frame.
+export async function walkBay(route) {
+  const { walk, renderer } = window.lounge
+  const { from, to, y, pitch, warmup, passes } = route
+  const nextFrame = () => new Promise(requestAnimationFrame)
+  const samples = []
+  Object.assign(walk, { x: from, y, pitch, yaw: 0, phase: 0, bob: 0 })
+  // Shorten the last step of every pass to hit the post exactly, even at low frame rates.
+  let end = from
+  window.lounge.beforeStep = (dt) => {
+    walk.yaw = Math.atan2((from + to) / 2 - walk.x, -7.1 - y)
+    const speed = dt > 0 ? Math.max(-1, Math.min(1, (end - walk.x) / (route.speed * dt))) : 0
+    walk.stick.set(speed * Math.cos(walk.yaw), -speed * Math.sin(walk.yaw))
+  }
+  let last = await nextFrame()
+  for (let pass = 0; pass < warmup + passes; pass++) {
+    end = pass % 2 ? from : to
+    const started = last
+    while (Math.abs(end - walk.x) > 0.00001) {
+      const time = await nextFrame()
+      if (time - started > 30000 || Math.abs(walk.y - y) > 0.001)
+        throw Error('Lounge walk blocked or off course')
+      if (pass >= warmup) samples.push([pass - warmup + 1, walk.x, time - last, renderer.info.render.calls])
+      last = time
+    }
+  }
+  delete window.lounge.beforeStep
+  walk.stick.set(0, 0)
+  return samples
+}
