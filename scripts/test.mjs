@@ -1,8 +1,9 @@
+import { attitude } from '../src/ship-shadows.js'
 import './astronomy-test.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
-import { PerspectiveCamera, Vector2 } from 'three'
+import { PerspectiveCamera, Vector2, Vector3 } from 'three'
 import { route, views } from './lounge.mjs'
 import { cabinMix, loopBuffer } from '../src/ambience.js'
 import { VoyageClock, departure, origin, shipDirection } from '../src/voyage-clock.js'
@@ -44,6 +45,15 @@ for (const [start, end] of [
   clock.tick(0)
   clock.tick(1000)
   assert.equal(clock.utcMs, Date.parse(end + 'T00:00:00Z'))
+}
+// Nose up puts the forward horizon below the bow. Right wing down puts
+// the starboard horizon above that wing, independent of observer heading.
+for (const [pitch, roll, bearing, expected] of [
+  [30, 0, 0, -0.5],
+  [0, 30, 90, 0.5],
+]) {
+  const ray = new Vector3(...shipDirection(bearing, 0, 0)).applyQuaternion(attitude({ pitch, roll }))
+  assert.ok(Math.abs(ray.y - expected) < 1e-8)
 }
 assert.equal(shipDirection(90, 0, 90)[0], -1)
 assert.equal(shipDirection(0, 0, 90)[2], 1)
@@ -254,7 +264,11 @@ const walk = Object.assign(Object.create(Walk.prototype), {
 })
 const camera = new PerspectiveCamera()
 // Walk from the handrail to the tabletop, then back out without catching a leg.
-Object.assign(walk, views.find((v) => v.name === 'handrail'), { bob: 0 })
+Object.assign(
+  walk,
+  views.find((v) => v.name === 'handrail'),
+  { bob: 0 },
+)
 walk.keys.add('KeyW')
 for (let i = 0; i < 120; i++) walk.update(camera, 1 / 60)
 const clearance = table.y - table.radius - walk.y

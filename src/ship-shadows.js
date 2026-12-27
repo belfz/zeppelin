@@ -1,0 +1,102 @@
+import * as T from 'three'
+
+// Heading is already in the horizontal sky solution. Take the inverse of the
+// ship's nose-up and starboard-down rotations, in that order, for all sky rays.
+export function attitude({ pitch, roll }) {
+  return new T.Quaternion().setFromEuler(
+    new T.Euler(T.MathUtils.degToRad(roll), 0, T.MathUtils.degToRad(pitch), 'XYZ'),
+  )
+}
+
+// The visibility of the inspection layers must never open the physical hull.
+// Depth-only instances share vertex buffers, including the actual window holes.
+export function shipShadows(renderer, ship) {
+  const opaque = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
+  const blockers = new T.Scene()
+  const stats = { projections: 0 }
+  const projections = {}
+  function region(name, width, height, centre, extent, bias) {
+    const scale = Math.min(1, renderer.capabilities.maxTextureSize / width)
+    const depth = new T.DepthTexture(width * scale, height * scale)
+    depth.compareFunction = T.LessEqualCompare
+    depth.minFilter = depth.magFilter = T.LinearFilter
+    const target = new T.WebGLRenderTarget(depth.image.width, depth.image.height, {
+      format: T.RedFormat,
+      depthTexture: depth,
+    })
+    const camera = new T.OrthographicCamera()
+    const projection = new T.Matrix4()
+    const last = new T.Vector3()
+    let lastManual,
+      revision = -1
+    const uniforms = {
+      lightProjection: { value: projection },
+      deckDepth: { value: depth },
+      shadowOffset: { value: new T.Vector2() },
+    }
+    function render(direction, manual) {
+      if (revision === generation && manual === lastManual && last.distanceToSquared(direction) < 0.00000075)
+        return
+      lastManual = manual
+      last.copy(direction)
+      revision = generation
+      // Fit an orthographic box to the receiver in the light's basis. Keep
+      // enough upstream depth for the nose and tail even at grazing incidence.
+      camera.layers.set(manual ? 1 : 0)
+      camera.up.set(0, 1, 0)
+      if (Math.abs(direction.y) > 0.995) camera.up.set(0, 0, 1)
+      camera.position.copy(centre).addScaledVector(direction, manual ? 29 : 225)
+      camera.lookAt(centre)
+      camera.updateMatrixWorld()
+      const m = camera.matrixWorld.elements
+      const span = (i) =>
+        Math.abs(m[i]) * extent.x + Math.abs(m[i + 1]) * extent.y + Math.abs(m[i + 2]) * extent.z
+      camera.right = manual ? 21 : span(0)
+      camera.left = -camera.right
+      camera.top = manual ? 5.8 : span(4)
+      camera.bottom = -camera.top
+      camera.near = 0.2
+      camera.far = manual ? 58 : 225 + span(8) + 1
+      camera.updateProjectionMatrix()
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      uniforms.shadowOffset.value.set(
+        manual ? 0.018 : bias / scale,
+        manual ? 0.00012 : (bias * 0.28) / camera.far,
+      )
+      const previous = renderer.getRenderTarget()
+      renderer.setRenderTarget(target)
+      renderer.render(blockers, camera)
+      renderer.setRenderTarget(previous)
+      stats.projections++
+    }
+    projections[name] = { uniforms, render }
+  }
+  const v = (x, y, z) => new T.Vector3(x, y, z)
+  region('hull', 2048, 1024, v(0, 0, 0), v(126, 26, 26), 0.145)
+  region('deck', 4096, 2048, v(-46, -14.5, 0), v(16, 2, 17), 0.018)
+  region('bridge', 1024, 1024, v(-81, -18, 0), v(7, 4, 3), 0.016)
+
+  let generation = 0
+  const inverse = new T.Matrix4()
+  function rebuild() {
+    generation++
+    blockers.clear()
+    ship.updateWorldMatrix(true, true)
+    inverse.copy(ship.matrixWorld).invert()
+    for (const root of ship.children) {
+      // The exterior skin already blocks rays. Skip duplicate backing and
+      // fast-spinning propellers so the static cache never freezes a blade.
+      if (root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
+      root.traverse((node) => {
+        if (!node.isMesh || node.material.transparent) return
+        const caster = new T.Mesh(node.geometry, opaque)
+        caster.matrixAutoUpdate = false
+        caster.matrix.multiplyMatrices(inverse, node.matrixWorld)
+        if (root.userData.passengerDeck) caster.layers.enable(1)
+        blockers.add(caster)
+      })
+    }
+  }
+  rebuild()
+  return { projections, rebuild, stats }
+}

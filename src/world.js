@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
+import { attitude } from './ship-shadows.js'
 import { createSky } from './sky.js'
 import { naturalLight } from './natural-light.js'
 
@@ -44,15 +45,20 @@ export async function makeWorld(renderer, progress) {
     if (node.name.startsWith('Removable')) panels.push(node)
     if (/^(Cell|Ring|Cargo)/.test(node.name) || node.name.includes('Lining')) inside.push(node)
   }
-  const deckLighting = createDeckLighting(renderer, ship, captureLounge)
-  const reflective = new Set()
+  const deckLighting = createDeckLighting(renderer, ship, invalidate)
+  const stats = Object.assign(deckLighting.stats, { sky: 0, rooms: 0 })
+  const lounge = room(-49, nav.floor + 1.26, 7.8)
+  const helm = room(-81, nav.bridge.floor + 1.46, 0)
+  const rooms = [lounge, helm]
   ship.traverse((node) => {
     if (!node.isMesh) return
     const m = node.material
     for (const map of [m.map, m.normalMap, m.roughnessMap]) {
       if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     }
-    if (m.userData.loungeReflection) reflective.add(m)
+    if ((m.userData.loungeReflection && !m.defines.ENCLOSED) || m.name === 'Panorama glass')
+      lounge.materials.add(m)
+    if ((m.defines.HELM && m.metalness >= 0.15) || m.name === 'Bridge glass') helm.materials.add(m)
     if (m.name === 'Glazing') m.envMapIntensity = 1.6
     if (m.name === 'Panorama glass' || m.name === 'Bridge glass') {
       m.depthWrite = false
@@ -61,7 +67,14 @@ export async function makeWorld(renderer, progress) {
     if (m.name === 'Doped linen') {
       m.bumpMap = m.map
       m.bumpScale = 0.014
-      m.onBeforeCompile = linen
+      if (!m.defines.LINEN) {
+        m.defines.LINEN = 1
+        const base = m.onBeforeCompile
+        m.onBeforeCompile = (shader) => {
+          base(shader)
+          linen(shader)
+        }
+      }
     }
   })
   const sun = new T.DirectionalLight(0xffe6c6, 3)
@@ -70,55 +83,59 @@ export async function makeWorld(renderer, progress) {
   const edge = new T.DirectionalLight(0xffe2b9, 0.65)
   edge.position.set(1, 1, -1)
   const moonlight = new T.DirectionalLight(0xbcdcff, 0)
-  const local = new T.PointLight(0xffdb9e, 2.1, 5, 1.7)
-  scene.add(sun, ambient, edge, moonlight, local)
-  const lamps = []
-  for (const y of [-7.8, 0, 7.8]) {
-    const light = new T.PointLight(0xffde9d, 3, 7, 1.8)
-    light.position.set(-46, -13.32, y)
-    lamps.push(light)
-    scene.add(light)
+  scene.add(sun, ambient, edge, moonlight)
+
+  // Reuse the cube and PMREM scratch buffers. Relight one room at a time
+  // with the physical hull closed and without sampling its own previous image.
+  const target = new T.WebGLCubeRenderTarget(128)
+  const probe = new T.CubeCamera(0.05, 1650, target)
+  const filter = new T.PMREMGenerator(renderer)
+  function room(x, y, z) {
+    return { position: new T.Vector3(x, y, z), materials: new Set(), radiance: null, dirty: true }
   }
-  // Refresh only on first entry and committed light changes. Exclude the old
-  // probe during capture so returning to a preset never accumulates reflections.
-  let radiance = null
-  function captureLounge() {
-    for (const m of reflective) m.envMap = null
-    const target = new T.WebGLCubeRenderTarget(128)
-    const probe = new T.CubeCamera(0.05, 1650, target)
-    probe.position.set(-49, nav.floor + 1.26, 7.8)
+  function invalidate() {
+    for (const room of rooms) room.dirty = true
+    previousSky = null
+  }
+  function capture(room) {
+    const hidden = panels.filter((panel) => !panel.visible)
+    for (const panel of hidden) panel.visible = true
+    for (const m of room.materials) m.envMap = null
+    probe.position.copy(room.position)
     backdrop.position.copy(probe.position)
-    local.visible = false
     probe.update(renderer, scene)
-    local.visible = true
-    const filter = new T.PMREMGenerator(renderer)
-    radiance = filter.fromCubemap(target.texture, radiance)
-    for (const m of reflective) {
-      m.envMap = radiance.texture
-      m.envMapIntensity = 0.84
-      m.needsUpdate = true
+    room.radiance = filter.fromCubemap(target.texture, room.radiance)
+    for (const m of room.materials) {
+      m.envMap = room.radiance.texture
+      m.envMapIntensity = m.transparent ? 0.43 : 0.84
     }
-    target.dispose()
-    filter.dispose()
+    for (const panel of hidden) panel.visible = false
+    room.dirty = false
+    stats.rooms++
   }
   function configure(mode) {
     const walk = mode === 'interior'
     deckLighting.enable(mode !== 'exterior')
+    if (mode === 'exterior') {
+      // Outside, glazing reflects the current sky, even over long voyages.
+      for (const room of rooms) for (const m of room.materials) m.envMap = null
+    }
     for (const node of inside) node.visible = mode !== 'exterior'
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
     for (const pane of glazing) {
       const seeInside = walk || (mode === 'cutaway' && pane.name === 'Panorama glass')
       pane.opacity = seeInside ? 0.12 : 0.89
     }
-    local.visible = walk
-    lamps.forEach((light) => (light.visible = walk))
-    previousSky = null
+    invalidate()
   }
   const warm = new T.Color(0xff9451)
   const noon = new T.Color(0xffeed9)
   const cool = new T.Color(0x9ebaea)
   const skyWhite = new T.Color(0xe1ecff)
-  let previousSky, capturedLight, reflectedLight, capturedHeading
+  let previousSky, capturedLight, capturedSky
+  let nextProbe = 0,
+    lastProbe
+  const lastDirection = new T.Vector3()
 
   // Keep the distant lighting cheap during accelerated time. Both probes
   // are static between appreciable changes in brightness or colour.
@@ -130,10 +147,12 @@ export async function makeWorld(renderer, progress) {
     const light = naturalLight(sample)
     const { daylight, diffuse, solar, lunar } = light
     sky.update(sample, light, renderer.getPixelRatio())
-    sun.position.fromArray(sample.sun.direction)
+    const tilt = attitude(sample)
+    backdrop.quaternion.copy(tilt)
+    sun.position.fromArray(sample.sun.direction).applyQuaternion(tilt)
     sun.color.copy(warm).lerp(noon, daylight)
-    sun.intensity = (walk ? 0.18 : 3.27) * solar
-    moonlight.position.fromArray(sample.moon.direction)
+    sun.intensity = 3.27 * solar
+    moonlight.position.fromArray(sample.moon.direction).applyQuaternion(tilt)
     moonlight.intensity = 0.135 * lunar
     edge.intensity = (walk ? 0.1 : 0.64) * diffuse
     ambient.color.copy(cool).lerp(skyWhite, diffuse)
@@ -144,26 +163,38 @@ export async function makeWorld(renderer, progress) {
       pane.emissive.setHex(0xffbf73)
       pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
     }
-    const headingChanged = capturedHeading !== sample.heading
-    if (headingChanged || changed(light, capturedLight)) {
+    const direction = solar > 0 ? sun.position : moonlight.position
+    const rotated =
+      !capturedSky ||
+      ['heading', 'pitch', 'roll'].some((key) => Math.abs(capturedSky[key] - sample[key]) >= 3)
+    if (rotated || changed(light, capturedLight) || lastDirection.distanceToSquared(direction) > 0.025) {
       ship.visible = false
       skyProbe.position.copy(backdrop.position)
       skyProbe.update(renderer, scene)
       ship.visible = true
+      stats.sky++
       capturedLight = light
-      capturedHeading = sample.heading
-      if (headingChanged) reflectedLight = null
+      capturedSky = sample
+      lastDirection.copy(direction)
+      for (const room of rooms) room.dirty = true
     }
-    deckLighting.follow(sample, light, sun.color)
-    if (walk && changed(light, reflectedLight)) {
-      captureLounge()
-      reflectedLight = light
-    }
+    deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample) {
     if (previousSky !== sample) {
       illuminate(sample, mode)
       previousSky = sample
+    }
+    const now = performance.now()
+    if (mode !== 'exterior' && now >= nextProbe) {
+      const near = camera.position.x < -70 ? helm : lounge
+      const other = near === helm ? lounge : helm
+      const room = other.dirty && lastProbe === near ? other : near.dirty ? near : rooms.find((r) => r.dirty)
+      if (room) {
+        capture(room)
+        lastProbe = room
+        nextProbe = now + 120
+      }
     }
     backdrop.position.copy(camera.position)
     for (const rotor of rotors) rotor.rotation.x += dt * 2.85
@@ -171,16 +202,7 @@ export async function makeWorld(renderer, progress) {
       for (const node of panels)
         node.visible = node.name.endsWith('Port') ? camera.position.z < 0 : camera.position.z >= 0
     }
-    if (mode === 'interior') {
-      local.position.copy(camera.position)
-      local.position.y += 0.63
-      const inCar = camera.position.y < nav.floor && camera.position.x < -76
-      lamps.forEach((lamp, i) => {
-        if (inCar) lamp.position.set([41.3, 44, 46.2][i] - 125, -18.72, 0)
-        else lamp.position.set(T.MathUtils.clamp(camera.position.x, -59, -33), -13.32, (i - 1) * 7.8)
-      })
-    }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, nav, hubs, configure, update, deckLighting }
+  return { scene, ship, nav, hubs, configure, update, deckLighting }
 }
