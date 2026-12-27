@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
 export const WALK_SPEED = 2.4
@@ -39,15 +40,48 @@ function touchesFurniture(item, x, y, r) {
   const v = Math.max(0, Math.abs(dy * c - dx * s) - item.depth / 2)
   return u * u + v * v < r * r
 }
+const radius = 0.28
+const partitions = new WeakMap()
+const obstacles = new WeakMap()
+
+function nearWalls(walls, x, y) {
+  let index = partitions.get(walls)
+  if (!index) {
+    index = new SpatialGrid()
+    for (const wall of walls) {
+      const [a, b, c, d] = wall
+      index.insert(wall, a - radius, b + radius, c - radius, d + radius)
+    }
+    partitions.set(walls, index)
+  }
+  return index.at(x, y)
+}
+
+function nearFurniture(items, x, y) {
+  let index = obstacles.get(items)
+  if (!index) {
+    index = new SpatialGrid()
+    for (const item of items) {
+      // The enclosing circle covers every orientation. Narrow phase still
+      // uses each measured rectangle, including its rotated corners.
+      const d = radius + (item.radius ?? Math.hypot(item.width, item.depth) * 0.5)
+      index.insert(item, item.x - d, item.x + d, item.y - d, item.y + d)
+    }
+    obstacles.set(items, index)
+  }
+  return index.at(x, y)
+}
+
 export function canStand(nav, x, y, onBridge = false) {
-  const r = 0.28
+  const r = radius
   const walls = onBridge ? nav.bridge.walls : nav.walls
-  if (walls.some(([a, b, c, d]) => x > a - r && x < b + r && y > c - r && y < d + r)) return false
+  if (nearWalls(walls, x, y).some(([a, b, c, d]) => x > a - r && x < b + r && y > c - r && y < d + r))
+    return false
   if (onBridge) {
     const { center, lengthRadius, widthRadius } = nav.bridge
     return ((x - center) / (lengthRadius - r)) ** 2 + (y / (widthRadius - r)) ** 2 < 1
   }
-  if (nav.furniture.some((item) => touchesFurniture(item, x, y, r))) return false
+  if (nearFurniture(nav.furniture, x, y).some((item) => touchesFurniture(item, x, y, r))) return false
   const zone = nav.zones.find(([a, b]) => x >= a && x < b)
   if (!zone) return false
   let width = zone[2]

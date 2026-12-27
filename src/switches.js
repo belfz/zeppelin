@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { SpatialGrid } from './spatial-grid.js'
+import { obstructionTest } from './obstruction.js'
 
 const reach = 1.8
 const facing = new T.Vector3()
@@ -9,7 +11,7 @@ const axis = new T.Vector3(1, 0, 0)
 
 // Allow a little aiming error on small plates, especially at arm's length.
 // Check the actual line to the pivot so a partition or freight still blocks use.
-export function pickControl(camera, targets, ship) {
+export function pickControl(camera, targets, blocked) {
   camera.getWorldDirection(facing)
   let selected,
     best = 0.88
@@ -22,8 +24,7 @@ export function pickControl(camera, targets, ship) {
     if (aim <= best || delta.dot(target.normal) > -0.22) continue
     ray.set(camera.position, delta)
     ray.far = distance - 0.008
-    const blocked = ray.intersectObject(ship, true).some((hit) => hit.object !== target.lever)
-    if (!blocked) {
+    if (!blocked(ray, target.lever)) {
       selected = target
       best = aim
     }
@@ -33,12 +34,15 @@ export function pickControl(camera, targets, ship) {
 
 export function shipSwitches(ship, circuits) {
   const targets = []
+  const nearby = new SpatialGrid()
+  const blocked = obstructionTest(ship)
   for (const lever of ship.children) {
     const id = lever.userData.switchCircuit
     if (!id) continue
     const arc = T.MathUtils.degToRad(lever.userData.throwDegrees)
     const mount = lever.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(axis, arc))
-    targets.push({
+    const { x, z } = lever.position
+    const target = {
       id,
       lever,
       arc,
@@ -47,7 +51,9 @@ export function shipSwitches(ship, circuits) {
       position: lever.position,
       normal: new T.Vector3(0, 0, 1).applyQuaternion(mount),
       title: circuits.groups.get(id).title,
-    })
+    }
+    targets.push(target)
+    nearby.insert(target, x - reach, x + reach, z - reach, z + reach)
   }
   function update(dt) {
     for (const target of targets) {
@@ -61,7 +67,7 @@ export function shipSwitches(ship, circuits) {
     }
   }
   function focus(camera) {
-    return pickControl(camera, targets, ship)
+    return pickControl(camera, nearby.at(camera.position.x, camera.position.z), blocked)
   }
   return { update, focus }
 }

@@ -142,6 +142,7 @@ async function start() {
   const sampleSky = skySampler()
   const panel = voyagePanel(voyage, () => {
     closeMenus()
+    ladder.hidden = true
     walk.keys.clear()
     walk.releaseMouse()
   })
@@ -300,6 +301,7 @@ async function start() {
     const opening = list.hidden
     closeMenus()
     list.hidden = !opening
+    if (opening) ladder.hidden = true
     location.setAttribute('aria-expanded', String(!list.hidden))
     for (const b of list.children)
       b.setAttribute('aria-current', String(b.textContent === $('#location span').textContent))
@@ -310,6 +312,7 @@ async function start() {
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
+    ladder.hidden = true
     walk.keys.clear()
     walk.releaseMouse()
     help.showModal()
