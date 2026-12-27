@@ -14,6 +14,30 @@ for (const [prefix, count] of Object.entries({ Rotor: 4, Cell: 16, Removable: 4,
 const bounds = gltf.meshes.flatMap((m) => m.primitives.map((p) => gltf.accessors[p.attributes.POSITION]))
 assert.equal(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((b) => b.min[0])), 250)
 assert.ok(gltf.images.every((i) => i.bufferView !== undefined))
+// Verify the exported material links, including data maps that may be packed by Blender.
+function imageName(texture) {
+  return gltf.images[gltf.textures[texture.index].source].name
+}
+for (const [name, texture] of Object.entries({
+  Velour: 'carpet',
+  'Lagoon moquette': 'moquette',
+  'Ivory silk': 'ivory',
+  'Chestnut veneer': 'walnut',
+  'Walnut rails': 'walnut',
+  'Satin brass': 'satin',
+  'Polished aluminium': 'polish',
+})) {
+  const { pbrMetallicRoughness: pbr, normalTexture, extras } = gltf.materials.find((m) => m.name === name)
+  assert.ok(extras.repeat_m.length === 2 && extras.repeat_m.every((m) => m > 0))
+  if (['walnut', 'satin', 'polish'].includes(texture)) assert.ok(extras.loungeReflection)
+  assert.equal(imageName(pbr.metallicRoughnessTexture), texture + '-mr')
+  if (texture !== 'polish') assert.equal(imageName(normalTexture), texture + '-normal')
+  if (!['satin', 'polish'].includes(texture)) assert.equal(imageName(pbr.baseColorTexture), texture)
+}
+const contact = gltf.meshes.find((m) => m.name === 'Lounge contacts').primitives[0]
+assert.equal(gltf.materials[contact.material].alphaMode, 'BLEND')
+assert.equal(gltf.accessors[contact.attributes.COLOR_0].type, 'VEC4')
+assert.equal(contact.attributes.COLOR_1, undefined, 'Contact opacity must be in the first colour channel')
 console.log(
   '250 m GLB, four engines and pivoted rotors, 16 cells, split shell and embedded textures verified.',
 )
@@ -76,24 +100,45 @@ console.log('Port lounge camera positions and both walking routes are clear.')
 // Compare the ship-local footprints with the linked Blender instances in the GLB.
 const seats = nav.furniture.filter(({ x, y }) => x >= route.from && x <= route.to && y < -5.76)
 const chairs = gltf.nodes.filter((node) => node.name.startsWith('Lounge chair '))
+const cabinets = gltf.nodes.filter((node) => node.name.startsWith('Lounge cabinet '))
 const table = seats.find((item) => item.radius)
-assert.equal(seats.length, 3)
+assert.equal(seats.length, 5)
 assert.equal(chairs.length, 2)
 assert.equal(chairs[0].mesh, chairs[1].mesh)
-for (const node of [...chairs, gltf.nodes.find((node) => node.name === 'Lounge table')]) {
+assert.equal(cabinets.length, 2)
+assert.equal(cabinets[0].mesh, cabinets[1].mesh)
+for (const node of [...chairs, ...cabinets, gltf.nodes.find((node) => node.name === 'Lounge table')]) {
   const [x, height, z] = node.translation
   assert.equal(height, nav.floor)
-  const item = seats.find((p) => Math.hypot(p.x - (x + 125), p.y + z) < 0.01)
+  const item = seats.find((p) => p.name === node.name)
   assert.ok(item, 'Missing footprint for ' + node.name)
+  // Recover the centre and extents independently from all the exported primitives.
+  // The mesh pivot can differ from the centre, e.g. because of drawer pulls.
+  const parts = gltf.meshes[node.mesh].primitives.map((p) => gltf.accessors[p.attributes.POSITION])
+  const extents = (axis) => [
+    Math.min(...parts.map((p) => p.min[axis])),
+    Math.max(...parts.map((p) => p.max[axis])),
+  ]
+  const [left, right] = extents(0)
+  const [near, far] = extents(2)
+  const rotation = node.rotation || [0, 0, 0, 1]
+  const angle = 2 * Math.atan2(rotation[1], rotation[3])
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const localX = (left + right) / 2
+  const localY = -(near + far) / 2
+  assert.ok(Math.abs(item.x - (x + 125 + c * localX - s * localY)) < 0.0001)
+  assert.ok(Math.abs(item.y - (-z + s * localX + c * localY)) < 0.0001)
   assert.ok(!canStand(nav, item.x, item.y))
   if (item === table) {
+    assert.ok(Math.abs(item.radius - right) < 0.0001)
     assert.ok(item.y - item.radius >= -8.3 && item.y + item.radius <= -5.9)
     assert.ok(item.x - item.radius >= 73.2 && item.x + item.radius <= 78.8)
     continue
   }
-  const c = Math.cos(item.angle)
-  const s = Math.sin(item.angle)
-  assert.ok(Math.abs(2 * Math.atan2(node.rotation[1], node.rotation[3]) - item.angle) < 0.0001)
+  assert.ok(Math.abs(angle - item.angle) < 0.0001)
+  assert.ok(Math.abs(right - left - item.width) < 0.0001)
+  assert.ok(Math.abs(far - near - item.depth) < 0.0001)
   for (const u of [-item.width / 2, item.width / 2]) {
     for (const v of [-item.depth / 2, item.depth / 2]) {
       const px = item.x + u * c - v * s
@@ -101,6 +146,10 @@ for (const node of [...chairs, gltf.nodes.find((node) => node.name === 'Lounge t
       assert.ok(px >= 73.2 && px <= 78.8 && py >= -8.3 && py <= -5.9)
       assert.ok(!canStand(nav, px, py))
     }
+  }
+  if (cabinets.includes(node)) {
+    assert.ok(!canStand(nav, item.x, item.y - item.depth / 2 - 0.27))
+    continue
   }
   // On the window side, only the player's radius should extend past the chair.
   const edge = item.width / 2

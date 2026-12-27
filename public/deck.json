@@ -447,10 +447,17 @@
    174.05,
    -2.1,
    2.1
+  ],
+  [
+   73.165,
+   78.835,
+   -5.895,
+   -5.769
   ]
  ],
  "furniture": [
   {
+   "name": "Lounge chair forward",
    "x": 74.9807,
    "y": -6.9804,
    "angle": 1.0471975803375244,
@@ -458,6 +465,7 @@
    "depth": 0.7445
   },
   {
+   "name": "Lounge chair aft",
    "x": 77.0193,
    "y": -6.9804,
    "angle": -1.0471975803375244,
@@ -465,9 +473,26 @@
    "depth": 0.7445
   },
   {
+   "name": "Lounge table",
    "x": 76,
    "y": -7.52,
    "radius": 0.42
+  },
+  {
+   "name": "Lounge cabinet forward",
+   "x": 74.15,
+   "y": -6.1788,
+   "angle": 0.0,
+   "width": 0.66,
+   "depth": 0.5376
+  },
+  {
+   "name": "Lounge cabinet aft",
+   "x": 77.85,
+   "y": -6.1788,
+   "angle": 0.0,
+   "width": 0.66,
+   "depth": 0.5376
   }
  ],
  "hull": [

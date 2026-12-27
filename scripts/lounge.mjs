@@ -5,6 +5,10 @@ export const views = [
   { name: 'entrance', x: 66, y: -9.05, yaw: 1.42, pitch: -0.085 },
   { name: 'opposite', x: 90.9, y: -7.45, yaw: -1.58, pitch: -0.065 },
   { name: 'handrail', x: 76, y: -11.7, yaw: 0, pitch: -0.245 },
+  { name: 'seating', x: 76, y: -9.14, yaw: 0, pitch: -0.30 },
+  { name: 'upholstery', x: 75.31, y: -7.8, yaw: -0.39, pitch: -0.94 },
+  { name: 'teatime', x: 76, y: -8.25, yaw: 0, pitch: -0.96 },
+  { name: 'joinery', x: 73.65, y: -7.31, yaw: 0.38, pitch: -0.52 },
 ]
 
 export const route = { from: 73, to: 79, speed: WALK_SPEED, y: -10.95, pitch: -0.22, warmup: 2, passes: 12 }

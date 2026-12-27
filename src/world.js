@@ -49,7 +49,10 @@ function sky(map, clouds) {
 function deckLight(shader) {
   shader.vertexShader =
     'varying vec3 station;\n' +
-    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nstation = position;')
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nstation = (modelMatrix * vec4(position, 1.)).xyz;',
+    )
   shader.fragmentShader =
     'varying vec3 station;\n' +
     shader.fragmentShader.replace(
@@ -107,10 +110,14 @@ export async function makeWorld(renderer, progress) {
     if (node.name.startsWith('Removable')) panels.push(node)
     if (/^(Cell|Ring|Cargo)/.test(node.name) || node.name.includes('Lining')) inside.push(node)
   }
+  const reflective = new Set()
   ship.traverse((node) => {
     if (!node.isMesh) return
     const m = node.material
-    if (m.map) m.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    for (const map of [m.map, m.normalMap, m.roughnessMap]) {
+      if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    }
+    if (m.userData.loungeReflection) reflective.add(m)
     if (m.name === 'Glazing') m.envMapIntensity = 1.6
     if (m.name === 'Panorama glass' || m.name === 'Bridge glass') {
       m.depthWrite = false
@@ -137,6 +144,26 @@ export async function makeWorld(renderer, progress) {
     lamps.push(light)
     scene.add(light)
   }
+  // Capture the cabin once. Prefilter the six faces for roughness, then discard the source.
+  function captureLounge() {
+    const target = new T.WebGLCubeRenderTarget(128)
+    const probe = new T.CubeCamera(0.05, 1650, target)
+    probe.position.set(-49, nav.floor + 1.26, 7.8)
+    backdrop.position.copy(probe.position)
+    local.visible = false
+    probe.update(renderer, scene)
+    local.visible = true
+    const filter = new T.PMREMGenerator(renderer)
+    const radiance = filter.fromCubemap(target.texture).texture
+    for (const m of reflective) {
+      m.envMap = radiance
+      m.envMapIntensity = 0.84
+      m.needsUpdate = true
+    }
+    target.dispose()
+    filter.dispose()
+    reflective.clear()
+  }
   function configure(mode) {
     const walk = mode === 'interior'
     for (const node of inside) node.visible = mode !== 'exterior'
@@ -151,6 +178,7 @@ export async function makeWorld(renderer, progress) {
     scene.environmentIntensity = walk ? 0.28 : 0.65
     local.visible = walk
     lamps.forEach((light) => (light.visible = walk))
+    if (walk && reflective.size) captureLounge()
   }
   function update(mode, camera, dt) {
     backdrop.position.copy(camera.position)

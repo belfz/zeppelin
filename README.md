@@ -21,10 +21,10 @@ Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and o
 
 ## Model and scope
 
-- **model/Aurelia.blend** is the editable scene with six packed textures. Collections separate the envelope, tail, control car, power cars, cells and girders, passenger rooms, and service deck. The meshes named Removable and Removable Lining are the side panels.
+- **model/Aurelia.blend** is the editable scene with packed textures. Collections separate the envelope, tail, control car, power cars, cells and girders, passenger rooms, and service deck. The meshes named Removable and Removable Lining are the side panels.
 - **public/aurelia.glb** is the GLB with embedded textures. Independent rotor nodes pivot about their shafts. The application adds lighting, sky, a fabric shading pass and the walking camera.
 - **public/deck.json** contains the walkable widths, partitions, rail boundaries, furniture footprints and hull profile. One scene unit is one metre. Station 0 is the bow. At station s and transverse coordinate t the Blender point is (s − 125, t, height) and the Three.js point is (s − 125, height, −t).
-- The **Port lounge** collection uses two linked instances of one chair mesh. The generator measures each chair as a rotated rectangle and the table as a circle for the 0.28 m player radius. The rest of the lounge, cabins and dining room are unfurnished.
+- The **Port lounge** collection includes linked chairs and cabinets, a tea service, a radio, books, flowers and framed artwork. See the [material study and close-ups](docs/lounge/materials/README.md) for texture scales, reflections and performance. The generator measures each chair and cabinet as a rotated rectangle and the table as a circle for the 0.28 m player radius. The rest of the lounge, cabins and dining room are unfurnished.
 - The upper walkway runs from stations 48 to 174 at −16 m. A ladder at station 47.5 connects it to the control car at −20.64 m. Engine interiors and gas cells are outside the walkable area. Flight controls, terrain and a map are future work.
 
 ## Rebuild and verify
@@ -34,7 +34,7 @@ Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and o
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
-- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
+- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
 
 ## References and design choices
 

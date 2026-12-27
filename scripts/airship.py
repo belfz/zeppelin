@@ -34,13 +34,39 @@ def material(name, color="ffffff", metal=0, rough=0.6, tex=None, emit=0):
     bs.inputs["Roughness"].default_value = rough
     m.use_backface_culling = False
     if tex:
-        t = m.node_tree.nodes.new("ShaderNodeTexImage")
-        t.image = bpy.data.images.load(str(root / "model" / (tex + ".jpg")))
-        t.location = (-420, 320)
+        t = image_node(m, tex, 320)
         m.node_tree.links.new(t.outputs["Color"], bs.inputs["Base Color"])
     if emit:
         bs.inputs["Emission Color"].default_value = m.diffuse_color
         bs.inputs["Emission Strength"].default_value = emit
+    return m
+
+
+def image_node(m, name, y, data=False):
+    node = m.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = bpy.data.images.load(str(root / "model" / (name + ".jpg")), check_existing=True)
+    if data:
+        node.image.colorspace_settings.name = "Non-Color"
+    node.location = (-780, y)
+    return node
+
+
+def surface(name, texture, repeat, color=None, normal=True):
+    # The glTF exporter recognises separate G roughness and B metallic from one image.
+    m = material(name, color or "ffffff", tex=None if color else texture)
+    m["repeat_m"] = repeat
+    nodes, link = m.node_tree.nodes, m.node_tree.links.new
+    bs = nodes.get("Principled BSDF")
+    separate = nodes.new("ShaderNodeSeparateColor")
+    separate.location = (-390, 0)
+    link(image_node(m, texture + "-mr", -10, True).outputs["Color"], separate.inputs[0])
+    link(separate.outputs[1], bs.inputs["Roughness"])
+    link(separate.outputs[2], bs.inputs["Metallic"])
+    if normal:
+        bump = nodes.new("ShaderNodeNormalMap")
+        bump.location = (-390, -330)
+        link(image_node(m, texture + "-normal", -340, True).outputs["Color"], bump.inputs["Color"])
+        link(bump.outputs["Normal"], bs.inputs["Normal"])
     return m
 
 
@@ -74,7 +100,17 @@ class Mesh:
         if uv is None:
             n = (V(ps[1]) - V(ps[0])).cross(V(ps[2]) - V(ps[0]))
             k = max(range(3), key=lambda j: abs(n[j]))
-            uv = [(p[(k + 1) % 3] / 2, p[(k + 2) % 3] / 2) for p in ps]
+            u, v = (k + 1) % 3, (k + 2) % 3
+            if "repeat_m" in m:
+                # Broad vertical faces follow gravity. The wainscot has upright veneer.
+                if k != 2:
+                    u, v = 1 - k, 2
+                    if m.get("upright"):
+                        u, v = v, u
+                w, h = m["repeat_m"]
+            else:
+                w, h = 2, 2
+            uv = [(p[u] / w, p[v] / h) for p in ps]
         self.uv.extend(uv)
         if m not in self.mats:
             self.mats.append(m)
@@ -124,7 +160,15 @@ def box(c, size, m):
         ]
     ]
     for ids in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
-        M.face([points[i] for i in ids], m)
+        face = [points[i] for i in ids]
+        uv = None
+        if m.get("joinery"):
+            # Trim follows the longest edge of each piece, including the vertical stiles.
+            axes = [i for i in range(3) if max(p[i] for p in face) != min(p[i] for p in face)]
+            u, v = sorted(axes, key=lambda a: -size[a])
+            w, h = m["repeat_m"]
+            uv = [((p[u] - c[u]) / w, (p[v] - c[v]) / h) for p in face]
+        M.face(face, m, uv)
 
 
 def tube(p, q, r, m, n=8, end=None):
@@ -137,7 +181,14 @@ def tube(p, q, r, m, n=8, end=None):
     aa = [a + d * r for d in unit]
     bb = [b + d * (r if end == None else end) for d in unit]
     for j in range(n):
-        M.face([aa[j - 1], aa[j], bb[j], bb[j - 1]], m)
+        uv = None
+        if "repeat_m" in m:
+            # One longitudinal seam. Adjacent runs of straight rail share their origin.
+            length, width = m["repeat_m"]
+            start, end_u = a.dot(v) / length, b.dot(v) / length
+            step = tau * r / (n * width)
+            uv = [(start, j * step), (start, (j + 1) * step), (end_u, (j + 1) * step), (end_u, j * step)]
+        M.face([aa[j - 1], aa[j], bb[j], bb[j - 1]], m, uv, smooth=uv is not None)
     M.face(aa[::-1], m)
     M.face(bb, m)
 
@@ -707,10 +758,14 @@ for index, (a, b) in enumerate(zip(stations, stations[1:])):
         M.face([cell(x, j * pi / 18, k) for j in range(36)], iron)
     M.finish("Cell %02d" % (16 - index), weld=True)
 group("06   •   A deck")
-cream = material("Ivory silk", "ecdcb7")
-panel = material("Chestnut", "82402c")
+cream = surface("Ivory silk", "ivory", (0.56, 0.56))
+panel = surface("Chestnut veneer", "walnut", (1.8, 0.9))
+panel["upright"] = True
+timber = surface("Walnut rails", "walnut", (1.8, 0.9))
+timber["joinery"] = True
+brass = surface("Satin brass", "satin", (0.32, 0.32), "efd093")
 ceiling = material("Parchment", "f8ebcf")
-carpet = material("Velour", tex="carpet")
+carpet = surface("Velour", "carpet", (2.4, 2.4))
 plate = material("Tread plate", tex="deck")
 windows = material("Panorama glass", "7295a0", 0.32, 0.19)
 windows.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.21
@@ -907,13 +962,23 @@ plaque(47.045, -14.74, 1.44, "CONTROL CAR")
 M.finish("Keel signs")
 
 group("09   •   Port lounge")
-chrome = material("Polished aluminium", "e4e6e5", 0.83, 0.21)
-upholstery = material("Cognac moquette", "c47741", rough=0.86)
-welt = material("Bound edges", "824123", rough=0.71)
+chrome = surface("Polished aluminium", "polish", (0.20, 0.20), "e4e6e5", normal=False)
+upholstery = surface("Lagoon moquette", "moquette", (0.32, 0.32))
+welt = material("Bound edges", "d2ae6c", rough=0.71)
 
 
 def padded(width, depth, thickness, corner, transform):
     # Rounded plan, rolled edges and a shallow crown. The two narrow bands form the welts.
+    # Cut the two faces in cloth space before reclining or wrapping the cushion.
+    start = len(M.v)
+    weave = {}
+    repeat_u, repeat_v = upholstery["repeat_m"]
+
+    def cut(x, y, z):
+        pt = transform(x, y, z)
+        weave[pt] = (x / repeat_u, y / repeat_v)
+        return pt
+
     rings = []
     for z, inset in [
         (-0.5, 0.51),
@@ -938,23 +1003,46 @@ def padded(width, depth, thickness, corner, transform):
                 x = (width / 2 - corner) * (1 if i in (0, 3) else -1)
                 y = (depth / 2 - corner) * (1 if i < 2 else -1)
                 r = corner - inset * thickness / 2
-                loop.append(transform(x + r * cos(a), y + r * sin(a), z * thickness))
+                loop.append(cut(x + r * cos(a), y + r * sin(a), z * thickness))
         rings.append(loop)
     for i, (a, b) in enumerate(zip(rings, rings[1:])):
-        loft([a, b], welt if i in (3, 8) else upholstery, smooth=True, caps=False)
+        # A continuous boxing strip runs between the welts. Measure around the perimeter.
+        if 4 <= i < 8:
+            u = 0
+            for j in range(len(a)):
+                length = (V(a[j]) - V(a[j - 1])).length / repeat_u
+                v = (V(a[j]) - V(rings[4][j])).length / repeat_v
+                w = (V(b[j]) - V(rings[4][j])).length / repeat_v
+                M.face(
+                    [a[j - 1], a[j], b[j], b[j - 1]],
+                    upholstery,
+                    [(u, v), (u + length, v), (u + length, w), (u, w)],
+                    smooth=True,
+                )
+                u += length
+        else:
+            loft([a, b], welt if i in (3, 8) else upholstery, smooth=True, caps=False)
+        if i == 3:
+            side_start = len(M.v)
+        if i == 7:
+            side_end = len(M.v)
     # Continue the curve across the middle, including the wrap of the back cushion.
     for ring, z in [(rings[0][::-1], -0.5), (rings[-1], 0.52)]:
         inner = []
         for i in range(4):
             for j in range(6):
                 a = (i + (j + 0.5) / 6) * pi / 2
-                inner.append(transform(width * 0.29 * cos(a), depth * 0.29 * sin(a), z * thickness * 1.09))
+                inner.append(cut(width * 0.29 * cos(a), depth * 0.29 * sin(a), z * thickness * 1.09))
         if z < 0:
             inner.reverse()
         loft([ring, inner], upholstery, smooth=True, caps=False)
-        center = transform(0, 0, z * thickness * 1.13)
+        center = cut(0, 0, z * thickness * 1.13)
         for i in range(len(inner)):
             M.face([inner[i - 1], inner[i], center], upholstery, smooth=True)
+
+    for i in range(start, len(M.v)):
+        if not side_start <= i < side_end:
+            M.uv[i] = weave[M.v[i]]
 
 
 def bent_rail(x, path):
@@ -977,7 +1065,22 @@ def bent_rail(x, path):
                 for a in [tau * j / 10 for j in range(10)]
             ]
         )
-    loft(rings, chrome, smooth=True)
+    # Unroll the tubing by the distance along its centreline, including the bends.
+    length, width = chrome["repeat_m"]
+    u = 0
+    for i, (a, b) in enumerate(zip(rings, rings[1:])):
+        step = (points[i + 1] - points[i]).length / length
+        dv = tau * 0.012 / (len(a) * width)
+        for j in range(len(a)):
+            M.face(
+                [a[j - 1], a[j], b[j], b[j - 1]],
+                chrome,
+                [(u, j * dv), (u, (j + 1) * dv), (u + step, (j + 1) * dv), (u + step, j * dv)],
+                smooth=True,
+            )
+        u += step
+    M.face(rings[0][::-1], chrome)
+    M.face(rings[-1], chrome)
 
 
 def lounge_chair():
@@ -1056,11 +1159,12 @@ def place(obj, x, y, angle=0, round_top=False):
     # Measure the finished mesh before rotation so the collider follows the furniture.
     lo, hi = V(obj.bound_box[0]), V(obj.bound_box[6])
     if round_top:
-        furniture.append(dict(x=x, y=y, radius=round(hi.x, 4)))
+        furniture.append(dict(name=obj.name, x=x, y=y, radius=round(hi.x, 4)))
     else:
         center = obj.rotation_euler.to_matrix() @ ((lo + hi) / 2)
         furniture.append(
             dict(
+                name=obj.name,
                 x=round(x + center.x, 4),
                 y=round(y + center.y, 4),
                 angle=obj.rotation_euler.z,
@@ -1077,6 +1181,420 @@ collection.objects.link(aft)
 place(forward, 74.98, -6.98, 60)
 place(aft, 77.02, -6.98, -60)
 place(lounge_table(), 76, -7.52, round_top=True)
+
+# Passenger fittings. Model small assemblies at a local origin so they can be moved as units.
+china = material("Bone porcelain", "fff5dd", rough=0.19)
+lagoon = material("Peacock glaze", "114f55", rough=0.18)
+tea = material("Black tea", "5b2610", rough=0.12)
+ebony = material("Ebonite", "22191a", rough=0.26)
+paper = material("Page edges", "ead8af", rough=0.88)
+buckram = material("Atlantic buckram", "153042", rough=0.69)
+calf = material("Calfskin", "873324", rough=0.53)
+art = material("Alpine crossing", tex="alpine", rough=0.84)
+guide = material("Passage papers", tex="passage", rough=0.78)
+
+
+for finish in (chrome, brass, timber, panel, china, lagoon, tea):
+    finish["loungeReflection"] = True
+
+
+def assembly(name, x, y, z, angle=0):
+    obj = M.finish(name, pivot=(0, 0, 0), weld=True)
+    obj.location = (x - 125, y, floor + z)
+    obj.rotation_euler.z = radians(angle)
+    return obj
+
+
+def lathe(x, y, z, profile, mat, n=32, caps=True):
+    loft(
+        [
+            [(x + r * cos(tau * j / n), y + r * sin(tau * j / n), z + h) for j in range(n)]
+            for h, r in profile
+        ],
+        mat,
+        smooth=True,
+        caps=caps,
+    )
+
+
+def rectangle_frame(x, y, z, w, h, b, d, mat):
+    for sign in (-1, 1):
+        box((x, y, z + sign * (h - b) / 2), (w, d, b), mat)
+        box((x + sign * (w - b) / 2, y, z), (b, d, h - 2 * b), mat)
+
+
+def frieze():
+    barrier(76, -5.832, 5.67, 0.126)
+    # A shallow paneled lining covers the joint between cabin partitions.
+    for i in range(-3, 4):
+        x = i * 0.8
+        box((x, 0, 1.79), (0.797, 0.034, 1.785), cream)
+        box((x, -0.002, 0.498), (0.796, 0.038, 0.64), panel)
+        rectangle_frame(x, -0.025, 0.498, 0.743, 0.58, 0.012, 0.014, timber)
+        rectangle_frame(x, -0.032, 0.498, 0.706, 0.543, 0.004, 0.006, brass)
+        if i < 3:
+            box((x + 0.4, -0.023, 1.776), (0.012, 0.012, 1.765), brass)
+    for z, b, d, mat in [
+        (0.084, 0.168, 0.073, timber),
+        (0.181, 0.022, 0.063, brass),
+        (0.831, 0.063, 0.071, timber),
+        (0.877, 0.026, 0.076, brass),
+        (2.697, 0.022, 0.056, brass),
+        (2.753, 0.09, 0.07, timber),
+    ]:
+        box((0, 0, z), (5.6, d, b), mat)
+    for side in (-1, 1):
+        box((side * 2.8, 0, 1.44), (0.064, 0.062, 2.7), timber)
+        box((side * 2.8, -0.036, 1.44), (0.018, 0.014, 2.7), brass)
+    # Three stepped mouldings and a linen mount surrounding the print.
+    z = 1.766
+    box((0, -0.045, z), (3.04, 0.05, 1.204), paper)
+    rectangle_frame(0, -0.06, z, 3.126, 1.29, 0.061, 0.084, timber)
+    rectangle_frame(0, -0.09, z, 3.052, 1.216, 0.018, 0.036, brass)
+    rectangle_frame(0, -0.076, z, 2.824, 1.012, 0.012, 0.017, brass)
+    M.face(
+        [(x, -0.073, z + h) for x, h in [(-1.4, -0.4958), (1.4, -0.4958), (1.4, 0.4958), (-1.4, 0.4958)]],
+        art,
+        [(0, 0), (1, 0), (1, 1), (0, 1)],
+    )
+    for side in (-1, 1):
+        x = side * 2.2
+        box((x, -0.049, 1.865), (0.194, 0.062, 0.64), timber)
+        rectangle_frame(x, -0.089, 1.865, 0.18, 0.624, 0.012, 0.022, brass)
+        for k in (-1, 1):
+            box((x, -0.11, 1.865 + k * 0.235), (0.142, 0.147, 0.033), brass)
+            for i in range(3):
+                r = 0.107 - i * 0.014
+                h = 1.865 + k * (0.232 + 0.018 * i)
+                lathe(x, -0.129, h, [(0, r), (0.014, r)], brass, 24)
+        lathe(x, -0.129, 1.645, [(0, 0.079), (0.445, 0.079)], lamp, 24)
+        for i in range(-3, 4):
+            a = i * pi / 7
+            t = x + 0.081 * sin(a), -0.129 - 0.081 * cos(a)
+            tube((*t, 1.644), (*t, 2.1), 0.005, brass, 8)
+    assembly("Lake crossing and fluted sconces", 76, -5.854, 0)
+
+
+def cabinet():
+    box((0, 0, 0.4), (0.602, 0.454, 0.66), panel)
+    for h, w, d, b, mat in [
+        (0.046, 0.545, 0.405, 0.092, ebony),
+        (0.089, 0.59, 0.444, 0.018, brass),
+        (0.12, 0.622, 0.47, 0.045, timber),
+        (0.723, 0.644, 0.484, 0.024, brass),
+        (0.758, 0.66, 0.5, 0.046, timber),
+    ]:
+        box((0, 0, h), (w, d, b), mat)
+    for i in range(3):
+        z = 0.242 + i * 0.183
+        box((0, -0.23, z), (0.542, 0.033, 0.171), timber)
+        rectangle_frame(0, -0.25, z, 0.506, 0.139, 0.007, 0.008, brass)
+        for x in (-0.084, 0.084):
+            tube((x, -0.245, z), (x, -0.278, z), 0.015, brass, 12)
+        tube((-0.101, -0.277, z), (0.101, -0.277, z), 0.011, brass, 12)
+    return M.finish("Lounge cabinet forward", pivot=(0, 0, 0), weld=True)
+
+
+def radio():
+    box((0, 0, 0.14), (0.46, 0.196, 0.265), timber)
+    for z in [0.018, 0.263]:
+        box((0, 0, z), (0.482, 0.211, 0.024), ebony)
+        box((0, 0, z + 0.014), (0.479, 0.212, 0.006), brass)
+    box((-0.08, -0.103, 0.144), (0.26, 0.021, 0.184), ebony)
+    for j in range(11):
+        box((-0.08, -0.116, 0.065 + j * 0.016), (0.251, 0.012, 0.009), timber)
+    rectangle_frame(-0.08, -0.123, 0.145, 0.264, 0.198, 0.009, 0.009, brass)
+    for r, y, mat in [(0.067, -0.116, brass), (0.059, -0.119, ebony), (0.052, -0.121, paper)]:
+        tube((0.134, -0.097, 0.174), (0.134, y, 0.174), r, mat, 36)
+    for j in range(17):
+        t = pi * j / 16
+
+        def tick(r):
+            return (0.134 + r * cos(t), -0.123, 0.174 + r * sin(t))
+
+        tube(tick(0.039 if j % 4 else 0.033), tick(0.046), 0.0014, ebony, 5)
+    tube(tick(0), (0.154, -0.125, 0.211), 0.002, calf)
+    for x in (0.094, 0.17):
+        tube((x, -0.094, 0.067), (x, -0.136, 0.067), 0.022, ebony, 20)
+        tube((x, -0.136, 0.067), (x, -0.14, 0.067), 0.016, brass, 20)
+    assembly("Walnut radio and tuning dial", 74.15, -6.16, 0.781, 9)
+
+
+def bouquet():
+    leaf = material("Eucalyptus", "385d39")
+    coral = material("Poppy", "d43a26")
+    lathe(
+        0,
+        0,
+        0,
+        [
+            (0, 0.072),
+            (0.015, 0.081),
+            (0.06, 0.069),
+            (0.18, 0.106),
+            (0.229, 0.086),
+            (0.268, 0.047),
+            (0.301, 0.052),
+            (0.308, 0.056),
+            (0.308, 0.048),
+            (0.282, 0.041),
+        ],
+        lagoon,
+    )
+    for z, r in [(0.015, 0.082), (0.18, 0.107), (0.303, 0.057)]:
+        lathe(0, 0, z, [(0, r), (0.006, r)], brass, caps=False)
+    for j in range(11):
+        a = j * 2.4
+        reach = 0.048 + 0.11 * (j % 4) / 3
+        tip = V((reach * cos(a), reach * sin(a), 0.68 - reach + j % 3 * 0.037))
+        start = V((0, 0, 0.267))
+        tube(start, tip, 0.003, leaf, 5)
+        stem = (tip - start).normalized()
+        radial = V((cos(a), sin(a), 0.45)).normalized()
+        tangent = V((-sin(a), cos(a), 0))
+        mid = start.lerp(tip, 0.43)
+        M.face(
+            [
+                mid,
+                mid + 0.068 * radial + 0.025 * tangent,
+                mid + 0.14 * radial,
+                mid + 0.068 * radial - 0.025 * tangent,
+            ],
+            leaf,
+        )
+        axis = (stem + radial).normalized()
+        for i in range(6):
+            t = tau * i / 6
+            out = tangent * cos(t) + axis.cross(tangent) * sin(t)
+            width = axis.cross(out) * 0.025
+            p = tip + 0.045 * out + 0.027 * axis
+            M.face([tip, p - width, p + 0.012 * out + 0.008 * axis, p + width], coral if j % 3 else china)
+        bulb(tip + 0.015 * axis, (0.015, 0.015, 0.013), brass)
+    assembly("Fluted vase and poppies", 78, -6.13, 0.781)
+
+
+def book(w, d, h, mat, cover=False):
+    box((0, 0, h / 2), (w - 0.008, d - 0.01, h - 0.005), paper)
+    for z in (0.0015, h - 0.0015):
+        box((0, 0, z), (w, d, 0.003), mat)
+    box((-w / 2 + 0.001, 0, h / 2), (0.005, d, h), mat)
+    if cover:
+        M.face(
+            [(x * w, y * d, h + 0.0003) for x, y in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]],
+            guide,
+            [(0, 0), (0.5, 0), (0.5, 1), (0, 1)],
+        )
+
+
+frieze()
+left = cabinet()
+right = left.copy()
+right.name = "Lounge cabinet aft"
+collection.objects.link(right)
+place(left, 74.15, -6.16)
+place(right, 77.85, -6.16)
+radio()
+bouquet()
+for i, mat in enumerate([calf, lagoon, buckram]):
+    book(0.166, 0.226, 0.03, mat, i == 2)
+    assembly("Library volume %d" % i, 77.698, -6.23, 0.781 + 0.03 * i, (-8, 7, -4)[i])
+
+
+def porcelain_arc(x, y, z, path, mat):
+    # Sweep through a series of sections in the vertical plane of the handle or spout.
+    rings = []
+    for i, (u, v, r) in enumerate(path):
+        start, end = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
+        angle = atan2(end[1] - start[1], end[0] - start[0])
+        rings.append(
+            [
+                (x + u - r * sin(angle) * sin(t), y + r * cos(t), z + v + r * cos(angle) * sin(t))
+                for t in (tau * j / 12 for j in range(12))
+            ]
+        )
+    loft(rings, mat, True)
+
+
+def tea_set():
+    for s in (-1, 1):
+        x, y = s * 0.228, 0.018 + s * 0.026
+        lathe(
+            x,
+            y,
+            0,
+            [
+                (0, 0.045),
+                (0.003, 0.051),
+                (0.009, 0.071),
+                (0.016, 0.08),
+                (0.019, 0.079),
+                (0.015, 0.064),
+                (0.008, 0.042),
+                (0.008, 0.028),
+            ],
+            china,
+        )
+        lathe(x, y, 0, [(0.0185, 0.079), (0.018, 0.075)], brass, caps=False)
+        lathe(
+            x,
+            y,
+            0.008,
+            [
+                (0, 0.025),
+                (0.007, 0.026),
+                (0.013, 0.032),
+                (0.027, 0.039),
+                (0.051, 0.044),
+                (0.065, 0.046),
+                (0.066, 0.043),
+                (0.048, 0.041),
+                (0.018, 0.029),
+            ],
+            china,
+        )
+        for h, r, mat in [(0.059, 0.0449, lagoon), (0.071, 0.046, brass)]:
+            lathe(x, y, h, [(0, r), (0.003, r + 0.0005)], mat, caps=False)
+        lathe(x, y, 0.059, [(0, 0.041), (0.002, 0.0425)], tea)
+        porcelain_arc(
+            x,
+            y,
+            0,
+            [
+                (s * (0.041 + 0.024 * cos(t)), 0.048 + 0.019 * sin(t), 0.0045)
+                for t in (pi * (0.60 - i * 0.1) for i in range(14))
+            ],
+            china,
+        )
+        # Bowl, stem and flattened end of a tea spoon beside each cup.
+        bulb((x - s * 0.029, y - 0.053, 0.015), (0.017, 0.011, 0.003), chrome)
+        tube((x - s * 0.023, y - 0.053, 0.016), (x + s * 0.067, y - 0.053, 0.025), 0.003, chrome)
+        bulb((x + s * 0.067, y - 0.053, 0.025), (0.018, 0.005, 0.0028), chrome)
+    x, y = 0, 0.182
+    lathe(
+        x,
+        y,
+        0,
+        [
+            (0, 0.056),
+            (0.006, 0.061),
+            (0.013, 0.059),
+            (0.026, 0.075),
+            (0.066, 0.093),
+            (0.097, 0.096),
+            (0.123, 0.09),
+            (0.15, 0.077),
+            (0.165, 0.062),
+            (0.178, 0.061),
+        ],
+        china,
+    )
+    lathe(x, y, 0, [(0.132, 0.086), (0.15, 0.0775)], lagoon, caps=False)
+    for h, r in [(0.008, 0.061), (0.131, 0.087), (0.149, 0.079), (0.176, 0.063)]:
+        lathe(x, y, h, [(0, r), (0.003, r)], brass, caps=False)
+    lathe(x, y, 0.18, [(0, 0.067), (0.004, 0.069), (0.011, 0.059), (0.018, 0.034), (0.019, 0.014)], china)
+    lathe(x, y, 0.198, [(0, 0.012), (0.011, 0.012), (0.017, 0.019), (0.023, 0.018), (0.027, 0.01)], brass)
+    porcelain_arc(
+        x,
+        y,
+        0,
+        [
+            (0.065 + 0.071 * cos(t), 0.101 + 0.065 * sin(t), 0.011)
+            for t in (pi * (0.5 - i / 16) for i in range(17))
+        ],
+        lagoon,
+    )
+    porcelain_arc(
+        x,
+        y,
+        0,
+        [
+            (-0.059, 0.063, 0.029),
+            (-0.097, 0.081, 0.026),
+            (-0.114, 0.11, 0.019),
+            (-0.131, 0.156, 0.013),
+            (-0.16, 0.172, 0.013),
+        ],
+        china,
+    )
+    porcelain_arc(x, y, 0, [(-0.157, 0.17, 0.014), (-0.162, 0.173, 0.014)], brass)
+    porcelain_arc(x, y, 0, [(-0.162, 0.173, 0.009), (-0.163, 0.174, 0.009)], ebony)
+    assembly("Tea for two", 76, -7.52, 0.622)
+    book(0.166, 0.224, 0.017, buckram, True)
+    assembly("Travel guide", 75.95, -7.723, 0.622, -18)
+    # Landscape boarding pass, a separate loose sheet across the cover.
+    M.face(
+        [(-0.081, -0.047, 0), (0.081, -0.047, 0), (0.081, 0.047, 0), (-0.081, 0.047, 0)],
+        guide,
+        [(0.5, 1), (0.5, 0), (1, 0), (1, 1)],
+    )
+    assembly("Boarding card", 75.952, -7.762, 0.640, 0)
+
+
+tea_set()
+
+
+# Soft, non-directional contact under stationary furnishings. A single mesh with
+# vertex alpha keeps these independent of the fabric maps and the voyage lighting.
+def contacts():
+    shade = material("Contact occlusion", "180e09", rough=1)
+    shade.surface_render_method = "BLENDED"
+    tree = shade.node_tree
+    color = tree.nodes.new("ShaderNodeVertexColor")
+    color.layer_name = "Falloff"
+    tree.links.new(color.outputs["Color"], tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    tree.links.new(color.outputs["Alpha"], tree.nodes.get("Principled BSDF").inputs["Alpha"])
+    weights = []
+
+    def patch(x, y, z, rx, ry, fade, strength, angle=0, power=1):
+        rings = []
+
+        def point(a, d):
+            def curve(v):
+                return copysign(abs(v) ** power, v)
+
+            u, v = (rx + d) * curve(cos(a)), (ry + d) * curve(sin(a))
+            return (
+                x + cos(angle) * u - sin(angle) * v,
+                y + sin(angle) * u + cos(angle) * v,
+                floor + z + 0.001,
+            )
+
+        for t in (0, 0.25, 0.5, 1):
+            rings.append([point(j * tau / 24, t * fade) for j in range(24)])
+        M.face(rings[0], shade)
+        weights.extend([strength] * 24)
+        values = (strength, strength * 0.62, strength * 0.22, 0)
+        for i, (a, b) in enumerate(zip(rings, rings[1:])):
+            for j in range(24):
+                M.face([a[j - 1], b[j - 1], b[j], a[j]], shade)
+                weights.extend([values[i], values[i + 1], values[i + 1], values[i]])
+
+    for p in furniture:
+        x, y = p["x"], p["y"]
+        if "radius" in p:
+            patch(x, y, 0, 0.225, 0.225, 0.13, 0.68)
+            patch(x, y, 0, 0.205, 0.205, 0.45, 0.36)
+        elif p["name"].startswith("Lounge chair"):
+            a = p["angle"]
+            patch(x, y, 0, 0.20, 0.21, 0.38, 0.45, a, 0.67)
+            for s in (-1, 1):
+                patch(x + s * 0.318 * cos(a), y + s * 0.318 * sin(a), 0, 0.012, 0.25, 0.063, 0.67, a, 0.42)
+        elif p["name"].startswith("Lounge cabinet"):
+            patch(x, y, 0, 0.27, 0.20, 0.175, 0.64, 0, 0.35)
+    for s in (-1, 1):
+        patch(76 + s * 0.228, -7.502 + s * 0.026, 0.622, 0.045, 0.045, 0.068, 0.58)
+    patch(76, -7.338, 0.622, 0.054, 0.054, 0.093, 0.65)
+    patch(75.95, -7.723, 0.622, 0.083, 0.112, 0.026, 0.55, radians(-18), 0.17)
+    patch(74.15, -6.16, 0.781, 0.221, 0.1, 0.047, 0.61, radians(9), 0.2)
+    patch(78, -6.13, 0.781, 0.07, 0.07, 0.05, 0.59)
+    patch(77.698, -6.23, 0.781, 0.082, 0.112, 0.025, 0.59, radians(-8), 0.2)
+    obj = M.finish("Lounge contacts")
+    attr = obj.data.color_attributes.new(name="Falloff", type="FLOAT_COLOR", domain="POINT")
+    attr.data.foreach_set("color", [v for w in weights for v in (0.009, 0.004, 0.002, w)])
+
+
+contacts()
+
 
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
@@ -1104,6 +1622,7 @@ bpy.ops.export_scene.gltf(
     filepath=str(root / "public/aurelia.glb"),
     export_format="GLB",
     export_yup=True,
+    export_extras=True,
     export_cameras=False,
     export_lights=False,
 )
