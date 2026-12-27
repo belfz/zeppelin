@@ -1,0 +1,276 @@
+import './style.css'
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import {
+  createIcons,
+  RotateCcw,
+  CircleHelp,
+  Maximize,
+  Orbit,
+  Layers,
+  Footprints,
+  MapPin,
+  ChevronDown,
+  X,
+  Mouse,
+  Move,
+  ZoomIn,
+  Keyboard,
+} from 'lucide'
+import { makeWorld } from './world.js'
+import { Walk, stops } from './walk.js'
+
+const $ = (sel) => document.querySelector(sel)
+const icons = {
+  RotateCcw,
+  CircleHelp,
+  Maximize,
+  Orbit,
+  Layers,
+  Footprints,
+  MapPin,
+  ChevronDown,
+  X,
+  Mouse,
+  Move,
+  ZoomIn,
+  Keyboard,
+}
+const refreshIcons = () => createIcons({ icons })
+const canvas = $('#view')
+const touch = matchMedia('(pointer:coarse)').matches
+const help = $('dialog')
+const list = $('#list'),
+  location = $('#location'),
+  joystick = $('#joystick')
+const buttons = [...document.querySelectorAll('nav button')]
+const modes = buttons.map((b) => b.dataset.mode)
+
+async function start() {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const camera = new T.PerspectiveCamera(42, 1, 0.04, 1650)
+  const controls = new OrbitControls(camera, canvas)
+  controls.enableDamping = true
+  controls.dampingFactor = 0.1
+  controls.minDistance = 28
+  controls.maxDistance = 650
+  controls.zoomToCursor = true
+  controls.zoomSpeed = 1.2
+  controls.rotateSpeed = 0.64
+  const world = await makeWorld(renderer, $('progress'))
+  const walk = new Walk(world.nav, canvas, joystick)
+  let mode, homeDistance
+  function resize() {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setSize(innerWidth, innerHeight, false)
+    camera.aspect = innerWidth / innerHeight
+    camera.far = Math.max(1650, 1200 / camera.aspect)
+    const halfWidth = Math.min(0.59, 0.87 * camera.aspect)
+    const previous = homeDistance
+    homeDistance = 134 / halfWidth
+    if (previous && !walk.active)
+      camera.position
+        .sub(controls.target)
+        .multiplyScalar(homeDistance / previous)
+        .add(controls.target)
+    controls.maxDistance = homeDistance * 2.8
+    camera.fov = walk.active
+      ? Math.max(69, Math.min(89, 80 / camera.aspect))
+      : 2 * T.MathUtils.radToDeg(Math.atan(halfWidth / camera.aspect))
+    camera.updateProjectionMatrix()
+  }
+  function closeList() {
+    list.hidden = true
+    location.setAttribute('aria-expanded', 'false')
+  }
+  function reset() {
+    closeList()
+    if (walk.active) {
+      walk.go('Promenade')
+      return
+    }
+    controls.enableDamping = false
+    controls.update()
+    controls.enableDamping = true
+    controls.target.set(0, 0, 0)
+    const cut = mode === 'cutaway'
+    camera.position.setFromSphericalCoords(
+      homeDistance,
+      Math.PI / 2 + (cut ? 0.058 : 0.151),
+      cut ? -0.21 : -0.75,
+    )
+    controls.update()
+  }
+  // Back the orbit camera out along its viewing ray when the long bow or
+  // tail would cross the near plane. Keep the requested orbit target intact.
+  function avoidHull() {
+    const profile = world.nav.hull
+    function inside(p) {
+      const x = p.x + 125
+      if (x < 0 || x >= 250) return false
+      const i = Math.floor(x)
+      const r = T.MathUtils.lerp(profile[i], profile[i + 1], x - i)
+      return p.y * p.y + p.z * p.z < (r + 2) ** 2
+    }
+    if (!inside(camera.position)) return
+    const direction = camera.position.clone().sub(controls.target).normalize()
+    const test = new T.Vector3()
+    let lo = 0,
+      hi = 255
+    for (let i = 0; i < 14; i++) {
+      const d = (lo + hi) / 2
+      if (inside(test.copy(camera.position).addScaledVector(direction, d))) lo = d
+      else hi = d
+    }
+    camera.position.addScaledVector(direction, hi + 1)
+  }
+  // Compensate for perspective foreshortening while preserving the pan target.
+  function centerShip() {
+    const d = camera.position.distanceTo(controls.target)
+    const dir = camera.position.clone().sub(controls.target).normalize()
+    const offset =
+      (-dir.x * 125 ** 2 * Math.cos(controls.getAzimuthalAngle())) /
+      (Math.max(d * d - 125 ** 2 * dir.x ** 2, 1) *
+        2 *
+        Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) *
+        camera.aspect)
+    const weight = T.MathUtils.smoothstep(d, 132, 215)
+    const shift = T.MathUtils.clamp(offset * weight * 0.894, -0.235, 0.235)
+    camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
+  }
+  function setMode(next, stop) {
+    mode = next
+    walk.keys.clear()
+    walk.active = mode === 'interior'
+    controls.enabled = !walk.active
+    camera.clearViewOffset()
+    camera.near = walk.active ? 0.04 : 0.48
+    world.configure(mode)
+    resize()
+    closeList()
+    if (walk.active) {
+      if (stop) walk.go(stop)
+      $('#location span').textContent = walk.update(camera, 0)
+    } else reset()
+    $('#locations').hidden = !walk.active
+    joystick.hidden = !walk.active || !touch
+    $('#pins').hidden = mode !== 'cutaway'
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
+    const tips = walk.active
+      ? [
+          ['keyboard', touch ? 'Joystick to walk' : 'WASD to walk'],
+          ['move', 'Drag to look'],
+        ]
+      : [
+          ['move', 'Drag to orbit'],
+          ['mouse', touch ? 'Pinch to zoom' : 'Scroll to zoom'],
+        ]
+    $('#tips').innerHTML = tips
+      .map(([icon, label]) => '<span><i data-lucide="' + icon + '"></i>' + label + '</span>')
+      .join('')
+    refreshIcons()
+  }
+  buttons.forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (mode !== b.dataset.mode) setMode(b.dataset.mode)
+      }),
+  )
+  for (const stop of Object.keys(stops)) {
+    const b = document.createElement('button')
+    b.textContent = stop
+    b.onclick = () => {
+      walk.go(stop)
+      closeList()
+    }
+    list.append(b)
+  }
+  const pins = ['Promenade', 'Cargo hold', 'Aft gallery'].map((stop, i) => {
+    const b = document.createElement('button')
+    b.className = 'pin'
+    b.textContent = stop
+    b.title = 'Walk here'
+    b.onclick = () => setMode('interior', stop)
+    $('#pins').append(b)
+    return { b, pos: new T.Vector3([78, 128, 168][i] - 125, -15, 0) }
+  })
+  function updatePins() {
+    camera.updateMatrixWorld()
+    let last = -Infinity
+    const projects = pins
+      .map(({ b, pos }) => ({ b, p: pos.clone().project(camera) }))
+      .sort((a, b) => a.p.x - b.p.x)
+    projects.forEach(({ b, p }) => {
+      const x = ((p.x + 1) * innerWidth) / 2,
+        y = ((1 - p.y) * innerHeight) / 2
+      const stem = Math.min(innerHeight * 0.105, 88)
+      b.hidden =
+        p.z > 1 || x < 65 || x > innerWidth - 65 || x - last < 110 || y + stem > innerHeight - 157 || y < 78
+      if (!b.hidden) {
+        last = x
+        b.style.left = x + 'px'
+        b.style.top = y + stem + 21 + 'px'
+        b.style.setProperty('--stem', stem + 'px')
+      }
+    })
+  }
+  location.onclick = () => {
+    list.hidden = !list.hidden
+    location.setAttribute('aria-expanded', String(!list.hidden))
+    for (const b of list.children)
+      b.setAttribute('aria-current', String(b.textContent === $('#location span').textContent))
+  }
+  window.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#locations')) closeList()
+  })
+  $('#reset').onclick = reset
+  $('#help').onclick = () => {
+    walk.keys.clear()
+    help.showModal()
+  }
+  $('#close').onclick = () => help.close()
+  help.onclick = (e) => {
+    if (e.target === help && !help.matches(':hover')) help.close()
+  }
+  $('#full').hidden = !document.fullscreenEnabled
+  $('#full').onclick = () =>
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+  document.addEventListener(
+    'fullscreenchange',
+    () => ($('#full').title = document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)'),
+  )
+  window.addEventListener('keydown', (e) => {
+    if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!e.repeat) {
+      if (e.key === 'Escape') closeList()
+      if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
+      if (e.code === 'KeyR') reset()
+      if (e.code === 'KeyF') $('#full').click()
+    }
+    if (walk.active) walk.keys.add(e.code)
+  })
+  window.addEventListener('resize', resize)
+  setMode('exterior')
+  let last = performance.now()
+  renderer.setAnimationLoop((time) => {
+    const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
+    last = time
+    if (walk.active) {
+      const label = walk.update(camera, dt)
+      if ($('#location span').textContent !== label) $('#location span').textContent = label
+    } else {
+      controls.update()
+      if (mode === 'exterior') avoidHull()
+      centerShip()
+      if (mode === 'cutaway') updatePins()
+    }
+    world.update(mode, camera, dt)
+    renderer.render(world.scene, camera)
+    $('#loading').hidden = true
+  })
+}
+start().catch((e) => {
+  console.error(e)
+  $('#loading span').textContent = 'Unable to load the airship. Check WebGL or reload.'
+  $('progress').hidden = true
+})

@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { canStand, stops, locationName } from '../src/walk.js'
+
+const nav = JSON.parse(readFileSync('public/deck.json'))
+const glb = readFileSync('public/aurelia.glb')
+assert.equal(glb.toString('ascii', 0, 4), 'glTF')
+const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+for (const [prefix, count] of Object.entries({ Rotor: 4, Cell: 16, Removable: 4, Diesel: 4 })) {
+  assert.equal(gltf.nodes.filter((n) => n.name.startsWith(prefix)).length, count, prefix)
+}
+const bounds = gltf.meshes.flatMap((m) => m.primitives.map((p) => gltf.accessors[p.attributes.POSITION]))
+assert.equal(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((b) => b.min[0])), 250)
+assert.ok(gltf.images.every((i) => i.bufferView !== undefined))
+console.log(
+  '250 m GLB, four engines and pivoted rotors, 16 cells, split shell and embedded textures verified.',
+)
+
+// Flood fill at 25 cm intervals, including both rows of cabins and both promenades.
+const cell = (x, y) => Math.round(x * 4) * 1000 + Math.round(y * 4)
+const seen = new Set([cell(50, 0)])
+for (const id of seen) {
+  for (const step of [1, -1, 1000, -1000]) {
+    const next = id + step
+    if (seen.has(next)) continue
+    const base = Math.round(next / 1000)
+    if (canStand(nav, base / 4, (next - base * 1000) / 4)) seen.add(next)
+  }
+}
+function accessible(x, y) {
+  assert.ok(canStand(nav, x, y), 'Blocked at ' + x + ', ' + y)
+  assert.ok(seen.has(cell(x, y)), 'Disconnected at ' + x + ', ' + y)
+}
+for (const [name, [x, y]] of Object.entries(stops)) {
+  accessible(x, y)
+  assert.equal(locationName(x, y), name)
+}
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 6; i++) accessible(68 + ((i + 0.5) * 22) / 6, side * 3.5)
+  for (const x of [65, 78, 93]) accessible(x, side * 10.35)
+  for (const x of [109, 147]) accessible(x, side * 9)
+  for (const [x, y] of [
+    [66, 13],
+    [80, 5.7],
+    [64, 6],
+    [110, 10],
+    [97, 2],
+    [49, 2],
+  ])
+    assert.ok(!canStand(nav, x, y * side))
+}
+assert.ok(!canStand(nav, 48, 0) && !canStand(nav, 174, 0))
+for (let x = 49; x <= 173; x += 0.1) accessible(x, 0)
+console.log(
+  'Each jump point, all 12 cabins, both promenades and all four hold corners reachable from forward service. Checked outer rails, partitions and the keel path.',
+)

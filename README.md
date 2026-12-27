@@ -1,5 +1,37 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Aurelia · LZ 131
 
-# zeppelin
+A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The ship is stationary against a panoramic backdrop. The propellers turn independently.
 
-Created in [T3 Code](https://t3.codes).
+## Explore
+
+Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
+
+| View | Controls |
+| --- | --- |
+| 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
+| 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
+| 3 · Interior | Move with WASD, hold Shift to hurry, and look around by dragging or using the arrow keys. Touch screens have a movement stick. |
+| All views | R resets the current view. F toggles full screen on supported browsers. |
+
+Start on the port promenade. Walk around either end of the cabin block to reach the central aisle. Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
+
+## Model and scope
+
+- **model/Aurelia.blend** is the editable scene with six packed textures. Collections separate the envelope, tail, control car, power cars, cells and girders, passenger rooms, and service deck. The meshes named Removable and Removable Lining are the side panels.
+- **public/aurelia.glb** is the GLB with embedded textures. Independent rotor nodes pivot about their shafts. The application adds lighting, sky, a fabric shading pass and the walking camera.
+- **public/deck.json** contains the walkable widths, partitions, rail boundaries and hull profile. One scene unit is one metre. Station 0 is the bow. At station s and transverse coordinate t the Blender point is (s − 125, t, height) and the Three.js point is (s − 125, height, −t).
+- Walking is on one continuous level at −16 m, between stations 48 and 174. The control gondola, engine interiors and gas cells are outside the walkable area. The cabin, lounge and dining spaces are intentionally unfurnished. Flight controls, terrain and a map are future work.
+
+## Rebuild and verify
+
+- `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
+- `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
+- `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome.
+- To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
+- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
+
+## References and design choices
+
+The hull proportions, ring spacing, four staggered engine cars and cruciform tail follow [the design drawings and engine references at Airships.net](https://www.airships.net/hindenburg/hindenburg-design-technology/). The [historical dimensions](https://www.airships.net/hindenburg/size-speed/) and [Lakehurst photograph](https://commons.wikimedia.org/wiki/File:Hindenburg_at_lakehurst.jpg) informed the profile. The passenger areas take cues from the five supplied cutaways and photographs and [the historical passenger decks](https://www.airships.net/hindenburg/interiors/).
+
+Aurelia is fictional. Its dimensions, livery, enlarged passenger section, single-level circulation, raised gas cells and reserved freight volume are design choices for this walkthrough. The sky is an original generated panorama. The reference photographs are not distributed as model textures.
