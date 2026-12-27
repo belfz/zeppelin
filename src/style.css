@@ -325,6 +325,27 @@ dd {
 .pin:hover {
   background: #16334f;
 }
+#ladder {
+  position: absolute;
+  bottom: calc(100% + 17px);
+  background: var(--glass);
+  border: var(--line);
+  border-radius: 24px;
+  padding: 10px 18px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 650;
+}
+#ladder:hover {
+  background: #193752;
+}
+#ladder kbd {
+  background: #fff9ed;
+  color: #162936;
+  border-radius: 5px;
+  font: inherit;
+  padding: 1px 7px;
+}
 #joystick {
   position: fixed;
   left: 7%;

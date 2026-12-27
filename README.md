@@ -13,14 +13,16 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 | 3 · Interior | Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
 | All views | R resets the current view. F toggles full screen on supported browsers. |
 
-Start on the port promenade. Walk around either end of the cabin block to reach the central aisle. Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
+Start on the port promenade. Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. The same action by the ladder at the rear of the control car takes you back up. You can also select **Pilots’ cabin** in the location menu or cutaway.
+
+Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 
 ## Model and scope
 
 - **model/Aurelia.blend** is the editable scene with six packed textures. Collections separate the envelope, tail, control car, power cars, cells and girders, passenger rooms, and service deck. The meshes named Removable and Removable Lining are the side panels.
 - **public/aurelia.glb** is the GLB with embedded textures. Independent rotor nodes pivot about their shafts. The application adds lighting, sky, a fabric shading pass and the walking camera.
 - **public/deck.json** contains the walkable widths, partitions, rail boundaries and hull profile. One scene unit is one metre. Station 0 is the bow. At station s and transverse coordinate t the Blender point is (s − 125, t, height) and the Three.js point is (s − 125, height, −t).
-- Walking is on one continuous level at −16 m, between stations 48 and 174. The control gondola, engine interiors and gas cells are outside the walkable area. The cabin, lounge and dining spaces are intentionally unfurnished. Flight controls, terrain and a map are future work.
+- The upper walkway runs from stations 48 to 174 at −16 m. A ladder at station 47.5 connects it to the control car at −20.64 m. Engine interiors and gas cells are outside the walkable area. The cabin, lounge and dining spaces are intentionally unfurnished. Flight controls, terrain and a map are future work.
 
 ## Rebuild and verify
 
@@ -34,4 +36,6 @@ Start on the port promenade. Walk around either end of the cabin block to reach 
 
 The hull proportions, ring spacing, four staggered engine cars and cruciform tail follow [the design drawings and engine references at Airships.net](https://www.airships.net/hindenburg/hindenburg-design-technology/). The [historical dimensions](https://www.airships.net/hindenburg/size-speed/) and [Lakehurst photograph](https://commons.wikimedia.org/wiki/File:Hindenburg_at_lakehurst.jpg) informed the profile. The passenger areas take cues from the five supplied cutaways and photographs and [the historical passenger decks](https://www.airships.net/hindenburg/interiors/).
 
-Aurelia is fictional. Its dimensions, livery, enlarged passenger section, single-level circulation, raised gas cells and reserved freight volume are design choices for this walkthrough. The sky is an original generated panorama. The reference photographs are not distributed as model textures.
+The connection to the keel follows the ladder shown in [David Fowler’s control-car drawing, page 9](https://www.highriskadventures.com/airships/lz129.1-200.pdf#page=9). The simplified stationary wheels, gauges and telegraph take cues from [the historical control room](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/).
+
+Aurelia is fictional. Its dimensions, livery, enlarged passenger section, ladder position, raised gas cells and reserved freight volume are design choices for this walkthrough. The sky is an original generated panorama. The reference photographs are not distributed as model textures.

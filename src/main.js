@@ -18,7 +18,7 @@ import {
   Keyboard,
 } from 'lucide'
 import { makeWorld } from './world.js'
-import { Walk, stops } from './walk.js'
+import { Walk, pilots, stops } from './walk.js'
 
 const $ = (sel) => document.querySelector(sel)
 const icons = {
@@ -59,6 +59,9 @@ async function start() {
   controls.rotateSpeed = 0.64
   const world = await makeWorld(renderer, $('progress'))
   const walk = new Walk(world.nav, canvas, joystick, updateTips)
+  const ladder = $('#ladder')
+  ladder.onclick = () => walk.useLadder()
+  ladder.querySelector('kbd').hidden = touch
   let mode, homeDistance
   function resize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -157,6 +160,7 @@ async function start() {
       reset()
     }
     $('#locations').hidden = !walk.active
+    ladder.hidden = true
     joystick.hidden = !walk.active || !touch
     $('#pins').hidden = mode !== 'cutaway'
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
@@ -194,14 +198,14 @@ async function start() {
     }
     list.append(b)
   }
-  const pins = ['Promenade', 'Cargo hold', 'Aft gallery'].map((stop, i) => {
+  const pins = [pilots, 'Promenade', 'Cargo hold', 'Aft gallery'].map((stop, i) => {
     const b = document.createElement('button')
     b.className = 'pin'
     b.textContent = stop
     b.title = 'Walk here'
     b.onclick = () => setMode('interior', stop)
     $('#pins').append(b)
-    return { b, pos: new T.Vector3([78, 128, 168][i] - 125, -15, 0) }
+    return { b, pos: new T.Vector3([44, 78, 128, 168][i] - 125, i === 0 ? -20 : -15, 0) }
   })
   function updatePins() {
     camera.updateMatrixWorld()
@@ -259,6 +263,7 @@ async function start() {
       }
       if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
+      if (e.code === 'KeyE' && list.hidden) walk.useLadder()
       if (e.code === 'KeyF') $('#full').click()
     }
     if (walk.active) walk.keys.add(e.code)
@@ -272,6 +277,10 @@ async function start() {
     if (walk.active) {
       const label = walk.update(camera, dt)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
+      const action = walk.ladderAction
+      ladder.hidden = !action || !list.hidden
+      if (action && ladder.lastElementChild.textContent !== action)
+        ladder.lastElementChild.textContent = action
     } else {
       controls.update()
       if (mode === 'exterior') avoidHull()

@@ -21,7 +21,8 @@ try {
     throw new Error(errors.join('\n') || e.message)
   })
   const location = page.locator('#location span')
-  const locked = () => page.waitForFunction(() => document.pointerLockElement === document.querySelector('#view'))
+  const locked = () =>
+    page.waitForFunction(() => document.pointerLockElement === document.querySelector('#view'))
   const freeCursor = async () => {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
@@ -69,8 +70,21 @@ try {
   await page.waitForFunction(
     () => document.querySelector('#location span').textContent === 'Forward service',
   )
+  await page.waitForSelector('#ladder', { state: 'visible' })
   await page.keyboard.up('s')
   await page.keyboard.up('Shift')
+  await page.keyboard.press('e')
+  await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Pilots’ cabin')
+  await freeCursor()
+  await page.click('#ladder')
+  await page.waitForFunction(
+    () => document.querySelector('#location span').textContent === 'Forward service',
+  )
+  await go('Pilots’ cabin')
+  assert.ok(await page.locator('#ladder').isHidden())
+  await page.keyboard.press('1')
+  await page.keyboard.press('3')
+  assert.equal(await location.textContent(), 'Pilots’ cabin')
   await page.keyboard.press('r')
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Promenade')
   for (const name of ['Lounge', 'Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
@@ -84,7 +98,7 @@ try {
   assert.ok(box.x >= 0 && box.x + box.width <= 390)
   assert.deepEqual(errors, [])
   console.log(
-    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, room menu, help, narrow layout.',
+    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, help, narrow layout.',
   )
 } finally {
   await browser.close()

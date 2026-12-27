@@ -100,7 +100,8 @@ export async function makeWorld(renderer, progress) {
   scene.environment = env
   const rotors = [],
     panels = [],
-    inside = []
+    inside = [],
+    glazing = new Set()
   for (const node of ship.children) {
     if (node.name.startsWith('Rotor')) rotors.push(node)
     if (node.name.startsWith('Removable')) panels.push(node)
@@ -111,7 +112,10 @@ export async function makeWorld(renderer, progress) {
     const m = node.material
     if (m.map) m.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     if (m.name === 'Glazing') m.envMapIntensity = 1.6
-    if (m.name === 'Panorama glass') m.depthWrite = false
+    if (m.name === 'Panorama glass' || m.name === 'Bridge glass') {
+      m.depthWrite = false
+      glazing.add(m)
+    }
     if (/^(Velour|Parchment|Ivory silk|Chestnut)/.test(m.name)) m.onBeforeCompile = deckLight
     if (m.name === 'Doped linen') {
       m.bumpMap = m.map
@@ -133,14 +137,11 @@ export async function makeWorld(renderer, progress) {
     lamps.push(light)
     scene.add(light)
   }
-  const glazing = ship
-    .getObjectByName('Cabins_saloon_and_promenades')
-    ?.children.find((n) => n.material?.name === 'Panorama glass')?.material
   function configure(mode) {
     const walk = mode === 'interior'
     for (const node of inside) node.visible = mode !== 'exterior'
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
-    if (glazing) glazing.opacity = walk ? 0.12 : 0.89
+    for (const pane of glazing) pane.opacity = walk ? 0.12 : 0.89
     sun.intensity = walk ? 0.18 : 3.27
     edge.intensity = walk ? 0.1 : 0.64
     ambient.intensity = walk ? 1.45 : 0.73
@@ -158,7 +159,11 @@ export async function makeWorld(renderer, progress) {
     if (mode === 'interior') {
       local.position.copy(camera.position)
       local.position.y += 0.63
-      for (const lamp of lamps) lamp.position.x = T.MathUtils.clamp(camera.position.x, -59, -33)
+      const inCar = camera.position.y < nav.floor && camera.position.x < -76
+      lamps.forEach((lamp, i) => {
+        if (inCar) lamp.position.set([41.3, 44, 46.2][i] - 125, -18.72, 0)
+        else lamp.position.set(T.MathUtils.clamp(camera.position.x, -59, -33), -13.32, (i - 1) * 7.8)
+      })
     }
   }
   return { scene, nav, configure, update }

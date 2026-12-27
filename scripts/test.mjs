@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { canStand, stops, locationName } from '../src/walk.js'
+import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
+import { PerspectiveCamera, Vector2 } from 'three'
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
 const glb = readFileSync('public/aurelia.glb')
@@ -32,6 +33,7 @@ function accessible(x, y) {
   assert.ok(seen.has(cell(x, y)), 'Disconnected at ' + x + ', ' + y)
 }
 for (const [name, [x, y]] of Object.entries(stops)) {
+  if (name === pilots) continue
   accessible(x, y)
   assert.equal(locationName(x, y), name)
 }
@@ -51,6 +53,54 @@ for (const side of [-1, 1]) {
 }
 assert.ok(!canStand(nav, 48, 0) && !canStand(nav, 174, 0))
 for (let x = 49; x <= 173; x += 0.1) accessible(x, 0)
+
+// Traverse the actual camera path and both landings without browser input.
+const walk = Object.assign(Object.create(Walk.prototype), {
+  nav,
+  active: true,
+  keys: new Set(),
+  stick: new Vector2(),
+  phase: 0,
+})
+const camera = new PerspectiveCamera()
+function climb(destination, floor) {
+  assert.ok(walk.ladderAction)
+  walk.useLadder()
+  assert.equal(walk.ladderAction, null)
+  let label
+  for (let i = 0; i < 240; i++) {
+    label = walk.update(camera, 1 / 60)
+    if (camera.position.y < nav.floor && camera.position.y > -18.51) {
+      assert.ok(Math.abs(walk.x - nav.bridge.ladder) < 0.35 && Math.abs(walk.y) < 0.45)
+    }
+  }
+  assert.equal(label, destination)
+  assert.ok(Math.abs(camera.position.y - floor - 1.66) < 0.001)
+  assert.ok(canStand(nav, walk.x, walk.y, walk.onBridge))
+}
+walk.go('Promenade')
+assert.equal(walk.ladderAction, null)
+walk.go('Forward service')
+climb(pilots, nav.bridge.floor)
+for (let x = 40.8; x <= 47.5; x += 0.05) assert.ok(canStand(nav, x, 0, true))
+for (const [x, y] of [
+  [40.1, 0],
+  [44, 1.3],
+  [42.4, -1],
+  [42.3, 1],
+  [45, 0.8],
+  [47.87, 0],
+])
+  assert.ok(!canStand(nav, x, y, true))
+walk.go(pilots)
+assert.equal(walk.update(camera, 0), pilots)
+assert.equal(walk.ladderAction, null)
+walk.keys.add('KeyS')
+for (let i = 0; i < 60; i++) walk.update(camera, 1 / 60)
+walk.keys.clear()
+climb('Forward service', nav.floor)
+accessible(walk.x, walk.y)
+console.log('Verified both ladder directions, hatch clearance, bridge instruments and helm access.')
 console.log(
   'Each jump point, all 12 cabins, both promenades and all four hold corners reachable from forward service. Checked outer rails, partitions and the keel path.',
 )

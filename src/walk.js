@@ -1,16 +1,19 @@
 import * as THREE from 'three'
 
 // Local deck coordinates match Blender's station and transverse axes.
+export const pilots = 'Pilots’ cabin'
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
   Lounge: [90.9, -6.8, -1.02, -0.09],
   'Dining room': [66.8, 7.3, 1.93, -0.08],
   Cabins: [67, 0, 1.56, -0.06],
-  'Forward service': [49.3, 0, 1.58, 0.08],
+  'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
+  [pilots]: [44.2, 0, -Math.PI / 2, -0.14],
   'Cargo hold': [110, -6.8, 1.96, 0.08],
   'Aft gallery': [171, 0, -1.56, 0.15],
 }
-export function locationName(x, y) {
+export function locationName(x, y, onBridge = false) {
+  if (onBridge) return pilots
   if (x < 64) return 'Forward service'
   if (x >= 148) return 'Aft gallery'
   if (x >= 108) return 'Cargo hold'
@@ -19,8 +22,14 @@ export function locationName(x, y) {
   if (Math.abs(y) > 9.65) return 'Promenade'
   return y < 0 ? 'Lounge' : 'Dining room'
 }
-export function canStand(nav, x, y) {
+export function canStand(nav, x, y, onBridge = false) {
   const r = 0.28
+  const walls = onBridge ? nav.bridge.walls : nav.walls
+  if (walls.some(([a, b, c, d]) => x > a - r && x < b + r && y > c - r && y < d + r)) return false
+  if (onBridge) {
+    const { center, lengthRadius, widthRadius } = nav.bridge
+    return ((x - center) / (lengthRadius - r)) ** 2 + (y / (widthRadius - r)) ** 2 < 1
+  }
   const zone = nav.zones.find(([a, b]) => x >= a && x < b)
   if (!zone) return false
   let width = zone[2]
@@ -28,8 +37,7 @@ export function canStand(nav, x, y) {
     const i = Math.floor(x) - 64
     width = THREE.MathUtils.lerp(nav.widths[i][1], nav.widths[i + 1][1], x % 1)
   }
-  if (Math.abs(y) > width - r) return false
-  return !nav.walls.some(([a, b, c, d]) => x > a - r && x < b + r && y > c - r && y < d + r)
+  return Math.abs(y) <= width - r
 }
 export class Walk {
   keys = new Set()
@@ -106,14 +114,52 @@ export class Walk {
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   go(stop) {
+    this.climb = null
+    this.onBridge = stop === pilots
     ;[this.x, this.y, this.yaw, this.pitch] = stops[stop]
     this.bob = 0
   }
+  get ladderAction() {
+    if (!this.active || this.climb || Math.abs(this.y) > 1.2) return null
+    const dx = this.x - this.nav.bridge.ladder
+    if (this.onBridge) return dx >= -2 ? 'Climb to forward service' : null
+    return dx <= 3 ? 'Descend to pilots’ cabin' : null
+  }
+  useLadder() {
+    if (!this.ladderAction) return
+    this.climb = { time: 0, x: this.x, y: this.y, yaw: this.yaw, pitch: this.pitch }
+    this.bob = 0
+  }
+  climbFrame(camera, dt) {
+    const start = this.climb
+    const { ladder, floor } = this.nav.bridge
+    const up = this.onBridge
+    const t = (start.time += dt)
+    const { smoothstep, lerp } = THREE.MathUtils
+    // Centre in the aperture before moving vertically, then step clear of the sill.
+    const enter = smoothstep(t, 0, 0.68)
+    const vertical = smoothstep(t, 0.68, 2.85)
+    const exit = smoothstep(t, 2.85, 3.48)
+    this.x = lerp(start.x, ladder - 0.08, enter) + exit * (up ? 1.7 : -1.35)
+    this.y = start.y * (1 - enter)
+    const height = lerp(up ? floor : this.nav.floor, up ? this.nav.floor : floor, vertical)
+    const turn = ((up ? 1 : -1) * Math.PI) / 2 - start.yaw
+    this.yaw = start.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * enter
+    this.pitch = lerp(lerp(start.pitch, up ? 1.07 : -1.45, enter), -0.13, smoothstep(t, 2.15, 3.48))
+    camera.position.set(this.x - 125, height + 1.66, -this.y)
+    camera.rotation.set(this.pitch, -this.yaw, 0, 'YXZ')
+    if (exit < 1) return 'Control car ladder'
+    this.climb = null
+    this.onBridge = !up
+    return locationName(this.x, this.y, this.onBridge)
+  }
   turn(dx, dy) {
+    if (this.climb) return
     this.yaw += dx
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.49, 1.49)
   }
   update(camera, dt) {
+    if (this.climb) return this.climbFrame(camera, dt)
     const key = (name) => Number(this.keys.has(name))
     this.turn(
       (key('ArrowRight') - key('ArrowLeft')) * dt * 1.6,
@@ -129,13 +175,14 @@ export class Walk {
     const dy = -Math.sin(this.yaw) * v.x + Math.cos(this.yaw) * v.y
     const oldX = this.x,
       oldY = this.y
-    if (canStand(this.nav, this.x + dx, this.y)) this.x += dx
-    if (canStand(this.nav, this.x, this.y + dy)) this.y += dy
+    if (canStand(this.nav, this.x + dx, this.y, this.onBridge)) this.x += dx
+    if (canStand(this.nav, this.x, this.y + dy, this.onBridge)) this.y += dy
     const step = Math.hypot(this.x - oldX, this.y - oldY)
     this.phase += step * 4.4
     this.bob = THREE.MathUtils.damp(this.bob, step ? 0.024 : 0, 12, dt)
-    camera.position.set(this.x - 125, this.nav.floor + 1.66 + this.bob * Math.sin(this.phase), -this.y)
+    const floor = this.onBridge ? this.nav.bridge.floor : this.nav.floor
+    camera.position.set(this.x - 125, floor + 1.66 + this.bob * Math.sin(this.phase), -this.y)
     camera.rotation.set(this.pitch, -this.yaw, 0, 'YXZ')
-    return locationName(this.x, this.y)
+    return locationName(this.x, this.y, this.onBridge)
   }
 }

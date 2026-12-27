@@ -272,7 +272,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
             if a < start or b > stop:
                 continue
             for i in range(72):
-                if 64 <= a < 94 and 52 <= i < 57:
+                if (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
                     continue
                 ps, uv = zip(*[skin(x, j, side) for x, j in [(a, i), (a, i + 1), (b, i + 1), (b, i)]])
                 M.face(ps[::(-side)], fabric, uv[::(-side)], True)
@@ -303,7 +303,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
     for start, stop, panel in [(0.48, 30, "Bow"), (30, 210, "Removable"), (210, 250, "Stern")]:
         for x in range(max(2, ceil(start)), stop):
             for i in range(0, 72, 2):
-                if 64 <= x < 94 and 52 <= i < 58:
+                if (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
                     continue
                 ps = []
                 for u, j in [(x, i), (x, i + 2), (x + 1, i + 2), (x + 1, i)]:
@@ -360,20 +360,174 @@ def car(z, length, width, drift=0):
     return [(44 + drift + length * cos(t * tau / 24), width * sin(t * tau / 24), z) for t in range(24)]
 
 
+# The control car is below the forward keel. Keep its passage open
+# through the shell, lining, gondola roof and forward deck rail.
+caution = material("Ochre", "efaf46")
+bridge_floor = -20.64
+hatch_x = 47.5
+hatch_half = 0.62
+bridge = dict(floor=bridge_floor, center=44, lengthRadius=5.04, widthRadius=1.34, ladder=hatch_x, walls=[])
+
+
+def transparent(name, color):
+    mat = material(name, color, 0.2, 0.16)
+    mat.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.12
+    mat.surface_render_method = "BLENDED"
+    return mat
+
+
+windshield = transparent("Bridge glass", "8cbcc7")
+parchment = material("Flight deck ivory", "ede1cb")
+teak = material("Teak", "835135", 0.05, 0.48)
+instrument = material("Bakelite", "1e2529", 0.18, 0.34)
+dial = material("Gauge markings", "f6edce", emit=0.28)
+sole = car(bridge_floor, bridge["lengthRadius"], bridge["widthRadius"])
 loft(
     [car(-21, 3.8, 0.72, 0.3), car(-20.73, 5.04, 1.34), car(-20.06, 5.65, 1.79), car(-19.89, 5.72, 1.8)],
     white,
+    caps=False,
 )
-loft([car(-20, 5.69, 1.8), car(-19.87, 5.73, 1.81)], red)
+M.face(car(-21, 3.8, 0.72, 0.3)[::-1], white)
+M.face(sole, teak)
 aa = car(-19.86, 5.74, 1.8)
 bb = car(-18.52, 6, 1.95)
-loft([aa, bb], glass)
-loft([bb, car(-18.36, 6.12, 2.01), car(-17, 5.8, 1.88)], metal)
-loft([car(-18.55, 6.08, 2), car(-18.39, 6.12, 2.03)], iron)
+loft([sole, car(-19.88, 5.61, 1.73)], parchment, caps=False)
+loft([car(-20, 5.69, 1.8), aa], red, caps=False)
+loft([bb, car(-18.36, 6.12, 2.01), car(-17, 5.8, 1.88)], metal, caps=False)
+loft([car(-18.55, 6.08, 2), car(-18.39, 6.12, 2.03)], iron, caps=False)
 for i, (a, b) in enumerate(zip(aa, bb)):
-    tube(a, b, 0.065, white)
-    if i < 4 or i > 20:
-        M.face([a, b, bb[i - 1], aa[i - 1]], white)
+    tube(a, b, 0.047, iron, 10)
+    tube(aa[i - 1], a, 0.063, timber, 10)
+    tube(bb[i - 1], b, 0.057, iron)
+    M.face([a, b, bb[i - 1], aa[i - 1]], parchment if i < 3 or i > 22 else windshield)
+    if 3 <= i <= 22:
+        tube(V(a).lerp(V(b), 0.57), V(aa[i - 1]).lerp(V(bb[i - 1]), 0.57), 0.019, iron)
+    tube(sole[i - 1], sole[i], 0.045, timber)
+for n in range(-7, 8):
+    y = n * 0.158
+    length = 4.94 * sqrt(1 - (y / 1.32) ** 2)
+    box((44, y, bridge_floor + 0.002), (2 * length, 0.006, 0.004), timber)
+# Piecewise roof, broken around the square hatch at the aft end.
+roof = -18.51
+sections = sorted(set([round(x, 6) for x, y, z in bb] + [47, 48]))
+for side in [-1, 1]:
+
+    def eave(x):
+        return (x, side * 1.95 * sqrt(max(0, 1 - ((x - 44) / 6) ** 2)), roof)
+
+    for a, b in zip(sections, sections[1:]):
+        y = side * hatch_half if a >= 47 and b <= 48 else 0
+        ps = [(a, y, roof), (b, y, roof), eave(b), eave(a)]
+        M.face(list(dict.fromkeys(ps)), parchment)
+    box((hatch_x, side * (hatch_half + 0.035), -17.24), (1.1, 0.07, 2.56), frame)
+    for x in [47, 48]:
+        tube((x, side * hatch_half, roof), (x, side * hatch_half, -14.92), 0.046, caution)
+    tube((47, side * hatch_half, -14.92), (48, side * hatch_half, -14.92), 0.046, caution)
+    tube((47, side * hatch_half, -15.99), (48, side * hatch_half, -15.99), 0.046, caution)
+    tube((47.87, side * 0.4, bridge_floor), (47.87, side * 0.4, -14.92), 0.036, brass, 12)
+for x in [46.965, 48.035]:
+    box((x, 0, -17.24), (0.07, 1.3, 2.56), frame)
+for z in [-15.99, -15.46, -14.92]:
+    tube((47, -hatch_half, z), (47, hatch_half, z), 0.045, caution)
+for i in range(15):
+    z = bridge_floor + 0.26 + i * 0.31
+    tube((47.87, -0.4, z), (47.87, 0.4, z), 0.032, metal, 12)
+    tube((47.87, -0.3, z), (47.87, 0.3, z), 0.035, iron, 12)
+for x in (41.3, 44, 46.2):
+    tube((x, 0, roof - 0.045), (x, 0, roof), 0.17, brass, 18)
+    bulb((x, 0, roof - 0.05), (0.144, 0.144, 0.069), lamp)
+    for side in (-1, 1):
+        tube(
+            (x, 0, roof - 0.016),
+            (x, side * 1.95 * sqrt(1 - ((x - 44) / 6) ** 2), roof - 0.016),
+            0.021,
+            timber,
+        )
+M.finish("Control car and keel ladder", weld=True)
+
+
+# Fixed flight instruments. Local u is the wheel axle, v runs across its face.
+def station(x, y, axis, side=False):
+    u = V(axis)
+    v = V((-u.y, u.x, 0))
+
+    def p(d, h, z):
+        return V((x, y, bridge_floor + z)) + u * d + v * h
+
+    def cabinet(d, h, z, depth, width, height, mat):
+        box(p(d, h, z), (width, depth, height) if side else (depth, width, height), mat)
+
+    def gauge(h, z, r, angle):
+        tube(p(0.09, h, z), p(0.13, h, z), r, brass, 32)
+        tube(p(0.13, h, z), p(0.138, h, z), r * 0.88, instrument, 32)
+
+        def tick(t, k):
+            return p(0.141, h + sin(t) * r * k, z + cos(t) * r * k)
+
+        for i in range(-10, 11):
+            a = i * pi / 13
+            tube(tick(a, 0.6 if i % 2 == 0 else 0.7), tick(a, 0.8), r * 0.02, dial, 5)
+        tube(tick(angle, 0), tick(angle, 0.68), r * 0.03, dial, 6)
+        tube(p(0.14, h, z), p(0.15, h, z), 0.009, red)
+
+    cabinet(0, 0, 0.49, 0.30, 0.39, 0.98, iron)
+    cabinet(0, 0, 1.23, 0.20, 0.43, 0.69, instrument)
+    cabinet(0.01, 0, 1.59, 0.23, 0.47, 0.035, timber)
+    gauge(0, 1.228, 0.114, 0.75)
+    for sign in (-1, 1):
+        gauge(sign * 0.101, 1.46, 0.079, sign * 1.08)
+        tube(p(0.1, sign * 0.15, 1.1), p(0.14, sign * 0.15, 1.1), 0.019, red if sign == -1 else lamp)
+
+    def spoke(t, r, d=0.39):
+        return p(d, r * cos(t), 0.97 + r * sin(t))
+
+    for j in range(48):
+        t = j * tau / 48
+        tube(spoke(t, 0.33), spoke(t + tau / 48, 0.33), 0.028, instrument, 10)
+        if j % 8 == 0:
+            tube(spoke(t, 0.036), spoke(t, 0.39), 0.015, brass, 10)
+            tube(spoke(t, 0.374), spoke(t, 0.456), 0.027, timber, 10)
+            bulb(spoke(t, 0.459), (0.025, 0.025, 0.025), timber)
+    tube(p(0.11, 0, 0.97), p(0.42, 0, 0.97), 0.065, iron, 16)
+    tube(p(0.41, 0, 0.97), p(0.448, 0, 0.97), 0.051, brass, 16)
+    tube(p(0.448, 0, 0.97), p(0.455, 0, 0.97), 0.029, instrument, 12)
+
+
+station(40.03, -0.33, (1, 0, 0))
+station(42.4, -1.45, (0, 1, 0), True)
+# Engine telegraph and a chart shelf facing the side windows.
+tube((42.3, 1.15, bridge_floor), (42.3, 1.15, -19.57), 0.113, brass, 18)
+for y, depth, r, mat in [
+    (1.26, 0.21, 0.24, brass),
+    (1.05, 0.035, 0.2, parchment),
+    (1.02, 0.035, 0.054, iron),
+]:
+    tube((42.3, y, -19.56), (42.3, y - depth, -19.56), r, mat, 32)
+for j in range(-12, 13):
+    a = j * pi / 16
+    r = 0.12 if j % 3 == 0 else 0.153
+    tube(
+        (42.3 + r * sin(a), 1.01, -19.56 + r * cos(a)),
+        (42.3 + 0.19 * sin(a), 1.01, -19.56 + 0.19 * cos(a)),
+        0.005,
+        red if j < 0 else iron,
+        6,
+    )
+for sign in (-1, 1):
+    tube((42.3, 1, -19.56), (42.3 + sign * 0.16, 1, -19.27), 0.019, brass)
+    bulb((42.3 + sign * 0.16, 1, -19.27), (0.051, 0.051, 0.051), red if sign > 0 else dark)
+box((45, 1.22, -19.71), (1.85, 0.68, 0.069), timber)
+box((45, 1.22, -19.67), (1.62, 0.56, 0.016), parchment)
+for x in (44.24, 45.76):
+    tube((x, 1.12, bridge_floor), (x, 1.12, -19.73), 0.035, iron)
+bridge["walls"] = [
+    [39.1, 40.5, -0.83, 0.16],
+    [41.93, 42.87, -1.8, -1.02],
+    [42, 42.6, 0.95, 1.4],
+    [44.06, 45.94, 0.88, 1.57],
+    [47.81, 48, -0.44, 0.44],
+]
+M.finish("Rudder elevator and telegraph", weld=True)
 for s in [-1, 1]:
     tube((43, 0, -21.65), (44.8, s * 0.72, -20.71), 0.086, iron)
     tube((43, 0, -21.65), (41.7, s * 0.72, -20.71), 0.086, iron)
@@ -502,10 +656,18 @@ for x in stations:
             tube(node(j), node(j + 1), 0.049, frame, 4)
         if x < 240:
             for j in range(x, 15 if x == 5 else x + 15, 5):
+                if j == 45 and i == 18:
+                    for m, n in [(45, 47), (48, 50)]:
+                        tube(hull(m, a, -0.24), hull(n, a, -0.24), 0.076, frame, 5)
+                    continue
                 if 60 <= j < 95 and 12 <= min(i, 36 - i) <= 15:
                     continue
                 tube(hull(j, a, -0.24), hull(j + 5, a, -0.24), 0.076, frame, 5)
-            if i % 2 == 0 and 30 <= x < 195:
+            if x == 45 and i == 18:
+                # Anchor the diagonal wire beside the ladder well.
+                tube(hull(x, a, -0.49), (47, 0.65, -17.6), 0.021, iron, 4)
+                tube((47, 0.65, -17.6), hull(60, b, -0.49), 0.021, iron, 4)
+            elif i % 2 == 0 and 30 <= x < 195:
                 tube(hull(x, a, -0.49), hull(x + 15, b, -0.49), 0.021, iron, 4)
     M.finish("Ring %03d" % x)
 gas = material("Gas cell silk", tex="canvas")
@@ -550,7 +712,6 @@ panel = material("Chestnut", "82402c")
 ceiling = material("Parchment", "f8ebcf")
 carpet = material("Velour", tex="carpet")
 plate = material("Tread plate", tex="deck")
-caution = material("Ochre", "efaf46")
 windows = material("Panorama glass", "7295a0", 0.32, 0.19)
 windows.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.21
 windows.surface_render_method = "BLENDED"
@@ -711,11 +872,43 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
 for x in [48, 174]:
     barrier(x, 0, 0.1, 4.2)
     for h in (0.2, 0.65, 1.1):
-        tube((x, -2.1, -16 + h), (x, 2.1, -16 + h), 0.05, caution)
+        if x == 48:
+            for side in (-1, 1):
+                tube((x, side * hatch_half, -16 + h), (x, side * 2.1, -16 + h), 0.05, caution)
+        else:
+            tube((x, -2.1, -16 + h), (x, 2.1, -16 + h), 0.05, caution)
 M.finish("Cargo deck and keel", weld=True)
+group("08   •   Wayfinding")
+
+
+def plaque(x, z, width, label):
+    box((x, 0, z), (0.042, width, 0.28), brass)
+    box((x + 0.022, 0, z), (0.012, width - 0.03, 0.25), instrument)
+    font = bpy.data.curves.new(label, "FONT")
+    font.body = label
+    font.align_x = "CENTER"
+    font.align_y = "CENTER"
+    font.space_character = 1.2
+    font.size = 0.145
+    font.extrude = 0.002
+    font.materials.append(dial)
+    text = bpy.data.objects.new(label, font)
+    collection.objects.link(text)
+    text.rotation_euler = (pi / 2, 0, pi / 2)
+    text.location = (x - 125 + 0.032, 0, z)
+    bpy.context.view_layer.objects.active = text
+    text.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    text.select_set(False)
+
+
+plaque(64.1, -13.42, 2.4, "FORWARD   /   CONTROL CAR")
+plaque(47.045, -14.74, 1.44, "CONTROL CAR")
+M.finish("Keel signs")
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
     floor=floor,
+    bridge=bridge,
     walls=walls,
     hull=[round(radius(max(0.48, x)), 4) for x in range(251)],
     widths=[[x, round(edge(x, floor) - 0.35, 4)] for x in range(64, 95)],
