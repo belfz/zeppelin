@@ -179,14 +179,10 @@ export async function makeWorld(renderer, progress) {
     ambient.intensity = walk ? 0.58 + 0.87 * diffuse : 0.031 + 0.7 * diffuse + 0.054 * lunar
     scene.environmentIntensity = walk ? 0.28 : 0.65
     const { settings, circuits } = deckLighting
-    function average(...ids) {
-      const lamps = nav.electrical.fixtures.filter((f) => ids.includes(f.circuit))
-      return (0.75 * lamps.reduce((s, f) => s + circuits.power(f.id), 0)) / lamps.length
-    }
     if (settings.override) glow.value.setScalar(settings.lamps / 100)
-    else glow.value.set(average('lounge', 'port-walk'), average('dining', 'starboard-walk'))
+    else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
     for (const pane of glazing) {
-      const power = pane.name === 'Panorama glass' ? 1 : average('bridge')
+      const power = pane.name === 'Panorama glass' ? 1 : 0.75 * circuits.level('bridge')
       pane.emissive.setHex(0xffbf73)
       pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
     }

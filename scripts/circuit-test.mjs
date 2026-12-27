@@ -23,6 +23,16 @@ export function verifyCircuits(plan, gltf, glb) {
   for (const f of fixtures) assert.equal(panel.power(f.id), cargo.includes(f) ? 0 : 1, f.id)
   panel.toggle('cargo')
   for (const f of cargo) assert.equal(panel.power(f.id), 1, f.id)
+  // Each room owns its window row. The opposite side and aisle stay lit.
+  for (const [group, members, count] of [
+    ['lounge', /^(lounge|sconce|port-walk)-/, 22],
+    ['dining', /^(dining|starboard-walk)-/, 20],
+  ]) {
+    assert.equal(fixtures.filter((f) => members.test(f.id)).length, count)
+    panel.toggle(group)
+    for (const f of fixtures) assert.equal(panel.power(f.id), members.test(f.id) ? 0 : 1, f.id)
+    panel.toggle(group)
+  }
   assert.throws(() => panel.setLevel('lounge', NaN))
   panel.setLevel('lounge', 0.4)
   assert.equal(panel.power('sconce-fore'), 0.4)
@@ -39,7 +49,10 @@ export function verifyCircuits(plan, gltf, glb) {
   restored.toggle('lounge')
   assert.equal(restored.power('sconce-aft'), 0.4)
   assert.equal(restored.power('sconce-fore'), 0.4)
-  assert.equal(restored.level('port-walk'), 1)
+  for (const f of fixtures) {
+    if (f.id.startsWith('port-walk-')) assert.equal(restored.power(f.id), 0.4)
+    if (f.id.startsWith('starboard-walk-')) assert.equal(restored.power(f.id), 1)
+  }
   restored.toggle('cabin-01')
   assert.equal(restored.level('cabin-03'), 1)
 
@@ -50,7 +63,7 @@ export function verifyCircuits(plan, gltf, glb) {
     const expected = id === 'aisle' ? 2 : 1
     assert.equal(controls.filter((n) => n.extras.switchCircuit === id).length, expected, id)
   }
-  assert.equal(controls.length, 22)
+  assert.equal(controls.length, 20)
   const seen = new Set()
   const bin = 28 + glb.readUInt32LE(12)
   function data(index, n) {

@@ -161,7 +161,6 @@ try {
       walk.go('Seating bay')
       walk.pitch = -0.19
       lighting.circuits.setLevel('lounge', 1)
-      lighting.circuits.setLevel('port-walk', 1)
     }, hour)
     const all = await shot(name + '-all')
     const saved = await page.evaluate(() => {
@@ -257,6 +256,20 @@ try {
     const action = await approach(pose)
     assert.equal(action, 'Turn ' + (id === 'aisle' && !aisleOn ? 'on' : 'off') + ' · ' + title, id)
     if (['lounge', 'cargo'].includes(id)) await shot('switch-' + id)
+    if (id === 'lounge' || id === 'dining') {
+      // Look aft down the window row before and after pressing the room switch.
+      const side = id === 'lounge' ? 'port' : 'starboard'
+      const view = { ...pose, x: 67, y: side === 'port' ? -10.13 : 10.13, yaw: Math.PI / 2, pitch: 0.08 }
+      await approach(view)
+      const lit = await shot(side + '-walk-on')
+      assert.equal(await approach(pose), 'Turn off · ' + title)
+      await page.keyboard.press('e')
+      await approach(view)
+      const dark = await shot(side + '-walk-off')
+      assert.ok(difference(lit, dark) > 2, side)
+      assert.equal(await approach(pose), 'Turn on · ' + title)
+      await page.keyboard.press('e')
+    }
     if (id === 'cargo') {
       // Inspect both spaces after operating the single physical entrance switch.
       const views = async (state) => {
@@ -314,7 +327,7 @@ try {
   await shot('switch-off')
   assert.equal(await approach(pose), 'Turn on · Lounge')
   report.switches = plates.length
-  assert.equal(plates.length, 22)
+  assert.equal(plates.length, 20)
   console.log('Checked all switches, both aisle levers, blocked and distant use.')
   writeFileSync(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])

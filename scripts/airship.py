@@ -99,8 +99,6 @@ def circuit(key, title, minimum=0.1):
 
 
 circuit("lounge", "Lounge")
-circuit("port-walk", "Port promenade")
-circuit("starboard-walk", "Starboard promenade")
 circuit("dining", "Dining room")
 circuit("aisle", "Cabin aisle")
 for number in range(1, 13):
@@ -928,9 +926,9 @@ for x in range(64, 94):
                     # Align each diffuser with its actual partition bay.
                     continue
                 key = "aisle" if y < 5.7 else "lounge" if s < 0 else "dining"
-                if y == 10.36:
-                    key = "port-walk" if s < 0 else "starboard-walk"
-                light(65 if x == 64 else x, s * y, -13, key)
+                # The window row shares the adjacent room's switch.
+                row = ("port-walk" if s < 0 else "starboard-walk") if y == 10.36 else None
+                light(65 if x == 64 else x, s * y, -13, key, row=row)
             box((x, 7.7 * s, -13.033), (0.043, 4.4, 0.066), brass)
 for s in (-1, 1):
     for n in range(21):
@@ -1808,7 +1806,6 @@ for sign, face in [(-1,0), (1,180)]:
     port = sign < 0
     switch("lounge" if port else "dining", "LOUNGE" if port else "DINING",
            89.4 if port else 68.6, sign*5.77, face)
-    switch("port-walk" if port else "starboard-walk", "PROMENADE", 64.06, sign*10.4, 90)
     for n in range(6):
         number = 2*n + (1 if port else 2)
         switch(f"cabin-{number:02}", f"CABIN {number:02}", 68 + (n+0.5)*22/6 - 1.05,

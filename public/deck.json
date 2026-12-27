@@ -7,16 +7,6 @@
     "minimum": 0.1
    },
    {
-    "id": "port-walk",
-    "title": "Port promenade",
-    "minimum": 0.1
-   },
-   {
-    "id": "starboard-walk",
-    "title": "Starboard promenade",
-    "minimum": 0.1
-   },
-   {
     "id": "dining",
     "title": "Dining room",
     "minimum": 0.1
@@ -218,7 +208,7 @@
    },
    {
     "id": "port-walk-65--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -60,
      -13.22,
@@ -272,7 +262,7 @@
    },
    {
     "id": "starboard-walk-65-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -60,
      -13.22,
@@ -344,7 +334,7 @@
    },
    {
     "id": "port-walk-67--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -58,
      -13.22,
@@ -398,7 +388,7 @@
    },
    {
     "id": "starboard-walk-67-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -58,
      -13.22,
@@ -452,7 +442,7 @@
    },
    {
     "id": "port-walk-70--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -55,
      -13.22,
@@ -488,7 +478,7 @@
    },
    {
     "id": "starboard-walk-70-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -55,
      -13.22,
@@ -542,7 +532,7 @@
    },
    {
     "id": "port-walk-73--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -52,
      -13.22,
@@ -578,7 +568,7 @@
    },
    {
     "id": "starboard-walk-73-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -52,
      -13.22,
@@ -632,7 +622,7 @@
    },
    {
     "id": "port-walk-76--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -49,
      -13.22,
@@ -668,7 +658,7 @@
    },
    {
     "id": "starboard-walk-76-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -49,
      -13.22,
@@ -722,7 +712,7 @@
    },
    {
     "id": "port-walk-79--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -46,
      -13.22,
@@ -758,7 +748,7 @@
    },
    {
     "id": "starboard-walk-79-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -46,
      -13.22,
@@ -812,7 +802,7 @@
    },
    {
     "id": "port-walk-82--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -43,
      -13.22,
@@ -848,7 +838,7 @@
    },
    {
     "id": "starboard-walk-82-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -43,
      -13.22,
@@ -902,7 +892,7 @@
    },
    {
     "id": "port-walk-85--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -40,
      -13.22,
@@ -938,7 +928,7 @@
    },
    {
     "id": "starboard-walk-85-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -40,
      -13.22,
@@ -992,7 +982,7 @@
    },
    {
     "id": "port-walk-88--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -37,
      -13.22,
@@ -1028,7 +1018,7 @@
    },
    {
     "id": "starboard-walk-88-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -37,
      -13.22,
@@ -1100,7 +1090,7 @@
    },
    {
     "id": "port-walk-91--10.36",
-    "circuit": "port-walk",
+    "circuit": "lounge",
     "position": [
      -34,
      -13.22,
@@ -1154,7 +1144,7 @@
    },
    {
     "id": "starboard-walk-91-10.36",
-    "circuit": "starboard-walk",
+    "circuit": "dining",
     "position": [
      -34,
      -13.22,
