@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
 import { createSky } from './sky.js'
+import { runningLights } from './position-lights.js'
 import { assignLayers, visibleLayers } from './visibility.js'
 import { naturalLight } from './natural-light.js'
 
@@ -151,6 +152,11 @@ export async function makeWorld(renderer, progress) {
     invalidate()
   }
   assignLayers(ship)
+  const signals = runningLights(ship)
+  const transfers = ship.getObjectByName('Helm_navigation_chart').material
+  transfers.emissiveMap = transfers.map
+  transfers.emissive.setHex(0xff9a52)
+
   const sun = new T.DirectionalLight(0xffe6c6, 3)
   sun.position.set(-102, 118, 64)
   const ambient = new T.HemisphereLight(0xe1ecff, 0xd4c0ac, 1)
@@ -238,6 +244,10 @@ export async function makeWorld(renderer, progress) {
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
     for (const pane of glazing) {
       const power = pane.name === 'Panorama glass' ? 1 : 0.75 * circuits.level('bridge')
+      if (pane.name === 'Bridge glass' && walk) {
+        pane.opacity = .035 + .085 * diffuse
+        pane.envMapIntensity = .08 + .92 * diffuse
+      } else pane.envMapIntensity = 1
       pane.emissive.setHex(0xffbf73)
       pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
     }
@@ -259,6 +269,8 @@ export async function makeWorld(renderer, progress) {
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample) {
+    signals(camera, mode, sample.sun.geometric)
+    transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
     camera.layers.mask = visibleLayers(mode, camera.position, camera.position.length())
     const station = camera.position.x + 125

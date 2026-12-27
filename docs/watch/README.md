@@ -7,3 +7,18 @@ Rebuild with `npm run model`. Use `node scripts/watch-review.mjs` to reproduce t
 The [control car photographs](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/) and [description of flight operations](https://www.airships.net/hindenburg/flight-operations-procedures/) informed the distinct heading and elevation stations. The smaller instrument grouping, scales, woodwork and chart are original choices for Aurelia. The compass reads true heading at the fixed red index, in tens of degrees. Open the clock and change heading to exercise it. Other needles, wheels and engine orders are display positions pending a flight model.
 
 Every moving part has an origin on its physical axle. The Blender build tests a rotation about each controlAxis, expressed in Blender coordinates. Convert (x, y, z) to (x, z, −y) for Three.js. The navigation sheet is a separate quad. Its top edge points starboard, 90° clockwise from the bow. Its right edge points aft. The lower half of the 2048 px atlas maps to the sheet. The Lake Constance exercise course is schematic and unscaled.
+
+## Moonless watch
+
+Choose Moonless night in the clock (22 March 1936, 03:00 UTC). At the pilots’ cabin look to starboard. Use E or the touch prompt on the **DIALS** switch at the forward end of the chart shelf. It cycles high, dim and off. The other switch controls the overhead lamps. Look at the compass from near the wheel. The shielded lamps and amber transmission through the faces share one dimmer. The low-light setting uses 24% power. The baseline night walk cuts all ordinary lighting by setting each group except instruments to zero, mutes sound, climbs the ladder, traverses the aisle into the hold and returns. Amber rail inserts, rung ends and directional chevrons remain independent of the switches.
+
+The [1919 Convention, Annex D, paragraphs 2–3](https://treaties.un.org/doc/publication/unts/lon/volume%2011/v11.pdf#page=249) specifies sectors and doubled lights for airships. This is a period-inspired underway arrangement for Aurelia. The exact locations and twilight fade are design choices. Brightness and visual range are illustrative.
+
+| Sector relative to the bow | Colour | Pair |
+| --- | --- | --- |
+| Forward ±110° | White | Vertical at the mooring pin |
+| 0–110° to port | Red | Fore and aft, 4 m apart |
+| 0–110° to starboard | Green | Fore and aft, 4 m apart |
+| Aft ±70° | White | Vertical at the stern |
+
+The orbit camera samples azimuth from the ship centre. Physical geometry still occludes light at close range. The handover is at 110°. Optical spread is depth tested and excluded from interaction rays. The navigation lamps are independent of cabin power. No manoeuvring or distress signals are modelled.

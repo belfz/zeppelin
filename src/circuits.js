@@ -101,7 +101,12 @@ export class Circuits {
     this.changed({ sequencing: this.litRows !== goal })
   }
 
+  // Three detents on the chart shelf. Ordinary room switches remain binary.
   toggle(id) {
+    if (id === 'instruments') {
+      const power = this.level(id)
+      return this.setLevel(id, power === 1 ? .24 : power ? 0 : 1)
+    }
     this.setLevel(id, this.level(id) ? 0 : this.levels.get(id), true)
   }
 

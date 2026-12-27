@@ -58,7 +58,8 @@ export function shipSwitches(ship, circuits) {
   function update(dt) {
     for (const target of targets) {
       const { id, lever, arc, mount } = target
-      const end = circuits.level(id) ? -arc : arc
+      const power = circuits.level(id)
+      const end = id === 'instruments' && power === .24 ? 0 : power ? -arc : arc
       if (target.angle === end) continue
       const step = (2 * arc * dt) / 0.12
       target.angle = T.MathUtils.clamp(end, target.angle - step, target.angle + step)

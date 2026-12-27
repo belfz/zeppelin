@@ -245,7 +245,7 @@ try {
           y: -n.position.z - outward.z * distance,
           yaw: Math.atan2(-outward.x, outward.z),
           pitch: -Math.atan2(0.25, distance),
-          onBridge: id === 'bridge',
+          onBridge: !!n.userData.bridgeSwitch,
           bob: 0,
         }
         return { id, title: lighting.circuits.groups.get(id).title, pose }
@@ -292,6 +292,14 @@ try {
       await shot('switch-bridge')
     }
     const action = await approach(pose)
+    if (id === 'instruments') {
+      assert.equal(action, 'Dim · Instruments')
+      for (const next of ['Turn off', 'Brighten', 'Dim']) {
+        await page.keyboard.press('e')
+        assert.equal(await approach(pose), next + ' · Instruments')
+      }
+      continue
+    }
     assert.equal(action, 'Turn ' + (id === 'aisle' && !aisleOn ? 'on' : 'off') + ' · ' + title, id)
     if (['lounge', 'cargo'].includes(id)) await shot('switch-' + id)
     if (id === 'lounge' || id === 'dining') {
@@ -367,7 +375,7 @@ try {
   await shot('switch-off')
   assert.equal(await approach(pose), 'Turn on · Lounge')
   report.switches = plates.length
-  assert.equal(plates.length, 20)
+  assert.equal(plates.length, 21)
   console.log('Checked all switches, both aisle levers, blocked and distant use.')
   writeFileSync(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])
