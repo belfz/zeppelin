@@ -63,6 +63,7 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
 - `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
+- `npm run test:performance` measures both display densities against the [rendering and interaction budgets](docs/performance/README.md) after a build.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
