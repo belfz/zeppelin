@@ -337,7 +337,10 @@ async function start() {
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior')
-    window.lounge = { walk, camera, renderer, voyage, lighting: world.deckLighting, ship: world.ship, T }
+    window.lounge = {
+      walk, camera, renderer, voyage, controls, lighting: world.deckLighting,
+      ship: world.ship, setLoaded: world.setLoaded, T,
+    }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()

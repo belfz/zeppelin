@@ -45,6 +45,28 @@ export async function makeWorld(renderer, progress) {
     if (node.name.startsWith('Removable')) panels.push(node)
     if (/^(Cell|Ring|Cargo)/.test(node.name) || node.name.includes('Lining')) inside.push(node)
   }
+  // Keep the shipped manifest intact. Only the live geometry and collision
+  // list change when a consignment is taken off the ship.
+  const freight = new Map()
+  for (const node of ship.children) {
+    const id = node.userData.consignment
+    if (!id) continue
+    const footprint = nav.furniture.find((item) => item.consignment === id)
+    if (!footprint || freight.has(id)) throw Error('Invalid load ' + id)
+    freight.set(id, { node, footprint })
+  }
+  function setLoaded(id, loaded) {
+    const { node, footprint } = freight.get(id)
+    if (loaded === (node.parent === ship)) return
+    if (loaded) {
+      ship.add(node)
+      nav.furniture.push(footprint)
+    } else {
+      ship.remove(node)
+      nav.furniture = nav.furniture.filter((item) => item !== footprint)
+    }
+    deckLighting.geometryChanged()
+  }
   const deckLighting = createDeckLighting(renderer, ship, nav.electrical, invalidate)
   const glow = { value: new T.Vector2() }
   const stats = Object.assign(deckLighting.stats, { sky: 0, rooms: 0 })
@@ -227,5 +249,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, hubs, configure, update, deckLighting }
+  return { scene, ship, nav, hubs, configure, update, deckLighting, setLoaded }
 }

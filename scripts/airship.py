@@ -1,12 +1,15 @@
 """Aurelia • rigid airship. Stations run aft from bow in metres. Blender Z up."""
 
-import bpy, json
+import bpy, json, sys
 from pathlib import Path
 from math import *
 from mathutils import Vector as V, Quaternion
 
 root = Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
+sys.path.insert(0, str(root / "scripts"))
+from freight import build_freight
+
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
 scene.render.engine = "CYCLES"
@@ -1848,6 +1851,11 @@ assert all(handles.count(key) <= (2 if key == "aisle" else 1) for key in circuit
 bpy.data.objects.remove(prototype)
 
 
+group("13   •   Freight and removable loads")
+work_finish = surface("Freight atlas", "freight", (1, 1))
+freight = build_freight(M, work_finish, place, furniture, floor)
+
+
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
     electrical=dict(
@@ -1863,6 +1871,7 @@ nav = dict(
     bridge=bridge,
     walls=walls,
     furniture=furniture,
+    freight=freight,
     hull=[round(radius(max(0.48, x)), 4) for x in range(251)],
     widths=[[x, round(edge(x, floor) - 0.35, 4)] for x in range(64, 95)],
     zones=[[48, 64, 2.1], [64, 94, None], [94, 108, 2.1], [108, 148, 10], [148, 174, 2.1]],

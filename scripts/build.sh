@@ -6,4 +6,5 @@ if [ ! -x "$blender" ]; then blender=blender; fi
 .venv/bin/python scripts/textures.py
 .venv/bin/python scripts/surfaces.py
 .venv/bin/python scripts/lounge_prints.py
+.venv/bin/python scripts/freight_atlas.py
 "$blender" --background --factory-startup --python-exit-code 1 --python scripts/airship.py
