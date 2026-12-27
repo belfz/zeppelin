@@ -71,6 +71,8 @@ try {
   await page.click('#scenario summary')
   await page.fill('[name=longitude]', '-179')
   await page.fill('[name=heading]', '270')
+  await page.fill('[name=pitch]', '4')
+  await page.fill('[name=roll]', '-12')
   await page.click('#scenario button')
   assert.equal(await page.textContent('#utc'), '1936-02-29 23:59:58 UTC')
   await page.keyboard.press('Escape')
@@ -78,6 +80,8 @@ try {
   await page.click('#clock-toggle')
   assert.equal(await page.inputValue('[name=longitude]'), '-179')
   assert.equal(await page.inputValue('[name=heading]'), '270')
+  assert.equal(await page.inputValue('[name=pitch]'), '4')
+  assert.equal(await page.inputValue('[name=roll]'), '-12')
   assert.equal(await page.textContent('#utc'), '1936-02-29 23:59:58 UTC')
   await page.selectOption('#rate', '60')
   await page.click('#pause')
@@ -154,6 +158,8 @@ try {
   await page.waitForSelector('#lighting')
   // Sample below the panel, away from the sky, propellers and HUD.
   const bay = () => page.evaluate(async () => {
+    // The bridge and lounge probes are staggered by 120 ms. Compare settled images.
+    await new Promise(resolve => setTimeout(resolve, 290))
     await new Promise(requestAnimationFrame)
     const canvas = document.createElement('canvas')
     canvas.width = 86

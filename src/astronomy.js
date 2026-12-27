@@ -16,7 +16,7 @@ import { shipDirection } from './voyage-clock.js'
 const rad = Math.PI / 180
 
 // Observer-relative apparent positions, independent of camera or flight attitude.
-export function skyAt({ utcMs, observer: { latitude, longitude, altitude, heading } }) {
+export function skyAt({ utcMs, observer: { latitude, longitude, altitude, heading, pitch = 0, roll = 0 } }) {
   const time = MakeTime(new Date(utcMs))
   const observer = new Observer(latitude, longitude, altitude)
   function position(body, radiusKm) {
@@ -59,7 +59,7 @@ export function skyAt({ utcMs, observer: { latitude, longitude, altitude, headin
   ])
   const pole = RotationAxis(Body.Moon, time).north
   moon.north = [0, 1, 2].map((i) => stars[i] * pole.x + stars[i + 3] * pole.y + stars[i + 6] * pole.z)
-  return { sun, moon, stars, heading }
+  return { sun, moon, stars, heading, pitch, roll }
 }
 
 // Share one solution between the instruments and the sky. A position edit

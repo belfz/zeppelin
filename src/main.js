@@ -361,7 +361,7 @@ async function start() {
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior')
-    window.lounge = { walk, camera, renderer, voyage, lighting: world.deckLighting }
+    window.lounge = { walk, camera, renderer, voyage, lighting: world.deckLighting, ship: world.ship, T }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
@@ -386,8 +386,10 @@ async function start() {
       centerShip()
       if (mode === 'cutaway') updatePins()
     }
+    if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     world.update(mode, camera, dt, sky)
     renderer.render(world.scene, camera)
+    if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.()
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {
       performance.mark('first-interior-render')
     }

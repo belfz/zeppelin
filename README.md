@@ -29,6 +29,8 @@ The clock panel also shows [solar and lunar altitude, illumination and phase](do
 
 For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, press **T**, then choose a **Lake Constance · 1936** preset. Each preset sets the same location and 168° heading, then pauses at a different instant. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **T** or **Esc**.
 
+Pitch and roll in the voyage panel tilt the horizon and natural light relative to the ship. Try the [180° turn at the helm](docs/ship-light/README.md) to compare shadow direction on both sides, or run `npm run test:light` to reproduce the measurements.
+
 ## Passenger deck lighting
 
 Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. The lamps stay independent of the sky. Adjusting **Manual daylight** or selecting **Bow** or **Stern** overrides the passenger deck’s natural light. Enable **Follow voyage sky** to restore it. **Reset** also restores the lamps to 75%. The benchmark retains the manual 80% bow light. Click the scene to resume mouse look.

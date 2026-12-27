@@ -1,0 +1,67 @@
+{
+  "port": {
+    "turn": 4.6502893518518515,
+    "time": 2.65625
+  },
+  "starboard": {
+    "turn": 3.3403935185185185,
+    "time": 4.592534722222222
+  },
+  "helm": {
+    "turn": 13.177604166666667,
+    "time": 6.433854166666666
+  },
+  "hold": {
+    "turn": 0.1103587962962963,
+    "time": 0.4917824074074074
+  },
+  "outside": {
+    "turn": 34.55920138888889,
+    "time": 19.325752314814814
+  },
+  "crate": {
+    "blocked": 1.2886574074074073,
+    "restored": 0
+  },
+  "performance": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+    "steady": {
+      "cpu": {
+        "median": 0.7,
+        "p95": 2.5
+      },
+      "sync": {
+        "median": 4.6,
+        "p95": 6.9
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 16.7
+      },
+      "updates": {
+        "projections": 0,
+        "sky": 0,
+        "rooms": 0
+      }
+    },
+    "turning": {
+      "cpu": {
+        "median": 1.4,
+        "p95": 5.4
+      },
+      "sync": {
+        "median": 11.9,
+        "p95": 26.8
+      },
+      "interval": {
+        "median": 16.7,
+        "p95": 16.8
+      },
+      "updates": {
+        "projections": 270,
+        "sky": 45,
+        "rooms": 12
+      }
+    }
+  }
+}
