@@ -44,3 +44,25 @@ export async function walkBay(route) {
   walk.stick.set(0, 0)
   return samples
 }
+
+// Untimed check. Walk the inner aisle, cross the promenade and look back.
+// Use the normal collision and camera updates all the way to the rail.
+export async function approachRail({ entrance, handrail, speed }) {
+  const { walk } = window.lounge
+  Object.assign(walk, entrance, { bob: 0, phase: 0 })
+  const frame = () => new Promise(requestAnimationFrame)
+  for (const [axis, yaw] of [['x', Math.PI / 2], ['y', Math.PI]]) {
+    const remaining = () => Math.abs(handrail[axis] - walk[axis])
+    walk.turn(yaw - walk.yaw, 0)
+    const start = performance.now()
+    window.lounge.beforeStep = (dt) => walk.stick.set(0, dt ? -Math.min(1, remaining() / (speed * dt)) : 0)
+    while (remaining() > 0.00001) {
+      if ((await frame()) - start > 20000) throw Error('Route to handrail blocked on ' + axis)
+    }
+  }
+  delete window.lounge.beforeStep
+  walk.stick.set(0, 0)
+  walk.turn(handrail.yaw - walk.yaw, walk.pitch - handrail.pitch)
+  while (walk.bob > 0.00001) await frame()
+  return [walk.x, walk.y, walk.yaw, walk.pitch]
+}

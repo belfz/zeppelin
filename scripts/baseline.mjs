@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { build, preview } from 'vite'
 import { chromium } from 'playwright'
 import { canStand } from '../src/walk.js'
-import { route, views, walkBay } from './lounge.mjs'
+import { approachRail, route, views, walkBay } from './lounge.mjs'
 
 const output = 'artifacts/lounge'
 const outDir = mkdtempSync(join(tmpdir(), 'aurelia-'))
@@ -93,10 +93,21 @@ try {
   // Keep the normal HUD for timings, then take clean scene-only photographs.
   mkdirSync(output, { recursive: true })
   await page.addStyleTag({ content: 'body > :not(canvas) {display:none!important}' })
-  for (const view of views) {
+  const entrance = views.find((v) => v.name === 'entrance')
+  const handrail = views.find((v) => v.name === 'handrail')
+  const reached = await page.evaluate(approachRail, { entrance, handrail, speed: route.speed })
+  assert.deepEqual(reached.map(round), [handrail.x, handrail.y, handrail.yaw, handrail.pitch])
+  const seating = views.find((v) => v.name === 'seating')
+  for (const view of [
+    ...views,
+    { ...handrail, name: 'windows', yaw: 3.54, pitch: -0.22 },
+    { ...seating, name: 'stern', light: { fromBow: false } },
+    { ...seating, name: 'lamps', light: { daylight: 0 } },
+  ]) {
     assert.ok(canStand(nav, view.x, view.y), 'Obstructed reference view: ' + view.name)
-    const eye = await page.evaluate(async ({ x, y, yaw, pitch }) => {
-      const { walk, camera } = window.lounge
+    const eye = await page.evaluate(async ({ x, y, yaw, pitch, light }) => {
+      const { walk, camera, lighting } = window.lounge
+      if (light) lighting.update(light)
       Object.assign(walk, { x, y, yaw, pitch, bob: 0, phase: 0 })
       await new Promise(requestAnimationFrame)
       await new Promise(requestAnimationFrame)

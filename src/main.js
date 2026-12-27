@@ -18,8 +18,10 @@ import {
   Keyboard,
   Volume2,
   VolumeX,
+  Sun,
 } from 'lucide'
 import { Ambience } from './ambience.js'
+import { defaultLight } from './deck-lighting.js'
 import { makeWorld } from './world.js'
 import { Walk, pilots, stops } from './walk.js'
 
@@ -40,6 +42,7 @@ const icons = {
   Keyboard,
   Volume2,
   VolumeX,
+  Sun,
 }
 const refreshIcons = () => createIcons({ icons })
 const canvas = $('#view')
@@ -106,12 +109,43 @@ async function start() {
       : 2 * T.MathUtils.radToDeg(Math.atan(halfWidth / camera.aspect))
     camera.updateProjectionMatrix()
   }
-  function closeList() {
+  const lighting = $('#lighting')
+  const toggleLight = $('#light-toggle')
+  const levels = lighting.querySelectorAll('input')
+  function setLighting(patch, commit) {
+    if (patch) world.deckLighting.update(patch, commit)
+    const { settings } = world.deckLighting
+    for (const input of levels) {
+      input.value = settings[input.id]
+      input.previousElementSibling.value = input.value + '%'
+    }
+    $('#bow').setAttribute('aria-pressed', String(settings.fromBow))
+    $('#stern').setAttribute('aria-pressed', String(!settings.fromBow))
+  }
+  for (const input of levels) {
+    input.oninput = () => setLighting({ [input.id]: input.valueAsNumber }, false)
+    input.onchange = () => setLighting({ [input.id]: input.valueAsNumber })
+  }
+  $('#bow').onclick = () => setLighting({ fromBow: true })
+  $('#stern').onclick = () => setLighting({ fromBow: false })
+  $('#light-reset').onclick = () => setLighting(defaultLight)
+  toggleLight.onclick = () => {
+    const opening = lighting.hidden
+    closeMenus()
+    if (!opening) return
+    walk.releaseMouse()
+    setLighting()
+    lighting.hidden = false
+    toggleLight.setAttribute('aria-expanded', 'true')
+  }
+  function closeMenus() {
+    lighting.hidden = true
+    toggleLight.setAttribute('aria-expanded', 'false')
     list.hidden = true
     location.setAttribute('aria-expanded', 'false')
   }
   function reset() {
-    closeList()
+    closeMenus()
     if (walk.active) {
       walk.go('Promenade')
       return
@@ -178,7 +212,7 @@ async function start() {
     camera.near = walk.active ? 0.04 : 0.48
     world.configure(mode)
     resize()
-    closeList()
+    closeMenus()
     if (walk.active) {
       if (stop) walk.go(stop)
       $('#location span').textContent = walk.update(camera, 0)
@@ -221,7 +255,7 @@ async function start() {
     b.textContent = stop
     b.onclick = () => {
       walk.go(stop)
-      closeList()
+      closeMenus()
       if (!touch) walk.lookAround()
     }
     list.append(b)
@@ -257,13 +291,15 @@ async function start() {
   }
   location.onclick = () => {
     walk.releaseMouse()
-    list.hidden = !list.hidden
+    const opening = list.hidden
+    closeMenus()
+    list.hidden = !opening
     location.setAttribute('aria-expanded', String(!list.hidden))
     for (const b of list.children)
       b.setAttribute('aria-current', String(b.textContent === $('#location span').textContent))
   }
   window.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('#locations')) closeList()
+    if (!e.target.closest('#locations')) closeMenus()
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
@@ -284,15 +320,17 @@ async function start() {
   )
   window.addEventListener('keydown', (e) => {
     if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return
     if (!e.repeat) {
+      if (e.code === 'KeyL' && walk.active) toggleLight.click()
       if (e.key === 'Escape') {
-        closeList()
+        closeMenus()
         walk.releaseMouse()
       }
       if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
       if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
-      if (e.code === 'KeyE' && list.hidden) walk.useLadder()
+      if (e.code === 'KeyE' && list.hidden && lighting.hidden) walk.useLadder()
       if (e.code === 'KeyF') $('#full').click()
     }
     if (walk.active) walk.keys.add(e.code)
@@ -301,7 +339,7 @@ async function start() {
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior')
-    window.lounge = { walk, camera, renderer }
+    window.lounge = { walk, camera, renderer, lighting: world.deckLighting }
   } else setMode('exterior')
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
@@ -313,7 +351,7 @@ async function start() {
       ambience.update(walk)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const action = walk.ladderAction
-      ladder.hidden = !action || !list.hidden
+      ladder.hidden = !action || !list.hidden || !lighting.hidden
       if (action && ladder.lastElementChild.textContent !== action)
         ladder.lastElementChild.textContent = action
     } else {

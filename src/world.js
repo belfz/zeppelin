@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { createDeckLighting } from './deck-lighting.js'
 
 // Project the wide alpine panorama around the camera, with soft sky at the poles.
 function sky(map, clouds) {
@@ -44,34 +45,6 @@ function sky(map, clouds) {
   mesh.renderOrder = -10
   return mesh
 }
-// Soften the contact between the deck, walls and posts. Repeating pools of
-// warm light align with the fixed lamp rows without dozens of GPU lights.
-function deckLight(shader) {
-  shader.vertexShader =
-    'varying vec3 station;\n' +
-    shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nstation = (modelMatrix * vec4(position, 1.)).xyz;',
-    )
-  shader.fragmentShader =
-    'varying vec3 station;\n' +
-    shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-    vec3 p=vec3(station.x+125.,station.y+16.,abs(station.z));
-    float low=1.-smoothstep(.0,.52,p.y);
-    float wall=step(67.92,p.x)*step(p.x,90.08)*(1.-smoothstep(.0,.72,abs(p.z-5.7)));
-    float edge=1.-smoothstep(.0,.45,abs(p.z-1.42));
-    float a=mod(p.x-64.+1.5,3.)-1.5;
-    float b=min(min(p.z,abs(p.z-3.55)),min(abs(p.z-7.36),abs(p.z-10.36)));
-    float glow=exp(-1.9*(a*a+b*b))*smoothstep(2.33,3.,p.y);
-    float light=exp(-.51*a*a)*smoothstep(.12,1.9,p.y);
-    outgoingLight*=vec3(1.11,1.015,.91)+vec3(.49,.295,.13)*light;
-    outgoingLight*=1.-.44*low*max(wall,edge);
-    outgoingLight+=vec3(.94,.56,.18)*glow;
-    #include <opaque_fragment>`,
-    )
-}
 function linen(shader) {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <opaque_fragment>',
@@ -110,6 +83,7 @@ export async function makeWorld(renderer, progress) {
     if (node.name.startsWith('Removable')) panels.push(node)
     if (/^(Cell|Ring|Cargo)/.test(node.name) || node.name.includes('Lining')) inside.push(node)
   }
+  const deckLighting = createDeckLighting(renderer, ship, captureLounge)
   const reflective = new Set()
   ship.traverse((node) => {
     if (!node.isMesh) return
@@ -123,7 +97,6 @@ export async function makeWorld(renderer, progress) {
       m.depthWrite = false
       glazing.add(m)
     }
-    if (/^(Velour|Parchment|Ivory silk|Chestnut)/.test(m.name)) m.onBeforeCompile = deckLight
     if (m.name === 'Doped linen') {
       m.bumpMap = m.map
       m.bumpScale = 0.014
@@ -144,8 +117,11 @@ export async function makeWorld(renderer, progress) {
     lamps.push(light)
     scene.add(light)
   }
-  // Capture the cabin once. Prefilter the six faces for roughness, then discard the source.
+  // Refresh only on first entry and committed light changes. Exclude the old
+  // probe during capture so returning to a preset never accumulates reflections.
+  let radiance = null
   function captureLounge() {
+    for (const m of reflective) m.envMap = null
     const target = new T.WebGLCubeRenderTarget(128)
     const probe = new T.CubeCamera(0.05, 1650, target)
     probe.position.set(-49, nav.floor + 1.26, 7.8)
@@ -154,18 +130,18 @@ export async function makeWorld(renderer, progress) {
     probe.update(renderer, scene)
     local.visible = true
     const filter = new T.PMREMGenerator(renderer)
-    const radiance = filter.fromCubemap(target.texture).texture
+    radiance = filter.fromCubemap(target.texture, radiance)
     for (const m of reflective) {
-      m.envMap = radiance
+      m.envMap = radiance.texture
       m.envMapIntensity = 0.84
       m.needsUpdate = true
     }
     target.dispose()
     filter.dispose()
-    reflective.clear()
   }
   function configure(mode) {
     const walk = mode === 'interior'
+    deckLighting.enable(mode !== 'exterior')
     for (const node of inside) node.visible = mode !== 'exterior'
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
     for (const pane of glazing) {
@@ -178,7 +154,7 @@ export async function makeWorld(renderer, progress) {
     scene.environmentIntensity = walk ? 0.28 : 0.65
     local.visible = walk
     lamps.forEach((light) => (light.visible = walk))
-    if (walk && reflective.size) captureLounge()
+    if (walk && !radiance) captureLounge()
   }
   function update(mode, camera, dt) {
     backdrop.position.copy(camera.position)
@@ -198,5 +174,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, nav, hubs, configure, update }
+  return { scene, nav, hubs, configure, update, deckLighting }
 }
