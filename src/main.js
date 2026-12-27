@@ -1,3 +1,4 @@
+import { Eyes, meter } from './exposure.js'
 import { RenderScale } from './render-scale.js'
 import './style.css'
 import * as T from 'three'
@@ -60,6 +61,20 @@ const modes = buttons.map((b) => b.dataset.mode)
 
 async function start() {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  renderer.toneMapping = T.LinearToneMapping
+  const eyes = new Eyes()
+  const adaptation = $('#adaptation')
+  const trim = $('#exposure')
+  let jump = true
+  if (import.meta.env.MODE === 'baseline') eyes.mode = adaptation.value = 'fixed'
+  adaptation.onchange = () => {
+    eyes.mode = adaptation.value
+    jump = true
+  }
+  trim.oninput = () => {
+    eyes.offset = Number(trim.value)
+    $('#exposure-value').textContent = eyes.offset.toFixed(1) + ' EV'
+  }
   const camera = new T.PerspectiveCamera(42, 1, 0.04, 1650)
   const controls = new OrbitControls(camera, canvas)
   controls.enableDamping = true
@@ -154,6 +169,7 @@ async function start() {
   function reset() {
     closeMenus()
     if (walk.active) {
+      jump = true
       walk.go('Promenade')
       return
     }
@@ -207,6 +223,7 @@ async function start() {
     camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
   }
   function setMode(next, stop) {
+    jump = true
     mode = next
     walk.keys.clear()
     walk.active = mode === 'interior'
@@ -261,6 +278,7 @@ async function start() {
     const b = document.createElement('button')
     b.textContent = stop
     b.onclick = () => {
+      jump = true
       walk.go(stop)
       closeMenus()
       if (!touch) walk.lookAround()
@@ -392,6 +410,8 @@ async function start() {
     }
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     world.update(mode, camera, dt, sky)
+    renderer.toneMappingExposure = eyes.update(meter(mode, walk, sky, circuits), dt, jump)
+    jump = false
     renderer.render(world.scene, camera)
     if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.()
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {

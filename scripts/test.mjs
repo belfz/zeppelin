@@ -443,3 +443,18 @@ for (const zone of ['port','starboard','bow','stern']) {
 for (const [deg,expected] of [[-90,'bow port'],[90,'bow starboard'],[0,'bow port starboard'],[179,'stern'],[-111,'stern']]) {
   assert.equal(['bow','port','starboard','stern'].filter(id=>inSector(id,deg)).join(' '),expected)
 }
+
+import { Eyes } from '../src/exposure.js'
+const eyes = new Eyes()
+assert.equal(eyes.update(0,0),1)
+const gain = eyes.update(.8,1/60)
+assert.ok(gain > 1 && gain < 1.02)
+for (let i=0;i<600;i++) eyes.update(.8,1/60)
+assert.ok(Math.abs(eyes.ev-.8)<.001)
+eyes.mode='reduced'
+eyes.update(.8,0,true)
+assert.ok(Math.abs(eyes.ev-.32)<.001)
+eyes.mode='fixed'
+assert.equal(eyes.update(-.4,.1),1)
+eyes.offset=2
+assert.equal(eyes.update(.5,.1),Math.SQRT2)

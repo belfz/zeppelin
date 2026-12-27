@@ -22,3 +22,13 @@ The [1919 Convention, Annex D, paragraphs 2–3](https://treaties.un.org/doc/pub
 | Aft ±70° | White | Vertical at the stern |
 
 The orbit camera samples azimuth from the ship centre. Physical geometry still occludes light at close range. The handover is at 110°. Optical spread is depth tested and excluded from interaction rays. The navigation lamps are independent of cabin power. No manoeuvring or distress signals are modelled.
+
+## Exposure
+
+Help offers Adaptive, Reduced and Fixed. The display adjustment spans −0.5 to +0.5 EV. The baseline build starts at Fixed with zero adjustment. Exposure is applied to linear scene colour before output conversion. The sky converts its authored colour to linear first. Brightening rolls off highlights, while the fixed reference keeps unity gain. Depth passes, probe captures and the HUD bypass display adaptation.
+
+A continuous estimate from the walker's location, view direction, astronomical light and electrical state avoids a framebuffer readback. The target is limited to −0.45 through +0.81 EV. Opening toward the dark takes longer than constricting in bright light. Adaptation follows real frame time even when the clock is paused or accelerated. Location jumps and camera changes initialise directly at the new target. The optional Reduced setting applies 40% of the response.
+
+The reserve path and panel lamps keep their physical diffusers. Broad bloom would spread light across the dark edges of the chart shades and ladder. Only exterior navigation lenses have a small depth-tested spread.
+
+Run `npm run test:exposure` for the [paired readings and continuous walk](exposure.json). Mean is the average weighted display brightness at 64 × 40 pixels on a 0–255 scale. The test samples the view about four times a second and checks exposure changes every rendered frame. The route crosses from the starboard rail to the aisle, continues into the loaded hold, cycles the cargo circuit and returns to the rail.

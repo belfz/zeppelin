@@ -150,12 +150,14 @@ svg {
 #close:hover {
   background: #12283caa;
 }
+#exposure-control,
 #volume-control {
   display: flex;
   align-items: center;
   gap: 14px;
   margin-bottom: 10px;
 }
+#exposure,
 #volume {
   flex: 1;
   min-width: 0;
@@ -584,6 +586,7 @@ progress {
 @media (min-width: 801px) and (max-width: 875px) {
   #locations { top: 96px; }
 }
+#adapt-control,
 #render-control {
   display: flex;
   align-items: center;
@@ -592,6 +595,7 @@ progress {
   gap: 6px;
   margin-top: 12px;
 }
+#adaptation,
 #render-scale {
   font: inherit;
   color: inherit;
@@ -601,3 +605,6 @@ progress {
   border-radius: 8px;
   max-width: 100%;
 }
+
+#exposure-control { margin: 14px 0 0; }
+#exposure-value { min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums; }

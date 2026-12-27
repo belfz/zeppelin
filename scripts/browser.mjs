@@ -226,6 +226,14 @@ try {
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(await page.inputValue('#render-scale'), quality)
   }
+  for (const mode of ['fixed', 'reduced', 'adaptive']) {
+    await page.selectOption('#adaptation', mode)
+    assert.equal(await page.inputValue('#adaptation'), mode)
+  }
+  await page.locator('#exposure').press('Home')
+  assert.equal(await page.locator('#exposure-value').textContent(), '-0.5 EV')
+  await page.locator('#exposure').press('End')
+  assert.equal(await page.locator('#exposure-value').textContent(), '0.5 EV')
   const clock = page.locator('#voyage-time')
   await page.waitForFunction(() => document.querySelector('#voyage-time').dateTime)
   const initialTime = await clock.getAttribute('datetime')
@@ -267,6 +275,10 @@ try {
       { timeout: 5000 },
     )
   }
+  await touch.tap('#help')
+  await touch.selectOption('#adaptation','reduced')
+  assert.equal(await touch.inputValue('#adaptation'),'reduced')
+  await touch.tap('#close')
   await touch.close()
   assert.deepEqual(errors, [])
   console.log(

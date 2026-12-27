@@ -1,3 +1,4 @@
+import { mapDisplay } from './exposure.js'
 import * as T from 'three'
 
 // Reproject the existing alpine panorama in a fixed geographic frame. The
@@ -117,6 +118,7 @@ const skyFragment = /* glsl */ `
       colour = min(colour,vec3(.65)) + peak/(1.+peak/.35);
     }
     gl_FragColor = sRGBTransferEOTF(vec4(clamp(colour,0.,1.),1.));
+    ${mapDisplay}
     #include <colorspace_fragment>
   }
 `
@@ -162,6 +164,7 @@ function starField(catalog, uniforms) {
       void main() {
         vec2 p = (gl_PointCoord-.5)*2.;
         gl_FragColor = vec4(flux,exp(-dot(p,p)*3.2));
+        ${mapDisplay}
         #include <colorspace_fragment>
       }`,
     }),
