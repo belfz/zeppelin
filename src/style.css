@@ -636,3 +636,42 @@ progress {
 @media (min-width: 801px) and (max-width: 875px) {
   #locations { top: 96px; }
 }
+
+#lighting {
+  width: min(316px, 92vw);
+  background: #102234f5;
+  color-scheme: dark;
+}
+#light-modes, #snapshot {
+  padding: 3px;
+  border-radius: 22px;
+  background: #0003;
+}
+#light-modes button, #snapshot button {
+  justify-content: center;
+  flex: 1;
+  min-height: 32px;
+}
+#light-modes button[aria-pressed=false] { background: transparent; }
+#circuits label { margin: 14px 0 6px; }
+#circuits select {
+  color: inherit;
+  font: inherit;
+  border: var(--line);
+  padding: 8px;
+  min-width: 0;
+  flex: 1;
+  border-radius: 9px;
+  background-color: #ffffff10;
+}
+#circuits button {
+  min-width: 58px;
+  justify-content: center;
+  min-height: 34px;
+}
+#lighting p {
+  color: #d3e2ec;
+  font-size: 12px;
+}
+#review { padding-top: 12px; }
+#review p { margin-bottom: 0; }

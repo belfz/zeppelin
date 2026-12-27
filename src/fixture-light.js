@@ -1,0 +1,123 @@
+import * as T from 'three'
+
+// Rasterise the deck plan once. A tile contains up to four one-based indices,
+// independent of the camera and electrical state. Index zero is unoccupied.
+// The lower control car overlaps the service keel and uses a separate layer.
+const scale = 8
+const width = 144 * scale
+const height = 36 * scale
+const left = 35 - 125
+
+export function fixtureGrid({ fixtures, rooms }) {
+  const slots = new Uint16Array(width * height * 2 * 4)
+  const distances = new Float32Array(slots.length).fill(Infinity)
+  const zone = (x, z) => rooms.findIndex(([a, b, c, d]) => x + 125 >= a && x + 125 < b && z >= c && z < d)
+  fixtures.forEach(({ position: [x, y, z], reach }, i) => {
+    const lower = y < -17
+    const room = zone(x, z)
+    const col = Math.floor((x - left) * scale)
+    const row = Math.floor((z + 18) * scale)
+    const radius = Math.ceil(reach * scale)
+    for (let u = Math.max(0, col - radius); u <= Math.min(width - 1, col + radius); u++) {
+      for (let v = Math.max(0, row - radius); v <= Math.min(height - 1, row + radius); v++) {
+        const px = left + (u + 0.5) / scale
+        const pz = (v + 0.5) / scale - 18
+        const d2 = (px - x) ** 2 + (pz - z) ** 2
+        if (d2 > reach * reach || (!lower && zone(px, pz) !== room)) continue
+        const offset = ((v + (lower ? height : 0)) * width + u) * 4
+        let k = offset + 3
+        if (d2 >= distances[k]) continue
+        while (k > offset && d2 < distances[k - 1]) {
+          distances[k] = distances[k - 1]
+          slots[k] = slots[k - 1]
+          k--
+        }
+        distances[k] = d2
+        slots[k] = i + 1
+      }
+    }
+  })
+  return new T.DataTexture(slots, width, 2 * height, T.RGBAIntegerFormat, T.UnsignedShortType)
+}
+
+export function fixtureLight(plan, circuits) {
+  const cells = fixtureGrid(plan)
+  cells.needsUpdate = true
+  const values = new Float32Array(16 * (plan.fixtures.length + 1))
+  const table = new T.DataTexture(values, 4, plan.fixtures.length + 1, T.RGBAFormat, T.FloatType)
+  for (const [index, f] of plan.fixtures.entries()) {
+    const start = 16 * (index + 1)
+    values.set(
+      [
+        ...f.position,
+        f.reach,
+        ...f.direction,
+        Math.cos((f.beam * Math.PI) / 360),
+        ...new T.Color('#' + f.color).toArray(),
+        0,
+        f.output,
+      ],
+      start,
+    )
+  }
+
+  function refresh(review) {
+    for (const [index, f] of plan.fixtures.entries()) {
+      const passenger = f.position[0] >= 64 - 125 && f.position[0] <= 94 - 125 && f.position[1] < -12
+      values[16 * (index + 1) + 11] = passenger && review !== null ? review : 0.75 * circuits.power(f.id)
+    }
+    table.needsUpdate = true
+  }
+  refresh(null)
+  return { refresh, uniforms: { lampCells: { value: cells }, lampTable: { value: table } } }
+}
+
+export const fixtureUniforms = /* glsl */ `
+  uniform highp usampler2D lampCells;
+  uniform highp sampler2D lampTable;
+  #ifdef DIFFUSER
+    varying float fixtureIndex;
+  #endif
+`
+
+// The grid only shortlists fixtures. Distance, direction, light cone and PBR
+// highlights are evaluated per fragment. A dark fixture retains its slot.
+export const electric = /* glsl */ `
+  {
+    mat3 shipView = mat3(viewMatrix)*mat3(shipWorld);
+    vec3 surface = shipPosition + .04 * (transpose(shipView)*geometryNormal);
+    ivec2 tile = ivec2(floor((surface.xz - vec2(${left}.,-18.))*${scale}.));
+    if (surface.y < -17.) tile.y += ${height};
+    uvec4 list = texelFetch(lampCells,clamp(tile,ivec2(0),textureSize(lampCells,0)-1),0);
+    vec3 bounce = vec3(0.);
+    for (int i=0; i<4; ++i) {
+      int id = int(list[i]);
+      if (id == 0) break;
+      vec4 bulb = texelFetch(lampTable,ivec2(0,id),0);
+      vec4 axis = texelFetch(lampTable,ivec2(1,id),0);
+      vec4 colour = texelFetch(lampTable,ivec2(2,id),0);
+      float outputPower = texelFetch(lampTable,ivec2(3,id),0).x;
+      vec3 delta = bulb.xyz-shipPosition;
+      float d2 = max(dot(delta,delta),.0001);
+      vec3 ray = delta*inversesqrt(d2);
+      float cone = smoothstep(axis.w, min(1.,axis.w+.38), dot(-ray,axis.xyz));
+      // Wide fluted shades scatter some light back over the wall plate.
+      float wrap = max(0.,-axis.w);
+      float radial = length(delta.xz)/bulb.w;
+      float cutoff = (1.-smoothstep(.59,.98,radial))*(1.-smoothstep(1.0,1.55,abs(delta.y)/bulb.w));
+      vec3 warm = colour.rgb*colour.a*cutoff;
+      float pool = exp(-6.*radial*radial);
+      float intensity = outputPower/(d2 + min(.16*outputPower,2.4));
+      directLight.direction = shipView*ray;
+      directLight.color = warm * (intensity*cone*pool);
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      bounce += warm * wrap * intensity * .29;
+      bounce += warm * (.145*exp(-2.2*radial*radial) + .36*exp(-2.8*d2)) * min(1.,outputPower*.25);
+    }
+    reflectedLight.indirectDiffuse += material.diffuseColor*bounce;
+    #ifdef DIFFUSER
+      float power = texelFetch(lampTable,ivec2(2,int(fixtureIndex+.5)),0).a;
+      totalEmissiveRadiance *= power;
+    #endif
+  }
+`

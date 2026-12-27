@@ -146,6 +146,54 @@ try {
     return result
   })
   console.log(report.performance)
+  report.circuits = {}
+  for (const [name, hour] of [
+    ['noon', 12],
+    ['night', 0],
+  ]) {
+    await page.evaluate((hour) => {
+      const { voyage, walk, lighting } = window.lounge
+      voyage.setTime(Date.UTC(1936, 5, 1, hour))
+      walk.go('Seating bay')
+      walk.pitch = -0.19
+      lighting.circuits.setLevel('lounge', 1)
+      lighting.circuits.setLevel('sconces', 1)
+    }, hour)
+    const all = await shot(name + '-all')
+    const saved = await page.evaluate(() => {
+      const { circuits } = window.lounge.lighting
+      circuits.setLevel('lounge', 0)
+      return circuits.toJSON()
+    })
+    const both = await shot(name + '-sconces')
+    await page.evaluate(() => window.lounge.lighting.circuits.setFixture('sconce-fore', false))
+    const one = await shot(name + '-aft')
+    await page.evaluate(() => window.lounge.lighting.circuits.setLevel('sconces', 0))
+    const off = await shot(name + '-off')
+    await page.evaluate((saved) => window.lounge.lighting.circuits.restore(saved), saved)
+    const restored = await shot(name + '-restore')
+    await page.evaluate(() => {
+      const { walk, lighting } = window.lounge
+      walk.go('Cabins')
+      Object.assign(walk, { x: 71.66, y: 1.04, yaw: Math.PI, pitch: -0.08 })
+      lighting.circuits.setLevel('cabin-01', 1)
+    })
+    const adjacent = await shot(name + '-cabins')
+    await page.evaluate(() => window.lounge.lighting.circuits.setLevel('cabin-01', 0))
+    const single = await shot(name + '-cabin-off')
+    const half = (frame, left) => frame.filter((_, i) => i % (96 * 4) < 48 * 4 === left)
+    const result = (report.circuits[name] = {
+      ceiling: difference(all, both),
+      fore: difference(both, one),
+      aft: difference(one, off),
+      restored: difference(both, restored),
+      left: difference(half(adjacent, true), half(single, true)),
+      right: difference(half(adjacent, false), half(single, false)),
+    })
+    console.log(name, result)
+    assert.ok(result.ceiling > 2 && result.fore > 0.15 && result.aft > 0.15 && result.restored < 0.1)
+    assert.ok(Math.max(result.left, result.right) > 1 && Math.min(result.left, result.right) < 0.1)
+  }
   writeFileSync(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])
   assert.ok(report.crate.blocked > 1 && report.crate.restored < 0.1)

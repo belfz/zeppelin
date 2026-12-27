@@ -1,4 +1,2283 @@
 {
+ "electrical": {
+  "circuits": [
+   {
+    "id": "lounge",
+    "title": "Lounge ceiling",
+    "minimum": 0.1
+   },
+   {
+    "id": "sconces",
+    "title": "Lounge sconces",
+    "minimum": 0.1
+   },
+   {
+    "id": "dining",
+    "title": "Dining room",
+    "minimum": 0.1
+   },
+   {
+    "id": "aisle",
+    "title": "Cabin aisle",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-01",
+    "title": "Cabin 01",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-02",
+    "title": "Cabin 02",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-03",
+    "title": "Cabin 03",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-04",
+    "title": "Cabin 04",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-05",
+    "title": "Cabin 05",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-06",
+    "title": "Cabin 06",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-07",
+    "title": "Cabin 07",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-08",
+    "title": "Cabin 08",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-09",
+    "title": "Cabin 09",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-10",
+    "title": "Cabin 10",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-11",
+    "title": "Cabin 11",
+    "minimum": 0.1
+   },
+   {
+    "id": "cabin-12",
+    "title": "Cabin 12",
+    "minimum": 0.1
+   },
+   {
+    "id": "bridge",
+    "title": "Pilots\u2019 cabin",
+    "minimum": 0.1
+   },
+   {
+    "id": "keel",
+    "title": "Service passages",
+    "minimum": 0.1
+   },
+   {
+    "id": "hold-port",
+    "title": "Hold \u00b7 port",
+    "minimum": 0.1
+   },
+   {
+    "id": "hold-starboard",
+    "title": "Hold \u00b7 starboard",
+    "minimum": 0.1
+   },
+   {
+    "id": "emergency",
+    "title": "Emergency route",
+    "minimum": 1
+   }
+  ],
+  "fixtures": [
+   {
+    "id": "bridge-41.3",
+    "circuit": "bridge",
+    "position": [
+     -83.7,
+     -18.66,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 4.2,
+    "reach": 3.4,
+    "color": "ffd197"
+   },
+   {
+    "id": "bridge-44",
+    "circuit": "bridge",
+    "position": [
+     -81,
+     -18.66,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 4.2,
+    "reach": 3.4,
+    "color": "ffd197"
+   },
+   {
+    "id": "bridge-46.2",
+    "circuit": "bridge",
+    "position": [
+     -78.8,
+     -18.66,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 4.2,
+    "reach": 3.4,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-65-0",
+    "circuit": "aisle",
+    "position": [
+     -60,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-65--3.55",
+    "circuit": "aisle",
+    "position": [
+     -60,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-65--7.36",
+    "circuit": "lounge",
+    "position": [
+     -60,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-65--10.36",
+    "circuit": "lounge",
+    "position": [
+     -60,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-65-3.55",
+    "circuit": "aisle",
+    "position": [
+     -60,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-65-7.36",
+    "circuit": "dining",
+    "position": [
+     -60,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-65-10.36",
+    "circuit": "dining",
+    "position": [
+     -60,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-67-0",
+    "circuit": "aisle",
+    "position": [
+     -58,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-67--3.55",
+    "circuit": "aisle",
+    "position": [
+     -58,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-67--7.36",
+    "circuit": "lounge",
+    "position": [
+     -58,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-67--10.36",
+    "circuit": "lounge",
+    "position": [
+     -58,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-67-3.55",
+    "circuit": "aisle",
+    "position": [
+     -58,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-67-7.36",
+    "circuit": "dining",
+    "position": [
+     -58,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-67-10.36",
+    "circuit": "dining",
+    "position": [
+     -58,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-70-0",
+    "circuit": "aisle",
+    "position": [
+     -55,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-70--7.36",
+    "circuit": "lounge",
+    "position": [
+     -55,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-70--10.36",
+    "circuit": "lounge",
+    "position": [
+     -55,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-70-7.36",
+    "circuit": "dining",
+    "position": [
+     -55,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-70-10.36",
+    "circuit": "dining",
+    "position": [
+     -55,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-73-0",
+    "circuit": "aisle",
+    "position": [
+     -52,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-73--7.36",
+    "circuit": "lounge",
+    "position": [
+     -52,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-73--10.36",
+    "circuit": "lounge",
+    "position": [
+     -52,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-73-7.36",
+    "circuit": "dining",
+    "position": [
+     -52,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-73-10.36",
+    "circuit": "dining",
+    "position": [
+     -52,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-76-0",
+    "circuit": "aisle",
+    "position": [
+     -49,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-76--7.36",
+    "circuit": "lounge",
+    "position": [
+     -49,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-76--10.36",
+    "circuit": "lounge",
+    "position": [
+     -49,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-76-7.36",
+    "circuit": "dining",
+    "position": [
+     -49,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-76-10.36",
+    "circuit": "dining",
+    "position": [
+     -49,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-79-0",
+    "circuit": "aisle",
+    "position": [
+     -46,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-79--7.36",
+    "circuit": "lounge",
+    "position": [
+     -46,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-79--10.36",
+    "circuit": "lounge",
+    "position": [
+     -46,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-79-7.36",
+    "circuit": "dining",
+    "position": [
+     -46,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-79-10.36",
+    "circuit": "dining",
+    "position": [
+     -46,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-82-0",
+    "circuit": "aisle",
+    "position": [
+     -43,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-82--7.36",
+    "circuit": "lounge",
+    "position": [
+     -43,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-82--10.36",
+    "circuit": "lounge",
+    "position": [
+     -43,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-82-7.36",
+    "circuit": "dining",
+    "position": [
+     -43,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-82-10.36",
+    "circuit": "dining",
+    "position": [
+     -43,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-85-0",
+    "circuit": "aisle",
+    "position": [
+     -40,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-85--7.36",
+    "circuit": "lounge",
+    "position": [
+     -40,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-85--10.36",
+    "circuit": "lounge",
+    "position": [
+     -40,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-85-7.36",
+    "circuit": "dining",
+    "position": [
+     -40,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-85-10.36",
+    "circuit": "dining",
+    "position": [
+     -40,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-88-0",
+    "circuit": "aisle",
+    "position": [
+     -37,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-88--7.36",
+    "circuit": "lounge",
+    "position": [
+     -37,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-88--10.36",
+    "circuit": "lounge",
+    "position": [
+     -37,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-88-7.36",
+    "circuit": "dining",
+    "position": [
+     -37,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-88-10.36",
+    "circuit": "dining",
+    "position": [
+     -37,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-91-0",
+    "circuit": "aisle",
+    "position": [
+     -34,
+     -13.22,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-91--3.55",
+    "circuit": "aisle",
+    "position": [
+     -34,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-91--7.36",
+    "circuit": "lounge",
+    "position": [
+     -34,
+     -13.22,
+     7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-91--10.36",
+    "circuit": "lounge",
+    "position": [
+     -34,
+     -13.22,
+     10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "aisle-91-3.55",
+    "circuit": "aisle",
+    "position": [
+     -34,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-91-7.36",
+    "circuit": "dining",
+    "position": [
+     -34,
+     -13.22,
+     -7.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "dining-91-10.36",
+    "circuit": "dining",
+    "position": [
+     -34,
+     -13.22,
+     -10.36
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-01-centre",
+    "circuit": "cabin-01",
+    "position": [
+     -55.1667,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-03-centre",
+    "circuit": "cabin-03",
+    "position": [
+     -51.5,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-05-centre",
+    "circuit": "cabin-05",
+    "position": [
+     -47.8333,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-07-centre",
+    "circuit": "cabin-07",
+    "position": [
+     -44.1667,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-09-centre",
+    "circuit": "cabin-09",
+    "position": [
+     -40.5,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-11-centre",
+    "circuit": "cabin-11",
+    "position": [
+     -36.8333,
+     -13.22,
+     3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-02-centre",
+    "circuit": "cabin-02",
+    "position": [
+     -55.1667,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-04-centre",
+    "circuit": "cabin-04",
+    "position": [
+     -51.5,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-06-centre",
+    "circuit": "cabin-06",
+    "position": [
+     -47.8333,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-08-centre",
+    "circuit": "cabin-08",
+    "position": [
+     -44.1667,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-10-centre",
+    "circuit": "cabin-10",
+    "position": [
+     -40.5,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-12-centre",
+    "circuit": "cabin-12",
+    "position": [
+     -36.8333,
+     -13.22,
+     -3.55
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 12,
+    "reach": 3.25,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-48-0",
+    "circuit": "keel",
+    "position": [
+     -77,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-52-0",
+    "circuit": "keel",
+    "position": [
+     -73,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-56-0",
+    "circuit": "keel",
+    "position": [
+     -69,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-60-0",
+    "circuit": "keel",
+    "position": [
+     -65,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-94-0",
+    "circuit": "keel",
+    "position": [
+     -31,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-98-0",
+    "circuit": "keel",
+    "position": [
+     -27,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-102-0",
+    "circuit": "keel",
+    "position": [
+     -23,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-106-0",
+    "circuit": "keel",
+    "position": [
+     -19,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-108--5",
+    "circuit": "hold-port",
+    "position": [
+     -17,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-113--5",
+    "circuit": "hold-port",
+    "position": [
+     -12,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-118--5",
+    "circuit": "hold-port",
+    "position": [
+     -7,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-123--5",
+    "circuit": "hold-port",
+    "position": [
+     -2,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-128--5",
+    "circuit": "hold-port",
+    "position": [
+     3,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-133--5",
+    "circuit": "hold-port",
+    "position": [
+     8,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-138--5",
+    "circuit": "hold-port",
+    "position": [
+     13,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-143--5",
+    "circuit": "hold-port",
+    "position": [
+     18,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-port-148--5",
+    "circuit": "hold-port",
+    "position": [
+     23,
+     -9.49,
+     5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "hold-starboard-108-5",
+    "circuit": "hold-starboard",
+    "position": [
+     -17,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-108-0",
+    "circuit": "emergency",
+    "position": [
+     -17,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-113-5",
+    "circuit": "hold-starboard",
+    "position": [
+     -12,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-113-0",
+    "circuit": "emergency",
+    "position": [
+     -12,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-118-5",
+    "circuit": "hold-starboard",
+    "position": [
+     -7,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-118-0",
+    "circuit": "emergency",
+    "position": [
+     -7,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-123-5",
+    "circuit": "hold-starboard",
+    "position": [
+     -2,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-123-0",
+    "circuit": "emergency",
+    "position": [
+     -2,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-128-5",
+    "circuit": "hold-starboard",
+    "position": [
+     3,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-128-0",
+    "circuit": "emergency",
+    "position": [
+     3,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-133-5",
+    "circuit": "hold-starboard",
+    "position": [
+     8,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-133-0",
+    "circuit": "emergency",
+    "position": [
+     8,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-138-5",
+    "circuit": "hold-starboard",
+    "position": [
+     13,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-138-0",
+    "circuit": "emergency",
+    "position": [
+     13,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-143-5",
+    "circuit": "hold-starboard",
+    "position": [
+     18,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-143-0",
+    "circuit": "emergency",
+    "position": [
+     18,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "hold-starboard-148-5",
+    "circuit": "hold-starboard",
+    "position": [
+     23,
+     -9.49,
+     -5
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 22,
+    "reach": 5.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "emergency-148-0",
+    "circuit": "emergency",
+    "position": [
+     23,
+     -9.58,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 9,
+    "reach": 4.8,
+    "color": "ffe0ac"
+   },
+   {
+    "id": "keel-148-0",
+    "circuit": "keel",
+    "position": [
+     23,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-152-0",
+    "circuit": "keel",
+    "position": [
+     27,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-156-0",
+    "circuit": "keel",
+    "position": [
+     31,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-160-0",
+    "circuit": "keel",
+    "position": [
+     35,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-164-0",
+    "circuit": "keel",
+    "position": [
+     39,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-168-0",
+    "circuit": "keel",
+    "position": [
+     43,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "keel-172-0",
+    "circuit": "keel",
+    "position": [
+     47,
+     -11.52,
+     0
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 13,
+    "reach": 4.6,
+    "color": "ffd197"
+   },
+   {
+    "id": "sconce-fore",
+    "circuit": "sconces",
+    "position": [
+     -51.2,
+     -14.135,
+     6.075
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "beam": 230,
+    "output": 0.76,
+    "reach": 2.1,
+    "color": "ffd197"
+   },
+   {
+    "id": "sconce-aft",
+    "circuit": "sconces",
+    "position": [
+     -46.8,
+     -14.135,
+     6.075
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "beam": 230,
+    "output": 0.76,
+    "reach": 2.1,
+    "color": "ffd197"
+   }
+  ],
+  "rooms": [
+   [
+    68.0,
+    71.6667,
+    -5.7,
+    -1.4
+   ],
+   [
+    68.0,
+    71.6667,
+    1.4,
+    5.7
+   ],
+   [
+    71.6667,
+    75.3333,
+    -5.7,
+    -1.4
+   ],
+   [
+    71.6667,
+    75.3333,
+    1.4,
+    5.7
+   ],
+   [
+    75.3333,
+    79.0,
+    -5.7,
+    -1.4
+   ],
+   [
+    75.3333,
+    79.0,
+    1.4,
+    5.7
+   ],
+   [
+    79.0,
+    82.6667,
+    -5.7,
+    -1.4
+   ],
+   [
+    79.0,
+    82.6667,
+    1.4,
+    5.7
+   ],
+   [
+    82.6667,
+    86.3333,
+    -5.7,
+    -1.4
+   ],
+   [
+    82.6667,
+    86.3333,
+    1.4,
+    5.7
+   ],
+   [
+    86.3333,
+    90.0,
+    -5.7,
+    -1.4
+   ],
+   [
+    86.3333,
+    90.0,
+    1.4,
+    5.7
+   ],
+   [
+    64,
+    94,
+    5.7,
+    17
+   ],
+   [
+    64,
+    94,
+    -17,
+    -5.7
+   ],
+   [
+    64,
+    94,
+    -5.7,
+    5.7
+   ],
+   [
+    108,
+    149,
+    -12,
+    12
+   ]
+  ]
+ },
  "floor": -16,
  "bridge": {
   "floor": -20.64,

@@ -86,6 +86,42 @@ frame = material("Blue lacquer", "364c5c", 0.4, 0.4)
 lamp = material("Opal", "ffe5ae", emit=2)
 
 
+# IDs survive reordering. Numeric slots only link the current GLB's diffuser
+# vertices to the matching manifest. All vectors below use ship-local glTF axes.
+circuits = {}
+fixtures = []
+
+
+def circuit(key, title, minimum=0.1):
+    if key in circuits:
+        raise ValueError(f"Duplicate circuit {key}")
+    circuits[key] = dict(id=key, title=title, minimum=minimum)
+
+
+circuit("lounge", "Lounge ceiling")
+circuit("sconces", "Lounge sconces")
+circuit("dining", "Dining room")
+circuit("aisle", "Cabin aisle")
+for number in range(1, 13):
+    circuit(f"cabin-{number:02}", f"Cabin {number:02}")
+circuit("bridge", "Pilots’ cabin")
+circuit("keel", "Service passages")
+circuit("hold-port", "Hold · port")
+circuit("hold-starboard", "Hold · starboard")
+circuit("emergency", "Emergency route", 1)
+
+
+def fixture(key, circuit_id, x, y, z, output=12, reach=3.25, direction=(0, -1, 0), beam=145):
+    if circuit_id not in circuits or any(f["id"] == key for f in fixtures):
+        raise ValueError(f"Invalid circuit or duplicate fixture {key}")
+    fixtures.append(dict(
+        id=key, circuit=circuit_id, position=[round(x-125, 4), round(z, 4), round(-y, 4)],
+        direction=list(direction), beam=beam, output=output, reach=reach,
+        color="ffd197" if circuit_id != "emergency" else "ffe0ac",
+    ))
+    M.emitter = len(fixtures)
+
+
 class Mesh:
     def __init__(self):
         self.v = []
@@ -94,9 +130,14 @@ class Mesh:
         self.mats = []
         self.mi = []
         self.sm = []
+        self.emitter = 0
+        self.slots = {}
 
     def face(self, ps, m, uv=None, smooth=False):
         self.f.append(tuple(range(len(self.v), len(self.v) + len(ps))))
+        if m == lamp and self.emitter:
+            for i in self.f[-1]:
+                self.slots[i] = self.emitter
         self.v.extend(ps)
         if uv is None:
             n = (V(ps[1]) - V(ps[0])).cross(V(ps[2]) - V(ps[0]))
@@ -127,6 +168,9 @@ class Mesh:
         mesh.polygons.foreach_set("use_smooth", self.sm)
         layer = mesh.uv_layers.new()
         layer.data.foreach_set("uv", [a for pair in self.uv for a in pair])
+        if self.slots:
+            slot = mesh.attributes.new("_FIXTURE", "FLOAT", "POINT")
+            slot.data.foreach_set("value", [self.slots.get(i, 0) for i in range(len(self.v))])
         if weld:
             import bmesh
 
@@ -489,6 +533,7 @@ for i in range(15):
     tube((47.87, -0.3, z), (47.87, 0.3, z), 0.035, iron, 12)
 for x in (41.3, 44, 46.2):
     tube((x, 0, roof - 0.045), (x, 0, roof), 0.17, brass, 18)
+    fixture(f"bridge-{x:g}", "bridge", x, 0, roof - 0.15, 4.2, 3.4)
     bulb((x, 0, roof - 0.05), (0.144, 0.144, 0.069), lamp)
     for side in (-1, 1):
         tube(
@@ -794,8 +839,10 @@ def wall(x, y, w, d):
         box((x, y, floor + h), (w + 0.024, d + 0.024, size), mat)
 
 
-def light(x, y, z):
-    if 73 <= x <= 79 and y < -5.76:
+def light(x, y, z, circuit_id, output=12, reach=3.25):
+    key = f"{circuit_id}-{x:g}-{y:g}" if not circuit_id.startswith("cabin-") else circuit_id + "-centre"
+    fixture(key, circuit_id, x, y, z - 0.22, output, reach)
+    if (73 <= x <= 79 and abs(y) > 5.76) or circuit_id.startswith("cabin-"):
         # Spun brass escutcheon, stepped milk-glass diffuser and retaining button.
         def spun(profile, mat):
             loft(
@@ -830,7 +877,12 @@ def light(x, y, z):
             a = tau * i / 8
             bulb((x + 0.227 * cos(a), y + 0.227 * sin(a), z - 0.038), (0.008, 0.008, 0.006), brass)
         return
-    tube((x, y, z - 0.065), (x, y, z), 0.245, brass, 16)
+    if z == -13:
+        # A smaller spun rim and retaining nut on the aisle and window rows.
+        tube((x, y, z - 0.024), (x, y, z), 0.256, timber, 24)
+        tube((x, y, z - 0.078), (x, y, z - 0.048), 0.213, brass, 24)
+        tube((x, y, z - 0.184), (x, y, z - 0.16), 0.042, brass, 12)
+    tube((x, y, z - 0.065), (x, y, z - 0.012), 0.245, brass, 24)
     bulb((x, y, z - 0.06), (0.203, 0.203, 0.115), lamp)
 
 
@@ -871,7 +923,11 @@ for x in range(64, 94):
             for y in [0, 3.55, 7.36, 10.36]:
                 if y == 0 and s == 1:
                     continue
-                light(x, s * y, -13)
+                if y == 3.55 and 68 < x < 90:
+                    # Align each diffuser with its actual partition bay.
+                    continue
+                key = "aisle" if y < 5.7 else "lounge" if s < 0 else "dining"
+                light(65 if x == 64 else x, s * y, -13, key)
             box((x, 7.7 * s, -13.033), (0.043, 4.4, 0.066), brass)
 for s in (-1, 1):
     for n in range(21):
@@ -906,6 +962,8 @@ for s in (-1, 1):
         box((x, s * 5.8, -14.5), (0.075, 0.085, 3), brass)
         if n == 6:
             continue
+        number = 2 * n + (1 if s < 0 else 2)
+        light(x + 11 / 6, s * 3.55, -13, f"cabin-{number:02}")
         for direction in [-1, 1]:
             w = (22 / 6 - 1.36) / 2
             wall(x + 11 / 6 + direction * (0.68 + w / 2), s * 1.4, w, 0.13)
@@ -952,11 +1010,11 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 if x < b:
                     tube((x, y, -15.7), (x + 5, y, -9.2), 0.068, iron, 5)
                     tube((x, y, -9.2), (x + 5, y, -15.7), 0.068, iron, 5)
-                light(x, s * 5, -9.27)
+                light(x, s * 5, -9.27, "hold-port" if s < 0 else "hold-starboard", 22, 5.6)
                 if s == 1:
                     box((x, 0, -9.12), (0.23, 20, 0.32), frame)
                     box((x, 0, -9.32), (0.31, 20, 0.075), metal)
-                    light(x, 0, -9.36)
+                    light(x, 0, -9.36, "emergency", 9, 4.8)
         else:
             for j in range(3):
                 tube(
@@ -970,7 +1028,7 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 tube((x, y, -16), (x, y, -11.2), 0.105, frame, 6)
                 if s == 1:
                     tube((x, -w, -11.2), (x, w, -11.2), 0.095, iron)
-                    light(x, 0, -11.3)
+                    light(x, 0, -11.3, "keel", 13, 4.6)
 for x in [48, 174]:
     barrier(x, 0, 0.1, 4.2)
     for h in (0.2, 0.65, 1.1):
@@ -1314,6 +1372,8 @@ def frieze():
                 r = 0.107 - i * 0.014
                 h = 1.865 + k * (0.232 + 0.018 * i)
                 lathe(x, -0.129, h, [(0, r), (0.014, r)], brass, 24)
+        fixture("sconce-" + ("fore" if side < 0 else "aft"), "sconces",
+                76+x, -6.075, floor+1.865, 0.76, 2.1, (0, 0, 1), 230)
         lathe(x, -0.129, 1.645, [(0, 0.079), (0.445, 0.079)], lamp, 24)
         for i in range(-3, 4):
             a = i * pi / 7
@@ -1647,6 +1707,15 @@ contacts()
 
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
+    electrical=dict(
+        circuits=list(circuits.values()), fixtures=fixtures,
+        # Room bounds in station and glTF transverse coordinates. Small rooms
+        # take precedence over the aisle and larger circulation spaces.
+        rooms=[
+            [round(68 + n * 22/6, 4), round(68 + (n+1)*22/6, 4), *sorted([1.4*s,5.7*s])]
+            for n in range(6) for s in (-1, 1)
+        ] + [[64,94,5.7,17], [64,94,-17,-5.7], [64,94,-5.7,5.7], [108,149,-12,12]],
+    ),
     floor=floor,
     bridge=bridge,
     walls=walls,
@@ -1672,6 +1741,7 @@ bpy.ops.export_scene.gltf(
     export_format="GLB",
     export_yup=True,
     export_extras=True,
+    export_attributes=True,
     export_cameras=False,
     export_lights=False,
 )

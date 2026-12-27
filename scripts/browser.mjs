@@ -116,6 +116,19 @@ try {
   assert.equal(await location.textContent(), 'Cargo hold')
   await go('Cabins')
   await locked()
+  await page.keyboard.press('l')
+  await page.selectOption('#circuit', 'sconces')
+  await page.locator('#level').press('Home')
+  await page.click('#lamp-switch')
+  await page.click('#supply')
+  await page.click('#save-lights')
+  await page.click('#supply')
+  await page.click('#lamp-switch')
+  await page.click('#restore-lights')
+  assert.equal(await page.textContent('#supply'), 'Off')
+  await page.keyboard.press('Escape')
+  await page.click('#view')
+  await locked()
   // The cabin aisle is static. Its central pixels should only change when looking.
   const view = () => page.screenshot({ clip: { x: 460, y: 300, width: 360, height: 200 } })
   const before = await view()
@@ -171,6 +184,17 @@ try {
   // Recapturing the room can round a reflected colour by one 8-bit level.
   const difference = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length
   assert.ok(await page.isChecked('#follow-sky'))
+  // Restore survived the ladder, helm jump, exterior and return to the lounge.
+  assert.equal(await page.textContent('#supply'), 'Off')
+  assert.equal(await page.textContent('#lamp-switch'), 'Off')
+  await page.click('#supply')
+  assert.equal(await page.inputValue('#level'), '10')
+  await page.locator('#level').press('End')
+  await page.click('#lamp-switch')
+  await page.selectOption('#circuit', 'emergency')
+  assert.ok(await page.locator('#dimmer').isHidden())
+  await page.selectOption('#circuit', 'sconces')
+  await page.click('#study')
   const original = await bay()
   await page.click('#stern')
   assert.ok(!(await page.isChecked('#follow-sky')))
@@ -185,6 +209,8 @@ try {
   await page.click('#light-reset')
   assert.ok(await page.isChecked('#follow-sky'))
   assert.ok(difference(original, await bay()) < 0.1, 'Reset should restore the initial lighting')
+  await page.click('#live')
+  assert.equal(await page.textContent('#supply'), 'On')
   await page.keyboard.press('Escape')
   assert.ok(await page.locator('#lighting').isHidden())
   for (const name of ['Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
@@ -218,10 +244,16 @@ try {
   await page.click('button[data-mode=exterior]')
   const box = await page.locator('nav').boundingBox()
   assert.ok(box.x >= 0 && box.x + box.width <= 390)
+  // Open the panel immediately, even before an asynchronous pointer lock completes.
+  await page.keyboard.press('3')
+  await page.keyboard.press('l')
+  await page.selectOption('#circuit', 'sconces')
+  await page.click('#lamp-switch')
+  assert.equal(await page.textContent('#lamp-status'), 'Lamp off')
   assert.deepEqual(errors, [])
   console.log('Audio passed: real output, two loops, frame cues, keyboard and button mute, volume, camera fades.')
   console.log(
-    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, deck lighting, help, narrow layout.',
+    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, circuits, saved dimmers, deck lighting, help, narrow layout.',
   )
 } finally {
   await browser.close()

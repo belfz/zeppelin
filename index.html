@@ -85,14 +85,41 @@
         <button id="location" aria-expanded="false">
           <i data-lucide="map-pin"></i><span>Promenade</span><i data-lucide="chevron-down"></i>
         </button>
-        <button id="light-toggle" aria-label="Passenger deck lighting" title="Passenger deck lighting (L)"
+        <button id="light-toggle" aria-label="Ship lighting" title="Ship lighting (L)"
           aria-expanded="false" aria-controls="lighting"><i data-lucide="sun"></i></button>
-        <section id="lighting" aria-label="Passenger deck lighting" hidden>
-          <div><strong>Passenger deck</strong><button id="light-reset">Reset</button></div>
-          <label class="follow"><input id="follow-sky" type="checkbox" /> Follow voyage sky</label>
-          <label for="daylight">Manual daylight <output for="daylight"></output><input type="range" id="daylight" /></label>
-          <label for="lamps">Cabin lamps <output for="lamps"></output><input type="range" id="lamps" /></label>
-          <div>Manual light <button id="bow">Bow</button><button id="stern">Stern</button></div>
+        <section id="lighting" aria-label="Ship lighting" hidden>
+          <div id="light-modes">
+            <button id="live" aria-pressed="true">Circuits</button>
+            <button id="study" aria-pressed="false">Light study</button>
+          </div>
+          <section id="circuits">
+            <label for="circuit">Circuit</label>
+            <div>
+              <select id="circuit"></select>
+              <button id="supply" aria-label="Circuit power"></button>
+            </div>
+            <label id="dimmer" for="level">Brightness <output for="level"></output>
+              <input id="level" type="range" min="10" max="100" step="5" />
+            </label>
+            <label for="fixture">Individual lamp</label>
+            <div>
+              <select id="fixture"></select>
+              <button id="lamp-switch" aria-label="Lamp switch"></button>
+            </div>
+            <p id="lamp-status" role="status"></p>
+            <div id="snapshot">
+              <button id="save-lights">Save</button>
+              <button id="restore-lights" disabled>Restore</button>
+            </div>
+          </section>
+          <section id="review" hidden>
+            <div><strong>Passenger deck</strong><button id="light-reset">Reset</button></div>
+            <label class="follow"><input id="follow-sky" type="checkbox" /> Follow voyage sky</label>
+            <label for="daylight">Manual daylight <output for="daylight"></output><input type="range" id="daylight" /></label>
+            <label for="lamps">Lamp override <output for="lamps"></output><input type="range" id="lamps" /></label>
+            <div>Manual light <button id="bow">Bow</button><button id="stern">Stern</button></div>
+            <p>Select Circuits to return to the voyage.</p>
+          </section>
         </section>
       </div>
       <div id="joystick" hidden><div></div></div>

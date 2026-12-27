@@ -22,6 +22,7 @@ import {
   Sun,
 } from 'lucide'
 import { Ambience } from './ambience.js'
+import { circuitPanel } from './circuit-panel.js'
 import { defaultLight } from './deck-lighting.js'
 import { makeWorld } from './world.js'
 import { skySampler } from './astronomy.js'
@@ -123,7 +124,8 @@ async function start() {
   })
   const lighting = $('#lighting')
   const toggleLight = $('#light-toggle')
-  const levels = lighting.querySelectorAll('input[type=range]')
+  const levels = lighting.querySelectorAll('#review input[type=range]')
+  const refreshCircuits = circuitPanel(world.deckLighting.circuits, setLighting)
   function setLighting(patch, commit) {
     if (patch) world.deckLighting.update(patch, commit)
     const { settings } = world.deckLighting
@@ -139,6 +141,7 @@ async function start() {
     input.oninput = () => {
       const patch = { [input.id]: input.valueAsNumber }
       if (input.id === 'daylight') patch.automatic = false
+      if (input.id === 'lamps') patch.override = true
       setLighting(patch, false)
     }
     input.onchange = () => setLighting({ [input.id]: input.valueAsNumber })
@@ -152,6 +155,8 @@ async function start() {
     closeMenus()
     if (!opening) return
     walk.releaseMouse()
+    walk.keys.clear()
+    refreshCircuits()
     setLighting()
     lighting.hidden = false
     toggleLight.setAttribute('aria-expanded', 'true')
@@ -342,6 +347,7 @@ async function start() {
     if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
+    if (!lighting.hidden && !['Escape','l','L'].includes(e.key)) return
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return
     if (!e.repeat) {
       if (e.code === 'KeyL' && walk.active) toggleLight.click()

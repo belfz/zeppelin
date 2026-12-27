@@ -31,9 +31,11 @@ For a quick [day and night comparison](docs/sky/README.md), choose **Interior �
 
 Pitch and roll in the voyage panel tilt the horizon and natural light relative to the ship. Try the [180° turn at the helm](docs/ship-light/README.md) to compare shadow direction on both sides, or run `npm run test:light` to reproduce the measurements.
 
-## Passenger deck lighting
+## Ship lighting
 
-Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. The lamps stay independent of the sky. Adjusting **Manual daylight** or selecting **Bow** or **Stern** overrides the passenger deck’s natural light. Enable **Follow voyage sky** to restore it. **Reset** also restores the lamps to 75%. The benchmark retains the manual 80% bow light. Click the scene to resume mouse look.
+Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. Under **Circuits**, turn off the lounge ceiling, select the lounge sconces, then switch off the forward sconce. Each circuit remembers its brightness and individual lamp switches. **Save** records all 21 circuits locally. **Restore** recalls them. See the [noon and midnight comparisons](docs/circuits/README.md).
+
+**Light study** keeps the passenger deck comparison controls separate. Adjust **Manual daylight** or select **Bow** or **Stern** to override daylight. **Lamp override** temporarily sets all passenger lamps to one level. Select **Circuits** to resume the voyage sky and your switches. The fixed benchmark retains the manual 80% bow light and nominal 75% lamp output. Click the scene to resume mouse look.
 
 The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.
 

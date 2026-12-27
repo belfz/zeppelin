@@ -67,7 +67,8 @@ export class Walk {
     this.onLookChange = onLookChange
     this.go('Promenade')
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement === canvas && !this.active) this.releaseMouse()
+      // A menu may have released mouse look while the lock request was in flight.
+      if (document.pointerLockElement === canvas && (!this.active || !this.looking)) this.releaseMouse()
       else this.setLooking(document.pointerLockElement === canvas)
     })
     canvas.addEventListener('mousemove', (e) => {

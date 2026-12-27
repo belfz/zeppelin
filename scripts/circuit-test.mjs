@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import { Circuits } from '../src/circuits.js'
+import { fixtureGrid } from '../src/fixture-light.js'
+
+export function verifyCircuits(plan, gltf, glb) {
+  const { fixtures, circuits } = plan
+  const panel = new Circuits(plan)
+  const grid = fixtureGrid(plan)
+  const referenced = new Set(grid.image.data)
+  assert.equal(referenced.size, fixtures.length + 1)
+  grid.dispose()
+  assert.throws(() => new Circuits({ ...plan, fixtures: [...fixtures, fixtures[0]] }))
+  assert.throws(() => new Circuits({ ...plan, circuits: [...circuits, circuits[0]] }))
+  assert.throws(
+    () =>
+      new Circuits({ ...plan, fixtures: [...fixtures, { ...fixtures[0], id: 'spare', circuit: 'lost' }] }),
+  )
+  assert.throws(() => panel.setLevel('emergency', 0.5))
+  assert.throws(() => panel.setLevel('lounge', NaN))
+  panel.setLevel('sconces', 0.4)
+  panel.setFixture('sconce-fore', false)
+  assert.equal(panel.power('sconce-aft'), 0.4)
+  panel.toggle('sconces')
+  assert.equal(panel.power('sconce-aft'), 0)
+  const saved = JSON.parse(JSON.stringify(panel))
+  const restored = new Circuits({ circuits, fixtures: fixtures.slice().reverse() })
+  restored.restore(saved)
+  assert.deepEqual(restored.toJSON(), saved)
+  assert.throws(() => restored.restore({ ...saved, disabled: ['lost'] }))
+  assert.throws(() => restored.restore({ ...saved, version: 2 }))
+  assert.deepEqual(restored.toJSON(), saved)
+  restored.toggle('sconces')
+  assert.equal(restored.power('sconce-aft'), 0.4)
+  assert.equal(restored.power('sconce-fore'), 0)
+  assert.equal(restored.level('lounge'), 1)
+  restored.toggle('cabin-01')
+  assert.equal(restored.level('cabin-03'), 1)
+
+  // Verify the binary associations, including shared materials, after welding
+  // and export. Each diffuser must stay within its own fitting.
+  const seen = new Set()
+  const bin = 28 + glb.readUInt32LE(12)
+  function data(index, n) {
+    const a = gltf.accessors[index]
+    const b = gltf.bufferViews[a.bufferView]
+    assert.equal(a.componentType, 5126)
+    return new Float32Array(
+      glb.buffer,
+      glb.byteOffset + bin + (b.byteOffset || 0) + (a.byteOffset || 0),
+      n * a.count,
+    )
+  }
+  for (const node of gltf.nodes) {
+    if (node.mesh === undefined) continue
+    for (const { attributes, material } of gltf.meshes[node.mesh].primitives) {
+      if (gltf.materials[material].name !== 'Opal' || attributes._FIXTURE === undefined) continue
+      const slots = data(attributes._FIXTURE, 1)
+      const xyz = data(attributes.POSITION, 3)
+      for (const [i, slot] of slots.entries()) {
+        assert.ok(Number.isInteger(slot) && slot > 0 && slot <= fixtures.length)
+        const f = fixtures[slot - 1]
+        seen.add(f.id)
+        const offset = f.position.map((p, j) => p - xyz[i * 3 + j] - (node.translation?.[j] ?? 0))
+        assert.ok(Math.hypot(...offset) < 0.36, 'Misplaced diffuser ' + f.id)
+      }
+    }
+  }
+  assert.equal(seen.size, fixtures.length)
+  console.log('Verified', seen.size, 'diffusers,', circuits.length, 'circuits, isolation and save/restore.')
+}

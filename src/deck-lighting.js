@@ -1,9 +1,12 @@
 import * as T from 'three'
+import { Circuits } from './circuits.js'
+import { fixtureLight, fixtureUniforms, electric } from './fixture-light.js'
 import { shipShadows } from './ship-shadows.js'
 
 export const defaultLight = {
   daylight: 80,
   lamps: 75,
+  override: false,
   fromBow: true,
   automatic: import.meta.env.MODE !== 'baseline',
 }
@@ -11,7 +14,6 @@ export const defaultLight = {
 const declarations = /* glsl */ `
   varying vec3 shipPosition;
   uniform vec2 shadowOffset;
-  uniform float lampPower;
   uniform float daylight;
   uniform vec3 beamColor;
   uniform vec3 toSun;
@@ -32,7 +34,7 @@ const declarations = /* glsl */ `
 `
 
 // Use the material's physical BRDF for direct light so polished frames, cloth and
-// porcelain respond differently. Evaluate the nearest lamp in the regular ceiling grid.
+// porcelain respond differently.
 const lighting = /* glsl */ `
   {
     vec3 p = shipPosition + vec3(125.,16.,0.);
@@ -48,10 +50,9 @@ const lighting = /* glsl */ `
 
     reflectedLight.directDiffuse = vec3(0.);
     reflectedLight.directSpecular = vec3(0.);
-    float bounce = .12 + lampPower*.33 + daylight*(.15 + .18*outerRoom + .20*sky);
+    float bounce = .115 + daylight*(.15 + .18*outerRoom + .20*sky);
     reflectedLight.indirectDiffuse *= bounce * occlusion;
-    reflectedLight.indirectSpecular *= .18 + .47*daylight + .49*lampPower;
-    totalEmissiveRadiance *= lampPower;
+    reflectedLight.indirectSpecular *= .51 + .47*daylight;
 
     // Broad cool skylight and a narrower shaft through the sloped glazing.
     float facing = max(0., n.z*sign(p.z)*.76 + .42*n.y);
@@ -59,26 +60,6 @@ const lighting = /* glsl */ `
       * daylight * facing * (.33*outerRoom + .83*sky) * occlusion;
     directLight.direction = shipView * toSun;
     directLight.color = beamColor * sunVisibility(shipPosition,n);
-    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-
-    float row = port < 1.775 ? 0. : port < 5.455 ? 3.55 : port < 8.86 ? 7.36 : 10.36;
-    float column = 64. + 3.*clamp(floor((p.x-64.)/3.+.5),0.,9.);
-    vec3 toLamp = vec3(column,2.78,sign(p.z)*row) - p;
-    float radius2 = dot(toLamp.xz, toLamp.xz);
-    // Taper to zero before the next fixture takes over.
-    float beam = exp(-.83*radius2) * (1.-smoothstep(1.,2.25,radius2));
-    vec3 warm = vec3(1.,.622,.30) * lampPower;
-    directLight.direction = shipView * normalize(toLamp);
-    directLight.color = warm * (14. * beam / (2.7 + dot(toLamp,toLamp)));
-    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-    reflectedLight.indirectDiffuse += warm * material.diffuseColor *
-      (.115 + .44*exp(-2.7*radius2)*smoothstep(2.45,3.,p.y)) * occlusion;
-
-    // Fluted wall lights on either side of the lake print.
-    vec3 sconce = vec3(p.x < 76. ? 73.8 : 78.2, 1.865, 6.13) - p;
-    float d2 = dot(sconce,sconce);
-    directLight.direction = shipView * normalize(sconce);
-    directLight.color = warm * (.54 / (.13 + d2)) * (1.-smoothstep(1.,4.,d2));
     RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
   }
 `
@@ -106,32 +87,36 @@ const shipLight = /* glsl */ `
   float visibility = sunVisibility(shipPosition,n);
   reflectedLight.directDiffuse *= visibility;
   reflectedLight.directSpecular *= visibility;
-  #ifdef ENCLOSED
-    reflectedLight.indirectDiffuse += material.diffuseColor * vec3(.092,.066,.04);
-  #endif
-  #ifdef HELM
-    vec3 lamp = vec3(clamp(round((shipPosition.x+81.)/2.5),-1.,1.)*2.5-81.,-18.72,0.) - shipPosition;
-    directLight.direction = shipView * normalize(lamp);
-    directLight.color = vec3(3.,2.15,1.15) / (1. + dot(lamp,lamp));
-    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-  #endif
 `
 
-export function createDeckLighting(renderer, ship, invalidate) {
+export function createDeckLighting(renderer, ship, plan, invalidate) {
   const { projections, stats, rebuild } = shipShadows(renderer, ship)
   const settings = { ...defaultLight }
+  const circuits = new Circuits(plan, () => {
+    fixtures.refresh(settings.override ? settings.lamps / 100 : null)
+    invalidate()
+  })
+  const fixtures = fixtureLight(plan, circuits)
   const uniforms = {
     daylight: { value: settings.daylight / 100 },
     beamColor: { value: new T.Color() },
-    lampPower: { value: settings.lamps / 100 },
     toSun: { value: new T.Vector3() },
     shipWorld: { value: ship.matrixWorld },
   }
 
   function compile(shader, zone) {
+    const wired = zone !== 'hull'
     const deck = zone === 'deck'
     const region = projections[zone] ?? projections.hull
-    Object.assign(shader.uniforms, uniforms, region.uniforms)
+    Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms)
+    if (shader.defines.DIFFUSER) {
+      shader.vertexShader =
+        'attribute float _fixture; varying float fixtureIndex;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nfixtureIndex = _fixture;',
+        )
+    }
     shader.vertexShader =
       'varying vec3 shipPosition;\nuniform mat4 shipWorld;\n' +
       shader.vertexShader.replace(
@@ -142,10 +127,11 @@ export function createDeckLighting(renderer, ship, invalidate) {
       )
     shader.fragmentShader =
       declarations +
+      (wired ? fixtureUniforms : '') +
       shader.fragmentShader
         .replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n' + (deck ? lighting : shipLight),
+          '#include <lights_fragment_end>\n' + (deck ? lighting : shipLight) + (wired ? electric : ''),
         )
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
   }
@@ -163,9 +149,11 @@ export function createDeckLighting(renderer, ship, invalidate) {
       if (!node.isMesh || !node.material.isMeshStandardMaterial) return
       const original = node.material
       if (original.transparent) return
-      const key = zone + ':' + original.uuid
+      const diffuser = original.name === 'Opal' && node.geometry.hasAttribute('_fixture')
+      const key = zone + ':' + original.uuid + ':' + diffuser
       if (!finishes.has(key)) {
         const finish = original.clone()
+        if (diffuser) finish.defines.DIFFUSER = 1
         if (zone === 'inside') finish.defines.ENCLOSED = 1
         if (zone === 'bridge') finish.defines.HELM = 1
         finish.onBeforeCompile = (shader) => compile(shader, zone)
@@ -186,7 +174,6 @@ export function createDeckLighting(renderer, ship, invalidate) {
     const source = light.solar > 0 ? sun : moon
     projections.hull.render(source, false)
     projections.bridge.render(source, false)
-    uniforms.lampPower.value = settings.lamps / 100
     if (settings.automatic || !interior) {
       uniforms.daylight.value = 0.8 * light.diffuse + 0.035 * light.lunar
       if (light.solar > 0) beam.copy(color).multiplyScalar(4.8 * light.solar)
@@ -208,6 +195,7 @@ export function createDeckLighting(renderer, ship, invalidate) {
 
   function update(patch, commit = true) {
     Object.assign(settings, patch)
+    fixtures.refresh(settings.override ? settings.lamps / 100 : null)
     apply()
     if (commit) invalidate()
   }
@@ -224,6 +212,7 @@ export function createDeckLighting(renderer, ship, invalidate) {
     update,
     follow,
     settings,
+    circuits,
     geometryChanged,
     prepare,
     stats,

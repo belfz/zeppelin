@@ -45,7 +45,8 @@ export async function makeWorld(renderer, progress) {
     if (node.name.startsWith('Removable')) panels.push(node)
     if (/^(Cell|Ring|Cargo)/.test(node.name) || node.name.includes('Lining')) inside.push(node)
   }
-  const deckLighting = createDeckLighting(renderer, ship, invalidate)
+  const deckLighting = createDeckLighting(renderer, ship, nav.electrical, invalidate)
+  const glow = { value: new T.Vector2() }
   const stats = Object.assign(deckLighting.stats, { sky: 0, rooms: 0 })
   const lounge = room(-49, nav.floor + 1.26, 7.8)
   const helm = room(-81, nav.bridge.floor + 1.46, 0)
@@ -63,6 +64,25 @@ export async function makeWorld(renderer, progress) {
     if (m.name === 'Panorama glass' || m.name === 'Bridge glass') {
       m.depthWrite = false
       glazing.add(m)
+    }
+    if (m.name === 'Panorama glass' && !m.defines.PORT_GLOW) {
+      // A single pane material spans both sides of the hull.
+      m.defines.PORT_GLOW = 1
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.windowGlow = glow
+        shader.vertexShader =
+          'varying float sideZ;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nsideZ = position.z;',
+          )
+        shader.fragmentShader =
+          'varying float sideZ; uniform vec2 windowGlow;\n' +
+          shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= sideZ > 0. ? windowGlow.x : windowGlow.y;',
+          )
+      }
     }
     if (m.name === 'Doped linen') {
       m.bumpMap = m.map
@@ -158,8 +178,15 @@ export async function makeWorld(renderer, progress) {
     ambient.color.copy(cool).lerp(skyWhite, diffuse)
     ambient.intensity = walk ? 0.58 + 0.87 * diffuse : 0.031 + 0.7 * diffuse + 0.054 * lunar
     scene.environmentIntensity = walk ? 0.28 : 0.65
+    const { settings, circuits } = deckLighting
+    function average(...ids) {
+      const lamps = nav.electrical.fixtures.filter((f) => ids.includes(f.circuit))
+      return (0.75 * lamps.reduce((s, f) => s + circuits.power(f.id), 0)) / lamps.length
+    }
+    if (settings.override) glow.value.setScalar(settings.lamps / 100)
+    else glow.value.set(average('lounge', 'sconces'), average('dining'))
     for (const pane of glazing) {
-      const power = pane.name === 'Panorama glass' ? deckLighting.settings.lamps / 100 : 0.26
+      const power = pane.name === 'Panorama glass' ? 1 : average('bridge')
       pane.emissive.setHex(0xffbf73)
       pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
     }
