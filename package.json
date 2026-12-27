@@ -9,6 +9,7 @@
     "model": "bash scripts/build.sh",
     "baseline": "node scripts/baseline.mjs",
     "test": "node scripts/test.mjs",
+    "test:sky": "node scripts/sky-review.mjs",
     "test:browser": "node scripts/browser.mjs"
   },
   "dependencies": {

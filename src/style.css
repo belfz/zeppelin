@@ -621,3 +621,18 @@ progress {
   margin-bottom: 14px;
   font-variant-numeric: tabular-nums;
 }
+#lighting .follow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#lighting #follow-sky {
+  width: auto;
+  margin: 0;
+}
+#sky-preset {
+  margin-top: 12px;
+}
+@media (min-width: 801px) and (max-width: 875px) {
+  #locations { top: 96px; }
+}

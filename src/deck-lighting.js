@@ -3,13 +3,19 @@ import * as T from 'three'
 // All lighting coordinates are in the ship's rest frame (Three.js Y up, port +Z).
 // Only opaque passenger fittings participate in the sun depth pass. This leaves the
 // glass open to light and keeps the removable envelope out of the window openings.
-export const defaultLight = { daylight: 80, lamps: 75, fromBow: true }
+export const defaultLight = {
+  daylight: 80,
+  lamps: 75,
+  fromBow: true,
+  automatic: import.meta.env.MODE !== 'baseline',
+}
 
 const declarations = /* glsl */ `
   varying vec3 shipPosition;
   uniform bool onDeck;
   uniform float lampPower;
   uniform float daylight;
+  uniform vec3 beamColor;
   uniform vec3 toSun;
   uniform mat4 lightProjection;
   uniform highp sampler2DShadow deckDepth;
@@ -55,7 +61,7 @@ const lighting = /* glsl */ `
     reflectedLight.indirectDiffuse += material.diffuseColor * vec3(.32,.43,.58)
       * daylight * facing * (.33*outerRoom + .83*sky) * occlusion;
     directLight.direction = shipView * toSun;
-    directLight.color = vec3(1.,.844,.63) * 6. * daylight * sunVisibility(shipPosition,n);
+    directLight.color = beamColor * sunVisibility(shipPosition,n);
     RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 
     float row = port < 1.775 ? 0. : port < 5.455 ? 3.55 : port < 8.86 ? 7.36 : 10.36;
@@ -105,6 +111,7 @@ export function createDeckLighting(renderer, ship, captureLounge) {
   const uniforms = {
     onDeck: { value: false },
     daylight: { value: settings.daylight / 100 },
+    beamColor: { value: new T.Color() },
     lampPower: { value: settings.lamps / 100 },
     toSun: { value: new T.Vector3() },
     lightProjection: { value: new T.Matrix4() },
@@ -114,13 +121,19 @@ export function createDeckLighting(renderer, ship, captureLounge) {
 
   function compile(shader) {
     Object.assign(shader.uniforms, uniforms)
-    shader.vertexShader = 'varying vec3 shipPosition;\nuniform mat4 shipWorld;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader =
+      'varying vec3 shipPosition;\nuniform mat4 shipWorld;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
         vec3 worldPoint = (modelMatrix * vec4(position,1.)).xyz;
-        shipPosition = transpose(mat3(shipWorld)) * (worldPoint - shipWorld[3].xyz);`)
-    shader.fragmentShader = declarations + shader.fragmentShader
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + lighting)
-      .replace('#include <opaque_fragment>', highlights + '\n#include <opaque_fragment>')
+        shipPosition = transpose(mat3(shipWorld)) * (worldPoint - shipWorld[3].xyz);`,
+      )
+    shader.fragmentShader =
+      declarations +
+      shader.fragmentShader
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + lighting)
+        .replace('#include <opaque_fragment>', highlights + '\n#include <opaque_fragment>')
   }
 
   ship.updateMatrixWorld(true)
@@ -143,10 +156,18 @@ export function createDeckLighting(renderer, ship, captureLounge) {
     })
   }
 
-  let renderedFromBow
-  function projectSun() {
-    if (renderedFromBow === settings.fromBow) return
-    const direction = uniforms.toSun.value.set(settings.fromBow ? -0.54 : 0.54, 0.225, 1).normalize()
+  let sampled, projectedManual
+  const projected = new T.Vector3()
+  function projectSun(direction, manual) {
+    if (manual === projectedManual && projected.distanceToSquared(direction) < 0.000012) return
+    projectedManual = manual
+    projected.copy(direction)
+    uniforms.toSun.value.copy(direction)
+    // Keep the original framing for manual comparisons. At high solar
+    // elevations the whole width of the deck projects onto the vertical axis.
+    camera.top = manual ? 5.8 : 2 + 22 * Math.abs(direction.y)
+    camera.bottom = -camera.top
+    camera.updateProjectionMatrix()
     camera.position.copy(centre).addScaledVector(direction, 29)
     camera.lookAt(centre)
     camera.updateMatrixWorld()
@@ -155,21 +176,44 @@ export function createDeckLighting(renderer, ship, captureLounge) {
     renderer.setRenderTarget(target)
     renderer.render(blockers, camera)
     renderer.setRenderTarget(previous)
-    renderedFromBow = settings.fromBow
+  }
+
+  const direction = new T.Vector3()
+  function apply() {
+    const beam = uniforms.beamColor.value
+    if (settings.automatic && sampled) {
+      const { sky, light, color } = sampled
+      uniforms.daylight.value = 0.8 * light.diffuse + 0.035 * light.lunar
+      if (light.solar > 0) {
+        beam.copy(color).multiplyScalar(4.8 * light.solar)
+        projectSun(direction.fromArray(sky.sun.direction), false)
+      } else {
+        beam.setHex(0xbcdcff).multiplyScalar(0.14 * light.lunar)
+        if (light.lunar > 0) projectSun(direction.fromArray(sky.moon.direction), false)
+      }
+    } else {
+      uniforms.daylight.value = settings.daylight / 100
+      beam.setRGB(1, 0.844, 0.63).multiplyScalar(6 * uniforms.daylight.value)
+      projectSun(direction.set(settings.fromBow ? -0.54 : 0.54, 0.225, 1).normalize(), true)
+    }
+    uniforms.lampPower.value = settings.lamps / 100
+  }
+
+  function follow(sky, light, color) {
+    sampled = { sky, light, color }
+    if (settings.automatic && uniforms.onDeck.value) apply()
   }
 
   function update(patch, commit = true) {
     Object.assign(settings, patch)
-    uniforms.daylight.value = settings.daylight / 100
-    uniforms.lampPower.value = settings.lamps / 100
-    projectSun()
+    apply()
     if (commit) captureLounge()
   }
 
   function enable(enabled) {
     uniforms.onDeck.value = enabled
+    if (enabled) apply()
   }
-  // Bind a complete depth sampler even when the first camera is outside.
-  projectSun()
-  return { enable, update, settings }
+  apply()
+  return { enable, update, follow, settings }
 }

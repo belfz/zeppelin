@@ -1,50 +1,9 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
+import { createSky } from './sky.js'
+import { naturalLight } from './natural-light.js'
 
-// Project the wide alpine panorama around the camera, with soft sky at the poles.
-function sky(map, clouds) {
-  clouds.colorSpace = T.SRGBColorSpace
-  map.colorSpace = T.SRGBColorSpace
-  map.wrapS = T.MirroredRepeatWrapping
-  const mesh = new T.Mesh(
-    new T.SphereGeometry(1100, 64, 32),
-    new T.ShaderMaterial({
-      uniforms: { sky: { value: map }, clouds: { value: clouds } },
-      vertexShader: `
-      varying vec3 ray;
-      void main(){
-        ray=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-      fragmentShader: `
-      uniform sampler2D sky;
-      uniform sampler2D clouds;
-      varying vec3 ray;
-      void main(){
-        vec3 dir=normalize(ray);
-        float a=atan(dir.x,-dir.z)/3.14159265;
-        float el=asin(dir.y);
-        float v=.485+.53*tanh(el*1.96);
-        // Feather the panorama ends and avoid a derivative spike at atan's seam.
-        float u=fract(a-.055)*.92+.08;
-        vec2 uv=vec2(u,max(.002,v));
-        vec3 c=mix(textureLod(sky,uv,0.).rgb,
-                   textureLod(sky,uv-vec2(.92,0.),0.).rgb,
-                   smoothstep(.92,1.,u));
-        c=mix(c,vec3(.014,.064,.175),smoothstep(.72,1.52,el));
-        vec2 ground=.5+.46*dir.xz/(1.-min(dir.y,0.))*1.34;
-        c=mix(c,texture2D(clouds,ground).rgb,smoothstep(.32,.68,-el));
-        gl_FragColor=vec4(c,1.);
-        #include <colorspace_fragment>
-      }`,
-      side: T.BackSide,
-      depthWrite: false,
-    }),
-  )
-  mesh.renderOrder = -10
-  return mesh
-}
 function linen(shader) {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <opaque_fragment>',
@@ -59,21 +18,23 @@ function linen(shader) {
 }
 export async function makeWorld(renderer, progress) {
   const scene = new T.Scene()
-  const [gltf, map, clouds, nav] = await Promise.all([
+  const [gltf, map, clouds, nav, moonMap, catalog] = await Promise.all([
     new GLTFLoader().loadAsync('/aurelia.glb', (e) => {
       if (e.total) progress.value = e.loaded / e.total
     }),
     new T.TextureLoader().loadAsync('/alps.jpg'),
     new T.TextureLoader().loadAsync('/clouds.jpg'),
     fetch('/deck.json').then((r) => r.json()),
+    new T.TextureLoader().loadAsync('/moon.jpg'),
+    fetch('/stars.json').then((r) => r.json()),
   ])
   const ship = gltf.scene
-  const backdrop = sky(map, clouds)
+  const sky = createSky(map, clouds, moonMap, catalog)
+  const { backdrop } = sky
   scene.add(ship, backdrop)
-  const env = map.clone()
-  env.mapping = T.EquirectangularReflectionMapping
-  env.needsUpdate = true
-  scene.environment = env
+  const environment = new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType })
+  const skyProbe = new T.CubeCamera(0.1, 1500, environment)
+  scene.environment = environment.texture
   const rotors = [],
     panels = [],
     inside = [],
@@ -108,8 +69,9 @@ export async function makeWorld(renderer, progress) {
   const ambient = new T.HemisphereLight(0xe1ecff, 0xd4c0ac, 1)
   const edge = new T.DirectionalLight(0xffe2b9, 0.65)
   edge.position.set(1, 1, -1)
+  const moonlight = new T.DirectionalLight(0xbcdcff, 0)
   const local = new T.PointLight(0xffdb9e, 2.1, 5, 1.7)
-  scene.add(sun, ambient, edge, local)
+  scene.add(sun, ambient, edge, moonlight, local)
   const lamps = []
   for (const y of [-7.8, 0, 7.8]) {
     const light = new T.PointLight(0xffde9d, 3, 7, 1.8)
@@ -148,15 +110,61 @@ export async function makeWorld(renderer, progress) {
       const seeInside = walk || (mode === 'cutaway' && pane.name === 'Panorama glass')
       pane.opacity = seeInside ? 0.12 : 0.89
     }
-    sun.intensity = walk ? 0.18 : 3.27
-    edge.intensity = walk ? 0.1 : 0.64
-    ambient.intensity = walk ? 1.45 : 0.73
-    scene.environmentIntensity = walk ? 0.28 : 0.65
     local.visible = walk
     lamps.forEach((light) => (light.visible = walk))
-    if (walk && !radiance) captureLounge()
+    previousSky = null
   }
-  function update(mode, camera, dt) {
+  const warm = new T.Color(0xff9451)
+  const noon = new T.Color(0xffeed9)
+  const cool = new T.Color(0x9ebaea)
+  const skyWhite = new T.Color(0xe1ecff)
+  let previousSky, capturedLight, reflectedLight, capturedHeading
+
+  // Keep the distant lighting cheap during accelerated time. Both probes
+  // are static between appreciable changes in brightness or colour.
+  function changed(a, b) {
+    return !b || ['diffuse', 'lunar', 'sunset'].some((key) => Math.abs(a[key] - b[key]) > 0.12)
+  }
+  function illuminate(sample, mode) {
+    const walk = mode === 'interior'
+    const light = naturalLight(sample)
+    const { daylight, diffuse, solar, lunar } = light
+    sky.update(sample, light, renderer.getPixelRatio())
+    sun.position.fromArray(sample.sun.direction)
+    sun.color.copy(warm).lerp(noon, daylight)
+    sun.intensity = (walk ? 0.18 : 3.27) * solar
+    moonlight.position.fromArray(sample.moon.direction)
+    moonlight.intensity = 0.135 * lunar
+    edge.intensity = (walk ? 0.1 : 0.64) * diffuse
+    ambient.color.copy(cool).lerp(skyWhite, diffuse)
+    ambient.intensity = walk ? 0.58 + 0.87 * diffuse : 0.031 + 0.7 * diffuse + 0.054 * lunar
+    scene.environmentIntensity = walk ? 0.28 : 0.65
+    for (const pane of glazing) {
+      const power = pane.name === 'Panorama glass' ? deckLighting.settings.lamps / 100 : 0.26
+      pane.emissive.setHex(0xffbf73)
+      pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
+    }
+    const headingChanged = capturedHeading !== sample.heading
+    if (headingChanged || changed(light, capturedLight)) {
+      ship.visible = false
+      skyProbe.position.copy(backdrop.position)
+      skyProbe.update(renderer, scene)
+      ship.visible = true
+      capturedLight = light
+      capturedHeading = sample.heading
+      if (headingChanged) reflectedLight = null
+    }
+    deckLighting.follow(sample, light, sun.color)
+    if (walk && changed(light, reflectedLight)) {
+      captureLounge()
+      reflectedLight = light
+    }
+  }
+  function update(mode, camera, dt, sample) {
+    if (previousSky !== sample) {
+      illuminate(sample, mode)
+      previousSky = sample
+    }
     backdrop.position.copy(camera.position)
     for (const rotor of rotors) rotor.rotation.x += dt * 2.85
     if (mode === 'cutaway') {

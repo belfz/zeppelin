@@ -5,8 +5,8 @@ export const origin = Object.freeze({ latitude: 47.65, longitude: 9.48, altitude
 
 // Azimuth and heading clockwise from true north. Three.js bow -X, up +Y, port +Z.
 export function shipDirection(azimuth, elevation, heading) {
-  const bearing = (azimuth - heading) * Math.PI / 180
-  const height = elevation * Math.PI / 180
+  const bearing = ((azimuth - heading) * Math.PI) / 180
+  const height = (elevation * Math.PI) / 180
   const horizontal = Math.cos(height)
   return [-horizontal * Math.cos(bearing), Math.sin(height), -horizontal * Math.sin(bearing)]
 }
@@ -25,7 +25,12 @@ export class VoyageClock {
     if (![latitude, longitude, altitude, heading].every(Number.isFinite) || Math.abs(latitude) > 90)
       throw new RangeError('Invalid observer')
     const wrap = (degrees) => ((degrees % 360) + 360) % 360
-    this.observer = { latitude, longitude: wrap(longitude + 180) - 180, altitude, heading: wrap(heading) }
+    this.observer = {
+      latitude,
+      longitude: longitude >= -180 && longitude < 180 ? longitude : wrap(longitude + 180) - 180,
+      altitude,
+      heading: heading >= 0 && heading < 360 ? heading : wrap(heading),
+    }
   }
 
   setTime(utcMs) {
@@ -41,8 +46,7 @@ export class VoyageClock {
 
   // Zero pauses the voyage. Positive integer multiples keep the clock exact.
   set rate(value) {
-    if (!Number.isInteger(value) || value < 0 || value > 86400)
-      throw new RangeError('Invalid voyage rate')
+    if (!Number.isInteger(value) || value < 0 || value > 86400) throw new RangeError('Invalid voyage rate')
     this.#rate = value
   }
 

@@ -1,6 +1,6 @@
 # Aurelia · LZ 131
 
-A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The ship is stationary against a panoramic backdrop. The propellers turn independently.
+A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The ship is stationary beneath a time-dependent sky above the Alps. The propellers turn independently.
 
 ## Explore
 
@@ -25,11 +25,13 @@ Press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 
 
 The fictional starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. The clock accepts updated observer positions and serializes both position and time for a later voyage save.
 
-The clock panel also shows [solar and lunar altitude, illumination and phase](docs/astronomy.md). Open **Help** to see the voyage date and time in UTC. Each launch starts at noon on 1 June 1936, a fictional departure shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure. Lighting still uses the manual presets below.
+The clock panel also shows [solar and lunar altitude, illumination and phase](docs/astronomy.md). Open **Help** to see the voyage date and time in UTC. Each launch starts at noon on 1 June 1936, a fictional departure shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure.
+
+For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, press **T**, then choose a **Lake Constance · 1936** preset. Each preset sets the same location and 168° heading, then pauses at a different instant. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **T** or **Esc**.
 
 ## Passenger deck lighting
 
-Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. Adjust daylight and cabin lamps separately. Switch between **Bow** and **Stern** to move the window shadows across the chairs. **Reset** in the lighting panel restores 80% daylight from the port bow and 75% cabin lamps. Click the scene to resume mouse look.
+Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. The lamps stay independent of the sky. Adjusting **Manual daylight** or selecting **Bow** or **Stern** overrides the passenger deck’s natural light. Enable **Follow voyage sky** to restore it. **Reset** also restores the lamps to 75%. The benchmark retains the manual 80% bow light. Click the scene to resume mouse look.
 
 The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.
 
@@ -54,6 +56,7 @@ The [Web Audio mixer](src/ambience.js) uses three original effects generated wit
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
+- `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
 - For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
@@ -64,4 +67,4 @@ The hull proportions, ring spacing, four staggered engine cars and cruciform tai
 
 The connection to the keel follows the ladder shown in [David Fowler’s control-car drawing, page 9](https://www.highriskadventures.com/airships/lz129.1-200.pdf#page=9). The simplified stationary wheels, gauges and telegraph take cues from [the historical control room](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/).
 
-Aurelia is fictional. Its dimensions, livery, enlarged passenger section, ladder position, raised gas cells and reserved freight volume are design choices for this walkthrough. The sky is an original generated panorama. The reference photographs are not distributed as model textures.
+Aurelia is fictional. Its dimensions, livery, enlarged passenger section, ladder position, raised gas cells and reserved freight volume are design choices for this walkthrough. The sky combines the original Alpine panorama with [offline astronomical data, star positions and lunar imagery](docs/sky/README.md#sources-and-limits). The reference photographs are not distributed as model textures.

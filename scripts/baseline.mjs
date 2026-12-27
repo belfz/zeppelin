@@ -6,6 +6,8 @@ import { arch, cpus, platform, release, tmpdir, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { build, preview } from 'vite'
 import { chromium } from 'playwright'
+import { skyAt } from '../src/astronomy.js'
+import { origin } from '../src/voyage-clock.js'
 import { canStand } from '../src/walk.js'
 import { approachRail, route, views, walkBay } from './lounge.mjs'
 
@@ -115,6 +117,31 @@ try {
     }, view)
     assert.equal(round(eye), report.eyeHeightM)
     await page.screenshot({ path: join(output, view.name + '.png') })
+  }
+  // Optical inspection after all timings and comparison shots. Aim a narrow
+  // field through the starboard window without enlarging the lunar geometry.
+  for (const date of ['03T02', '07T04', '16T03', '25T20']) {
+    const utcMs = Date.parse('1936-03-' + date + ':00Z')
+    const { moon } = skyAt({ utcMs, observer: origin })
+    await page.evaluate(
+      async ({ utcMs, moon }) => {
+        const { voyage, camera, walk } = window.lounge
+        voyage.setTime(utcMs)
+        voyage.setObserver({ ...voyage.observer, heading: moon.azimuth - 90 })
+        walk.go('Starboard window')
+        walk.yaw = 0
+        walk.pitch = (moon.elevation * Math.PI) / 180
+        camera.fov = 1.7
+        camera.updateProjectionMatrix()
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+      },
+      { utcMs, moon },
+    )
+    await page.screenshot({
+      path: join(output, 'moon-' + date + '.png'),
+      clip: { x: 510, y: 240, width: 420, height: 420 },
+    })
   }
   assert.deepEqual(errors, [])
   writeFileSync(

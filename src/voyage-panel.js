@@ -64,7 +64,18 @@ export function voyagePanel(clock, release) {
     event.preventDefault()
     // datetime-local stores the entered fields as milliseconds without a time-zone offset.
     if (instant.value !== draftedTime) clock.setTime(instant.valueAsNumber)
-    clock.setObserver(Object.fromEntries(Object.keys(origin).map((name) => [name, form.elements[name].valueAsNumber])))
+    clock.setObserver(
+      Object.fromEntries(Object.keys(origin).map((name) => [name, form.elements[name].valueAsNumber])),
+    )
+    populate()
+  }
+  const preset = panel.querySelector('#sky-preset')
+  preset.onchange = () => {
+    if (!preset.value) return
+    clock.rate = 0
+    clock.setObserver({ ...origin, heading: 168 })
+    clock.setTime(Date.parse(preset.value + 'Z'))
+    preset.value = ''
     populate()
   }
   panel.querySelector('#departure').onclick = () => {

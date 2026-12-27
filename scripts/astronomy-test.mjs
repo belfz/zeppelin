@@ -1,3 +1,4 @@
+import { naturalLight } from '../src/natural-light.js'
 import assert from 'node:assert/strict'
 import { skyAt, skySampler } from '../src/astronomy.js'
 import { VoyageClock, origin } from '../src/voyage-clock.js'
@@ -75,3 +76,35 @@ for (const observer of [lake, sydney]) {
   assert.equal(Math.sign(Math.sin(moon.limb * rad)), Math.sign(Math.sin(d)))
 }
 console.log('USNO max separation', worst.toFixed(3), 'degrees, fraction error', fractionError.toFixed(4))
+
+// Great-circle bearing from the Moon (20.3°, 66.0°) to the Sun (32.7°, 359.3°)
+// in the rounded USNO Sydney alt/az pair above, signed from local up.
+assert.ok(Math.abs(at('1936-06-24T02:00', sydney).moon.limb - (-63.15)) < 0.2)
+
+// A simulated day including local midnight, sunrise, sunset and moonrise.
+// One-minute samples should never jump between light regimes.
+let previous
+let maxChange = 0
+const ranges = new Set()
+for (let minute = 0; minute <= 1440; minute++) {
+  const sky = skyAt({ utcMs: Date.UTC(1936, 2, 7, 12, minute), observer: origin })
+  const light = naturalLight(sky)
+  const { moon, sun, stars } = sky
+  if (moon.elevation <= 0) assert.equal(light.lunar, 0)
+  if (sun.elevation < -1) assert.equal(light.solar, 0)
+  if (light.lunar > 0.8) ranges.add('moonlight')
+  if (light.solar > 0.9) ranges.add('day')
+  if (light.civil > 0 && light.civil < 1) ranges.add('twilight')
+  for (const [key, value] of Object.entries(light)) {
+    assert.ok(value >= 0 && value <= 1)
+    if (previous) maxChange = Math.max(maxChange, Math.abs(value - previous[key]))
+  }
+  for (let i = 0; i < 9; i += 3) assert.ok(Math.abs(Math.hypot(...stars.slice(i, i + 3)) - 1) < 1e-8)
+  previous = light
+}
+assert.equal(ranges.size, 3)
+assert.ok(maxChange < 0.1, 'Discontinuity in sky lighting: ' + maxChange)
+const unlit = naturalLight(at('1936-03-22T03:00'))
+const bright = naturalLight(at('1936-03-07T04:00'))
+assert.ok(unlit.lunar === 0 && bright.lunar > 0.7)
+console.log('Verified smooth sky lighting across midnight and both horizons.')
