@@ -36,12 +36,25 @@ export class Walk {
   stick = new THREE.Vector2()
   phase = 0
   bob = 0
-  constructor(nav, canvas, joystick) {
+  constructor(nav, canvas, joystick, onLookChange) {
     this.nav = nav
+    this.canvas = canvas
+    this.onLookChange = onLookChange
     this.go('Promenade')
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement === canvas && !this.active) this.releaseMouse()
+      else this.setLooking(document.pointerLockElement === canvas)
+    })
+    canvas.addEventListener('mousemove', (e) => {
+      if (this.active && this.looking) this.turn(e.movementX * 0.003, e.movementY * 0.003)
+    })
+    canvas.addEventListener('click', (e) => {
+      if (this.active && e.pointerType === 'mouse' && !this.looking) this.lookAround()
+    })
+    // Touch and pen still use direct manipulation, independent of mouse capture.
     let pointer
     canvas.addEventListener('pointerdown', (e) => {
-      if (!this.active) return
+      if (!this.active || e.pointerType === 'mouse') return
       pointer = e.pointerId
       canvas.setPointerCapture(pointer)
     })
@@ -69,7 +82,28 @@ export class Walk {
       joystick.firstChild.style.transform = ''
     }
     window.addEventListener('keyup', (e) => this.keys.delete(e.code))
-    window.addEventListener('blur', () => this.keys.clear())
+    window.addEventListener('blur', () => {
+      this.keys.clear()
+      this.releaseMouse()
+    })
+  }
+  setLooking(enabled) {
+    if (this.looking === enabled) return
+    this.looking = enabled
+    this.onLookChange()
+  }
+  async lookAround() {
+    // Movement over the canvas still works if a browser disallows pointer lock.
+    this.setLooking(true)
+    try {
+      await this.canvas.requestPointerLock?.()
+    } catch {
+      // Keep ordinary mouse movement enabled until Escape.
+    }
+  }
+  releaseMouse() {
+    this.setLooking(false)
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   go(stop) {
     ;[this.x, this.y, this.yaw, this.pitch] = stops[stop]

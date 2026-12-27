@@ -10,7 +10,7 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 | --- | --- |
 | 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
-| 3 · Interior | Move with WASD, hold Shift to hurry, and look around by dragging or using the arrow keys. Touch screens have a movement stick. |
+| 3 · Interior | Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
 | All views | R resets the current view. F toggles full screen on supported browsers. |
 
 Start on the port promenade. Walk around either end of the cabin block to reach the central aisle. Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.

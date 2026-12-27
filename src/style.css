@@ -38,6 +38,9 @@ body {
 #view:active {
   cursor: grabbing;
 }
+#view.walking {
+  cursor: crosshair;
+}
 #shade {
   pointer-events: none;
   background:

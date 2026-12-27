@@ -58,7 +58,7 @@ async function start() {
   controls.zoomSpeed = 1.2
   controls.rotateSpeed = 0.64
   const world = await makeWorld(renderer, $('progress'))
-  const walk = new Walk(world.nav, canvas, joystick)
+  const walk = new Walk(world.nav, canvas, joystick, updateTips)
   let mode, homeDistance
   function resize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -151,15 +151,23 @@ async function start() {
     if (walk.active) {
       if (stop) walk.go(stop)
       $('#location span').textContent = walk.update(camera, 0)
-    } else reset()
+      if (!touch) walk.lookAround()
+    } else {
+      walk.releaseMouse()
+      reset()
+    }
     $('#locations').hidden = !walk.active
     joystick.hidden = !walk.active || !touch
     $('#pins').hidden = mode !== 'cutaway'
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
+    updateTips()
+  }
+  function updateTips() {
+    canvas.classList.toggle('walking', walk.active)
     const tips = walk.active
       ? [
           ['keyboard', touch ? 'Joystick to walk' : 'WASD to walk'],
-          ['move', 'Drag to look'],
+          touch ? ['move', 'Drag to look'] : ['mouse', walk.looking ? 'Esc for cursor' : 'Click to look'],
         ]
       : [
           ['move', 'Drag to orbit'],
@@ -182,6 +190,7 @@ async function start() {
     b.onclick = () => {
       walk.go(stop)
       closeList()
+      if (!touch) walk.lookAround()
     }
     list.append(b)
   }
@@ -215,6 +224,7 @@ async function start() {
     })
   }
   location.onclick = () => {
+    walk.releaseMouse()
     list.hidden = !list.hidden
     location.setAttribute('aria-expanded', String(!list.hidden))
     for (const b of list.children)
@@ -226,6 +236,7 @@ async function start() {
   $('#reset').onclick = reset
   $('#help').onclick = () => {
     walk.keys.clear()
+    walk.releaseMouse()
     help.showModal()
   }
   $('#close').onclick = () => help.close()
@@ -242,7 +253,10 @@ async function start() {
   window.addEventListener('keydown', (e) => {
     if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (!e.repeat) {
-      if (e.key === 'Escape') closeList()
+      if (e.key === 'Escape') {
+        closeList()
+        walk.releaseMouse()
+      }
       if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
       if (e.code === 'KeyF') $('#full').click()

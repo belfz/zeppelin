@@ -21,7 +21,13 @@ try {
     throw new Error(errors.join('\n') || e.message)
   })
   const location = page.locator('#location span')
+  const locked = () => page.waitForFunction(() => document.pointerLockElement === document.querySelector('#view'))
+  const freeCursor = async () => {
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.pointerLockElement)
+  }
   const go = async (name) => {
+    await freeCursor()
     await page.click('#location')
     await page.locator('#list button').filter({ hasText: name }).click()
     await page.waitForFunction(
@@ -38,9 +44,25 @@ try {
   await page.click('button[data-mode=cutaway]')
   await page.locator('.pin').filter({ hasText: 'Cargo hold' }).click()
   assert.equal(await location.textContent(), 'Cargo hold')
+  await locked()
   await page.keyboard.press('1')
+  await page.waitForFunction(() => !document.pointerLockElement)
   await page.keyboard.press('3')
+  await locked()
   assert.equal(await location.textContent(), 'Cargo hold')
+  await go('Cabins')
+  await locked()
+  // The cabin aisle is static. Its central pixels should only change when looking.
+  const view = () => page.screenshot({ clip: { x: 460, y: 300, width: 360, height: 200 } })
+  const before = await view()
+  await page.mouse.move(690, 480, { steps: 4 })
+  const after = await view()
+  assert.ok(!before.equals(after), 'Moving the mouse should turn the camera without a button down')
+  await freeCursor()
+  await page.mouse.move(320, 260)
+  assert.ok(after.equals(await view()), 'Moving the released cursor should leave the camera still')
+  await page.mouse.click(320, 260)
+  await locked()
   await go('Cabins')
   await page.keyboard.down('Shift')
   await page.keyboard.down('s')
@@ -52,6 +74,7 @@ try {
   await page.keyboard.press('r')
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Promenade')
   for (const name of ['Lounge', 'Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
+  await freeCursor()
   await page.click('#help')
   assert.ok(await page.locator('dialog').isVisible())
   await page.keyboard.press('Escape')
@@ -61,7 +84,7 @@ try {
   assert.ok(box.x >= 0 && box.x + box.width <= 390)
   assert.deepEqual(errors, [])
   console.log(
-    'Browser passed: orbit and zoom input, reset, cutaway jump, retained location, walking into service, room menu, help, narrow layout.',
+    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, room menu, help, narrow layout.',
   )
 } finally {
   await browser.close()
