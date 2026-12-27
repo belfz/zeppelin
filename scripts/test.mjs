@@ -157,6 +157,36 @@ for (const [name, [x, y]] of Object.entries(stops)) {
   accessible(x, y)
   assert.equal(locationName(x, y), name)
 }
+const { loads, bays } = nav.freight
+assert.equal(new Set(bays.map(b => b.id)).size, 16)
+assert.equal(new Set(loads.map(l => l.id)).size, loads.length)
+assert.ok(bays.some(b => loads.every(l => l.bay !== b.id)))
+const meshes = new Set()
+for (const { id, bay, position } of loads) {
+  const node = gltf.nodes.find(n => n.extras?.consignment === id)
+  const footprint = nav.furniture.find(f => f.consignment === id)
+  const slot = bays.find(b => b.id === bay)
+  assert.ok(node && footprint && slot && node.extras.bay === bay)
+  const [x,y,z] = position
+  assert.ok(x > slot.start && x < slot.end && (y < 0) === (slot.side === 'P'))
+  assert.ok(Math.abs(node.translation[0]+125-x) < .001 && Math.abs(node.translation[2]+y) < .001)
+  assert.equal(node.translation[1],z)
+  meshes.add(node.mesh)
+  const parts = gltf.meshes[node.mesh].primitives
+  assert.equal(parts.length,1)
+  const {min,max} = gltf.accessors[parts[0].attributes.POSITION]
+  for (const [axis, key] of [[0,'width'],[1,'height'],[2,'depth']])
+    assert.ok(Math.abs(max[axis]-min[axis]-footprint[key]) < .001, id+' '+key)
+  assert.ok(!canStand(nav,x,y))
+  assert.ok(canStand({...nav, furniture:nav.furniture.filter(f => f !== footprint)},x,y))
+  accessible(x-1.85,y)
+  accessible(x+1.85,y)
+}
+assert.ok(meshes.size < loads.length)
+for (const side of [-1,1]) {
+  for(let x=109;x<=147;x+=.25) for(const y of [1.4,5.15,8.85]) accessible(x,y*side)
+}
+console.log('Verified linked load meshes, footprints, unload clearance and paths around all freight.')
 for (const side of [-1, 1]) {
   for (let i = 0; i < 6; i++) accessible(68 + ((i + 0.5) * 22) / 6, side * 3.5)
   for (const x of [65, 78, 93]) accessible(x, side * 10.35)

@@ -62,7 +62,7 @@ try {
           if (stop) walk.go(stop)
           // Keep the original wide comparison poses as the player arrivals now face switches.
           if (stop === 'Dining room') Object.assign(walk, { x: 66.8, y: 7.3, yaw: 1.93, pitch: -0.08 })
-          if (stop === 'Cargo hold') Object.assign(walk, { x: 110, y: -6.8, yaw: 1.96, pitch: 0.08 })
+          if (stop === 'Cargo hold') Object.assign(walk, { x: 108.8, y: -6.8, yaw: 1.96, pitch: 0.08 })
           voyage.setTime(Date.UTC(1936, 5, 1, hour))
           voyage.setObserver({ ...voyage.observer, heading })
           lighting.update({ automatic: true })

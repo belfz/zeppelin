@@ -2762,8 +2762,570 @@
    "angle": 0.0,
    "width": 0.66,
    "depth": 0.5376
+  },
+  {
+   "name": "Cargo P01-A optics",
+   "x": 110.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P01-A",
+   "height": 2.009
+  },
+  {
+   "name": "Cargo P01-B mail",
+   "x": 110.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P01-B",
+   "height": 1.2183
+  },
+  {
+   "name": "Cargo P02-A trunks",
+   "x": 115.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P02-A",
+   "height": 1.169
+  },
+  {
+   "name": "Cargo P02-B parts",
+   "x": 115.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P02-B",
+   "height": 2.559
+  },
+  {
+   "name": "Cargo P03-B machine",
+   "x": 120.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P03-B",
+   "height": 1.509
+  },
+  {
+   "name": "Cargo P04-A parts",
+   "x": 125.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P04-A",
+   "height": 2.559
+  },
+  {
+   "name": "Cargo P04-B trunks",
+   "x": 125.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P04-B",
+   "height": 1.169
+  },
+  {
+   "name": "Cargo P05-A mail",
+   "x": 130.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P05-A",
+   "height": 1.2183
+  },
+  {
+   "name": "Cargo P06-A cases",
+   "x": 135.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P06-A",
+   "height": 1.659
+  },
+  {
+   "name": "Cargo P06-B instruments",
+   "x": 135.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P06-B",
+   "height": 2.449
+  },
+  {
+   "name": "Cargo P07-A machine",
+   "x": 140.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P07-A",
+   "height": 1.509
+  },
+  {
+   "name": "Cargo P08-B parts",
+   "x": 145.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P08-B",
+   "height": 2.559
+  },
+  {
+   "name": "Cargo S01-B trunks",
+   "x": 110.5,
+   "y": 6.87,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S01-B",
+   "height": 1.169
+  },
+  {
+   "name": "Cargo S02-A machine",
+   "x": 115.5,
+   "y": 3.46,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S02-A",
+   "height": 1.509
+  },
+  {
+   "name": "Cargo S02-B parts",
+   "x": 115.5,
+   "y": 6.87,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S02-B",
+   "height": 2.559
+  },
+  {
+   "name": "Cargo S03-A cases",
+   "x": 120.5,
+   "y": 3.46,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S03-A",
+   "height": 1.659
+  },
+  {
+   "name": "Cargo S03-B mail",
+   "x": 120.5,
+   "y": 6.87,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S03-B",
+   "height": 1.2183
+  },
+  {
+   "name": "Cargo S05-A instruments",
+   "x": 130.5,
+   "y": 3.46,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S05-A",
+   "height": 2.449
+  },
+  {
+   "name": "Cargo S05-B machine",
+   "x": 130.5,
+   "y": 6.87,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S05-B",
+   "height": 1.509
+  },
+  {
+   "name": "Cargo S06-B trunks",
+   "x": 135.5,
+   "y": 6.87,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S06-B",
+   "height": 1.169
+  },
+  {
+   "name": "Cargo S07-A mail",
+   "x": 140.5,
+   "y": 3.46,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S07-A",
+   "height": 1.2183
+  },
+  {
+   "name": "Cargo S07-B optics",
+   "x": 140.5,
+   "y": 6.87,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S07-B",
+   "height": 2.009
+  },
+  {
+   "name": "Cargo S08-A trunks",
+   "x": 145.5,
+   "y": 3.46,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S08-A",
+   "height": 1.169
   }
  ],
+ "freight": {
+  "bays": [
+   {
+    "id": "P01",
+    "start": 108.0,
+    "end": 113.0,
+    "side": "P"
+   },
+   {
+    "id": "P02",
+    "start": 113.0,
+    "end": 118.0,
+    "side": "P"
+   },
+   {
+    "id": "P03",
+    "start": 118.0,
+    "end": 123.0,
+    "side": "P"
+   },
+   {
+    "id": "P04",
+    "start": 123.0,
+    "end": 128.0,
+    "side": "P"
+   },
+   {
+    "id": "P05",
+    "start": 128.0,
+    "end": 133.0,
+    "side": "P"
+   },
+   {
+    "id": "P06",
+    "start": 133.0,
+    "end": 138.0,
+    "side": "P"
+   },
+   {
+    "id": "P07",
+    "start": 138.0,
+    "end": 143.0,
+    "side": "P"
+   },
+   {
+    "id": "P08",
+    "start": 143.0,
+    "end": 148.0,
+    "side": "P"
+   },
+   {
+    "id": "S01",
+    "start": 108.0,
+    "end": 113.0,
+    "side": "S"
+   },
+   {
+    "id": "S02",
+    "start": 113.0,
+    "end": 118.0,
+    "side": "S"
+   },
+   {
+    "id": "S03",
+    "start": 118.0,
+    "end": 123.0,
+    "side": "S"
+   },
+   {
+    "id": "S04",
+    "start": 123.0,
+    "end": 128.0,
+    "side": "S"
+   },
+   {
+    "id": "S05",
+    "start": 128.0,
+    "end": 133.0,
+    "side": "S"
+   },
+   {
+    "id": "S06",
+    "start": 133.0,
+    "end": 138.0,
+    "side": "S"
+   },
+   {
+    "id": "S07",
+    "start": 138.0,
+    "end": 143.0,
+    "side": "S"
+   },
+   {
+    "id": "S08",
+    "start": 143.0,
+    "end": 148.0,
+    "side": "S"
+   }
+  ],
+  "loads": [
+   {
+    "id": "P01-A",
+    "bay": "P01",
+    "kind": "optics",
+    "position": [
+     110.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
+    "id": "P01-B",
+    "bay": "P01",
+    "kind": "mail",
+    "position": [
+     110.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
+    "id": "P02-A",
+    "bay": "P02",
+    "kind": "trunks",
+    "position": [
+     115.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
+    "id": "P02-B",
+    "bay": "P02",
+    "kind": "parts",
+    "position": [
+     115.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
+    "id": "P03-B",
+    "bay": "P03",
+    "kind": "machine",
+    "position": [
+     120.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
+    "id": "P04-A",
+    "bay": "P04",
+    "kind": "parts",
+    "position": [
+     125.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
+    "id": "P04-B",
+    "bay": "P04",
+    "kind": "trunks",
+    "position": [
+     125.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
+    "id": "P05-A",
+    "bay": "P05",
+    "kind": "mail",
+    "position": [
+     130.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
+    "id": "P06-A",
+    "bay": "P06",
+    "kind": "cases",
+    "position": [
+     135.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
+    "id": "P06-B",
+    "bay": "P06",
+    "kind": "instruments",
+    "position": [
+     135.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
+    "id": "P07-A",
+    "bay": "P07",
+    "kind": "machine",
+    "position": [
+     140.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
+    "id": "P08-B",
+    "bay": "P08",
+    "kind": "parts",
+    "position": [
+     145.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S01-B",
+    "bay": "S01",
+    "kind": "trunks",
+    "position": [
+     110.5,
+     6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S02-A",
+    "bay": "S02",
+    "kind": "machine",
+    "position": [
+     115.5,
+     3.46,
+     -16
+    ]
+   },
+   {
+    "id": "S02-B",
+    "bay": "S02",
+    "kind": "parts",
+    "position": [
+     115.5,
+     6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S03-A",
+    "bay": "S03",
+    "kind": "cases",
+    "position": [
+     120.5,
+     3.46,
+     -16
+    ]
+   },
+   {
+    "id": "S03-B",
+    "bay": "S03",
+    "kind": "mail",
+    "position": [
+     120.5,
+     6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S05-A",
+    "bay": "S05",
+    "kind": "instruments",
+    "position": [
+     130.5,
+     3.46,
+     -16
+    ]
+   },
+   {
+    "id": "S05-B",
+    "bay": "S05",
+    "kind": "machine",
+    "position": [
+     130.5,
+     6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S06-B",
+    "bay": "S06",
+    "kind": "trunks",
+    "position": [
+     135.5,
+     6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S07-A",
+    "bay": "S07",
+    "kind": "mail",
+    "position": [
+     140.5,
+     3.46,
+     -16
+    ]
+   },
+   {
+    "id": "S07-B",
+    "bay": "S07",
+    "kind": "optics",
+    "position": [
+     140.5,
+     6.87,
+     -16
+    ]
+   },
+   {
+    "id": "S08-A",
+    "bay": "S08",
+    "kind": "trunks",
+    "position": [
+     145.5,
+     3.46,
+     -16
+    ]
+   }
+  ]
+ },
  "hull": [
   0.6,
   2.86,

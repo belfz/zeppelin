@@ -1,0 +1,53 @@
+{
+  "entrance": {
+    "draws": 129,
+    "triangles": 437164
+  },
+  "optics": {
+    "draws": 99,
+    "triangles": 348468
+  },
+  "sacks": {
+    "draws": 55,
+    "triangles": 234307
+  },
+  "trunks": {
+    "draws": 63,
+    "triangles": 258504
+  },
+  "empty": {
+    "draws": 83,
+    "triangles": 371807
+  },
+  "lane": {
+    "draws": 89,
+    "triangles": 389863
+  },
+  "unloaded": {
+    "draws": 98,
+    "triangles": 344876
+  },
+  "reloaded": {
+    "draws": 99,
+    "triangles": 348468
+  },
+  "route": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+    "frames": 1843,
+    "fps": 60,
+    "frameMs": [
+      16.7,
+      16.7,
+      16.8
+    ],
+    "draws": [
+      105,
+      162,
+      169
+    ]
+  },
+  "cutaway": {
+    "draws": 97,
+    "triangles": 298357
+  }
+}
