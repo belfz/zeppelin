@@ -19,6 +19,10 @@ Walk around either end of the cabin block to reach the central aisle. To visit t
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 
+## Voyage clock
+
+Open **Help** to see the voyage date and time in UTC. Each launch starts at noon on 1 June 1936, a fictional departure shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure. Lighting still uses the manual presets below.
+
 ## Passenger deck lighting
 
 Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. Adjust daylight and cabin lamps separately. Switch between **Bow** and **Stern** to move the window shadows across the chairs. **Reset** in the lighting panel restores 80% daylight from the port bow and 75% cabin lamps. Click the scene to resume mouse look.
