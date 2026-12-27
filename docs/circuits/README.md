@@ -10,7 +10,7 @@ Choose **Interior → Lounge**. Face the plate and press **E** or tap the prompt
 | Promenades | Forward end wall of each promenade | 10 lights on that side |
 | Cabin aisle | Starboard wall at either end | Both levers follow the same 16 lights |
 | Cabins 01–12 | Inside each doorway | Only that cabin |
-| Pilots’ cabin | Aft bulkhead beyond the ladder | Three bridge lights |
+| Pilots’ cabin | On the chart shelf to your right as you finish descending | Three bridge lights |
 | Forward service and service walkway | Port rail near the forward end of each passage | The lights along that passage |
 | Cargo hold and aft gallery | HOLD + AFT on the port post at the forward entrance | All 34 lamps together, nine per row in the hold and seven in the gallery. |
 

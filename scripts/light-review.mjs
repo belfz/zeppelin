@@ -202,7 +202,7 @@ try {
       .map((n) => {
         const id = n.userData.switchCircuit
         const outward = new T.Vector3(0, 0, 1).applyQuaternion(n.quaternion).setY(0).normalize()
-        const distance = id === 'bridge' ? 1.16 : 0.72
+        const distance = 0.72
         const pose = {
           x: n.position.x + 125 + outward.x * distance,
           y: -n.position.z - outward.z * distance,
@@ -239,9 +239,24 @@ try {
       assert.equal(await page.locator('#ladder span').textContent(), 'Turn on · Cabin aisle')
       assert.equal(await page.locator('#ladder').evaluate((el) => el.hidden), false)
     }
+    if (id === 'bridge') {
+      // Also approach from the helm, keeping the player on the accessible
+      // side of the ladder throughout. The offline test starts at the landing.
+      await page.evaluate(() => window.lounge.walk.go('Pilots’ cabin'))
+      await page.keyboard.down('s')
+      await page.waitForFunction(() => window.lounge.walk.x >= 45.65, null, { timeout: 3000 })
+      await page.keyboard.up('s')
+      await page.keyboard.down('ArrowRight')
+      await page.waitForFunction(() => window.lounge.walk.yaw >= -0.05, null, { timeout: 3000 })
+      await page.keyboard.up('ArrowRight')
+      const prompt = page.locator('#ladder')
+      assert.equal(await prompt.evaluate((el) => el.hidden), false)
+      assert.equal(await prompt.locator('span').textContent(), 'Turn off · Pilots’ cabin')
+      await shot('switch-bridge')
+    }
     const action = await approach(pose)
     assert.equal(action, 'Turn ' + (id === 'aisle' && !aisleOn ? 'on' : 'off') + ' · ' + title, id)
-    if (['lounge', 'bridge', 'cargo'].includes(id)) await shot('switch-' + id)
+    if (['lounge', 'cargo'].includes(id)) await shot('switch-' + id)
     if (id === 'cargo') {
       // Inspect both spaces after operating the single physical entrance switch.
       const views = async (state) => {

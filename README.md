@@ -15,7 +15,7 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 
 Start on the port promenade. Walk aft to the first pair of chairs and round table between stations 73 and 79, or select **Seating bay** from the location menu to face them. Both the inner aisle and window promenade remain open.
 
-Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. The same action by the ladder at the rear of the control car takes you back up. You can also select **Pilots’ cabin** in the location menu or cutaway.
+Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. After landing, turn right to find the **BRIDGE** switch on the chart shelf. Press **E** to toggle the lights. Look back at the ladder and press **E** to climb up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 

@@ -1755,9 +1755,6 @@ def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False):
     start = len(M.v)
     origin = V((x, y, (bridge_floor if bridge else floor) + height))
     rotation = Quaternion((0, 0, 1), radians(angle))
-    if bridge:
-        # Match the slope of the aft control car bulkhead.
-        rotation = rotation @ Quaternion((1, 0, 0), radians(-10))
     if pipe:
         # Split collars on a conduit rising from the rail, compression gland
         # and a back box with mounting ears, all behind the faceplate.
@@ -1824,8 +1821,20 @@ for key, label, x in [("forward", "FORWARD", 52), ("keel", "PASSAGE", 98)]:
     switch(key, label, x, -1.92, 180, pipe=True)
 switch("cargo", "HOLD + AFT", 108.075, -2, 90, pipe=True)
 M.finish("Cargo and service switch boxes", weld=True)
-# A solid aft facet of the control car beside the foot of the ladder.
-switch("bridge", "BRIDGE", 49.753, 0.26, -67.6, bridge=True)
+# Mount the bridge plate at the aft end of the chart shelf, on the helm
+# side of the ladder. A short brass standard carries the wiring below deck.
+post_x, post_y = 45.72, 1.31
+shelf_top = -19.662
+tube((post_x, post_y, shelf_top), (post_x, post_y, -19.33), 0.031, brass, 20)
+for h, collar_radius, depth in [(0, 0.088, 0.015), (0.015, 0.053, 0.027), (0.245, 0.045, 0.045)]:
+    z = shelf_top + h
+    tube((post_x, post_y, z), (post_x, post_y, z + depth), collar_radius, brass, 24)
+for i in range(4):
+    x = post_x + 0.068 * cos(i * pi / 2)
+    y = post_y + 0.068 * sin(i * pi / 2)
+    tube((x, y, shelf_top + 0.015), (x, y, shelf_top + 0.02), 0.007, iron, 6)
+box((post_x, post_y, bridge_floor + 1.418), (0.218, 0.112, 0.274), instrument)
+switch("bridge", "BRIDGE", post_x, post_y - 0.056, 0, bridge=True)
 M.finish("Control car switch plate", weld=True)
 assert set(handles) == set(circuits)
 assert all(handles.count(key) <= (2 if key == "aisle" else 1) for key in circuits)
