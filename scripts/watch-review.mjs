@@ -36,6 +36,23 @@ try {
     await shot(name)
   }
   await page.evaluate(()=>window.lounge.lighting.update({automatic:true}))
+  await view('helm',41.58,-.32,-Math.PI/2,-.26,true)
+  await view('dials',40.94,-.33,-Math.PI/2,-.36,true)
+  await view('elevator',42.4,-.54,Math.PI,-.38,true)
+  await view('chart',44.87,.55,0,-.82,true)
+  await view('orders',42.3,.46,0,-.75,true)
+  await page.evaluate(async ()=>{
+    const {voyage,ship}=window.lounge
+    const saved=voyage.observer
+    for(const heading of [0,90,240,359]) {
+      voyage.setObserver({...saved,heading})
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const card=ship.getObjectByName('Helm_compass_card')
+      if(Math.abs(card.rotation.x-heading*Math.PI/180)>1e-5)throw Error('Incorrect compass rotation')
+    }
+    voyage.setObserver(saved)
+  })
   await view('service',59,0,-1.56,-.11)
   await view('valve',52.8,.99,-.12,-.05)
   await view('passage',96,0,1.58,-.12)

@@ -20,7 +20,7 @@ export function assignLayers(ship) {
           if (['Satin brass', 'Walnut rails'].includes(node.material.name)) layer = fittings
         } else if (/^(Passenger_switch_plates|Switch_aisle)/.test(name)) layer = fittings
         else layer = rooms
-      } else if (root.userData.bridgeSwitch || /^(Rudder_elevator|Control_car_switch)/.test(name))
+      } else if (root.userData.bridgeSwitch || /^(Helm_|Control_car_switch)/.test(name))
         layer = cockpit
       else if (/^Removable_(Port|Starboard)$/.test(name)) layer = fabric
       else if (

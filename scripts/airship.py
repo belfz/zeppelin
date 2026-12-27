@@ -568,6 +568,55 @@ for x in (41.3, 44, 46.2):
 M.finish("Control car and keel ladder", weld=True)
 
 
+# Instrument faces share a printed sheet. Moving parts never inherit the
+# pedestal's origin. Exercise the actual Blender pivot before packing.
+from contextlib import contextmanager
+prints = material("Navigation transfers", tex="instruments", rough=.62)
+lens = transparent("Instrument crystal","b4d1cb")
+lens.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value=.045
+
+@contextmanager
+def moving(name, center, axis):
+    global M
+    fixed,M=M,Mesh()
+    yield
+    obj=M.finish("Helm "+name,center,weld=True)
+    obj["controlAxis"]=list(axis)
+    obj.rotation_mode='QUATERNION'
+    obj.rotation_quaternion=Quaternion(axis,.35)
+    bpy.context.view_layer.update()
+    assert (obj.matrix_world.translation - (V(center)-V((125,0,0)))).length < .0001
+    assert (obj.matrix_world.to_3x3()@V(axis)-V(axis)).length < .0001
+    obj.rotation_quaternion=Quaternion()
+    M=fixed
+
+
+def clockface(center,axis,r,index,angle):
+    u=V(axis)
+    v=V((-u.y,u.x,0))
+    def p(depth,t=0,k=0):
+        return V(center)+depth*u+r*k*(v*sin(t)+V((0,0,cos(t))))
+    for start,end,k,mat in [(-.042,0,1.08,iron),(0,.009,1.04,brass),(.009,.013,.966,instrument)]:
+        tube(p(start),p(end),k*r,mat,40)
+    for j in range(8):
+        t=tau*(j+.5)/8
+        tube(p(.007,t,1),p(.012,t,1),r*.033,metal,6)
+    def face():
+        angles=[-tau*j/64 for j in range(64)]
+        M.face([p(.014,t,.933) for t in angles],prints,
+               [((index%4+.5+.49*sin(t))/4,1-(index//4+.5-.49*cos(t))/4) for t in angles])
+    if index==0:
+        with moving("compass card",p(.014),u): face()
+        M.face([p(.018,-.077,.96),p(.018,.077,.96),p(.018,0,.76)],red)
+    else:
+        face()
+        name=["","airspeed","rudder","altitude","climb","pitch","order"][index]
+        with moving(name+" needle",p(.018),u):
+            M.face([p(.018,angle,.82),p(.018,angle+.19,.17),p(.018,angle+pi,.24),p(.018,angle-.19,.17)],red if index not in (1,4) else white)
+            tube(p(.017),p(.022),.081*r,brass,12)
+    M.face([p(.024,-tau*j/48,.935) for j in range(48)],lens)
+
+
 # Fixed flight instruments. Local u is the wheel axle, v runs across its face.
 def station(x, y, axis, side=False):
     u = V(axis)
@@ -579,67 +628,61 @@ def station(x, y, axis, side=False):
     def cabinet(d, h, z, depth, width, height, mat):
         box(p(d, h, z), (width, depth, height) if side else (depth, width, height), mat)
 
-    def gauge(h, z, r, angle):
-        tube(p(0.09, h, z), p(0.13, h, z), r, brass, 32)
-        tube(p(0.13, h, z), p(0.138, h, z), r * 0.88, instrument, 32)
-
-        def tick(t, k):
-            return p(0.141, h + sin(t) * r * k, z + cos(t) * r * k)
-
-        for i in range(-10, 11):
-            a = i * pi / 13
-            tube(tick(a, 0.6 if i % 2 == 0 else 0.7), tick(a, 0.8), r * 0.02, dial, 5)
-        tube(tick(angle, 0), tick(angle, 0.68), r * 0.03, dial, 6)
-        tube(p(0.14, h, z), p(0.15, h, z), 0.009, red)
-
     cabinet(0, 0, 0.49, 0.30, 0.39, 0.98, iron)
     cabinet(0, 0, 1.23, 0.20, 0.43, 0.69, instrument)
     cabinet(0.01, 0, 1.59, 0.23, 0.47, 0.035, timber)
-    gauge(0, 1.228, 0.114, 0.75)
-    for sign in (-1, 1):
-        gauge(sign * 0.101, 1.46, 0.079, sign * 1.08)
-        tube(p(0.1, sign * 0.15, 1.1), p(0.14, sign * 0.15, 1.1), 0.019, red if sign == -1 else lamp)
+    for i,(h,z,r) in enumerate([(0,1.24,.115),(-.103,1.466,.085),(.103,1.466,.085)]):
+        clockface(p(.141,h,z),axis,r,i+(3 if side else 0),[0,.83,0,.2,0,0][i+side*3])
+    for sign in (-1,1):
+        for z in (1.07,1.55):
+            tube(p(.099,.19*sign,z),p(.111,.19*sign,z),.008,brass,6)
+        for z in (.12,.8,1.025):
+            cabinet(0,0,z,.32,.412,.019,brass)
+        tube(p(.03,.166*sign,.14),p(.03,.166*sign,.81),.037,metal,12)
+    for i in range(6):
+        cabinet(.157,0,.33+.047*i,.023,.255,.016,instrument)
 
     def spoke(t, r, d=0.39):
         return p(d, r * cos(t), 0.97 + r * sin(t))
 
-    for j in range(48):
-        t = j * tau / 48
-        tube(spoke(t, 0.33), spoke(t + tau / 48, 0.33), 0.028, instrument, 10)
-        if j % 8 == 0:
-            tube(spoke(t, 0.036), spoke(t, 0.39), 0.015, brass, 10)
-            tube(spoke(t, 0.374), spoke(t, 0.456), 0.027, timber, 10)
-            bulb(spoke(t, 0.459), (0.025, 0.025, 0.025), timber)
-    tube(p(0.11, 0, 0.97), p(0.42, 0, 0.97), 0.065, iron, 16)
-    tube(p(0.41, 0, 0.97), p(0.448, 0, 0.97), 0.051, brass, 16)
-    tube(p(0.448, 0, 0.97), p(0.455, 0, 0.97), 0.029, instrument, 12)
+    with moving(("elevator" if side else "rudder")+" wheel",p(.39,0,.97),axis):
+        for j in range(48):
+            t = j * tau / 48
+            tube(spoke(t, 0.33), spoke(t + tau / 48, 0.33), 0.028, instrument, 10)
+            if j % 8 == 0:
+                tube(spoke(t, 0.036), spoke(t, 0.39), 0.015, brass, 10)
+                tube(spoke(t, 0.374), spoke(t, 0.456), 0.027, timber, 10)
+                bulb(spoke(t, 0.459), (0.025, 0.025, 0.025), timber)
+        tube(p(0.11, 0, 0.97), p(0.42, 0, 0.97), 0.065, iron, 16)
+        tube(p(0.41, 0, 0.97), p(0.448, 0, 0.97), 0.051, brass, 16)
+        tube(p(0.448, 0, 0.97), p(0.455, 0, 0.97), 0.029, instrument, 12)
 
 
 station(40.03, -0.33, (1, 0, 0))
 station(42.4, -1.45, (0, 1, 0), True)
 # Engine telegraph and a chart shelf facing the side windows.
 tube((42.3, 1.15, bridge_floor), (42.3, 1.15, -19.57), 0.113, brass, 18)
-for y, depth, r, mat in [
-    (1.26, 0.21, 0.24, brass),
-    (1.05, 0.035, 0.2, parchment),
-    (1.02, 0.035, 0.054, iron),
-]:
-    tube((42.3, y, -19.56), (42.3, y - depth, -19.56), r, mat, 32)
-for j in range(-12, 13):
-    a = j * pi / 16
-    r = 0.12 if j % 3 == 0 else 0.153
-    tube(
-        (42.3 + r * sin(a), 1.01, -19.56 + r * cos(a)),
-        (42.3 + 0.19 * sin(a), 1.01, -19.56 + 0.19 * cos(a)),
-        0.005,
-        red if j < 0 else iron,
-        6,
-    )
-for sign in (-1, 1):
-    tube((42.3, 1, -19.56), (42.3 + sign * 0.16, 1, -19.27), 0.019, brass)
-    bulb((42.3 + sign * 0.16, 1, -19.27), (0.051, 0.051, 0.051), red if sign > 0 else dark)
-box((45, 1.22, -19.71), (1.85, 0.68, 0.069), timber)
-box((45, 1.22, -19.67), (1.62, 0.56, 0.016), parchment)
+tube((42.3,1.29,-19.56),(42.3,1.08,-19.56),.239,brass,48)
+clockface((42.3,1.05,-19.56),(0,-1,0),.224,6,0)
+for sign in (-1,1):
+    hub=(42.3,1.01+sign*.012,-19.56)
+    with moving("telegraph lever "+("port" if sign<0 else "starboard"),hub,(0,-1,0)):
+        end=(42.3+sign*.237,hub[1],-19.32)
+        tube(hub,end,.014,brass,12)
+        tube(hub,(42.3,hub[1]-.014,-19.56),.046,iron,24)
+        bulb(end,(.044,.044,.044),red if sign>0 else dark)
+box((45,1.22,-19.71),(1.85,.68,.069),timber)
+box((45,1.22,-19.67),(1.62,.56,.016),parchment)
+for x in (44.25,45.46):
+    tube((x,.96,-19.656),(x,1.47,-19.656),.01,brass,12)
+for i in range(36):
+    box((44.32+i*.03,.899,-19.672),(.002,.026 if i%5==0 else .014,.004),brass)
+# Looking starboard, page right is aft. North points toward the windows.
+M.finish("Helm consoles and binnacles",weld=True)
+M.face([(44.28,.951,-19.66),(45.43,.951,-19.66),(45.43,1.489,-19.66),(44.28,1.489,-19.66)],
+       prints,[(0,0),(1,0),(1,.5),(0,.5)])
+sheet=M.finish("Helm navigation chart",(44.855,1.22,-19.66))
+sheet["north"]="+Y starboard"
 for x in (44.24, 45.76):
     tube((x, 1.12, bridge_floor), (x, 1.12, -19.73), 0.035, iron)
 bridge["walls"] = [
@@ -649,7 +692,7 @@ bridge["walls"] = [
     [44.06, 45.94, 0.88, 1.57],
     [47.81, 48, -0.44, 0.44],
 ]
-M.finish("Rudder elevator and telegraph", weld=True)
+M.finish("Helm chart shelf supports", weld=True)
 for s in [-1, 1]:
     tube((43, 0, -21.65), (44.8, s * 0.72, -20.71), 0.086, iron)
     tube((43, 0, -21.65), (41.7, s * 0.72, -20.71), 0.086, iron)
