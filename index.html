@@ -19,6 +19,9 @@
         </div>
       </div>
       <div class="tools">
+        <button id="clock-toggle" title="Voyage time (T)" aria-label="Voyage time" aria-expanded="false" aria-controls="voyage">
+          <i data-lucide="clock-3"></i>
+        </button>
         <button id="sound" title="Mute interior sound (M)" aria-label="Mute interior sound">
           <i data-lucide="volume-2"></i>
         </button>
@@ -34,6 +37,32 @@
       </div>
     </header>
     <main>
+      <section id="voyage" hidden aria-label="Voyage time and position">
+        <div class="voyage-row"><strong>Voyage time</strong><button id="departure">Reset voyage</button></div>
+        <time id="utc"></time>
+        <div class="voyage-row">
+          <button id="pause">Pause</button>
+          <select id="rate" aria-label="Time speed">
+            <option value="1">Real time</option><option value="60">60×</option>
+            <option value="600">600×</option><option value="3600">3,600×</option>
+          </select>
+        </div>
+        <form id="scenario">
+          <label>Set date and time (UTC)
+            <input id="instant" type="datetime-local" step="1" min="1700-01-01T00:00" max="2100-12-31T23:59:59" required />
+          </label>
+          <details>
+            <summary>Observer position</summary>
+            <div class="observer">
+              <label>Latitude (° N)<input name="latitude" type="number" step="any" min="-90" max="90" required /></label>
+              <label>Longitude (° E)<input name="longitude" type="number" step="any" min="-180" max="180" required /></label>
+              <label>Altitude (m)<input name="altitude" type="number" step="any" min="0" max="10000" required /></label>
+              <label>Heading (° true)<input name="heading" type="number" step="any" min="0" max="360" required /></label>
+            </div>
+          </details>
+          <button>Apply</button>
+        </form>
+      </section>
       <div id="pins"></div>
       <div id="locations" hidden>
         <div id="list" hidden></div>
@@ -107,6 +136,8 @@
       </dl>
       <h3>Shortcuts</h3>
       <dl>
+        <dt>Voyage settings</dt>
+        <dd>T or clock button</dd>
         <dt>Change view</dt>
         <dd>1 &nbsp; 2 &nbsp; 3</dd>
         <dt>Reset view</dt>

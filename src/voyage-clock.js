@@ -1,15 +1,38 @@
 // Fictional departure, independent of the computer's date and time zone.
 export const departure = Date.UTC(1936, 5, 1, 12)
 
+export const origin = Object.freeze({ latitude: 47.65, longitude: 9.48, altitude: 1500, heading: 240 })
+
+// Azimuth and heading clockwise from true north. Three.js bow -X, up +Y, port +Z.
+export function shipDirection(azimuth, elevation, heading) {
+  const bearing = (azimuth - heading) * Math.PI / 180
+  const height = elevation * Math.PI / 180
+  const horizontal = Math.cos(height)
+  return [-horizontal * Math.cos(bearing), Math.sin(height), -horizontal * Math.sin(bearing)]
+}
+
 export class VoyageClock {
   #lastFrame
   #rate
 
-  constructor({ utcMs = departure, rate = 1 } = {}) {
+  constructor({ utcMs = departure, rate = 1, observer = origin } = {}) {
+    this.setTime(utcMs)
+    this.rate = rate
+    this.setObserver(observer)
+  }
+
+  setObserver({ latitude, longitude, altitude, heading }) {
+    if (![latitude, longitude, altitude, heading].every(Number.isFinite) || Math.abs(latitude) > 90)
+      throw new RangeError('Invalid observer')
+    const wrap = (degrees) => ((degrees % 360) + 360) % 360
+    this.observer = { latitude, longitude: wrap(longitude + 180) - 180, altitude, heading: wrap(heading) }
+  }
+
+  setTime(utcMs) {
     if (!Number.isSafeInteger(utcMs) || !Number.isFinite(new Date(utcMs).getTime()))
       throw new RangeError('Invalid voyage time')
     this.utcMs = utcMs
-    this.rate = rate
+    this.disconnect()
   }
 
   get rate() {
@@ -37,6 +60,6 @@ export class VoyageClock {
   }
 
   toJSON() {
-    return { utcMs: this.utcMs, rate: this.#rate }
+    return { utcMs: this.utcMs, rate: this.#rate, observer: { ...this.observer } }
   }
 }

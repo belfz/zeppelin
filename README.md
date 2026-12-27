@@ -21,6 +21,10 @@ Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and o
 
 ## Voyage clock
 
+Press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
+
+The fictional starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. The clock accepts updated observer positions and serializes both position and time for a later voyage save.
+
 Open **Help** to see the voyage date and time in UTC. Each launch starts at noon on 1 June 1936, a fictional departure shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure. Lighting still uses the manual presets below.
 
 ## Passenger deck lighting
