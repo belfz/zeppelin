@@ -16,6 +16,33 @@ try {
   })
   const url = process.argv[2] || pathToFileURL('dist/Aurelia.html').href
   if (url.startsWith('file:')) await page.context().setOffline(true)
+  // Tap the real output in the test page only. A working speaker icon alone cannot
+  // tell us whether the portable build contains decodable audio.
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    const start = AudioBufferSourceNode.prototype.start
+    window.loops = 0
+    window.creaks = 0
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) window.loops++
+      else window.creaks++
+      return start.apply(this, args)
+    }
+    AudioNode.prototype.connect = function (target, ...args) {
+      if (target instanceof AudioDestinationNode) {
+        const meter = this.context.createAnalyser()
+        connect.call(this, meter)
+        const samples = new Float32Array(meter.fftSize)
+        window.soundState = () => {
+          if (meter.context.state !== 'running') return meter.context.state
+          meter.getFloatTimeDomainData(samples)
+          return samples.some((v) => Math.abs(v) > 0.001) ? 'playing' : 'quiet'
+        }
+      }
+      return connect.call(this, target, ...args)
+    }
+  })
+  const soundState = (state) => page.waitForFunction((s) => window.soundState?.() === s, state)
   await page.goto(url)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 }).catch((e) => {
     throw new Error(errors.join('\n') || e.message)
@@ -43,13 +70,21 @@ try {
   await page.mouse.wheel(0, -340)
   await page.click('#reset')
   await page.click('button[data-mode=cutaway]')
+  assert.equal(await page.evaluate(() => window.loops), 0)
   await page.locator('.pin').filter({ hasText: 'Cargo hold' }).click()
   assert.equal(await location.textContent(), 'Cargo hold')
   await locked()
+  await soundState('playing')
+  await page.keyboard.press('m')
+  await soundState('suspended')
+  await page.keyboard.press('m')
+  await soundState('playing')
   await page.keyboard.press('1')
   await page.waitForFunction(() => !document.pointerLockElement)
+  await soundState('suspended')
   await page.keyboard.press('3')
   await locked()
+  await soundState('playing')
   assert.equal(await location.textContent(), 'Cargo hold')
   await go('Cabins')
   await locked()
@@ -89,14 +124,25 @@ try {
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Promenade')
   for (const name of ['Lounge', 'Seating bay', 'Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
   await freeCursor()
+  assert.equal(await page.evaluate(() => window.loops), 2)
+  assert.ok(await page.evaluate(() => window.creaks > 0))
+  await page.click('#sound')
+  await soundState('suspended')
   await page.click('#help')
   assert.ok(await page.locator('dialog').isVisible())
+  await page.locator('#volume').press('ArrowRight')
+  await page.locator('#volume').press('End')
+  await soundState('playing')
+  assert.equal(await page.locator('#volume-control output').textContent(), '100%')
   await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.click('button[data-mode=cutaway]')
+  await soundState('suspended')
   await page.click('button[data-mode=exterior]')
   const box = await page.locator('nav').boundingBox()
   assert.ok(box.x >= 0 && box.x + box.width <= 390)
   assert.deepEqual(errors, [])
+  console.log('Audio passed: real output, two loops, frame cues, keyboard and button mute, volume, camera fades.')
   console.log(
     'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, help, narrow layout.',
   )

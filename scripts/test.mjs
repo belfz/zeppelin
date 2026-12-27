@@ -3,11 +3,40 @@ import assert from 'node:assert/strict'
 import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
 import { PerspectiveCamera, Vector2 } from 'three'
 import { route, views } from './lounge.mjs'
+import { cabinMix, loopBuffer } from '../src/ambience.js'
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
 const glb = readFileSync('public/aurelia.glb')
 assert.equal(glb.toString('ascii', 0, 4), 'glTF')
 const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+const hubs = gltf.nodes
+  .filter((node) => node.name.startsWith('Rotor'))
+  .map(({ translation: [x, , z] }) => ({ x: x + 125, y: -z }))
+const listen = (x, y, yaw = 0, onBridge = false) => cabinMix({ x, y, yaw, onBridge }, hubs)
+const promenade = listen(76, -11)
+const cabin = listen(76, -3)
+const hold = listen(112, -7)
+assert.ok(cabin.engine < promenade.engine && promenade.engine < hold.engine)
+assert.ok(cabin.cutoff < promenade.cutoff && promenade.cutoff < hold.cutoff)
+assert.ok(cabin.wind < promenade.wind && promenade.wind < listen(44, 0, 0, true).wind)
+assert.ok(hold.frame > promenade.frame && promenade.frame > cabin.frame)
+assert.ok(promenade.pan > 0 && listen(76, -11, Math.PI).pan < 0)
+// At the wrap point both channels must resume on the next original sample.
+function createBuffer(numberOfChannels, length, sampleRate) {
+  const data = Array.from({ length: numberOfChannels }, () => new Float32Array(length))
+  return { numberOfChannels, length, sampleRate, getChannelData: (i) => data[i] }
+}
+const signal = createBuffer(2, 1000, 100)
+for (let i = 0; i < signal.length; i++) {
+  signal.getChannelData(0)[i] = i
+  signal.getChannelData(1)[i] = -i
+}
+const loop = loopBuffer({ createBuffer }, signal, 1)
+for (const channel of [0, 1]) {
+  const samples = loop.getChannelData(channel)
+  assert.equal(samples[0] - samples.at(-1), channel ? -1 : 1)
+}
+console.log('Verified sound zones, engine bearings and stereo loop joins.')
 for (const [prefix, count] of Object.entries({ Rotor: 4, Cell: 16, Removable: 4, Diesel: 4 })) {
   assert.equal(gltf.nodes.filter((n) => n.name.startsWith(prefix)).length, count, prefix)
 }
