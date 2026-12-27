@@ -24,13 +24,25 @@ The recorded run held 60 fps at both densities. An earlier exploratory test driv
 
 ## Rendering changes
 
-The camera uses layers for distant details. For instance, from the aft gallery it keeps the open aisle, lamps and structure and skips the outer fabric behind the lining and fine brasswork in the passenger compartment. Cutaway keeps all layers. Close exterior views retain the rooms behind the windows. The sky renders behind opaque geometry using the existing depth buffer, before transparent glazing and stars.
+The camera uses layers for distant details. From the aft gallery it skips the outer midship fabric behind the lining, enclosed lounge furniture and helm controls. The frames, gas cells, end panels, aisle trim and switch plates remain visible down the length of the deck. Only the sunken bridge skips the distant working deck. Cutaway keeps all layers. Close exterior views retain the rooms behind the windows. The sky renders behind opaque geometry using the existing depth buffer, before transparent glazing and stars.
 
 For directional shadows, [depth batches](../../src/depth-batches.js) combine the small fixed metal and fabric parts by station and lighting layer. Each linked cargo shape uses a set of instances. Large surfaces still share their original buffers. The depth pass always has the physical envelope, including in cutaway. The broad hull projection updates after about 0.15° of light movement. A distant cabin or bridge can lag by up to 3° while off to the side. Approaching either area restores the fine 0.05° threshold even when time is paused. Reflection probes wait until their area is relevant. The cargo switch alone no longer triggers two distant captures while standing at the entrance.
 
 **Display choices** live in Help. Automatic starts at up to 1.5× or 3.1 million pixels. Six slow frames in a 36-frame sample lower the render scale one step. Recovery requires about 30 seconds of consistent 60 fps, with longer delays on repeated attempts. Early trials at 2× with quicker recovery recorded an 83 ms hitch resizing the drawing buffer. Manual Full resolution retains the original 2× ceiling. Economy caps at 1× or 2.1 million pixels. CSS, controls and projection angles do not scale with the drawing buffer.
 
 The 8192 × 4096 envelope accounts for about 171 MiB of the 313 MiB texture estimate. Economy uploads a 4096 × 2048 version for both colour and bump, saving an estimated 128 MiB of GPU texture storage. The full decoded image stays available for switching back. Actual GPU residency and peak process memory were not measured. The existing embedded JPEGs keep the portable build self-contained. GPU-compressed variants would require transcoding support and visual checks of the livery, normal maps and fine markings. Those are deferred.
+
+### Aisle visibility correction
+
+The first optimisation hid forward structure at 107 m and aisle trim at 111 m. Both were visible above and through the passenger bulkhead. The reverse view from forward service also lost the aft frames and cargo. The corrected camera keeps these surfaces throughout the walk. It keeps the middle skin panels across the full width of the hold because the window recesses expose them at oblique angles.
+
+| Looking forward at 108.9 m, first pass | Corrected |
+| --- | --- |
+| ![Sky visible through the bow](sightlines/before.jpg) | ![Forward rings and gas cells restored](sightlines/after.jpg) |
+
+Run `npm run test:working` to compare each of 20 views against the same frame rendered with every layer enabled, then walk the route in both directions. The pixel check ignores small channel rounding differences and tolerates up to eight changed pixels per frame.
+
+### Initial measurements before the aisle correction
 
 | 1× views | Before | After |
 | --- | --- | --- |
