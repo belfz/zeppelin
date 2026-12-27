@@ -339,7 +339,7 @@ async function start() {
     setMode('interior')
     window.lounge = {
       walk, camera, renderer, voyage, controls, lighting: world.deckLighting,
-      ship: world.ship, setLoaded: world.setLoaded, T,
+      ship: world.ship, setLoaded: world.setLoaded, switches, T,
     }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())
