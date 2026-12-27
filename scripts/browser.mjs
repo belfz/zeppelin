@@ -122,7 +122,39 @@ try {
   assert.equal(await location.textContent(), 'Pilots’ cabin')
   await page.keyboard.press('r')
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Promenade')
-  for (const name of ['Lounge', 'Seating bay', 'Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
+  await go('Lounge')
+  await go('Seating bay')
+  await locked()
+  await page.keyboard.press('l')
+  await page.waitForFunction(() => !document.pointerLockElement)
+  await page.waitForSelector('#lighting')
+  // Sample below the panel, away from the sky, propellers and HUD.
+  const bay = () => page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    const canvas = document.createElement('canvas')
+    canvas.width = 86
+    canvas.height = 22
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(document.querySelector('#view'), 210, 380, 860, 220, 0, 0, 86, 22)
+    return Array.from(ctx.getImageData(0, 0, 86, 22).data)
+  })
+  // Recapturing the room can round a reflected colour by one 8-bit level.
+  const difference = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length
+  const original = await bay()
+  await page.click('#stern')
+  const reversed = await bay()
+  assert.ok(difference(original, reversed) > 2, 'Moving the sun must change the window shadows')
+  await page.locator('#daylight').press('Home')
+  const lamplight = await bay()
+  assert.ok(difference(reversed, lamplight) > 2, 'Daylight should reach the seating bay')
+  assert.equal(await page.locator('#lamps').inputValue(), '75')
+  await page.locator('#lamps').press('Home')
+  assert.ok(difference(lamplight, await bay()) > 2, 'Lamp output should change independently')
+  await page.click('#light-reset')
+  assert.ok(difference(original, await bay()) < 0.1, 'Reset should restore the initial lighting')
+  await page.keyboard.press('Escape')
+  assert.ok(await page.locator('#lighting').isHidden())
+  for (const name of ['Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
   await freeCursor()
   assert.equal(await page.evaluate(() => window.loops), 2)
   assert.ok(await page.evaluate(() => window.creaks > 0))
@@ -136,7 +168,11 @@ try {
   assert.equal(await page.locator('#volume-control output').textContent(), '100%')
   await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.click('#light-toggle')
+  const panel = await page.locator('#lighting').boundingBox()
+  assert.ok(panel.x >= 0 && panel.x + panel.width <= 390)
   await page.click('button[data-mode=cutaway]')
+  assert.ok(await page.locator('#lighting').isHidden())
   await soundState('suspended')
   await page.click('button[data-mode=exterior]')
   const box = await page.locator('nav').boundingBox()
@@ -144,7 +180,7 @@ try {
   assert.deepEqual(errors, [])
   console.log('Audio passed: real output, two loops, frame cues, keyboard and button mute, volume, camera fades.')
   console.log(
-    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, help, narrow layout.',
+    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, deck lighting, help, narrow layout.',
   )
 } finally {
   await browser.close()

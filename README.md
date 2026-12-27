@@ -19,6 +19,12 @@ Walk around either end of the cabin block to reach the central aisle. To visit t
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 
+## Passenger deck lighting
+
+Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. Adjust daylight and cabin lamps separately. Switch between **Bow** and **Stern** to move the window shadows across the chairs. **Reset** in the lighting panel restores 80% daylight from the port bow and 75% cabin lamps. Click the scene to resume mouse look.
+
+The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.
+
 ## Interior sound
 
 Enter **Interior** to start the ambience. Listen near the promenade windows, move into a cabin, then visit the cargo hold and turn toward the engines. Airflow is strongest by the glass and in the pilots’ cabin. The passenger cabins muffle engine noise and the exposed frame creaks more prominently in the working areas.
@@ -40,7 +46,7 @@ The [Web Audio mixer](src/ambience.js) uses three original effects generated wit
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
-- `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues and camera switches.
+- `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
 - For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
 

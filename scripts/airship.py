@@ -14,9 +14,10 @@ scene.world = bpy.data.worlds.new("Sky")
 scene.world.color = (0.5, 0.62, 0.75)
 
 
-def group(name):
+def group(name, passenger=False):
     global collection
     collection = bpy.data.collections.new(name)
+    collection["passengerDeck"] = passenger
     scene.collection.children.link(collection)
 
 
@@ -136,6 +137,8 @@ class Mesh:
             bm.free()
         mesh.update()
         obj = bpy.data.objects.new(name, mesh)
+        if collection["passengerDeck"]:
+            obj["passengerDeck"] = True
         obj.location = V(pivot) - V((125, 0, 0))
         collection.objects.link(obj)
         self.__init__()
@@ -757,7 +760,7 @@ for index, (a, b) in enumerate(zip(stations, stations[1:])):
     for x, k in (rings[0], rings[-1]):
         M.face([cell(x, j * pi / 18, k) for j in range(36)], iron)
     M.finish("Cell %02d" % (16 - index), weld=True)
-group("06   •   A deck")
+group("06   •   A deck", passenger=True)
 cream = surface("Ivory silk", "ivory", (0.56, 0.56))
 panel = surface("Chestnut veneer", "walnut", (1.8, 0.9))
 panel["upright"] = True
@@ -792,6 +795,41 @@ def wall(x, y, w, d):
 
 
 def light(x, y, z):
+    if 73 <= x <= 79 and y < -5.76:
+        # Spun brass escutcheon, stepped milk-glass diffuser and retaining button.
+        def spun(profile, mat):
+            loft(
+                [
+                    [(x + r * cos(a), y + r * sin(a), z - h) for a in (-tau * j / 32 for j in range(32))]
+                    for h, r in profile
+                ],
+                mat,
+                smooth=True,
+            )
+
+        spun(
+            [(0, 0.27), (0.014, 0.27), (0.022, 0.258), (0.026, 0.231), (0.06, 0.214), (0.067, 0.214)], brass
+        )
+        spun([(0.022, 0.247), (0.029, 0.247)], timber)
+        spun(
+            [
+                (0.066, 0.196),
+                (0.098, 0.196),
+                (0.11, 0.188),
+                (0.119, 0.155),
+                (0.145, 0.145),
+                (0.162, 0.12),
+                (0.178, 0.068),
+                (0.18, 0.024),
+            ],
+            lamp,
+        )
+        spun([(0.094, 0.198), (0.102, 0.198)], brass)
+        spun([(0.175, 0.042), (0.184, 0.042), (0.199, 0.023), (0.20, 0.013)], brass)
+        for i in range(8):
+            a = tau * i / 8
+            bulb((x + 0.227 * cos(a), y + 0.227 * sin(a), z - 0.038), (0.008, 0.008, 0.006), brass)
+        return
     tube((x, y, z - 0.065), (x, y, z), 0.245, brass, 16)
     bulb((x, y, z - 0.06), (0.203, 0.203, 0.115), lamp)
 
@@ -851,6 +889,15 @@ for s in (-1, 1):
         tube((x, s * 9.7, -16), (x, s * 9.7, -13), 0.077, brass, 12)
         for z in [-15.91, -13.09]:
             tube((x, s * 9.7, z - 0.09), (x, s * 9.7, z + 0.09), 0.123, timber, 12)
+        if s < 0 and x in (73, 79):
+            for h, direction in [(floor, 1), (-13, -1)]:
+                for d, r, t in [
+                    (0.008, 0.123, 0.018),
+                    (0.153, 0.123, 0.013),
+                    (0.18, 0.115, 0.018),
+                    (0.20, 0.092, 0.03),
+                ]:
+                    tube((x, -9.7, h + d * direction), (x, -9.7, h + (d + t) * direction), r, brass, 24)
     # Six staterooms on either side of the central aisle. Keep all doors open.
     wall(79, s * 5.7, 22, 0.14)
     for n in range(7):
@@ -961,7 +1008,7 @@ plaque(64.1, -13.42, 2.4, "FORWARD   /   CONTROL CAR")
 plaque(47.045, -14.74, 1.44, "CONTROL CAR")
 M.finish("Keel signs")
 
-group("09   •   Port lounge")
+group("09   •   Port lounge", passenger=True)
 chrome = surface("Polished aluminium", "polish", (0.20, 0.20), "e4e6e5", normal=False)
 upholstery = surface("Lagoon moquette", "moquette", (0.32, 0.32))
 welt = material("Bound edges", "d2ae6c", rough=0.71)
@@ -1572,15 +1619,17 @@ def contacts():
     for p in furniture:
         x, y = p["x"], p["y"]
         if "radius" in p:
-            patch(x, y, 0, 0.225, 0.225, 0.13, 0.68)
-            patch(x, y, 0, 0.205, 0.205, 0.45, 0.36)
+            patch(x, y, 0, 0.231, 0.231, 0.086, 0.77)
+            patch(x, y, 0, 0.209, 0.209, 0.56, 0.41)
         elif p["name"].startswith("Lounge chair"):
             a = p["angle"]
-            patch(x, y, 0, 0.20, 0.21, 0.38, 0.45, a, 0.67)
+            patch(x, y, 0, 0.18, 0.20, 0.47, 0.56, a, 0.67)
             for s in (-1, 1):
-                patch(x + s * 0.318 * cos(a), y + s * 0.318 * sin(a), 0, 0.012, 0.25, 0.063, 0.67, a, 0.42)
+                patch(x + s * 0.318 * cos(a), y + s * 0.318 * sin(a), 0, 0.011, 0.27, 0.045, 0.81, a, 0.42)
         elif p["name"].startswith("Lounge cabinet"):
             patch(x, y, 0, 0.27, 0.20, 0.175, 0.64, 0, 0.35)
+    for x in (73, 79):
+        patch(x, -9.7, 0, 0.117, 0.117, 0.24, 0.63)
     for s in (-1, 1):
         patch(76 + s * 0.228, -7.502 + s * 0.026, 0.622, 0.045, 0.045, 0.068, 0.58)
     patch(76, -7.338, 0.622, 0.054, 0.054, 0.093, 0.65)

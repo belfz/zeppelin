@@ -176,6 +176,8 @@ footer {
 }
 nav,
 #location,
+#light-toggle,
+#lighting,
 #list,
 dialog,
 .pin {
@@ -273,6 +275,8 @@ dd {
   color: #dde2e8;
 }
 #locations {
+  display: flex;
+  gap: 8px;
   position: fixed;
   top: 36px;
   left: 50%;
@@ -291,6 +295,7 @@ dd {
 #location[aria-expanded='true'] svg:last-child {
   transform: rotate(180deg);
 }
+#lighting,
 #list {
   border-radius: 16px;
   position: absolute;
@@ -302,6 +307,48 @@ dd {
   max-height: 60dvh;
   overflow: auto;
   background: #102234db;
+}
+#light-toggle {
+  border-radius: 50%;
+  width: 42px;
+}
+#light-toggle[aria-expanded='true'],
+#lighting button[aria-pressed='true'] {
+  color: #162936;
+  background: #ffe3a9;
+}
+#lighting {
+  width: min(282px, 92vw);
+  padding: 14px 18px;
+  font-size: 13px;
+}
+#lighting div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#lighting button {
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #ffffff19;
+}
+#lighting button:first-of-type {
+  margin-left: auto;
+}
+#lighting label {
+  display: block;
+  margin: 14px 0;
+}
+#lighting output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  color: #ffe3a9;
+}
+#lighting input {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  accent-color: #ffe3a9;
 }
 #list button {
   width: 100%;
@@ -471,7 +518,7 @@ progress {
     bottom: 10px;
   }
 }
-@media (max-height: 530px) and (min-width: 600px) {
+@media (max-height: 530px) and (min-width: 660px) {
   #locations {
     top: 16px;
   }

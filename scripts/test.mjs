@@ -63,6 +63,12 @@ for (const [name, texture] of Object.entries({
   if (texture !== 'polish') assert.equal(imageName(normalTexture), texture + '-normal')
   if (!['satin', 'polish'].includes(texture)) assert.equal(imageName(pbr.baseColorTexture), texture)
 }
+// Window frames and furnishings must enter the same daylight shadow pass.
+for (const node of gltf.nodes) {
+  if (/^(Lounge |Cabins saloon|Tea for two|Lake crossing)/.test(node.name))
+    assert.equal(node.extras?.passengerDeck, true, node.name)
+  if (/^(Removable|Cargo|Rotor)/.test(node.name)) assert.ok(!node.extras?.passengerDeck, node.name)
+}
 const contact = gltf.meshes.find((m) => m.name === 'Lounge contacts').primitives[0]
 assert.equal(gltf.materials[contact.material].alphaMode, 'BLEND')
 assert.equal(gltf.accessors[contact.attributes.COLOR_0].type, 'VEC4')

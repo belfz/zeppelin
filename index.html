@@ -40,6 +40,14 @@
         <button id="location" aria-expanded="false">
           <i data-lucide="map-pin"></i><span>Promenade</span><i data-lucide="chevron-down"></i>
         </button>
+        <button id="light-toggle" aria-label="Passenger deck lighting" title="Passenger deck lighting (L)"
+          aria-expanded="false" aria-controls="lighting"><i data-lucide="sun"></i></button>
+        <section id="lighting" aria-label="Passenger deck lighting" hidden>
+          <div><strong>Passenger deck</strong><button id="light-reset">Reset</button></div>
+          <label for="daylight">Daylight <output for="daylight"></output><input type="range" id="daylight" /></label>
+          <label for="lamps">Cabin lamps <output for="lamps"></output><input type="range" id="lamps" /></label>
+          <div>Light from <button id="bow">Bow</button><button id="stern">Stern</button></div>
+        </section>
       </div>
       <div id="joystick" hidden><div></div></div>
       <footer>
@@ -88,6 +96,8 @@
         <dd>E or tap at the forward ladder</dd>
         <dt>Jump to a room</dt>
         <dd>Location menu</dd>
+        <dt>Deck lighting</dt>
+        <dd>L or sun button</dd>
         <dt>Mute or unmute</dt>
         <dd>M or speaker button</dd>
       </dl>
