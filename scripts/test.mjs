@@ -1,3 +1,4 @@
+import { verifyIndex } from './index-test.mjs'
 import { RenderScale } from '../src/render-scale.js'
 import { verifyCircuits } from './circuit-test.mjs'
 import { attitude } from '../src/ship-shadows.js'
@@ -66,6 +67,7 @@ assert.throws(() => new VoyageClock({ rate: -1 }), RangeError)
 console.log('Verified voyage time, frame-rate independence, pause, restore, sleep and UTC rollovers.')
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
+verifyIndex(nav)
 const glb = readFileSync('public/aurelia.glb')
 assert.equal(glb.toString('ascii', 0, 4), 'glTF')
 const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))

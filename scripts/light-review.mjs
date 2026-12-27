@@ -192,6 +192,44 @@ try {
     assert.ok(result.lounge > 2 && result.restored < 0.1)
     assert.ok(Math.max(result.left, result.right) > 1 && Math.min(result.left, result.right) < 0.1)
   }
+  // Probe real GLB surfaces from the front, from behind and at the edge of
+  // reach. This is intentionally outside frame timings and uses all layers.
+  const comparisons = await page.evaluate(() => {
+    const { T, ship, switches } = window.lounge
+    const camera = new T.PerspectiveCamera()
+    const ray = new T.Raycaster()
+    ray.layers.enableAll()
+    const pivots = ship.children.filter((node) => node.userData.switchCircuit)
+    let checked = 0
+    for (const lever of pivots) {
+      const normal = new T.Vector3(0, 0, 1).applyQuaternion(lever.quaternion).setY(0).normalize()
+      const tangent = new T.Vector3(normal.z, 0, -normal.x)
+      for (const [front, side] of [
+        [0.72, 0],
+        [0.9, 0.45],
+        [0.9, -0.45],
+        [1.75, 0],
+        [1.81, 0],
+        [-0.72, 0],
+      ]) {
+        camera.position.copy(lever.position).addScaledVector(normal, front).addScaledVector(tangent, side)
+        camera.position.y += 0.25
+        camera.lookAt(lever.position)
+        const direction = lever.position.clone().sub(camera.position)
+        ray.far = direction.length() - 0.008
+        ray.set(camera.position, direction.normalize())
+        const expected =
+          front > 0 &&
+          camera.position.distanceTo(lever.position) <= 1.8 &&
+          !ray.intersectObject(ship, true).some((hit) => hit.object !== lever)
+        if ((switches.focus(camera)?.lever === lever) !== expected)
+          throw Error('Switch ray mismatch at ' + [lever.name, front, side])
+        checked++
+      }
+    }
+    return checked
+  })
+  console.log('Matched full-ship visibility for', comparisons, 'switch approaches.')
   // Approach each Blender pivot from a legal standing position at midnight.
   const plates = await page.evaluate(() => {
     const { T, ship, lighting } = window.lounge

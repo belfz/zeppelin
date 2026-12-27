@@ -56,3 +56,27 @@ The [72 m walk](renderer/lounge.json) held 60 fps with 163 median draws. Run `np
 The [Automatic run](renderer/results.json) recorded 60 fps for all nine workloads at both 1440 × 900 and 2160 × 1350. The first interior submission took 1.35 s on the 1× page. One earlier development run took 10.2 s on its first page, which did not repeat on the next two launches. Frame timing excludes startup. Across the five matched JPEGs, the largest mean channel difference was 0.125 on a 0–255 scale in the gallery. The interaction bottleneck remains for #50.
 
 The separate [Full resolution run](renderer/full.json) retained the same lower submission counts at 2880 × 1800. Facing the hold lever measured 48.9 fps, with 51.7 fps through shutdown and 53.6 fps through startup. Full resolution can still exceed the frame budget. The earlier exploratory hold test and the initial benchmark also differed substantially at this resolution.
+
+## Local interaction checks
+
+The walking and switch query uses [four-metre bins](../../src/spatial-grid.js). Each obstacle's insertion bounds include the player radius. Each lever's insertion bounds include its reach. Nearby items still use the same rotated footprints, reach, viewing angle and front face checks. Loading changes replace the obstacle list and invalidate the set of blocking meshes.
+
+A candidate lever gets an exact line-of-sight test. The segment ends 8 mm before the pivot. The [obstruction test](../../src/obstruction.js) rejects distant bounds first, then checks small blocks of triangles in local coordinates and stops at the first blocker. Linked shapes share those bounds. A hidden render layer cannot make a wall permeable. There is no cached yes/no answer to go stale when the player moves.
+
+Keep fixed switch pivots and navigation arrays immutable. If a future task moves a switch mount or edits the vertex data itself, rebuild the target grid or replace the geometry. Moving a rigid blocker uses its current transform. The current ship adds and removes freight as direct children. Nested structural edits would need their own invalidation.
+
+- `npm test` compares 416,150 deck and bridge positions to the old walking rules. It also checks 540 indexed and non-indexed ray cases across material sides, rotation and non-uniform scale.
+- `npm run test:light` checks the actual switch pivots from six angles and distances each, then exercises the prompts, both aisle controls, the ladder approach and the temporary wall.
+- `npm run test:working` verifies that P01-A clears and restores its footprint and shadows, then walks the entire route. `npm run test:browser` checks the portable builds with keyboard, touch and audio.
+
+| M1 Max, facing HOLD + AFT | Median focus CPU | Frame rate | p95 frame interval |
+| --- | ---: | ---: | ---: |
+| Original, 1440 × 900 | 7.7 ms | 60 fps | 16.8 ms |
+| Renderer pass, 1440 × 900 | 9.0 ms | 60 fps | 16.7 ms |
+| Indexed, 1440 × 900 | 0.3 ms | 60 fps | 16.7 ms |
+| Indexed, 2160 × 1350 | 0.2 ms | 60 fps | 16.7 ms |
+| Indexed, 2880 × 1800 | 0.2 ms | 48.1 fps | 33.4 ms |
+
+The final [Automatic run](indexed/results.json) held 60 fps throughout the short workloads, including both relay sequences. The [Full resolution run](indexed/full.json) still dropped frames in the working areas even after removing most of the CPU cost of targeting. Use Automatic for the high-density display. Timing samples describe warmed views and exclude initial creation of the local triangle bounds. For a first visit, those bounds are built on demand.
+
+The [final 72 m lounge walk](indexed/lounge.json) held 60 fps with 163 median camera draws and a 16.8 ms p99 frame interval.

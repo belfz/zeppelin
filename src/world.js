@@ -60,9 +60,11 @@ export async function makeWorld(renderer, progress) {
   function setLoaded(id, loaded) {
     const { node, footprint } = freight.get(id)
     if (loaded === (node.parent === ship)) return
+    // Walking bins are keyed by array identity. Publish a new list for both
+    // transitions so a reloaded crate blocks the same path immediately.
     if (loaded) {
       ship.add(node)
-      nav.furniture.push(footprint)
+      nav.furniture = [...nav.furniture, footprint]
     } else {
       ship.remove(node)
       nav.furniture = nav.furniture.filter((item) => item !== footprint)

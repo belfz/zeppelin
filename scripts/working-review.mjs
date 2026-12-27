@@ -94,7 +94,9 @@ try {
   const load = async (loaded) =>
     page.evaluate((loaded) => {
       const { setLoaded, walk, ship } = window.lounge
+      const previous = walk.nav.furniture
       setLoaded('P01-A', loaded)
+      if (walk.nav.furniture === previous) throw Error('Stale walking index after loading change')
       if (ship.children.some((n) => n.userData.consignment === 'P01-A') !== loaded)
         throw Error('Load visibility')
       return walk.nav

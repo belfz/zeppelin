@@ -1,0 +1,725 @@
+{
+  "quality": "auto",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "origin": {
+    "latitude": 47.65,
+    "longitude": 9.48,
+    "altitude": 1500,
+    "heading": 240,
+    "pitch": 0,
+    "roll": 0
+  },
+  "utc": "1936-06-01T12:00:00.000Z",
+  "glbBytes": 48453252,
+  "offlineBytes": 68631902,
+  "runs": [
+    {
+      "deviceScaleFactor": 1,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstInteriorMs": 1330,
+      "geometries": 288,
+      "textures": 45,
+      "rgbaMipMiB": 313,
+      "scenes": {
+        "gallery": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            129,
+            129,
+            129,
+            129
+          ],
+          "triangles": [
+            367761,
+            367761,
+            367761,
+            367761
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "hold": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            113,
+            113,
+            113,
+            113
+          ],
+          "triangles": [
+            356719,
+            356719,
+            356719,
+            356719
+          ],
+          "focusMs": [
+            0.3,
+            0.9,
+            1.3,
+            1.3
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "shutdown": {
+          "frames": 253,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            113,
+            113,
+            113,
+            113
+          ],
+          "triangles": [
+            356719,
+            356719,
+            356719,
+            356719
+          ],
+          "focusMs": [
+            0.4,
+            1,
+            1.4,
+            2.6
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "startup": {
+          "frames": 253,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            113,
+            113,
+            113,
+            113
+          ],
+          "triangles": [
+            356719,
+            356719,
+            356719,
+            356719
+          ],
+          "focusMs": [
+            0.4,
+            0.9,
+            1.3,
+            1.6
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "helm": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            53,
+            53,
+            53,
+            53
+          ],
+          "triangles": [
+            226682,
+            226682,
+            226682,
+            226682
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.2
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "turn": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            71,
+            118,
+            603,
+            621
+          ],
+          "triangles": [
+            592710,
+            1367903,
+            1744327,
+            2110355
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.2,
+            0.2
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 101,
+          "workBakes": 0,
+          "sky": 3,
+          "rooms": 3
+        },
+        "fast": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            117,
+            144,
+            667,
+            667
+          ],
+          "triangles": [
+            1280715,
+            1833938,
+            2798360,
+            2798360
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 313,
+          "workBakes": 0,
+          "sky": 3,
+          "rooms": 3
+        },
+        "cutaway": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            324,
+            324,
+            324,
+            324
+          ],
+          "triangles": [
+            741515,
+            741515,
+            741515,
+            741515
+          ],
+          "focusMs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "exterior": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            93,
+            93,
+            93,
+            93
+          ],
+          "triangles": [
+            237204,
+            237204,
+            237204,
+            237204
+          ],
+          "focusMs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        }
+      }
+    },
+    {
+      "deviceScaleFactor": 2,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstInteriorMs": 1260,
+      "geometries": 288,
+      "textures": 45,
+      "rgbaMipMiB": 313,
+      "scenes": {
+        "gallery": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            129,
+            129,
+            129,
+            129
+          ],
+          "triangles": [
+            367761,
+            367761,
+            367761,
+            367761
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "hold": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            113,
+            113,
+            113,
+            113
+          ],
+          "triangles": [
+            356719,
+            356719,
+            356719,
+            356719
+          ],
+          "focusMs": [
+            0.2,
+            0.2,
+            0.3,
+            0.3
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "shutdown": {
+          "frames": 253,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            113,
+            113,
+            113,
+            113
+          ],
+          "triangles": [
+            356719,
+            356719,
+            356719,
+            356719
+          ],
+          "focusMs": [
+            0.2,
+            0.3,
+            0.3,
+            0.3
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "startup": {
+          "frames": 253,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            113,
+            113,
+            113,
+            113
+          ],
+          "triangles": [
+            356719,
+            356719,
+            356719,
+            356719
+          ],
+          "focusMs": [
+            0.2,
+            0.3,
+            0.3,
+            0.3
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "helm": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            53,
+            53,
+            53,
+            53
+          ],
+          "triangles": [
+            226682,
+            226682,
+            226682,
+            226682
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "turn": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            71,
+            118,
+            603,
+            667
+          ],
+          "triangles": [
+            592710,
+            1367903,
+            1744327,
+            2863852
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 101,
+          "workBakes": 0,
+          "sky": 3,
+          "rooms": 3
+        },
+        "fast": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            117,
+            144,
+            667,
+            667
+          ],
+          "triangles": [
+            1280715,
+            1833938,
+            2798360,
+            2798360
+          ],
+          "focusMs": [
+            0,
+            0.1,
+            0.1,
+            0.1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 313,
+          "workBakes": 0,
+          "sky": 3,
+          "rooms": 3
+        },
+        "cutaway": {
+          "frames": 150,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            324,
+            324,
+            324,
+            324
+          ],
+          "triangles": [
+            741515,
+            741515,
+            741515,
+            741515
+          ],
+          "focusMs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        },
+        "exterior": {
+          "frames": 151,
+          "fps": 60,
+          "ms": [
+            16.7,
+            16.8,
+            16.8,
+            16.8
+          ],
+          "calls": [
+            93,
+            93,
+            93,
+            93
+          ],
+          "triangles": [
+            237204,
+            237204,
+            237204,
+            237204
+          ],
+          "focusMs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "projections": 0,
+          "workBakes": 0,
+          "sky": 0,
+          "rooms": 0
+        }
+      }
+    }
+  ],
+  "browser": "159.0.8154.113"
+}
