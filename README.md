@@ -4,20 +4,28 @@ A 250 m rigid airship built in Blender and explored with Three.js. This first it
 
 ## Explore
 
-Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
+Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures, sounds, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
 
 | View | Controls |
 | --- | --- |
 | 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
 | 3 · Interior | Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
-| All views | R resets the current view. F toggles full screen on supported browsers. |
+| All views | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
 
 Start on the port promenade. Walk aft to the first pair of chairs and round table between stations 73 and 79, or select **Seating bay** from the location menu to face them. Both the inner aisle and window promenade remain open.
 
 Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. The same action by the ladder at the rear of the control car takes you back up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the aft gallery. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
+
+## Interior sound
+
+Enter **Interior** to start the ambience. Listen near the promenade windows, move into a cabin, then visit the cargo hold and turn toward the engines. Airflow is strongest by the glass and in the pilots’ cabin. The passenger cabins muffle engine noise and the exposed frame creaks more prominently in the working areas.
+
+Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. Leaving the interior fades the mix out. Hiding the tab pauses it.
+
+The [Web Audio mixer](src/ambience.js) uses three original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The sounds represent steady cruise. Future throttle and airspeed controls can drive the mix independently.
 
 ## Model and scope
 
@@ -32,7 +40,7 @@ Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and o
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
-- `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome.
+- `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues and camera switches.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
 - For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia and DIN Alternate fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
 

@@ -19,6 +19,7 @@ const page = load('/index.html')
       .replaceAll('/deck.json', embedded('/deck.json', 'application/json'))
       .replaceAll('/clouds.jpg', embedded('/clouds.jpg', 'image/jpeg'))
       .replaceAll('/alps.jpg', embedded('/alps.jpg', 'image/jpeg'))
+      .replace(/\/audio\/(engine|wind|frame)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
       .replace(/<\/script/gi, '<\\/script')
     return '<script type="module">' + js + '</script>'
   })

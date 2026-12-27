@@ -19,6 +19,9 @@
         </div>
       </div>
       <div class="tools">
+        <button id="sound" title="Mute interior sound (M)" aria-label="Mute interior sound">
+          <i data-lucide="volume-2"></i>
+        </button>
         <button id="reset" title="Reset view (R)" aria-label="Reset view">
           <i data-lucide="rotate-ccw"></i>
         </button>
@@ -67,6 +70,11 @@
         <dd>Right drag or two fingers</dd>
       </dl>
       <h3>Interior</h3>
+      <label id="volume-control">
+        Sound
+        <input id="volume" type="range" min="0" max="100" step="1" value="70" aria-label="Interior sound volume" />
+        <output for="volume">70%</output>
+      </label>
       <dl>
         <dt>Walk</dt>
         <dd>W A S D or joystick</dd>
@@ -80,6 +88,8 @@
         <dd>E or tap at the forward ladder</dd>
         <dt>Jump to a room</dt>
         <dd>Location menu</dd>
+        <dt>Mute or unmute</dt>
+        <dd>M or speaker button</dd>
       </dl>
       <h3>Shortcuts</h3>
       <dl>

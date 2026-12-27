@@ -197,5 +197,6 @@ export async function makeWorld(renderer, progress) {
       })
     }
   }
-  return { scene, nav, configure, update }
+  const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
+  return { scene, nav, hubs, configure, update }
 }

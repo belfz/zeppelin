@@ -150,6 +150,22 @@ svg {
 #close:hover {
   background: #12283caa;
 }
+#volume-control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+#volume {
+  flex: 1;
+  min-width: 0;
+  accent-color: #ffe3a9;
+}
+#volume-control output {
+  width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 footer {
   position: fixed;
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -380,7 +396,7 @@ progress {
   width: 175px;
   height: 4px;
 }
-@media (max-width: 720px), (max-height: 530px) {
+@media (max-width: 800px), (max-height: 530px) {
   header {
     top: max(env(safe-area-inset-top), 17px);
     left: 16px;
@@ -454,8 +470,19 @@ progress {
   footer {
     bottom: 10px;
   }
+}
+@media (max-height: 530px) and (min-width: 600px) {
   #locations {
     top: 16px;
+  }
+}
+@media (max-width: 460px) {
+  dialog {
+    padding: 22px 18px;
+    font-size: 13px;
+  }
+  dl {
+    column-gap: 10px;
   }
 }
 @media (max-width: 350px) {

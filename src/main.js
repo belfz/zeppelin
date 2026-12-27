@@ -16,7 +16,10 @@ import {
   Move,
   ZoomIn,
   Keyboard,
+  Volume2,
+  VolumeX,
 } from 'lucide'
+import { Ambience } from './ambience.js'
 import { makeWorld } from './world.js'
 import { Walk, pilots, stops } from './walk.js'
 
@@ -35,6 +38,8 @@ const icons = {
   Move,
   ZoomIn,
   Keyboard,
+  Volume2,
+  VolumeX,
 }
 const refreshIcons = () => createIcons({ icons })
 const canvas = $('#view')
@@ -59,6 +64,25 @@ async function start() {
   controls.rotateSpeed = 0.64
   const world = await makeWorld(renderer, $('progress'))
   const walk = new Walk(world.nav, canvas, joystick, updateTips)
+  const sound = $('#sound')
+  const volume = $('#volume')
+  const ambience = new Ambience(world.hubs, updateSound)
+  function updateSound() {
+    const silent = ambience.muted || ambience.failed
+    const action = ambience.failed
+      ? 'Sound unavailable'
+      : silent ? 'Unmute interior sound' : 'Mute interior sound'
+    sound.disabled = volume.disabled = ambience.failed
+    sound.title = ambience.failed ? action : action + ' (M)'
+    sound.setAttribute('aria-label', action)
+    sound.innerHTML = silent ? '<i data-lucide="volume-x"></i>' : '<i data-lucide="volume-2"></i>'
+    volume.value = silent ? 0 : Math.round(100 * ambience.volume)
+    $('#volume-control output').value = volume.value + '%'
+    createIcons({ icons, root: sound })
+  }
+  sound.onclick = () => ambience.toggle()
+  volume.oninput = () => ambience.setVolume(volume.valueAsNumber / 100)
+  updateSound()
   const ladder = $('#ladder')
   ladder.onclick = () => walk.useLadder()
   ladder.querySelector('kbd').hidden = touch
@@ -145,6 +169,10 @@ async function start() {
     mode = next
     walk.keys.clear()
     walk.active = mode === 'interior'
+    if (import.meta.env.MODE !== 'baseline') {
+      ambience.interior = walk.active
+      ambience.sync()
+    }
     controls.enabled = !walk.active
     camera.clearViewOffset()
     camera.near = walk.active ? 0.04 : 0.48
@@ -263,6 +291,7 @@ async function start() {
       }
       if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
+      if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
       if (e.code === 'KeyE' && list.hidden) walk.useLadder()
       if (e.code === 'KeyF') $('#full').click()
     }
@@ -281,6 +310,7 @@ async function start() {
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)
+      ambience.update(walk)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const action = walk.ladderAction
       ladder.hidden = !action || !list.hidden

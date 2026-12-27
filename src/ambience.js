@@ -1,0 +1,186 @@
+// The listener and the four propeller hubs use ship-local metres, independent of flight.
+export function cabinMix({ x, y, yaw, onBridge }, hubs) {
+  let weight = 0
+  let lateral = 0
+  let nearest = Infinity
+  for (const hub of hubs) {
+    const dx = hub.x - x
+    const dy = hub.y - y
+    const distance = Math.max(1, Math.hypot(dx, dy))
+    const power = 1 / (100 + distance * distance)
+    weight += power
+    lateral += (power * (dx * Math.cos(yaw) - dy * Math.sin(yaw))) / distance
+    nearest = Math.min(nearest, distance)
+  }
+  const near = 1 / (1 + (nearest / 29) ** 2)
+  const passenger = x >= 64 && x < 94
+  const cabins = passenger && Math.abs(y) < 5.76
+  const window = passenger ? Math.max(0, Math.min(1, (Math.abs(y) - 6) / 6)) : 0
+  return {
+    engine: (0.36 + 0.55 * near) * (cabins ? 0.56 : 1),
+    pan: weight ? (0.46 * lateral) / weight : 0,
+    cutoff: cabins ? 320 : onBridge ? 700 : passenger ? 950 : 1400 + 1700 * near,
+    wind: onBridge ? 0.65 : passenger ? 0.09 + 0.42 * window : 0.19,
+    frame: cabins ? 0.17 : onBridge || passenger ? 0.29 : 0.49,
+  }
+}
+
+// Crossfade after decoding so codec padding cannot create a gap at the loop point.
+// The last sample then leads directly into the next sample of the original recording.
+export function loopBuffer(context, audio, overlap) {
+  const edge = Math.round(audio.sampleRate * 0.12)
+  const fade = Math.round(audio.sampleRate * overlap)
+  const length = audio.length - 2 * edge - fade
+  const loop = context.createBuffer(audio.numberOfChannels, length, audio.sampleRate)
+  for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+    const input = audio.getChannelData(channel)
+    const out = loop.getChannelData(channel)
+    out.set(input.subarray(edge + fade, edge + fade + length))
+    for (let i = 0; i < fade; i++) {
+      const t = (i / (fade - 1)) * Math.PI / 2
+      const j = length - fade + i
+      out[j] = out[j] * Math.cos(t) + input[edge + i] * Math.sin(t)
+    }
+  }
+  return loop
+}
+
+async function decode(context, url) {
+  const response = await fetch(url)
+  if (!response.ok) throw Error('Could not load an ambience track')
+  return context.decodeAudioData(await response.arrayBuffer())
+}
+
+function bed(context, buffer, overlap, destination) {
+  const gain = context.createGain()
+  gain.gain.value = 0
+  const source = context.createBufferSource()
+  source.buffer = loopBuffer(context, buffer, overlap)
+  source.loop = true
+  source.connect(gain).connect(destination)
+  source.start()
+  return gain.gain
+}
+
+export class Ambience {
+  interior = false
+  muted = false
+  volume = 0.7
+  failed = false
+  previousCue = -1
+  nextUpdate = 0
+
+  constructor(hubs, notify) {
+    this.hubs = hubs
+    this.notify = notify
+    try {
+      this.muted = localStorage.getItem('aurelia.muted') === 'true'
+      const saved = Number(localStorage.getItem('aurelia.volume'))
+      if (saved > 0 && saved <= 1) this.volume = saved
+    } catch {
+      // Storage can be disabled for a local HTML file.
+    }
+    document.addEventListener('visibilitychange', () => this.sync())
+  }
+
+  get audible() {
+    return this.interior && !this.muted && !document.hidden && !this.failed
+  }
+
+  setVolume(value) {
+    this.muted = value === 0
+    if (!this.muted) this.volume = value
+    try {
+      localStorage.setItem('aurelia.muted', String(this.muted))
+      localStorage.setItem('aurelia.volume', String(this.volume))
+    } catch {
+      // Keep session preferences when storage is unavailable.
+    }
+    this.notify()
+    this.sync()
+  }
+
+  toggle() {
+    this.setVolume(this.muted ? this.volume : 0)
+  }
+
+  async load(context) {
+    const [engine, wind, frame] = await Promise.all([
+      decode(context, '/audio/engine.mp3'),
+      decode(context, '/audio/wind.mp3'),
+      decode(context, '/audio/frame.mp3'),
+    ])
+    this.filter = context.createBiquadFilter()
+    this.filter.type = 'lowpass'
+    this.filter.Q.value = -3
+    this.direction = context.createStereoPanner()
+    this.filter.connect(this.direction).connect(this.master)
+    this.engine = bed(context, engine, 1.6, this.filter)
+    this.wind = bed(context, wind, 1.1, this.master)
+    this.frame = frame
+    this.nextCue = context.currentTime + 3.5
+  }
+
+  async sync() {
+    clearTimeout(this.pause)
+    if (!this.audible) {
+      if (!this.context) return
+      const ctx = this.context
+      this.master.gain.setTargetAtTime(0, ctx.currentTime, 0.045)
+      // Background tabs throttle timers, so suspend immediately when hidden.
+      if (document.hidden) await ctx.suspend()
+      else this.pause = setTimeout(() => ctx.suspend(), 350)
+      return
+    }
+    try {
+      // Create and resume within the click or key event that enters the interior.
+      if (!this.context) {
+        this.context = new AudioContext()
+        this.master = this.context.createGain()
+        this.master.gain.value = 0
+        this.master.connect(this.context.destination)
+        this.ready = this.load(this.context)
+      }
+      await Promise.all([this.context.resume(), this.ready])
+      if (this.audible) {
+        this.nextUpdate = 0
+        this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.12)
+      }
+    } catch (error) {
+      this.failed = true
+      this.notify()
+      console.warn('Interior sound unavailable', error)
+    }
+  }
+
+  update(listener) {
+    if (!this.audible || !this.frame) return
+    const now = this.context.currentTime
+    if (now < this.nextUpdate) return
+    this.nextUpdate = now + 0.05
+    const mix = cabinMix(listener, this.hubs)
+    this.engine.setTargetAtTime(mix.engine, now, 0.28)
+    this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)
+    this.direction.pan.setTargetAtTime(mix.pan, now, 0.09)
+    this.wind.setTargetAtTime(mix.wind, now, 0.38)
+    if (now >= this.nextCue) {
+      this.creak(mix.frame)
+      this.nextCue = now + 9 + Math.random() * 14
+    }
+  }
+
+  creak(level) {
+    // Four isolated four-second takes. Avoid consecutive repeats and vary the bearing.
+    const cue = (this.previousCue + 1 + Math.floor(Math.random() * (this.previousCue < 0 ? 4 : 3))) % 4
+    this.previousCue = cue
+    const source = this.context.createBufferSource()
+    source.buffer = this.frame
+    source.playbackRate.value = 0.88 + 0.2 * Math.random()
+    const gain = this.context.createGain()
+    gain.gain.value = level * (0.8 + 0.2 * Math.random())
+    const side = this.context.createStereoPanner()
+    side.pan.value = (Math.random() - 0.5) * 1.35
+    source.connect(gain).connect(side).connect(this.master)
+    source.start(0, cue * 4, 3.98)
+  }
+}
