@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
 import { createSky } from './sky.js'
+import { assignLayers, visibleLayers } from './visibility.js'
 import { naturalLight } from './natural-light.js'
 
 function linen(shader) {
@@ -39,7 +40,8 @@ export async function makeWorld(renderer, progress) {
   const rotors = [],
     panels = [],
     inside = [],
-    glazing = new Set()
+    glazing = new Set(),
+    linenMaterials = new Set()
   for (const node of ship.children) {
     if (node.name.startsWith('Rotor')) rotors.push(node)
     if (node.name.startsWith('Removable')) panels.push(node)
@@ -107,6 +109,7 @@ export async function makeWorld(renderer, progress) {
       }
     }
     if (m.name === 'Doped linen') {
+      linenMaterials.add(m)
       m.bumpMap = m.map
       m.bumpScale = 0.014
       if (!m.defines.LINEN) {
@@ -119,6 +122,32 @@ export async function makeWorld(renderer, progress) {
       }
     }
   })
+  // Keep the original in memory for reversible quality changes. Only one
+  // resolution is bound on the GPU. No second atlas or decoder in the HTML.
+  const full = [...linenMaterials][0].map
+  let reduced
+  function textureQuality(economy) {
+    if (economy && !reduced) {
+      const canvas = document.createElement('canvas')
+      canvas.width = full.image.width / 2
+      canvas.height = full.image.height / 2
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(full.image, 0, 0, canvas.width, canvas.height)
+      reduced = full.clone()
+      reduced.source = new T.Source(canvas)
+      reduced.needsUpdate = true
+    }
+    const next = economy ? reduced : full
+    const old = [...linenMaterials][0].map
+    if (next === old) return
+    for (const material of linenMaterials) material.bumpMap = material.map = next
+    old.dispose()
+    if (!economy) reduced = null
+    invalidate()
+  }
+  assignLayers(ship)
   const sun = new T.DirectionalLight(0xffe6c6, 3)
   sun.position.set(-102, 118, 64)
   const ambient = new T.HemisphereLight(0xe1ecff, 0xd4c0ac, 1)
@@ -143,6 +172,7 @@ export async function makeWorld(renderer, progress) {
     const hidden = panels.filter((panel) => !panel.visible)
     for (const panel of hidden) panel.visible = true
     for (const m of room.materials) m.envMap = null
+    probe.layers.mask = visibleLayers('interior', room.position)
     probe.position.copy(room.position)
     backdrop.position.copy(probe.position)
     probe.update(renderer, scene)
@@ -174,7 +204,7 @@ export async function makeWorld(renderer, progress) {
   const noon = new T.Color(0xffeed9)
   const cool = new T.Color(0x9ebaea)
   const skyWhite = new T.Color(0xe1ecff)
-  let previousSky, capturedLight, capturedSky
+  let previousSky, capturedLight, capturedSky, lastDensity
   let nextProbe = 0,
     lastProbe
   const lastDirection = new T.Vector3()
@@ -226,16 +256,25 @@ export async function makeWorld(renderer, progress) {
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample) {
-    if (previousSky !== sample) {
+    camera.layers.mask = visibleLayers(mode, camera.position, camera.position.length())
+    const station = camera.position.x + 125
+    const onDeck = station >= 55 && station <= 103
+    const atHelm = station < 67
+    deckLighting.setView(mode !== 'interior' || onDeck, mode !== 'interior' || atHelm)
+    if (previousSky !== sample || lastDensity !== renderer.getPixelRatio()) {
+      lastDensity = renderer.getPixelRatio()
       illuminate(sample, mode)
       previousSky = sample
     }
     const now = performance.now()
     if (mode !== 'exterior' && now >= nextProbe) {
-      const near = camera.position.x < -70 ? helm : lounge
+      const near = station < 55 ? helm : lounge
       const other = near === helm ? lounge : helm
-      const room = other.dirty && lastProbe === near ? other : near.dirty ? near : rooms.find((r) => r.dirty)
-      if (room) {
+      const both = mode === 'cutaway' || (onDeck && atHelm)
+      const room =
+        both && other.dirty && lastProbe === near ? other : near.dirty ? near : other.dirty ? other : null
+      // A room with no visible reflective surfaces can wait until approach.
+      if (room && (mode === 'cutaway' || (room === helm ? atHelm : onDeck))) {
         capture(room)
         lastProbe = room
         nextProbe = now + 120
@@ -249,5 +288,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, hubs, configure, update, deckLighting, setLoaded }
+  return { scene, ship, nav, hubs, configure, update, deckLighting, setLoaded, textureQuality }
 }

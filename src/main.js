@@ -1,3 +1,4 @@
+import { RenderScale } from './render-scale.js'
 import './style.css'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -109,8 +110,17 @@ async function start() {
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
   let mode, homeDistance
+  const resolution = new RenderScale()
+  const quality = $('#render-scale')
+  function resetDensity() {
+    renderer.setPixelRatio(resolution.reset(quality.value, window.devicePixelRatio, innerWidth * innerHeight))
+  }
+  quality.onchange = () => {
+    resetDensity()
+    world.textureQuality(quality.value === 'economy')
+  }
   function resize() {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    resetDensity()
     renderer.setSize(innerWidth, innerHeight, false)
     camera.aspect = innerWidth / innerHeight
     camera.far = Math.max(1650, 1200 / camera.aspect)
@@ -345,6 +355,8 @@ async function start() {
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
+    const scale = resolution.sample(time - last)
+    if (scale) renderer.setPixelRatio(scale)
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
     if (!document.hidden) voyage.tick(time)

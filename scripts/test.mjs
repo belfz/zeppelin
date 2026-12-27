@@ -1,3 +1,4 @@
+import { RenderScale } from '../src/render-scale.js'
 import { verifyCircuits } from './circuit-test.mjs'
 import { attitude } from '../src/ship-shadows.js'
 import './astronomy-test.mjs'
@@ -392,3 +393,23 @@ console.log('Verified both ladder directions, hatch clearance, bridge instrument
 console.log(
   'Each jump point, all 12 cabins, both promenades and all four hold corners reachable from forward service. Checked outer rails, partitions and the keel path.',
 )
+
+const density = new RenderScale()
+const sampleFrames = (n, ms) => {
+  for (let i = 0; i < n; i++) density.sample(ms)
+}
+assert.equal(density.reset('auto', 2, 1440 * 900), 1.5)
+density.sample(1000)
+sampleFrames(35, 33)
+assert.equal(density.scale, 1.5)
+density.sample(33)
+assert.equal(density.scale, 1.3125)
+sampleFrames(50 * 36, 16.7)
+assert.equal(density.scale, 1.5)
+sampleFrames(360, 33)
+assert.equal(density.scale, 0.75)
+assert.equal(density.reset('native', 3, 1440 * 900), 2)
+sampleFrames(360, 33)
+assert.equal(density.scale, 2)
+assert.equal(density.reset('economy', 2, 1440 * 900), 1)
+console.log('Verified resolution limits, slow-frame response and recovery.')

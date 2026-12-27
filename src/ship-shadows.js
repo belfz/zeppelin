@@ -1,3 +1,4 @@
+import { depthBatches } from './depth-batches.js'
 import * as T from 'three'
 
 // Heading is already in the horizontal sky solution. Take the inverse of the
@@ -34,8 +35,15 @@ export function shipShadows(renderer, ship) {
       deckDepth: { value: depth },
       shadowOffset: { value: new T.Vector2() },
     }
-    function render(direction, manual) {
-      if (revision === generation && manual === lastManual && last.distanceToSquared(direction) < 0.00000075)
+    // A coarser angle on the 250 m hull avoids rebuilding the broad map
+    // for every small helm movement. Keep the fine deck and cockpit threshold.
+    const tolerance = name === 'hull' ? 0.000007 : 0.00000075
+    function render(direction, manual, near = true) {
+      if (
+        revision === generation &&
+        manual === lastManual &&
+        last.distanceToSquared(direction) < (near ? tolerance : 0.0027)
+      )
         return
       lastManual = manual
       last.copy(direction)
@@ -77,25 +85,9 @@ export function shipShadows(renderer, ship) {
   region('bridge', 1024, 1024, v(-81, -18, 0), v(7, 4, 3), 0.016)
 
   let generation = 0
-  const inverse = new T.Matrix4()
   function rebuild() {
     generation++
-    blockers.clear()
-    ship.updateWorldMatrix(true, true)
-    inverse.copy(ship.matrixWorld).invert()
-    for (const root of ship.children) {
-      // The exterior skin already blocks rays. Skip duplicate backing and
-      // fast-spinning propellers so the static cache never freezes a blade.
-      if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
-      root.traverse((node) => {
-        if (!node.isMesh || node.material.transparent) return
-        const caster = new T.Mesh(node.geometry, opaque)
-        caster.matrixAutoUpdate = false
-        caster.matrix.multiplyMatrices(inverse, node.matrixWorld)
-        if (root.userData.passengerDeck) caster.layers.enable(1)
-        blockers.add(caster)
-      })
-    }
+    depthBatches(ship, blockers, opaque)
   }
   rebuild()
   return { projections, rebuild, stats }

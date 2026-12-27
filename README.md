@@ -19,6 +19,10 @@ Walk around either end of the cabin block to reach the central aisle. To visit t
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the [aft inspection gallery](docs/inspection/README.md). Inspect the [freight bays and loading plan](docs/freight/README.md), including the empty bay S04. Compare the [working lights and freight shadows](docs/hold-light/README.md) at noon and midnight. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
 
+## Rendering
+
+Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained slow frames and keeps menus and text at screen resolution. Full resolution uses up to 2× display density. Economy caps rendering at 1× and uses a smaller hull texture. Changes last for the session. See the [matched views and measurements](docs/performance/README.md).
+
 ## Voyage clock
 
 Press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
