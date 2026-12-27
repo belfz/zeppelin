@@ -905,11 +905,185 @@ def plaque(x, z, width, label):
 plaque(64.1, -13.42, 2.4, "FORWARD   /   CONTROL CAR")
 plaque(47.045, -14.74, 1.44, "CONTROL CAR")
 M.finish("Keel signs")
+
+group("09   •   Port lounge")
+chrome = material("Polished aluminium", "e4e6e5", 0.83, 0.21)
+upholstery = material("Cognac moquette", "c47741", rough=0.86)
+welt = material("Bound edges", "824123", rough=0.71)
+
+
+def padded(width, depth, thickness, corner, transform):
+    # Rounded plan, rolled edges and a shallow crown. The two narrow bands form the welts.
+    rings = []
+    for z, inset in [
+        (-0.5, 0.51),
+        (-0.43, 0.21),
+        (-0.30, 0.07),
+        (-0.29, 0.025),
+        (-0.23, 0.025),
+        (-0.22, 0.05),
+        (0, 0),
+        (0.22, 0.05),
+        (0.23, 0.025),
+        (0.29, 0.025),
+        (0.30, 0.07),
+        (0.43, 0.21),
+        (0.49, 0.50),
+        (0.52, 0.9),
+    ]:
+        loop = []
+        for i in range(4):
+            for j in range(6):
+                a = (i + j / 5) * pi / 2
+                x = (width / 2 - corner) * (1 if i in (0, 3) else -1)
+                y = (depth / 2 - corner) * (1 if i < 2 else -1)
+                r = corner - inset * thickness / 2
+                loop.append(transform(x + r * cos(a), y + r * sin(a), z * thickness))
+        rings.append(loop)
+    for i, (a, b) in enumerate(zip(rings, rings[1:])):
+        loft([a, b], welt if i in (3, 8) else upholstery, smooth=True, caps=False)
+    # Continue the curve across the middle, including the wrap of the back cushion.
+    for ring, z in [(rings[0][::-1], -0.5), (rings[-1], 0.52)]:
+        inner = []
+        for i in range(4):
+            for j in range(6):
+                a = (i + (j + 0.5) / 6) * pi / 2
+                inner.append(transform(width * 0.29 * cos(a), depth * 0.29 * sin(a), z * thickness * 1.09))
+        if z < 0:
+            inner.reverse()
+        loft([ring, inner], upholstery, smooth=True, caps=False)
+        center = transform(0, 0, z * thickness * 1.13)
+        for i in range(len(inner)):
+            M.face([inner[i - 1], inner[i], center], upholstery, smooth=True)
+
+
+def bent_rail(x, path):
+    # Bend a single tube in the chair's side plane, including the floor runner.
+    points = [V(path[0])]
+    for a, b, c in zip(path, path[1:], path[2:]):
+        p, q, r = V(a), V(b), V(c)
+        start = q + (p - q).normalized() * 0.085
+        end = q + (r - q).normalized() * 0.085
+        for i in range(7):
+            t = i / 6
+            points.append(start * (1 - t) ** 2 + q * (2 * t * (1 - t)) + end * t * t)
+    points.append(V(path[-1]))
+    rings = []
+    for i, p in enumerate(points):
+        dy, dz = (points[min(i + 1, len(points) - 1)] - points[max(0, i - 1)]).normalized()
+        rings.append(
+            [
+                (x + 0.012 * cos(a), p.x + 0.012 * dz * sin(a), p.y - 0.012 * dy * sin(a))
+                for a in [tau * j / 10 for j in range(10)]
+            ]
+        )
+    loft(rings, chrome, smooth=True)
+
+
+def lounge_chair():
+    # Facing local -Y. The back rakes aft and wraps toward the arms.
+    padded(0.61, 0.61, 0.143, 0.095, lambda x, y, z: (x, y - 0.068, 0.369 + z - 0.055 * y))
+    padded(
+        0.606,
+        0.53,
+        0.112,
+        0.087,
+        lambda x, y, z: (x, 0.264 + 0.236 * y - 0.972 * z - 0.51 * x * x, 0.629 + 0.972 * y + 0.236 * z),
+    )
+    for side in (-1, 1):
+        x = side * 0.318
+        bent_rail(x, [(0.283, 0.854), (0.157, 0.306), (-0.330, 0.334)])
+        bent_rail(x, [(0.218, 0.568), (-0.33, 0.568), (-0.33, 0.012), (0.38, 0.012), (0.207, 0.568)])
+        padded(0.072, 0.44, 0.052, 0.034, lambda u, v, z: (x + u, v - 0.05, 0.6 + z))
+        for y, z in [(0.156, 0.329), (0.216, 0.568), (0.276, 0.822), (-0.302, 0.33)]:
+            tube((side * 0.277, y, z), (side * 0.337, y, z), 0.018, chrome, 12)
+    for y, z in [(-0.29, 0.33), (0.119, 0.308), (0.288, 0.838)]:
+        tube((-0.318, y, z), (0.318, y, z), 0.012, chrome, 10)
+    return M.finish("Lounge chair forward", pivot=(0, 0, 0), weld=True)
+
+
+def lounge_table():
+    def ring(h, r):
+        return [(r * cos(j * tau / 48), r * sin(j * tau / 48), h) for j in range(48)]
+
+    def turn(profile, mat):
+        loft([ring(h, r) for h, r in profile], mat, smooth=True)
+
+    turn([(0, 0.237), (0.014, 0.237), (0.02, 0.231), (0.023, 0.203)], timber)
+    turn(
+        [
+            (0.023, 0.201),
+            (0.035, 0.201),
+            (0.039, 0.194),
+            (0.043, 0.144),
+            (0.062, 0.102),
+            (0.11, 0.062),
+            (0.49, 0.047),
+            (0.52, 0.056),
+            (0.565, 0.16),
+        ],
+        chrome,
+    )
+    for z, r in [(0.092, 0.082), (0.507, 0.061)]:
+        turn([(z, r), (z + 0.012, r)], brass)
+    # Single continuous profile through the edge band and the flush inlay.
+    profile = [
+        (0.56, 0.378),
+        (0.569, 0.401),
+        (0.575, 0.42),
+        (0.596, 0.42),
+        (0.605, 0.42),
+        (0.612, 0.42),
+        (0.621, 0.41),
+        (0.622, 0.403),
+        (0.622, 0.38),
+        (0.622, 0.373),
+    ]
+    top = [ring(h, r) for h, r in profile]
+    M.face(top[0][::-1], timber)
+    for i, (a, b) in enumerate(zip(top, top[1:])):
+        loft([a, b], brass if i in (3, 8) else timber, smooth=True, caps=False)
+    M.face(top[-1], timber)
+    return M.finish("Lounge table", pivot=(0, 0, 0), weld=True)
+
+
+furniture = []
+
+
+def place(obj, x, y, angle=0, round_top=False):
+    obj.location = (x - 125, y, floor)
+    obj.rotation_euler.z = radians(angle)
+    # Measure the finished mesh before rotation so the collider follows the furniture.
+    lo, hi = V(obj.bound_box[0]), V(obj.bound_box[6])
+    if round_top:
+        furniture.append(dict(x=x, y=y, radius=round(hi.x, 4)))
+    else:
+        center = obj.rotation_euler.to_matrix() @ ((lo + hi) / 2)
+        furniture.append(
+            dict(
+                x=round(x + center.x, 4),
+                y=round(y + center.y, 4),
+                angle=obj.rotation_euler.z,
+                width=round(hi.x - lo.x, 4),
+                depth=round(hi.y - lo.y, 4),
+            )
+        )
+
+
+forward = lounge_chair()
+aft = forward.copy()
+aft.name = "Lounge chair aft"
+collection.objects.link(aft)
+place(forward, 74.98, -6.98, 60)
+place(aft, 77.02, -6.98, -60)
+place(lounge_table(), 76, -7.52, round_top=True)
+
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
     floor=floor,
     bridge=bridge,
     walls=walls,
+    furniture=furniture,
     hull=[round(radius(max(0.48, x)), 4) for x in range(251)],
     widths=[[x, round(edge(x, floor) - 0.35, 4)] for x in range(64, 95)],
     zones=[[48, 64, 2.1], [64, 94, None], [94, 108, 2.1], [108, 148, 10], [148, 174, 2.1]],

@@ -6,6 +6,7 @@ export const pilots = 'Pilots’ cabin'
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
   Lounge: [90.9, -6.8, -1.02, -0.09],
+  'Seating bay': [76, -9.14, 0, -0.5],
   'Dining room': [66.8, 7.3, 1.93, -0.08],
   Cabins: [67, 0, 1.56, -0.06],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
@@ -21,7 +22,19 @@ export function locationName(x, y, onBridge = false) {
   if (x >= 94) return 'Service walkway'
   if (Math.abs(y) < 5.76) return 'Cabins'
   if (Math.abs(y) > 9.65) return 'Promenade'
+  if (y < 0 && x >= 73 && x <= 79) return 'Seating bay'
   return y < 0 ? 'Lounge' : 'Dining room'
+}
+function touchesFurniture(item, x, y, r) {
+  const dx = x - item.x
+  const dy = y - item.y
+  if (item.radius !== undefined) return dx * dx + dy * dy < (item.radius + r) ** 2
+  // Find the closest point on the chair in its own axes. The player can round the corners.
+  const c = Math.cos(item.angle)
+  const s = Math.sin(item.angle)
+  const u = Math.max(0, Math.abs(dx * c + dy * s) - item.width / 2)
+  const v = Math.max(0, Math.abs(dy * c - dx * s) - item.depth / 2)
+  return u * u + v * v < r * r
 }
 export function canStand(nav, x, y, onBridge = false) {
   const r = 0.28
@@ -31,6 +44,7 @@ export function canStand(nav, x, y, onBridge = false) {
     const { center, lengthRadius, widthRadius } = nav.bridge
     return ((x - center) / (lengthRadius - r)) ** 2 + (y / (widthRadius - r)) ** 2 < 1
   }
+  if (nav.furniture.some((item) => touchesFurniture(item, x, y, r))) return false
   const zone = nav.zones.find(([a, b]) => x >= a && x < b)
   if (!zone) return false
   let width = zone[2]

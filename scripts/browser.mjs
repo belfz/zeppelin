@@ -87,7 +87,7 @@ try {
   assert.equal(await location.textContent(), 'Pilots’ cabin')
   await page.keyboard.press('r')
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Promenade')
-  for (const name of ['Lounge', 'Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
+  for (const name of ['Lounge', 'Seating bay', 'Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
   await freeCursor()
   await page.click('#help')
   assert.ok(await page.locator('dialog').isVisible())

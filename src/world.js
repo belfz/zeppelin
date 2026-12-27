@@ -141,7 +141,10 @@ export async function makeWorld(renderer, progress) {
     const walk = mode === 'interior'
     for (const node of inside) node.visible = mode !== 'exterior'
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
-    for (const pane of glazing) pane.opacity = walk ? 0.12 : 0.89
+    for (const pane of glazing) {
+      const seeInside = walk || (mode === 'cutaway' && pane.name === 'Panorama glass')
+      pane.opacity = seeInside ? 0.12 : 0.89
+    }
     sun.intensity = walk ? 0.18 : 3.27
     edge.intensity = walk ? 0.1 : 0.64
     ambient.intensity = walk ? 1.45 : 0.73
