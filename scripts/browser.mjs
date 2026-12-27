@@ -24,9 +24,11 @@ try {
     window.loops = 0
     window.creaks = 0
     window.clicks = 0
+    window.relays = []
     AudioBufferSourceNode.prototype.start = function (...args) {
       if (this.loop) window.loops++
       else if (this.buffer?.duration < 0.1) window.clicks++
+      else if (this.buffer?.duration < 1) window.relays.push(this.buffer.duration)
       else window.creaks++
       return start.apply(this, args)
     }
@@ -126,11 +128,24 @@ try {
   await page.keyboard.up('e')
   await expectAction('Turn on · Hold & gallery')
   assert.equal(await page.evaluate(() => window.clicks), 1)
+  // Two distinct relay recordings, one audible cue per transverse station.
+  await page.waitForFunction(() => window.relays.length === 15)
+  await page.keyboard.press('e')
+  await expectAction('Turn off · Hold & gallery')
+  await page.waitForFunction(() => window.relays.length === 30)
+  const relays = await page.evaluate(() => window.relays)
+  assert.ok(relays.slice(0, 15).every((duration) => duration < 0.6))
+  assert.ok(relays.slice(15).every((duration) => duration > 0.6))
   await page.keyboard.press('m')
   await soundState('suspended')
   await page.keyboard.press('e')
+  await expectAction('Turn on · Hold & gallery')
+  await page.waitForTimeout(600)
+  await page.keyboard.press('e')
   await expectAction('Turn off · Hold & gallery')
-  assert.equal(await page.evaluate(() => window.clicks), 1)
+  await page.waitForTimeout(1000)
+  assert.equal(await page.evaluate(() => window.clicks), 2)
+  assert.equal(await page.evaluate(() => window.relays.length), 30)
   await page.keyboard.press('m')
   await soundState('playing')
   await go('Lounge')

@@ -92,9 +92,10 @@ const shipLight = /* glsl */ `
 export function createDeckLighting(renderer, ship, plan, invalidate) {
   const { projections, stats, rebuild } = shipShadows(renderer, ship)
   const settings = { ...defaultLight }
-  const circuits = new Circuits(plan, () => {
+  const circuits = new Circuits(plan, ({ sequencing } = {}) => {
     fixtures.refresh(settings.override ? settings.lamps / 100 : null)
-    invalidate()
+    // The hold has no local probe. Refresh distant reflections once at the end.
+    if (!sequencing) invalidate()
   })
   const fixtures = fixtureLight(plan, circuits)
   const uniforms = {

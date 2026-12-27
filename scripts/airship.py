@@ -1748,11 +1748,21 @@ def legend(text, height, size, depth):
     bpy.data.curves.remove(font)
 
 
-def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False):
+def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False, post=False):
     assert key in circuits
     start = len(M.v)
     origin = V((x, y, (bridge_floor if bridge else floor) + height))
     rotation = Quaternion((0, 0, 1), radians(angle))
+    if post:
+        # A pair of bands around the last full-height service frame. The box
+        # faces the approach so the operator can see the hold down the aisle.
+        for z in (-0.092, 0.092):
+            tube((0, 0.16, z-0.017), (0, 0.16, z+0.017), 0.112, iron, 24)
+            box((0, 0.061, z), (0.18, 0.04, 0.03), brass)
+        box((0, 0.024, 0), (0.196, 0.048, 0.24), iron)
+        tube((0, 0.025, -0.165), (0, 0.025, -0.12), 0.019, plate_gold, 8)
+        tube((0, 0.025, -0.34), (0, 0.025, -0.165), 0.011, dark)
+        tube((0, 0.025, -0.34), (0, 0.12, -0.34), 0.011, dark)
     if pipe:
         # Split collars on a conduit rising from the rail, compression gland
         # and a back box with mounting ears, all behind the faceplate.
@@ -1816,7 +1826,7 @@ M.finish("Passenger switch plates", weld=True)
 group("12   •   Service switches")
 for key, label, x in [("forward", "FORWARD", 52), ("keel", "PASSAGE", 98)]:
     switch(key, label, x, -1.92, 180, pipe=True)
-switch("cargo", "HOLD + AFT", 108.075, -2, 90, pipe=True)
+switch("cargo", "HOLD + AFT", 106 - 0.16 * sin(pi / 3), -2.1 + 0.08, -120, post=True)
 M.finish("Cargo and service switch boxes", weld=True)
 # Mount the bridge plate at the aft end of the chart shelf, on the helm
 # side of the ladder. A short brass standard carries the wiring below deck.

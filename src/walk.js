@@ -12,14 +12,15 @@ export const stops = {
   Cabins: [67, 0, 1.56, -0.06],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
   [pilots]: [44.2, 0, -Math.PI / 2, -0.14],
-  'Cargo hold': [109.46, -2.35, -1.31, -0.18],
+  'Cargo hold': [104.48, -1.42, 1.77, 0.075],
   'Aft gallery': [171, 0, -1.56, 0.15],
 }
 export function locationName(x, y, onBridge = false) {
   if (onBridge) return pilots
   if (x < 64) return 'Forward service'
   if (x >= 148) return 'Aft gallery'
-  if (x >= 108) return 'Cargo hold'
+  // Include the entrance controls on the last bay of the service walkway.
+  if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
   if (Math.abs(y) < 5.76) return 'Cabins'
   if (y > 11.3 && x > 76 && x < 77.5) return 'Starboard window'

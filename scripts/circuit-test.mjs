@@ -19,10 +19,36 @@ export function verifyCircuits(plan, gltf, glb) {
   assert.throws(() => panel.setLevel('cargo', 0.05))
   const cargo = fixtures.filter((f) => /^(hold-port|hold-starboard|emergency|gallery)-/.test(f.id))
   assert.equal(cargo.length, 34)
+  const stations = [108, 113, 118, 123, 128, 133, 138, 143, 148, 152, 156, 160, 164, 168, 172]
+  for (const on of [false, true]) {
+    const heard = []
+    panel.toggle('cargo')
+    for (let frame = 0; frame < 240; frame++) {
+      panel.advance(1 / 60, (station, state) => {
+        assert.equal(state, on)
+        heard.push(station)
+        // Every lamp on a beam changes together, including both levels at 148.
+        for (const f of fixtures) {
+          const lit = on ? f.position[0] + 125 <= station : f.position[0] + 125 < station
+          assert.equal(panel.power(f.id), !cargo.includes(f) || lit ? 1 : 0, f.id)
+        }
+      })
+    }
+    assert.deepEqual(heard, on ? stations : [...stations].reverse())
+  }
+  // An early reversal should only re-energise the rows that actually went out.
+  const cues = []
+  const record = (station) => cues.push(station)
   panel.toggle('cargo')
-  for (const f of fixtures) assert.equal(panel.power(f.id), cargo.includes(f) ? 0 : 1, f.id)
+  panel.advance(0.35, record)
   panel.toggle('cargo')
-  for (const f of cargo) assert.equal(panel.power(f.id), 1, f.id)
+  panel.advance(4, record)
+  assert.deepEqual(cues, [172, 168, 168, 172])
+  panel.toggle('cargo')
+  panel.advance(1)
+  panel.restore(panel.toJSON())
+  for (const f of cargo) assert.equal(panel.power(f.id), 0)
+  panel.setLevel('cargo', 1)
   // Each room owns its window row. The opposite side and aisle stay lit.
   for (const [group, members, count] of [
     ['lounge', /^(lounge|sconce|port-walk)-/, 22],

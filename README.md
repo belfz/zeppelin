@@ -35,7 +35,7 @@ Pitch and roll in the voyage panel tilt the horizon and natural light relative t
 
 Choose **Interior → Lounge** to face the switch near the aft corner of the cabin block. Press **E** or tap **Turn off · Lounge**. The lounge ceiling lights, wall sconces and port promenade lights go out together. The **Dining room** switch controls the dining room and the starboard promenade. The prompt shows the next action. You can also walk up to a switch and aim with the mouse or arrow keys.
 
-Each cabin has a switch just inside its door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** puts you by the **HOLD + AFT** switch on the port entrance post. It controls all three rows in the hold and the aft gallery together. Your settings follow you between locations and views until you reload the viewer.
+Each cabin has a switch just inside its door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** faces the **HOLD + AFT** switch on the last upright to your right as you approach the hold. Press **E** to extinguish the lights from the far end of the gallery back to the entrance. Press again to light them from near to far. You can reverse the sequence while it runs. Your settings follow you between locations and views until you reload the viewer.
 
 See the [switch locations and noon and midnight comparisons](docs/circuits/README.md). Run `npm run baseline` to reproduce the fixed 80% bow light and 75% lamp reference, plus the stern and lamps-only views.
 
@@ -47,7 +47,7 @@ Enter **Interior** to start the ambience. Listen near the promenade windows, mov
 
 Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. Leaving the interior fades the mix out. Hiding the tab pauses it.
 
-The [Web Audio mixer](src/ambience.js) uses three original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The sounds represent steady cruise. Future throttle and airspeed controls can drive the mix independently.
+The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. The engine sounds represent steady cruise. Future throttle and airspeed controls can drive the mix independently.
 
 ## Model and scope
 

@@ -282,6 +282,7 @@ try {
       const lit = await views('on')
       assert.equal(await approach(pose), 'Turn off · Hold & gallery')
       await page.keyboard.press('e')
+      await page.waitForFunction(() => window.lounge.lighting.circuits.litRows === 0)
       const dark = await views('off')
       report.cargo = {}
       for (const area of ['hold', 'gallery']) {
@@ -290,6 +291,7 @@ try {
       }
       assert.equal(await approach(pose), 'Turn on · Hold & gallery')
       await page.keyboard.press('e')
+      await page.waitForFunction(() => window.lounge.lighting.circuits.litRows === 15)
     }
     if (id === 'aisle') {
       await page.keyboard.press('e')

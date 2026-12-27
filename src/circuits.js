@@ -41,6 +41,12 @@ export class Circuits {
     }
     this.levels = new Map(circuits.map((c) => [c.id, 1]))
     this.off = new Set()
+    // Ship X increases aft. Fixtures on the same transverse beam share a
+    // contactor, including the gallery entrance at the last hold beam.
+    this.cargoRows = [...new Set(fixtures.filter((f) => f.circuit === 'cargo').map((f) => f.position[0]))]
+      .sort((a, b) => a - b)
+    this.litRows = this.cargoRows.length
+    this.rowDelay = 0
   }
 
   level(id) {
@@ -51,10 +57,14 @@ export class Circuits {
   power(id) {
     const f = this.fixtures.get(id)
     if (!f) throw new Error('Unknown lamp ' + id)
+    // The lever shows the command immediately. The lit section always
+    // extends from the entrance to the last row that still has power.
+    if (f.circuit === 'cargo')
+      return this.litRows && f.position[0] <= this.cargoRows[this.litRows - 1] ? this.levels.get('cargo') : 0
     return this.level(f.circuit)
   }
 
-  setLevel(id, value) {
+  setLevel(id, value, sequence = false) {
     if (!Number.isFinite(value) || value > 1 || (value !== 0 && !(value >= this.groups.get(id)?.minimum)))
       throw new RangeError('Invalid level for ' + id)
     if (this.level(id) === value) return
@@ -63,11 +73,36 @@ export class Circuits {
       this.off.delete(id)
       this.levels.set(id, value)
     }
+    if (id === 'cargo') {
+      if (sequence) {
+        this.rowDelay = 0.08
+        return
+      }
+      this.litRows = value ? this.cargoRows.length : 0
+    }
     this.changed()
   }
 
+  // Advance in real time. Reversing the switch simply moves the same
+  // boundary in the opposite direction, with no pending timers or sounds.
+  advance(dt, relay) {
+    const on = !this.off.has('cargo')
+    const goal = on ? this.cargoRows.length : 0
+    if (goal === this.litRows) return
+    this.rowDelay -= dt
+    if (this.rowDelay > 0) return
+    while (this.rowDelay <= 0 && this.litRows !== goal) {
+      const row = on ? this.litRows++ : --this.litRows
+      relay?.(this.cargoRows[row] + 125, on)
+      // Travel down the beams at 20 m/s. Gallery frames are closer together.
+      const next = on ? row + 1 : row - 1
+      if (this.litRows !== goal) this.rowDelay += Math.abs(this.cargoRows[next] - this.cargoRows[row]) / 20
+    }
+    this.changed({ sequencing: this.litRows !== goal })
+  }
+
   toggle(id) {
-    this.setLevel(id, this.level(id) ? 0 : this.levels.get(id))
+    this.setLevel(id, this.level(id) ? 0 : this.levels.get(id), true)
   }
 
   toJSON() {
@@ -94,6 +129,7 @@ export class Circuits {
     for (const id of state.off) next.setLevel(id, 0)
     this.levels = next.levels
     this.off = next.off
+    this.litRows = next.litRows
     this.changed()
   }
 }

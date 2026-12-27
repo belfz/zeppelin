@@ -105,10 +105,12 @@ export class Ambience {
   }
 
   async load(context) {
-    const [engine, wind, frame] = await Promise.all([
+    const [engine, wind, frame, relayOn, relayOff] = await Promise.all([
       decode(context, '/audio/engine.mp3'),
       decode(context, '/audio/wind.mp3'),
       decode(context, '/audio/frame.mp3'),
+      decode(context, '/audio/relay-on.mp3'),
+      decode(context, '/audio/relay-off.mp3'),
     ])
     this.filter = context.createBiquadFilter()
     this.filter.type = 'lowpass'
@@ -118,6 +120,8 @@ export class Ambience {
     this.engine = bed(context, engine, 1.6, this.filter)
     this.wind = bed(context, wind, 1.1, this.master)
     this.frame = frame
+    this.relayOn = relayOn
+    this.relayOff = relayOff
     this.nextCue = context.currentTime + 3.5
   }
 
@@ -196,6 +200,25 @@ export class Ambience {
     const gain = ctx.createGain()
     gain.gain.value = 0.63 / (1 + distance * distance * 0.35)
     source.connect(gain).connect(side).connect(this.master)
+    source.start()
+  }
+
+  relay(station, listener, on) {
+    if (!this.audible || !this.relayOn || listener.onBridge || listener.x < 94) return
+    const ctx = this.context
+    const dx = station - listener.x
+    const distance = Math.hypot(dx, listener.y, 4)
+    const source = ctx.createBufferSource()
+    source.buffer = on ? this.relayOn : this.relayOff
+    // Each contactor has a slightly different pitch, stable on repeat visits.
+    source.playbackRate.value = 0.95 + 0.045 * Math.sin(station * 1.7)
+    const filter = ctx.createBiquadFilter()
+    filter.frequency.value = 12500 / (1 + distance / 19)
+    const side = ctx.createStereoPanner()
+    side.pan.value = (dx * Math.cos(listener.yaw) + listener.y * Math.sin(listener.yaw)) / distance
+    const gain = ctx.createGain()
+    gain.gain.value = 0.65 / (1 + distance / 25)
+    source.connect(filter).connect(side).connect(gain).connect(this.master)
     source.start()
   }
 

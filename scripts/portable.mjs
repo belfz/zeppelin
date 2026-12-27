@@ -22,7 +22,7 @@ const page = load('/index.html')
       .replaceAll('/moon.jpg', embedded('/moon.jpg', 'image/jpeg'))
       .replaceAll('/clouds.jpg', embedded('/clouds.jpg', 'image/jpeg'))
       .replaceAll('/alps.jpg', embedded('/alps.jpg', 'image/jpeg'))
-      .replace(/\/audio\/(engine|wind|frame)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
+      .replace(/\/audio\/(engine|wind|frame|relay-on|relay-off)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
       .replace(/<\/script/gi, '<\\/script')
     return '<script type="module">' + js + '</script>'
   })

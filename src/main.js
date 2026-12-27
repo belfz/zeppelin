@@ -94,6 +94,7 @@ async function start() {
   const ladder = $('#ladder')
   const { circuits } = world.deckLighting
   const switches = shipSwitches(world.ship, circuits)
+  const relay = (station, on) => ambience.relay(station, walk, on)
   function available() {
     return walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
   }
@@ -346,6 +347,7 @@ async function start() {
     if (!document.hidden) voyage.tick(time)
     const sky = sampleSky(voyage)
     panel.refresh(sky)
+    circuits.advance(dt, relay)
     switches.update(dt)
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
