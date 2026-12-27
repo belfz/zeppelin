@@ -24,6 +24,7 @@ import {
 import { Ambience } from './ambience.js'
 import { defaultLight } from './deck-lighting.js'
 import { makeWorld } from './world.js'
+import { skySampler } from './astronomy.js'
 import { VoyageClock } from './voyage-clock.js'
 import { voyagePanel } from './voyage-panel.js'
 import { Walk, pilots, stops } from './walk.js'
@@ -114,6 +115,7 @@ async function start() {
     camera.updateProjectionMatrix()
   }
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
+  const sampleSky = skySampler()
   const panel = voyagePanel(voyage, () => {
     closeMenus()
     walk.keys.clear()
@@ -361,7 +363,8 @@ async function start() {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
     if (!document.hidden) voyage.tick(time)
-    panel.refresh()
+    const sky = sampleSky(voyage)
+    panel.refresh(sky)
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)

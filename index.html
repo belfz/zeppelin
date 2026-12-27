@@ -40,6 +40,11 @@
       <section id="voyage" hidden aria-label="Voyage time and position">
         <div class="voyage-row"><strong>Voyage time</strong><button id="departure">Reset voyage</button></div>
         <time id="utc"></time>
+        <dl id="ephemeris">
+          <dt>Sun altitude</dt><dd id="sun-alt"></dd>
+          <dt>Moon altitude</dt><dd id="moon-alt"></dd>
+          <dt>Moon lit</dt><dd id="moon-phase"></dd>
+        </dl>
         <div class="voyage-row">
           <button id="pause">Pause</button>
           <select id="rate" aria-label="Time speed">

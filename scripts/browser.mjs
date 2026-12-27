@@ -64,6 +64,8 @@ try {
     )
   }
   await page.keyboard.press('t')
+  await page.waitForFunction(() => document.querySelector('#sun-alt').textContent.endsWith('°'))
+  assert.match(await page.textContent('#moon-phase'), /^87\.\d% · Waxing$/)
   await page.click('#pause')
   await page.fill('#instant', '1936-02-29T23:59:58')
   await page.click('#scenario summary')

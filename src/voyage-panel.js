@@ -8,10 +8,19 @@ export function voyagePanel(clock, release) {
   const form = panel.querySelector('form')
   const instant = form.querySelector('#instant')
   const readouts = document.querySelectorAll('#utc, #voyage-time')
+  let lastSky
   let lastSecond
   let draftedTime
 
-  function refresh() {
+  function refresh(sky) {
+    if (!panel.hidden && sky && sky !== lastSky) {
+      const { sun, moon } = sky
+      panel.querySelector('#sun-alt').textContent = sun.elevation.toFixed(1) + '°'
+      panel.querySelector('#moon-alt').textContent = moon.elevation.toFixed(1) + '°'
+      panel.querySelector('#moon-phase').textContent =
+        (100 * moon.fraction).toFixed(1) + '% · ' + (moon.waxing ? 'Waxing' : 'Waning')
+      lastSky = sky
+    }
     const second = Math.floor(clock.utcMs / 1000)
     if (second === lastSecond) return
     lastSecond = second

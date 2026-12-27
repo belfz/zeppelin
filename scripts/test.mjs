@@ -1,3 +1,4 @@
+import './astronomy-test.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'

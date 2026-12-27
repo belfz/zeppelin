@@ -5,6 +5,7 @@ const load = (path) => readFileSync('dist' + path)
 const embedded = (path, type) => 'data:' + type + ';base64,' + load(path).toString('base64')
 const page = load('/index.html')
   .toString()
+  .replace('</body>', '<!--\n' + load('/astronomy-license.txt') + '-->\n</body>')
   .replaceAll('/mark.svg', embedded('/mark.svg', 'image/svg+xml'))
   .replace(/<link rel="stylesheet"[^>]+href="([^"]+)">/, (_, path) => {
     const css = load(path)
