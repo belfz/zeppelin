@@ -4,6 +4,7 @@ const reach = 1.8
 const facing = new T.Vector3()
 const delta = new T.Vector3()
 const ray = new T.Raycaster()
+ray.layers.enableAll()
 const axis = new T.Vector3(1, 0, 0)
 
 // Allow a little aiming error on small plates, especially at arm's length.

@@ -584,3 +584,20 @@ progress {
 @media (min-width: 801px) and (max-width: 875px) {
   #locations { top: 96px; }
 }
+#render-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+#render-scale {
+  font: inherit;
+  color: inherit;
+  background: #20394c;
+  border: var(--line);
+  padding: 6px;
+  border-radius: 8px;
+  max-width: 100%;
+}

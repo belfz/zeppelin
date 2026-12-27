@@ -21,3 +21,38 @@ Aim for 60 fps with p95 below 18 ms and p99 below 25 ms on the M1 Max, and 30 fp
 The original 72 m lounge walk recorded 60 fps and 171 median draws on this M1 Max. The automatic-lighting test exposes additional costs while turning, accelerating time and aiming at the hold switch.
 
 The recorded run held 60 fps at both densities. An earlier exploratory test driving the canvas at 2× in a 1× browser window saw 44–47 fps facing the hold switch. Treat this variation as a reason to compare workload as well as frame rate. The reference hold lookup alone used 7.7–8.0 ms median CPU time. The turning helm submitted 575 median draws at 1× versus 53 at rest. The gallery submitted 717,337 triangles.
+
+## Rendering changes
+
+The camera uses layers for distant details. For instance, from the aft gallery it keeps the open aisle, lamps and structure and skips the outer fabric behind the lining and fine brasswork in the passenger compartment. Cutaway keeps all layers. Close exterior views retain the rooms behind the windows. The sky renders behind opaque geometry using the existing depth buffer, before transparent glazing and stars.
+
+For directional shadows, [depth batches](../../src/depth-batches.js) combine the small fixed metal and fabric parts by station and lighting layer. Each linked cargo shape uses a set of instances. Large surfaces still share their original buffers. The depth pass always has the physical envelope, including in cutaway. The broad hull projection updates after about 0.15° of light movement. A distant cabin or bridge can lag by up to 3° while off to the side. Approaching either area restores the fine 0.05° threshold even when time is paused. Reflection probes wait until their area is relevant. The cargo switch alone no longer triggers two distant captures while standing at the entrance.
+
+**Display choices** live in Help. Automatic starts at up to 1.5× or 3.1 million pixels. Six slow frames in a 36-frame sample lower the render scale one step. Recovery requires about 30 seconds of consistent 60 fps, with longer delays on repeated attempts. Early trials at 2× with quicker recovery recorded an 83 ms hitch resizing the drawing buffer. Manual Full resolution retains the original 2× ceiling. Economy caps at 1× or 2.1 million pixels. CSS, controls and projection angles do not scale with the drawing buffer.
+
+The 8192 × 4096 envelope accounts for about 171 MiB of the 313 MiB texture estimate. Economy uploads a 4096 × 2048 version for both colour and bump, saving an estimated 128 MiB of GPU texture storage. The full decoded image stays available for switching back. Actual GPU residency and peak process memory were not measured. The existing embedded JPEGs keep the portable build self-contained. GPU-compressed variants would require transcoding support and visual checks of the livery, normal maps and fine markings. Those are deferred.
+
+| 1× views | Before | After |
+| --- | --- | --- |
+| Gallery | ![](before/gallery.jpg) | ![](renderer/gallery.jpg) |
+| Hold | ![](before/hold.jpg) | ![](renderer/hold.jpg) |
+| Helm | ![](before/helm.jpg) | ![](renderer/helm.jpg) |
+| Cutaway | ![](before/cutaway.jpg) | ![](renderer/cutaway.jpg) |
+| Exterior | ![](before/exterior.jpg) | ![](renderer/exterior.jpg) |
+
+The [72 m walk](renderer/lounge.json) held 60 fps with 163 median draws. Run `npm run test:performance -- --full` separately to force the 2880 × 1800 drawing buffer. This isolates geometry and lighting savings from the resolution policy. Use the recorded scale array for Automatic.
+
+| M1 Max, 1440 × 900 at 1× | Before | Renderer pass |
+| --- | ---: | ---: |
+| Gallery median triangles | 717,337 | 367,761 |
+| Gallery median draws | 283 | 129 |
+| Exterior median draws | 188 | 93 |
+| Cutaway median draws | 324 | 324 |
+| Helm turning median draws | 575 | 71 |
+| Helm turning depth passes / room captures over 2.5 s | 225 / 6 | 101 / 3 |
+| Accelerated time median draws | 549 | 117 |
+| Hold median focus CPU time | 7.7 ms | 9.0 ms |
+
+The [Automatic run](renderer/results.json) recorded 60 fps for all nine workloads at both 1440 × 900 and 2160 × 1350. The first interior submission took 1.35 s on the 1× page. One earlier development run took 10.2 s on its first page, which did not repeat on the next two launches. Frame timing excludes startup. Across the five matched JPEGs, the largest mean channel difference was 0.125 on a 0–255 scale in the gallery. The interaction bottleneck remains for #50.
+
+The separate [Full resolution run](renderer/full.json) retained the same lower submission counts at 2880 × 1800. Facing the hold lever measured 48.9 fps, with 51.7 fps through shutdown and 53.6 fps through startup. Full resolution can still exceed the frame budget. The earlier exploratory hold test and the initial benchmark also differed substantially at this resolution.

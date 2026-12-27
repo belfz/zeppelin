@@ -221,6 +221,11 @@ try {
   await soundState('suspended')
   await page.click('#help')
   assert.ok(await page.locator('dialog').isVisible())
+  for (const quality of ['economy', 'native', 'auto']) {
+    await page.selectOption('#render-scale', quality)
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal(await page.inputValue('#render-scale'), quality)
+  }
   const clock = page.locator('#voyage-time')
   await page.waitForFunction(() => document.querySelector('#voyage-time').dateTime)
   const initialTime = await clock.getAttribute('datetime')

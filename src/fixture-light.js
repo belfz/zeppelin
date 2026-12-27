@@ -99,6 +99,7 @@ export const electric = /* glsl */ `
       vec4 bulb = texelFetch(lampTable,ivec2(0,id),0);
       vec4 axis = texelFetch(lampTable,ivec2(1,id),0);
       vec4 colour = texelFetch(lampTable,ivec2(2,id),0);
+      if (colour.a == 0.) continue;
       vec2 powerSlot = texelFetch(lampTable,ivec2(3,id),0).xy;
       float outputPower = powerSlot.x;
       vec3 delta = bulb.xyz-shipPosition;
@@ -109,11 +110,11 @@ export const electric = /* glsl */ `
       float wrap = max(0.,-axis.w);
       float radial = length(delta.xz)/bulb.w;
       float cutoff = (1.-smoothstep(.59,.98,radial))*(1.-smoothstep(1.0,1.55,abs(delta.y)/bulb.w));
+      if (cutoff == 0.) continue;
       vec3 warm = colour.rgb*colour.a*cutoff;
       float pool = exp(-6.*radial*radial);
       #ifdef ENCLOSED
         if (powerSlot.y > .5) {
-          if (colour.a == 0.) continue;
           float visible = workShadow(powerSlot.y,bulb.xyz-surface);
           bounce += warm * .064 * exp(-2.8*radial*radial);
           warm *= visible;

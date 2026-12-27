@@ -168,6 +168,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     })
   }
   for (const root of ship.children) prepare(root)
+  let deckVisible = true, bridgeVisible = true
   let sampled,
     interior = false
   const direction = new T.Vector3()
@@ -177,7 +178,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     const beam = uniforms.beamColor.value
     const source = light.solar > 0 ? sun : moon
     projections.hull.render(source, false)
-    projections.bridge.render(source, false)
+    projections.bridge.render(source, false, bridgeVisible)
     if (settings.automatic || !interior) {
       uniforms.daylight.value = 0.8 * light.diffuse + 0.035 * light.lunar
       if (light.solar > 0) beam.copy(color).multiplyScalar(4.8 * light.solar)
@@ -189,7 +190,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       direction.set(settings.fromBow ? -0.54 : 0.54, 0.225, 1).normalize()
     }
     uniforms.toSun.value.copy(direction)
-    projections.deck.render(direction, !settings.automatic && interior)
+    projections.deck.render(direction, !settings.automatic && interior, deckVisible)
   }
 
   function follow(sample) {
@@ -211,6 +212,13 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     invalidate()
   }
   return {
+    setView(deck, bridge) {
+      if (deckVisible === deck && bridgeVisible === bridge) return
+      deckVisible = deck
+      bridgeVisible = bridge
+      // Even at a paused clock a newly reached compartment needs a current map.
+      apply()
+    },
     enable: (enabled) => {
       interior = enabled
     },

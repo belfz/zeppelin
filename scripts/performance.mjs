@@ -7,7 +7,8 @@ import { build, preview } from 'vite'
 import { chromium } from 'playwright'
 import { origin, departure } from '../src/voyage-clock.js'
 
-const folder = 'artifacts/lounge/performance'
+const full = process.argv.includes('--full')
+const folder = 'artifacts/lounge/performance' + (full ? '-full' : '')
 const viewport = { width: 1440, height: 900 }
 const outDir = mkdtempSync(join(tmpdir(), 'aurelia-perf-'))
 const options = { mode: 'baseline', build: { outDir }, logLevel: 'error' }
@@ -24,6 +25,7 @@ const scenarios = [
 ]
 mkdirSync(folder, { recursive: true })
 const report = {
+  quality: full ? 'native' : 'auto',
   viewport,
   origin,
   utc: new Date(departure).toISOString(),
@@ -119,7 +121,7 @@ try {
   server = await preview({ ...options, preview: { host: '127.0.0.1', port: 0, open: false } })
   browser = await chromium.launch({ channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome' })
   report.browser = browser.version()
-  for (const deviceScaleFactor of [1, 2]) {
+  for (const deviceScaleFactor of full ? [2] : [1, 2]) {
     const page = await browser.newPage({ viewport, deviceScaleFactor })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -128,6 +130,12 @@ try {
     })
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
+    if (full)
+      await page.evaluate(() => {
+        const quality = document.querySelector('#render-scale')
+        quality.value = 'native'
+        quality.dispatchEvent(new Event('change'))
+      })
     const run = { deviceScaleFactor, ...(await page.evaluate(setup)), scenes: {} }
     report.runs.push(run)
     for (const [name, stop, key] of scenarios) {
@@ -149,6 +157,26 @@ try {
       if (deviceScaleFactor === 1 && ['hold', 'gallery', 'helm', 'cutaway', 'exterior'].includes(name))
         await page.screenshot({ path: join(folder, name + '.jpg'), quality: 93 })
     }
+    // Check both manual choices after timing, including the actual bound texture.
+    for (const mode of ['economy', 'native', 'auto']) {
+      const result = await page.evaluate(async (mode) => {
+        const { ship, renderer } = window.lounge
+        const quality = document.querySelector('#render-scale')
+        quality.value = mode
+        quality.dispatchEvent(new Event('change'))
+        await new Promise(requestAnimationFrame)
+        const widths = new Set()
+        ship.traverse((node) => {
+          if (node.material?.name === 'Doped linen') widths.add(node.material.map.image.width)
+        })
+        return [[...widths], renderer.domElement.width]
+      }, mode)
+      assert.deepEqual(result, [
+        [mode === 'economy' ? 4096 : 8192],
+        viewport.width * Math.min(deviceScaleFactor, { economy: 1, auto: 1.5, native: 2 }[mode]),
+      ])
+    }
+    assert.deepEqual(errors, [])
     await page.close()
   }
   writeFileSync(join(folder, 'results.json'), JSON.stringify(report, null, 2) + '\n')

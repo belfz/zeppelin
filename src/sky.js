@@ -204,7 +204,9 @@ export function createSky(map, clouds, moonMap, catalog) {
       depthWrite: false,
     }),
   )
-  dome.renderOrder = -10
+  // Let opaque ship surfaces reject the costly sky shader before it runs.
+  // Transparent stars and glazing are still composited after the dome.
+  dome.renderOrder = 100
   const stars = starField(catalog, uniforms)
   const backdrop = new T.Group()
   backdrop.add(dome, stars)
