@@ -145,6 +145,53 @@ try {
   }
   assert.equal(await bakes(), start, 'Switch or sky change rebuilt the work atlas')
   results.workBakes = start
+  // Check the open sightline from both ends of the ship. Compare two
+  // submissions of the very same frame so sky, lamps and rotors cannot move.
+  const sightlines = await page.evaluate(async () => {
+    const { camera, walk, ship, renderer, voyage } = window.lounge
+    voyage.setTime(Date.UTC(1936, 5, 1, 12))
+    const canvas = renderer.domElement
+    const buffer = document.createElement('canvas')
+    const ctx = buffer.getContext('2d', { willReadFrequently: true })
+    function pixels() {
+      renderer.render(ship.parent, camera)
+      ctx.drawImage(canvas, 0, 0)
+      return ctx.getImageData(0, 0, buffer.width, buffer.height).data
+    }
+    const checks = []
+    for (const [direction, stations] of [
+      [-1, [171, 149, 148, 147.9, 130, 112, 111.1, 108.9, 107.1, 106.9, 104, 100.1, 99.9]],
+      [1, [49, 55, 61.9, 62.1, 94, 148, 165]],
+    ]) {
+      for (const x of stations) {
+        Object.assign(walk, { x, y: 0, yaw: direction * Math.PI / 2, pitch: 0.02, bob: 0 })
+        await new Promise(requestAnimationFrame)
+        buffer.width = canvas.width
+        buffer.height = canvas.height
+        const mask = camera.layers.mask
+        const actual = pixels()
+        camera.layers.enableAll()
+        const reference = pixels()
+        camera.layers.mask = mask
+        let changed = 0
+        for (let i = 0; i < actual.length; i += 4) {
+          const difference =
+            Math.abs(actual[i] - reference[i]) +
+            Math.abs(actual[i + 1] - reference[i + 1]) +
+            Math.abs(actual[i + 2] - reference[i + 2])
+          if (difference > 8) changed++
+        }
+        checks.push({ x, direction, changed })
+      }
+    }
+    return checks
+  })
+  for (const { x, direction, changed } of sightlines) {
+    const facing = direction < 0 ? 'bow' : 'stern'
+    assert.ok(changed <= 8, `Culling changed ${changed} pixels at ${x} m facing ${facing}`)
+  }
+  results.sightlines = sightlines
+  console.log('Checked', sightlines.length, 'aisle views against full geometry.')
   // Traverse the centre aisle in both directions with the real collision controller.
   await pose([93, 0, Math.PI / 2, 0])
   const walkReport = await page.evaluate(async () => {
