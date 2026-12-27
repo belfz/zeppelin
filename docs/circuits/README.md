@@ -11,12 +11,12 @@ Choose **Interior → Lounge**. Face the plate and press **E** or tap the prompt
 | Cabin aisle | Starboard wall at either end | Both levers follow the same 16 lights |
 | Cabins 01–12 | Inside each doorway | Only that cabin |
 | Pilots’ cabin | Aft bulkhead beyond the ladder | Three bridge lights |
-| Forward service, service walkway and aft gallery | Port rail near the forward end of each passage | The lights along that passage |
-| Cargo hold | Two posts at the forward entrance | Nine lights per side. The nine centre safety lights stay on. |
+| Forward service and service walkway | Port rail near the forward end of each passage | The lights along that passage |
+| Cargo hold and aft gallery | HOLD + AFT on the port post at the forward entrance | All 34 lamps together, nine per row in the hold and seven in the gallery. |
 
 | Lounge on | Lounge off | Cargo entrance | Pilots’ cabin |
 | --- | --- | --- | --- |
-| ![Porcelain lever up](switch-lounge.jpg) | ![Lever down](switch-off.jpg) | ![Port hold pipe switch](switch-hold-port.jpg) | ![Control car switch](switch-bridge.jpg) |
+| ![Porcelain lever up](switch-lounge.jpg) | ![Lever down](switch-off.jpg) | ![Combined hold and gallery switch](switch-cargo.jpg) | ![Control car switch](switch-bridge.jpg) |
 
 ## Noon and midnight
 
@@ -29,15 +29,24 @@ The comparisons use 1 June 1936 UTC, 47.65° N, 9.48° E, 1,500 m, heading 341°
 | Cabins 03 and 01 lit | ![Noon adjacent cabins](noon-cabins.jpg) | ![Midnight adjacent cabins](night-cabins.jpg) |
 | Cabin 01 off on the right | ![Noon separate supply](noon-cabin-off.jpg) | ![Midnight separate supply](night-cabin-off.jpg) |
 
+## Cargo switch at midnight
+
+Press **E** once at the entrance. The centre row goes out with both sides of the hold and the aft gallery. The service walkway on the other side of the entrance has its own switch.
+
+| View | On | Off |
+| --- | --- | --- |
+| Hold looking aft | ![All three rows lit](hold-on.jpg) | ![All three rows off](hold-off.jpg) |
+| Gallery looking forward | ![Gallery lit](gallery-on.jpg) | ![Gallery off](gallery-off.jpg) |
+
 ## Implementation
 
-- Blender exports 115 fittings, 23 switched groups and one emergency circuit. There are 24 physical levers because the aisle has two. Each pivot links to its group through GLB metadata. The [interaction code](../../src/switches.js) checks aim, front face, a 1.8 m reach and an unobstructed line to the pivot. It turns the lever through 68° in 120 ms. The positional click uses the interior audio mixer.
+- Blender exports 115 fittings, 21 switched groups. There are 22 physical levers because the aisle has two. Each pivot links to its group through GLB metadata. The [interaction code](../../src/switches.js) checks aim, front face, a 1.8 m reach and an unobstructed line to the pivot. It turns the lever through 68° in 120 ms. The positional click uses the interior audio mixer.
 - Each fitting in the [deck plan](../../public/deck.json) has a stable ID, circuit ID, ship-local position, unit direction, beam angle, tint, output and reach. Blender stores a one-based slot in the GLB’s `_FIXTURE` vertex attribute. Rebuild the manifest and GLB together.
 - [Circuits](../../src/circuits.js) exposes `toggle(id)`, `setLevel(id, fraction)`, `power(id)`, `toJSON()` and `restore(snapshot)`. Switches retain their settings through movement, camera changes and changes of time. Version 1 snapshots store group levels and off states by ID for future voyage saves. Reloading currently starts with the lights on.
 - Each 12.5 cm tile lists up to four nearby fittings in the same room, with a separate layer for the control car. The shader evaluates beam, falloff and material response per pixel. Each diffuser reads its own slot. Circuit changes update a small power table and invalidate local reflections. The exterior approximates window glow separately for port, starboard and bridge. Detailed shadows from freight remain part of [#27](https://github.com/belfz/zeppelin/issues/27).
 
 ## Verification
 
-Run `npm run model`, `npm test`, `npm run build`, `npm run test:browser`, `npm run test:light`, `npm run baseline` and `npm run test:sky`. The offline browser test covers keyboard and touch, key repeat, mute, ladder travel and camera changes. The [lighting run](results.json) checks all 24 approaches at midnight, both ends of the aisle and blocked and distant interactions. On 96 × 60 samples, turning off cabin 01 changed only the right half of the frame at both times. Restoring the lounge reproduced each image within 0.01 mean absolute RGB levels.
+Run `npm run model`, `npm test`, `npm run build`, `npm run test:browser`, `npm run test:light`, `npm run baseline` and `npm run test:sky`. The offline browser test covers keyboard and touch, key repeat, mute, ladder travel and camera changes. The [lighting run](results.json) checks all 22 approaches at midnight, both ends of the aisle and blocked and distant interactions. On 96 × 60 samples, turning off cabin 01 changed only the right half of the frame at both times. Restoring the lounge reproduced each image within 0.01 mean absolute RGB levels.
 
-The [72 m lounge walk](lounge.json) on an M1 Max at 1440 × 900 recorded 60.0 fps and 168 median draws, up from [137 draws](../ship-light/lounge.json) before the fittings and switches. The GLB is 36.8 MB and the standalone viewer is 53.0 MB. Lower-end hardware remains untested.
+Before consolidating the cargo switches, the [72 m lounge walk](lounge.json) on an M1 Max at 1440 × 900 recorded 60.0 fps and 168 median draws, up from [137 draws](../ship-light/lounge.json) before the fittings and switches. The GLB is 36.6 MB and the standalone viewer is 52.8 MB. Lower-end hardware remains untested.

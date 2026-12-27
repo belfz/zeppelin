@@ -102,24 +102,9 @@
     "minimum": 0.1
    },
    {
-    "id": "gallery",
-    "title": "Aft gallery",
+    "id": "cargo",
+    "title": "Hold & gallery",
     "minimum": 0.1
-   },
-   {
-    "id": "hold-port",
-    "title": "Port hold",
-    "minimum": 0.1
-   },
-   {
-    "id": "hold-starboard",
-    "title": "Starboard hold",
-    "minimum": 0.1
-   },
-   {
-    "id": "emergency",
-    "title": "Emergency route",
-    "minimum": 1
    }
   ],
   "fixtures": [
@@ -1547,7 +1532,7 @@
    },
    {
     "id": "hold-port-108--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      -17,
      -9.49,
@@ -1565,7 +1550,7 @@
    },
    {
     "id": "hold-port-113--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      -12,
      -9.49,
@@ -1583,7 +1568,7 @@
    },
    {
     "id": "hold-port-118--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      -7,
      -9.49,
@@ -1601,7 +1586,7 @@
    },
    {
     "id": "hold-port-123--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      -2,
      -9.49,
@@ -1619,7 +1604,7 @@
    },
    {
     "id": "hold-port-128--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      3,
      -9.49,
@@ -1637,7 +1622,7 @@
    },
    {
     "id": "hold-port-133--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      8,
      -9.49,
@@ -1655,7 +1640,7 @@
    },
    {
     "id": "hold-port-138--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      13,
      -9.49,
@@ -1673,7 +1658,7 @@
    },
    {
     "id": "hold-port-143--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      18,
      -9.49,
@@ -1691,7 +1676,7 @@
    },
    {
     "id": "hold-port-148--5",
-    "circuit": "hold-port",
+    "circuit": "cargo",
     "position": [
      23,
      -9.49,
@@ -1709,7 +1694,7 @@
    },
    {
     "id": "hold-starboard-108-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      -17,
      -9.49,
@@ -1727,7 +1712,7 @@
    },
    {
     "id": "emergency-108-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      -17,
      -9.58,
@@ -1745,7 +1730,7 @@
    },
    {
     "id": "hold-starboard-113-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      -12,
      -9.49,
@@ -1763,7 +1748,7 @@
    },
    {
     "id": "emergency-113-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      -12,
      -9.58,
@@ -1781,7 +1766,7 @@
    },
    {
     "id": "hold-starboard-118-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      -7,
      -9.49,
@@ -1799,7 +1784,7 @@
    },
    {
     "id": "emergency-118-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      -7,
      -9.58,
@@ -1817,7 +1802,7 @@
    },
    {
     "id": "hold-starboard-123-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      -2,
      -9.49,
@@ -1835,7 +1820,7 @@
    },
    {
     "id": "emergency-123-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      -2,
      -9.58,
@@ -1853,7 +1838,7 @@
    },
    {
     "id": "hold-starboard-128-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      3,
      -9.49,
@@ -1871,7 +1856,7 @@
    },
    {
     "id": "emergency-128-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      3,
      -9.58,
@@ -1889,7 +1874,7 @@
    },
    {
     "id": "hold-starboard-133-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      8,
      -9.49,
@@ -1907,7 +1892,7 @@
    },
    {
     "id": "emergency-133-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      8,
      -9.58,
@@ -1925,7 +1910,7 @@
    },
    {
     "id": "hold-starboard-138-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      13,
      -9.49,
@@ -1943,7 +1928,7 @@
    },
    {
     "id": "emergency-138-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      13,
      -9.58,
@@ -1961,7 +1946,7 @@
    },
    {
     "id": "hold-starboard-143-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      18,
      -9.49,
@@ -1979,7 +1964,7 @@
    },
    {
     "id": "emergency-143-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      18,
      -9.58,
@@ -1997,7 +1982,7 @@
    },
    {
     "id": "hold-starboard-148-5",
-    "circuit": "hold-starboard",
+    "circuit": "cargo",
     "position": [
      23,
      -9.49,
@@ -2015,7 +2000,7 @@
    },
    {
     "id": "emergency-148-0",
-    "circuit": "emergency",
+    "circuit": "cargo",
     "position": [
      23,
      -9.58,
@@ -2033,7 +2018,7 @@
    },
    {
     "id": "gallery-148-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      23,
      -11.52,
@@ -2051,7 +2036,7 @@
    },
    {
     "id": "gallery-152-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      27,
      -11.52,
@@ -2069,7 +2054,7 @@
    },
    {
     "id": "gallery-156-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      31,
      -11.52,
@@ -2087,7 +2072,7 @@
    },
    {
     "id": "gallery-160-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      35,
      -11.52,
@@ -2105,7 +2090,7 @@
    },
    {
     "id": "gallery-164-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      39,
      -11.52,
@@ -2123,7 +2108,7 @@
    },
    {
     "id": "gallery-168-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      43,
      -11.52,
@@ -2141,7 +2126,7 @@
    },
    {
     "id": "gallery-172-0",
-    "circuit": "gallery",
+    "circuit": "cargo",
     "position": [
      47,
      -11.52,

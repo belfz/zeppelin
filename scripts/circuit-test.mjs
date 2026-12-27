@@ -15,7 +15,14 @@ export function verifyCircuits(plan, gltf, glb) {
     () =>
       new Circuits({ ...plan, fixtures: [...fixtures, { ...fixtures[0], id: 'spare', circuit: 'lost' }] }),
   )
-  assert.throws(() => panel.setLevel('emergency', 0.5))
+  // Both outer rows, the centre row and the aft gallery share the entrance lever.
+  assert.throws(() => panel.setLevel('cargo', 0.05))
+  const cargo = fixtures.filter((f) => /^(hold-port|hold-starboard|emergency|gallery)-/.test(f.id))
+  assert.equal(cargo.length, 34)
+  panel.toggle('cargo')
+  for (const f of fixtures) assert.equal(panel.power(f.id), cargo.includes(f) ? 0 : 1, f.id)
+  panel.toggle('cargo')
+  for (const f of cargo) assert.equal(panel.power(f.id), 1, f.id)
   assert.throws(() => panel.setLevel('lounge', NaN))
   panel.setLevel('lounge', 0.4)
   assert.equal(panel.power('sconce-fore'), 0.4)
@@ -40,10 +47,10 @@ export function verifyCircuits(plan, gltf, glb) {
   // and export. Each diffuser must stay within its own fitting.
   const controls = gltf.nodes.filter((n) => n.extras?.switchCircuit)
   for (const { id } of circuits) {
-    const expected = id === 'emergency' ? 0 : id === 'aisle' ? 2 : 1
+    const expected = id === 'aisle' ? 2 : 1
     assert.equal(controls.filter((n) => n.extras.switchCircuit === id).length, expected, id)
   }
-  assert.equal(controls.length, 24)
+  assert.equal(controls.length, 22)
   const seen = new Set()
   const bin = 28 + glb.readUInt32LE(12)
   function data(index, n) {

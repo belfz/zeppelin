@@ -108,10 +108,7 @@ for number in range(1, 13):
 circuit("bridge", "Pilots’ cabin")
 circuit("forward", "Forward service")
 circuit("keel", "Service walkway")
-circuit("gallery", "Aft gallery")
-circuit("hold-port", "Port hold")
-circuit("hold-starboard", "Starboard hold")
-circuit("emergency", "Emergency route", 1)
+circuit("cargo", "Hold & gallery")
 
 
 def fixture(key, circuit_id, x, y, z, output=12, reach=3.25, direction=(0, -1, 0), beam=145):
@@ -120,7 +117,7 @@ def fixture(key, circuit_id, x, y, z, output=12, reach=3.25, direction=(0, -1, 0
     fixtures.append(dict(
         id=key, circuit=circuit_id, position=[round(x-125, 4), round(z, 4), round(-y, 4)],
         direction=list(direction), beam=beam, output=output, reach=reach,
-        color="ffd197" if circuit_id != "emergency" else "ffe0ac",
+        color="ffe0ac" if key.startswith("emergency-") else "ffd197",
     ))
     M.emitter = len(fixtures)
 
@@ -842,8 +839,9 @@ def wall(x, y, w, d):
         box((x, y, floor + h), (w + 0.024, d + 0.024, size), mat)
 
 
-def light(x, y, z, circuit_id, output=12, reach=3.25):
-    key = f"{circuit_id}-{x:g}-{y:g}" if not circuit_id.startswith("cabin-") else circuit_id + "-centre"
+def light(x, y, z, circuit_id, output=12, reach=3.25, *, row=None):
+    # Keep physical fixture IDs stable when wiring several rows to one switch.
+    key = f"{row or circuit_id}-{x:g}-{y:g}" if not circuit_id.startswith("cabin-") else circuit_id + "-centre"
     fixture(key, circuit_id, x, y, z - 0.22, output, reach)
     if (73 <= x <= 79 and abs(y) > 5.76) or circuit_id.startswith("cabin-"):
         # Spun brass escutcheon, stepped milk-glass diffuser and retaining button.
@@ -1015,11 +1013,11 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 if x < b:
                     tube((x, y, -15.7), (x + 5, y, -9.2), 0.068, iron, 5)
                     tube((x, y, -9.2), (x + 5, y, -15.7), 0.068, iron, 5)
-                light(x, s * 5, -9.27, "hold-port" if s < 0 else "hold-starboard", 22, 5.6)
+                light(x, s * 5, -9.27, "cargo", 22, 5.6, row="hold-port" if s < 0 else "hold-starboard")
                 if s == 1:
                     box((x, 0, -9.12), (0.23, 20, 0.32), frame)
                     box((x, 0, -9.32), (0.31, 20, 0.075), metal)
-                    light(x, 0, -9.36, "emergency", 9, 4.8)
+                    light(x, 0, -9.36, "cargo", 9, 4.8, row="emergency")
         else:
             for j in range(3):
                 tube(
@@ -1033,7 +1031,8 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 tube((x, y, -16), (x, y, -11.2), 0.105, frame, 6)
                 if s == 1:
                     tube((x, -w, -11.2), (x, w, -11.2), 0.095, iron)
-                    light(x, 0, -11.3, {48:"forward", 94:"keel", 148:"gallery"}[a], 13, 4.6)
+                    light(x, 0, -11.3, {48: "forward", 94: "keel", 148: "cargo"}[a], 13, 4.6,
+                          row="gallery" if a == 148 else None)
 for x in [48, 174]:
     barrier(x, 0, 0.1, 4.2)
     for h in (0.2, 0.65, 1.1):
@@ -1821,16 +1820,14 @@ for x in (68.33,89.67):
     switch("aisle", "AISLE", x, 1.335, 0)
 M.finish("Passenger switch plates", weld=True)
 group("12   •   Service switches")
-for key, label, x in [("forward", "FORWARD", 52), ("keel", "PASSAGE", 98), ("gallery", "GALLERY", 152)]:
+for key, label, x in [("forward", "FORWARD", 52), ("keel", "PASSAGE", 98)]:
     switch(key, label, x, -1.92, 180, pipe=True)
-for s in (-1, 1):
-    switch("hold-port" if s < 0 else "hold-starboard",
-           "HOLD P" if s < 0 else "HOLD S", 108.075, s*2, 90, pipe=True)
+switch("cargo", "HOLD + AFT", 108.075, -2, 90, pipe=True)
 M.finish("Cargo and service switch boxes", weld=True)
 # A solid aft facet of the control car beside the foot of the ladder.
 switch("bridge", "BRIDGE", 49.753, 0.26, -67.6, bridge=True)
 M.finish("Control car switch plate", weld=True)
-assert set(handles) == set(circuits) - {"emergency"}
+assert set(handles) == set(circuits)
 assert all(handles.count(key) <= (2 if key == "aisle" else 1) for key in circuits)
 bpy.data.objects.remove(prototype)
 

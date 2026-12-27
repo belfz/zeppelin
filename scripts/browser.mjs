@@ -120,16 +120,16 @@ try {
       timeout: 5000,
     })
   }
-  await expectAction('Turn off · Port hold')
+  await expectAction('Turn off · Hold & gallery')
   await page.keyboard.down('e')
   await page.keyboard.down('e')
   await page.keyboard.up('e')
-  await expectAction('Turn on · Port hold')
+  await expectAction('Turn on · Hold & gallery')
   assert.equal(await page.evaluate(() => window.clicks), 1)
   await page.keyboard.press('m')
   await soundState('suspended')
   await page.keyboard.press('e')
-  await expectAction('Turn off · Port hold')
+  await expectAction('Turn off · Hold & gallery')
   assert.equal(await page.evaluate(() => window.clicks), 1)
   await page.keyboard.press('m')
   await soundState('playing')
@@ -221,7 +221,7 @@ try {
   await touch.tap('[data-mode=interior]')
   for (const [name, title] of [
     ['Lounge', 'Lounge'],
-    ['Cargo hold', 'Port hold'],
+    ['Cargo hold', 'Hold & gallery'],
   ]) {
     await touch.tap('#location')
     await touch.locator('#list button').filter({ hasText: name }).tap()
