@@ -89,6 +89,10 @@ Keep fixed switch pivots and navigation arrays immutable. If a future task moves
 | Indexed, 2160 × 1350 | 0.2 ms | 60 fps | 16.7 ms |
 | Indexed, 2880 × 1800 | 0.2 ms | 48.1 fps | 33.4 ms |
 
-The final [Automatic run](indexed/results.json) held 60 fps throughout the short workloads, including both relay sequences. The [Full resolution run](indexed/full.json) still dropped frames in the working areas even after removing most of the CPU cost of targeting. Use Automatic for the high-density display. Timing samples describe warmed views and exclude initial creation of the local triangle bounds. For a first visit, those bounds are built on demand.
+Before the aisle correction, the [Automatic run](indexed/results.json) held 60 fps throughout the short workloads, including both relay sequences. The [Full resolution run](indexed/full.json) still dropped frames in the working areas even after removing most of the CPU cost of targeting. Use Automatic for the high-density display. Timing samples describe warmed views and exclude initial creation of the local triangle bounds. For a first visit, those bounds are built on demand.
 
-The [final 72 m lounge walk](indexed/lounge.json) held 60 fps with 163 median camera draws and a 16.8 ms p99 frame interval.
+The [indexed 72 m lounge walk](indexed/lounge.json) held 60 fps with 163 median camera draws and a 16.8 ms p99 frame interval.
+
+### Corrected stack
+
+With the forward structure restored, the [new Automatic run](sightlines/results.json) recorded 60 fps from the aft gallery at both tested densities on the M1 Max. Median gallery work was 196 draws and 563,070 triangles, compared with 283 draws and 717,337 triangles before optimisation. This exceeds the initial 500,000 triangle target. Keeping visible details takes priority. The two-way walk also held 60 fps, with a 16.8 ms p99 frame interval. All 20 sightlines matched full geometry within the test tolerance at noon and midnight. The Full resolution numbers above predate this correction.
