@@ -155,8 +155,9 @@ def fin():
 
 envelope()
 fin()
+# Preserve the original canvas and deck random sequence after moving the carpet to surfaces.py.
+rng.standard_normal((512, 512))
 for name, base, noise in [
-    ("carpet", (140, 52, 34), 12),
     ("canvas", (196, 144, 93), 6),
     ("deck", (93, 99, 99), 10),
 ]:
