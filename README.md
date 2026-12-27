@@ -33,9 +33,11 @@ Pitch and roll in the voyage panel tilt the horizon and natural light relative t
 
 ## Ship lighting
 
-Choose **Interior → Seating bay** and press **L** or tap the sun beside the location menu. Under **Circuits**, turn off the lounge ceiling, select the lounge sconces, then switch off the forward sconce. Each circuit remembers its brightness and individual lamp switches. **Save** records all 21 circuits locally. **Restore** recalls them. See the [noon and midnight comparisons](docs/circuits/README.md).
+Choose **Interior → Lounge** to face the switch near the aft corner of the cabin block. Press **E** or tap **Turn off · Lounge**. The ceiling lights and wall sconces go out together. The prompt shows the next action. You can also walk up to a switch and aim with the mouse or arrow keys.
 
-**Light study** keeps the passenger deck comparison controls separate. Adjust **Manual daylight** or select **Bow** or **Stern** to override daylight. **Lamp override** temporarily sets all passenger lamps to one level. Select **Circuits** to resume the voyage sky and your switches. The fixed benchmark retains the manual 80% bow light and nominal 75% lamp output. Click the scene to resume mouse look.
+Each room and promenade has one switch. Look inside each cabin beside the door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** puts you by the port switch. The opposite post controls the starboard side. The centre safety lights stay on. Your settings follow you between locations and views until you reload the viewer.
+
+See the [switch locations and noon and midnight comparisons](docs/circuits/README.md). Run `npm run baseline` to reproduce the fixed 80% bow light and 75% lamp reference, plus the stern and lamps-only views.
 
 The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.
 

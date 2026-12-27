@@ -2,7 +2,7 @@
 
 [Issue #4](https://github.com/belfz/zeppelin/issues/4) · Stations 73–79 · 27 December 2026
 
-Choose **Interior → Seating bay** and press **L**. The sun button next to the room menu opens the same controls. Try switching **Bow** to **Stern** while watching the chair backs and the shadow of the teapot on the panelling. Reduce daylight to zero to see the contribution of the ceiling lamps and wall lights. Use **Reset** in the panel to return to the reference settings.
+Run `npm run baseline` to reproduce the original bow, stern and lamps-only views. Compare the chair backs and the shadow of the teapot on the panelling. In the viewer, choose **Interior → Lounge** and press **E** at the [wall switch](../../circuits/README.md) to control the ceiling lamps and wall lights together.
 
 ![Daylight through the port windows falls on the aft chair, tea service and walnut panels](seating.jpg)
 

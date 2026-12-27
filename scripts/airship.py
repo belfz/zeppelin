@@ -98,16 +98,19 @@ def circuit(key, title, minimum=0.1):
     circuits[key] = dict(id=key, title=title, minimum=minimum)
 
 
-circuit("lounge", "Lounge ceiling")
-circuit("sconces", "Lounge sconces")
+circuit("lounge", "Lounge")
+circuit("port-walk", "Port promenade")
+circuit("starboard-walk", "Starboard promenade")
 circuit("dining", "Dining room")
 circuit("aisle", "Cabin aisle")
 for number in range(1, 13):
     circuit(f"cabin-{number:02}", f"Cabin {number:02}")
 circuit("bridge", "Pilots’ cabin")
-circuit("keel", "Service passages")
-circuit("hold-port", "Hold · port")
-circuit("hold-starboard", "Hold · starboard")
+circuit("forward", "Forward service")
+circuit("keel", "Service walkway")
+circuit("gallery", "Aft gallery")
+circuit("hold-port", "Port hold")
+circuit("hold-starboard", "Starboard hold")
 circuit("emergency", "Emergency route", 1)
 
 
@@ -927,6 +930,8 @@ for x in range(64, 94):
                     # Align each diffuser with its actual partition bay.
                     continue
                 key = "aisle" if y < 5.7 else "lounge" if s < 0 else "dining"
+                if y == 10.36:
+                    key = "port-walk" if s < 0 else "starboard-walk"
                 light(65 if x == 64 else x, s * y, -13, key)
             box((x, 7.7 * s, -13.033), (0.043, 4.4, 0.066), brass)
 for s in (-1, 1):
@@ -1028,7 +1033,7 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 tube((x, y, -16), (x, y, -11.2), 0.105, frame, 6)
                 if s == 1:
                     tube((x, -w, -11.2), (x, w, -11.2), 0.095, iron)
-                    light(x, 0, -11.3, "keel", 13, 4.6)
+                    light(x, 0, -11.3, {48:"forward", 94:"keel", 148:"gallery"}[a], 13, 4.6)
 for x in [48, 174]:
     barrier(x, 0, 0.1, 4.2)
     for h in (0.2, 0.65, 1.1):
@@ -1372,7 +1377,7 @@ def frieze():
                 r = 0.107 - i * 0.014
                 h = 1.865 + k * (0.232 + 0.018 * i)
                 lathe(x, -0.129, h, [(0, r), (0.014, r)], brass, 24)
-        fixture("sconce-" + ("fore" if side < 0 else "aft"), "sconces",
+        fixture("sconce-" + ("fore" if side < 0 else "aft"), "lounge",
                 76+x, -6.075, floor+1.865, 0.76, 2.1, (0, 0, 1), 230)
         lathe(x, -0.129, 1.645, [(0, 0.079), (0.445, 0.079)], lamp, 24)
         for i in range(-3, 4):
@@ -1703,6 +1708,131 @@ def contacts():
 
 
 contacts()
+
+
+# Recessed switches. Local -Y faces the user. Bake fixed hardware into a
+# shared mesh for each deck and reuse one pivoted lever throughout the ship.
+group("10   •   Electrical fittings")
+insulator = material("Black phenolic", "241b18", 0.08, 0.26)
+plate_gold = material("Aged brass trim", "d7a665", 0.73, 0.33)
+enamel = material("Switch enamel", "17303a", 0.25, 0.33)
+lettering = material("Ivory inlay", "fff0ba", rough=0.46, emit=0.43)
+toggle_tip = material("Porcelain toggle", "fff0d0", rough=0.24, emit=0.14)
+tube((0, 0, 0), (0, -0.035, 0), 0.007, toggle_tip, 16, 0.01)
+tube((0, -0.035, 0), (0, -0.045, 0), 0.01, toggle_tip, 16, 0.014)
+tube((0, -0.045, 0), (0, -0.068, 0), 0.014, toggle_tip, 16, 0.012)
+tube((0, -0.068, 0), (0, -0.072, 0), 0.012, toggle_tip, 16, 0.008)
+prototype = M.finish("Porcelain lever", pivot=(0, 0, 0), weld=True)
+collection.objects.unlink(prototype)
+handles = []
+
+
+def legend(text, height, size, depth):
+    # Tessellate Blender's built-in font into the plate so the lettering
+    # works offline, even at grazing angles, without a draw call per label.
+    font = bpy.data.curves.new("Legend", "FONT")
+    font.body = text
+    font.align_x = "CENTER"
+    font.align_y = "CENTER"
+    font.size = size
+    font.space_character = 1.08
+    obj = bpy.data.objects.new("Legend", font)
+    collection.objects.link(obj)
+    deps = bpy.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(deps)
+    mesh = evaluated.to_mesh()
+    width = max(v.co.x for v in mesh.vertices) - min(v.co.x for v in mesh.vertices)
+    shrink = min(1, 0.161 / width)
+    for face in mesh.polygons:
+        M.face([(mesh.vertices[i].co.x * shrink, -depth, height + mesh.vertices[i].co.y * shrink)
+                for i in face.vertices], lettering)
+    evaluated.to_mesh_clear()
+    bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.data.curves.remove(font)
+
+
+def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False):
+    assert key in circuits
+    start = len(M.v)
+    origin = V((x, y, (bridge_floor if bridge else floor) + height))
+    rotation = Quaternion((0, 0, 1), radians(angle))
+    if bridge:
+        # Match the slope of the aft control car bulkhead.
+        rotation = rotation @ Quaternion((1, 0, 0), radians(-10))
+    if pipe:
+        # Split collars on a conduit rising from the rail, compression gland
+        # and a back box with mounting ears, all behind the faceplate.
+        tube((0, 0.075, -0.46), (0, 0.075, 0.205), 0.027, iron, 16)
+        for z in (-0.31, -0.08, 0.09):
+            tube((0, 0.075, z-0.017), (0, 0.075, z+0.017), 0.036, metal, 16)
+            box((0, 0.032, z), (0.117, 0.028, 0.031), iron)
+            for u in (-0.046, 0.046):
+                tube((u, 0.04, z), (u, 0.012, z), 0.008, plate_gold, 6)
+        box((0, 0.022, 0), (0.174, 0.044, 0.226), iron)
+        tube((0, 0.018, -0.17), (0, 0.018, -0.09), 0.014, iron)
+        tube((0, 0.018, -0.15), (0, 0.018, -0.123), 0.022, plate_gold, 6)
+        tube((0, 0.018, -0.32), (0, 0.018, -0.17), 0.009, dark)
+    box((0, -0.006, 0.008), (0.214, 0.014, 0.27), insulator)
+    box((0, -0.016, 0.008), (0.204, 0.008, 0.26), plate_gold)
+    box((0, -0.021, 0.008), (0.195, 0.005, 0.251), enamel)
+    rectangle_frame(0, -0.024, 0.008, 0.18, 0.231, 0.002, 0.002, plate_gold)
+    box((0, -0.024, 0.075), (0.179, 0.002, 0.002), plate_gold)
+    for sign in (-1, 1):
+        for k in (-1, 1):
+            u, h = 0.073*sign, 0.051*k
+            tube((u,-0.023,h), (u,-0.027,h), 0.007, plate_gold, 12, 0.005)
+            box((u, -0.0273, h), (0.008, 0.001, 0.0016), dark)
+    for d, e, r, mat, sides in [
+        (0.023,0.03,0.045,plate_gold,32), (0.03,0.043,0.039,insulator,32),
+        (0.043,0.048,0.028,plate_gold,8), (0.048,0.054,0.021,iron,24),
+    ]:
+        tube((0,-d,0), (0,-e,0), r, mat, sides)
+    legend(label, 0.099, 0.032, 0.0245)
+    legend("ON", 0.059, 0.022, 0.0245)
+    legend("OFF", -0.079, 0.025, 0.0245)
+    for i in range(start,len(M.v)):
+        M.v[i] = origin + rotation @ V(M.v[i])
+    lever = prototype.copy()
+    lever.name = f"Switch {key} {len(handles)+1:02}"
+    lever.location = origin - V((125,0,0)) + rotation @ V((0,-0.054,0))
+    lever.rotation_mode = "QUATERNION"
+    lever.rotation_quaternion = rotation @ Quaternion((1,0,0), radians(-34))
+    lever["switchCircuit"] = key
+    lever["throwDegrees"] = 34
+    if collection["passengerDeck"]:
+        lever["passengerDeck"] = True
+    if bridge:
+        lever["bridgeSwitch"] = True
+    collection.objects.link(lever)
+    handles.append(key)
+
+
+group("11   •   Saloon switches", passenger=True)
+for sign, face in [(-1,0), (1,180)]:
+    port = sign < 0
+    switch("lounge" if port else "dining", "LOUNGE" if port else "DINING",
+           89.4 if port else 68.6, sign*5.77, face)
+    switch("port-walk" if port else "starboard-walk", "PROMENADE", 64.06, sign*10.4, 90)
+    for n in range(6):
+        number = 2*n + (1 if port else 2)
+        switch(f"cabin-{number:02}", f"CABIN {number:02}", 68 + (n+0.5)*22/6 - 1.05,
+               sign*1.465, face)
+for x in (68.33,89.67):
+    switch("aisle", "AISLE", x, 1.335, 0)
+M.finish("Passenger switch plates", weld=True)
+group("12   •   Service switches")
+for key, label, x in [("forward", "FORWARD", 52), ("keel", "PASSAGE", 98), ("gallery", "GALLERY", 152)]:
+    switch(key, label, x, -1.92, 180, pipe=True)
+for s in (-1, 1):
+    switch("hold-port" if s < 0 else "hold-starboard",
+           "HOLD P" if s < 0 else "HOLD S", 108.075, s*2, 90, pipe=True)
+M.finish("Cargo and service switch boxes", weld=True)
+# A solid aft facet of the control car beside the foot of the ladder.
+switch("bridge", "BRIDGE", 49.753, 0.26, -67.6, bridge=True)
+M.finish("Control car switch plate", weld=True)
+assert set(handles) == set(circuits) - {"emergency"}
+assert all(handles.count(key) <= (2 if key == "aisle" else 1) for key in circuits)
+bpy.data.objects.remove(prototype)
 
 
 # Bounds for the player's feet and the full-height partitions on the same station grid.

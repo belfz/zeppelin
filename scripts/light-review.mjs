@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { canStand } from '../src/walk.js'
+import { readFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build, preview } from 'vite'
@@ -59,6 +60,9 @@ try {
         ({ heading, hour, stop }) => {
           const { walk, voyage, lighting } = window.lounge
           if (stop) walk.go(stop)
+          // Keep the original wide comparison poses as the player arrivals now face switches.
+          if (stop === 'Dining room') Object.assign(walk, { x: 66.8, y: 7.3, yaw: 1.93, pitch: -0.08 })
+          if (stop === 'Cargo hold') Object.assign(walk, { x: 110, y: -6.8, yaw: 1.96, pitch: 0.08 })
           voyage.setTime(Date.UTC(1936, 5, 1, hour))
           voyage.setObserver({ ...voyage.observer, heading })
           lighting.update({ automatic: true })
@@ -157,18 +161,15 @@ try {
       walk.go('Seating bay')
       walk.pitch = -0.19
       lighting.circuits.setLevel('lounge', 1)
-      lighting.circuits.setLevel('sconces', 1)
+      lighting.circuits.setLevel('port-walk', 1)
     }, hour)
     const all = await shot(name + '-all')
     const saved = await page.evaluate(() => {
       const { circuits } = window.lounge.lighting
-      circuits.setLevel('lounge', 0)
-      return circuits.toJSON()
+      const state = circuits.toJSON()
+      circuits.toggle('lounge')
+      return state
     })
-    const both = await shot(name + '-sconces')
-    await page.evaluate(() => window.lounge.lighting.circuits.setFixture('sconce-fore', false))
-    const one = await shot(name + '-aft')
-    await page.evaluate(() => window.lounge.lighting.circuits.setLevel('sconces', 0))
     const off = await shot(name + '-off')
     await page.evaluate((saved) => window.lounge.lighting.circuits.restore(saved), saved)
     const restored = await shot(name + '-restore')
@@ -183,17 +184,102 @@ try {
     const single = await shot(name + '-cabin-off')
     const half = (frame, left) => frame.filter((_, i) => i % (96 * 4) < 48 * 4 === left)
     const result = (report.circuits[name] = {
-      ceiling: difference(all, both),
-      fore: difference(both, one),
-      aft: difference(one, off),
-      restored: difference(both, restored),
+      lounge: difference(all, off),
+      restored: difference(all, restored),
       left: difference(half(adjacent, true), half(single, true)),
       right: difference(half(adjacent, false), half(single, false)),
     })
     console.log(name, result)
-    assert.ok(result.ceiling > 2 && result.fore > 0.15 && result.aft > 0.15 && result.restored < 0.1)
+    assert.ok(result.lounge > 2 && result.restored < 0.1)
     assert.ok(Math.max(result.left, result.right) > 1 && Math.min(result.left, result.right) < 0.1)
   }
+  // Approach each Blender pivot from a legal standing position at midnight.
+  const plates = await page.evaluate(() => {
+    const { T, ship, lighting } = window.lounge
+    lighting.circuits.setLevel('cabin-01', 1)
+    return ship.children
+      .filter((n) => n.userData.switchCircuit)
+      .map((n) => {
+        const id = n.userData.switchCircuit
+        const outward = new T.Vector3(0, 0, 1).applyQuaternion(n.quaternion).setY(0).normalize()
+        const distance = id === 'bridge' ? 1.16 : 0.72
+        const pose = {
+          x: n.position.x + 125 + outward.x * distance,
+          y: -n.position.z - outward.z * distance,
+          yaw: Math.atan2(-outward.x, outward.z),
+          pitch: -Math.atan2(0.25, distance),
+          onBridge: id === 'bridge',
+          bob: 0,
+        }
+        return { id, title: lighting.circuits.groups.get(id).title, pose }
+      })
+  })
+  const nav = JSON.parse(readFileSync('public/deck.json', 'utf8'))
+  async function approach(pose) {
+    assert.ok(canStand(nav, pose.x, pose.y, pose.onBridge), JSON.stringify(pose))
+    return page.evaluate(async (pose) => {
+      Object.assign(window.lounge.walk, pose)
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const action = document.querySelector('#ladder')
+      return action.hidden ? null : action.lastElementChild.textContent
+    }, pose)
+  }
+  plates.sort((a, b) => a.id.localeCompare(b.id) || a.pose.x - b.pose.x)
+  let aisleOn = true
+  for (const { id, title, pose } of plates) {
+    if (id === 'aisle' && !aisleOn) {
+      // Walk from the forward plate to the aft one with the lights out.
+      // Both face across the aisle, so D carries us aft without turning.
+      await page.keyboard.down('Shift')
+      await page.keyboard.down('d')
+      await page.waitForFunction((x) => window.lounge.walk.x >= x - 0.2, pose.x, { timeout: 10000 })
+      await page.keyboard.up('d')
+      await page.keyboard.up('Shift')
+      assert.equal(await page.locator('#ladder span').textContent(), 'Turn on · Cabin aisle')
+      assert.equal(await page.locator('#ladder').evaluate((el) => el.hidden), false)
+    }
+    const action = await approach(pose)
+    assert.equal(action, 'Turn ' + (id === 'aisle' && !aisleOn ? 'on' : 'off') + ' · ' + title, id)
+    if (['lounge', 'bridge', 'hold-port'].includes(id)) await shot('switch-' + id)
+    if (id === 'aisle') {
+      await page.keyboard.press('e')
+      aisleOn = !aisleOn
+      await settle()
+      const angles = await page.evaluate(() =>
+        window.lounge.ship.children
+          .filter((n) => n.userData.switchCircuit === 'aisle')
+          .map((n) => n.rotation.x),
+      )
+      assert.equal(angles.length, 2)
+      for (const angle of angles)
+        assert.ok(Math.abs(angle - ((aisleOn ? -1 : 1) * 34 * Math.PI) / 180) < 0.001)
+    }
+  }
+  const { pose } = plates.find((p) => p.id === 'lounge')
+  assert.equal(await approach({ ...pose, y: pose.y - 1.6 }), null)
+  await page.keyboard.press('e')
+  await page.evaluate(() => {
+    const { T, ship } = window.lounge
+    const wall = new T.Mesh(new T.BoxGeometry(0.4, 0.55, 0.16), new T.MeshBasicMaterial())
+    wall.name = 'test-wall'
+    wall.position.copy(ship.children.find((n) => n.userData.switchCircuit === 'lounge').position)
+    wall.position.z += 0.35
+    ship.add(wall)
+  })
+  assert.equal(await approach(pose), null)
+  await page.keyboard.press('e')
+  await page.evaluate(() => {
+    const { ship } = window.lounge
+    ship.remove(ship.getObjectByName('test-wall'))
+  })
+  assert.equal(await approach(pose), 'Turn off · Lounge')
+  await page.keyboard.press('e')
+  await shot('switch-off')
+  assert.equal(await approach(pose), 'Turn on · Lounge')
+  report.switches = plates.length
+  assert.equal(plates.length, 24)
+  console.log('Checked all switches, both aisle levers, blocked and distant use.')
   writeFileSync(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])
   assert.ok(report.crate.blocked > 1 && report.crate.restored < 0.1)

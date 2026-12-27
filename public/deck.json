@@ -3,12 +3,17 @@
   "circuits": [
    {
     "id": "lounge",
-    "title": "Lounge ceiling",
+    "title": "Lounge",
     "minimum": 0.1
    },
    {
-    "id": "sconces",
-    "title": "Lounge sconces",
+    "id": "port-walk",
+    "title": "Port promenade",
+    "minimum": 0.1
+   },
+   {
+    "id": "starboard-walk",
+    "title": "Starboard promenade",
     "minimum": 0.1
    },
    {
@@ -87,18 +92,28 @@
     "minimum": 0.1
    },
    {
+    "id": "forward",
+    "title": "Forward service",
+    "minimum": 0.1
+   },
+   {
     "id": "keel",
-    "title": "Service passages",
+    "title": "Service walkway",
+    "minimum": 0.1
+   },
+   {
+    "id": "gallery",
+    "title": "Aft gallery",
     "minimum": 0.1
    },
    {
     "id": "hold-port",
-    "title": "Hold \u00b7 port",
+    "title": "Port hold",
     "minimum": 0.1
    },
    {
     "id": "hold-starboard",
-    "title": "Hold \u00b7 starboard",
+    "title": "Starboard hold",
     "minimum": 0.1
    },
    {
@@ -217,8 +232,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-65--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-65--10.36",
+    "circuit": "port-walk",
     "position": [
      -60,
      -13.22,
@@ -271,8 +286,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-65-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-65-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -60,
      -13.22,
@@ -343,8 +358,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-67--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-67--10.36",
+    "circuit": "port-walk",
     "position": [
      -58,
      -13.22,
@@ -397,8 +412,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-67-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-67-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -58,
      -13.22,
@@ -451,8 +466,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-70--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-70--10.36",
+    "circuit": "port-walk",
     "position": [
      -55,
      -13.22,
@@ -487,8 +502,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-70-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-70-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -55,
      -13.22,
@@ -541,8 +556,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-73--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-73--10.36",
+    "circuit": "port-walk",
     "position": [
      -52,
      -13.22,
@@ -577,8 +592,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-73-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-73-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -52,
      -13.22,
@@ -631,8 +646,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-76--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-76--10.36",
+    "circuit": "port-walk",
     "position": [
      -49,
      -13.22,
@@ -667,8 +682,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-76-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-76-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -49,
      -13.22,
@@ -721,8 +736,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-79--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-79--10.36",
+    "circuit": "port-walk",
     "position": [
      -46,
      -13.22,
@@ -757,8 +772,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-79-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-79-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -46,
      -13.22,
@@ -811,8 +826,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-82--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-82--10.36",
+    "circuit": "port-walk",
     "position": [
      -43,
      -13.22,
@@ -847,8 +862,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-82-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-82-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -43,
      -13.22,
@@ -901,8 +916,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-85--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-85--10.36",
+    "circuit": "port-walk",
     "position": [
      -40,
      -13.22,
@@ -937,8 +952,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-85-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-85-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -40,
      -13.22,
@@ -991,8 +1006,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-88--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-88--10.36",
+    "circuit": "port-walk",
     "position": [
      -37,
      -13.22,
@@ -1027,8 +1042,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-88-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-88-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -37,
      -13.22,
@@ -1099,8 +1114,8 @@
     "color": "ffd197"
    },
    {
-    "id": "lounge-91--10.36",
-    "circuit": "lounge",
+    "id": "port-walk-91--10.36",
+    "circuit": "port-walk",
     "position": [
      -34,
      -13.22,
@@ -1153,8 +1168,8 @@
     "color": "ffd197"
    },
    {
-    "id": "dining-91-10.36",
-    "circuit": "dining",
+    "id": "starboard-walk-91-10.36",
+    "circuit": "starboard-walk",
     "position": [
      -34,
      -13.22,
@@ -1387,8 +1402,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-48-0",
-    "circuit": "keel",
+    "id": "forward-48-0",
+    "circuit": "forward",
     "position": [
      -77,
      -11.52,
@@ -1405,8 +1420,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-52-0",
-    "circuit": "keel",
+    "id": "forward-52-0",
+    "circuit": "forward",
     "position": [
      -73,
      -11.52,
@@ -1423,8 +1438,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-56-0",
-    "circuit": "keel",
+    "id": "forward-56-0",
+    "circuit": "forward",
     "position": [
      -69,
      -11.52,
@@ -1441,8 +1456,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-60-0",
-    "circuit": "keel",
+    "id": "forward-60-0",
+    "circuit": "forward",
     "position": [
      -65,
      -11.52,
@@ -2017,8 +2032,8 @@
     "color": "ffe0ac"
    },
    {
-    "id": "keel-148-0",
-    "circuit": "keel",
+    "id": "gallery-148-0",
+    "circuit": "gallery",
     "position": [
      23,
      -11.52,
@@ -2035,8 +2050,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-152-0",
-    "circuit": "keel",
+    "id": "gallery-152-0",
+    "circuit": "gallery",
     "position": [
      27,
      -11.52,
@@ -2053,8 +2068,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-156-0",
-    "circuit": "keel",
+    "id": "gallery-156-0",
+    "circuit": "gallery",
     "position": [
      31,
      -11.52,
@@ -2071,8 +2086,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-160-0",
-    "circuit": "keel",
+    "id": "gallery-160-0",
+    "circuit": "gallery",
     "position": [
      35,
      -11.52,
@@ -2089,8 +2104,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-164-0",
-    "circuit": "keel",
+    "id": "gallery-164-0",
+    "circuit": "gallery",
     "position": [
      39,
      -11.52,
@@ -2107,8 +2122,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-168-0",
-    "circuit": "keel",
+    "id": "gallery-168-0",
+    "circuit": "gallery",
     "position": [
      43,
      -11.52,
@@ -2125,8 +2140,8 @@
     "color": "ffd197"
    },
    {
-    "id": "keel-172-0",
-    "circuit": "keel",
+    "id": "gallery-172-0",
+    "circuit": "gallery",
     "position": [
      47,
      -11.52,
@@ -2144,7 +2159,7 @@
    },
    {
     "id": "sconce-fore",
-    "circuit": "sconces",
+    "circuit": "lounge",
     "position": [
      -51.2,
      -14.135,
@@ -2162,7 +2177,7 @@
    },
    {
     "id": "sconce-aft",
-    "circuit": "sconces",
+    "circuit": "lounge",
     "position": [
      -46.8,
      -14.135,

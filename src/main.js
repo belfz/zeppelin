@@ -19,11 +19,9 @@ import {
   Keyboard,
   Volume2,
   VolumeX,
-  Sun,
 } from 'lucide'
 import { Ambience } from './ambience.js'
-import { circuitPanel } from './circuit-panel.js'
-import { defaultLight } from './deck-lighting.js'
+import { shipSwitches } from './switches.js'
 import { makeWorld } from './world.js'
 import { skySampler } from './astronomy.js'
 import { VoyageClock } from './voyage-clock.js'
@@ -48,7 +46,6 @@ const icons = {
   Keyboard,
   Volume2,
   VolumeX,
-  Sun,
 }
 const refreshIcons = () => createIcons({ icons })
 const canvas = $('#view')
@@ -80,7 +77,9 @@ async function start() {
     const silent = ambience.muted || ambience.failed
     const action = ambience.failed
       ? 'Sound unavailable'
-      : silent ? 'Unmute interior sound' : 'Mute interior sound'
+      : silent
+        ? 'Unmute interior sound'
+        : 'Mute interior sound'
     sound.disabled = volume.disabled = ambience.failed
     sound.title = ambience.failed ? action : action + ' (M)'
     sound.setAttribute('aria-label', action)
@@ -93,7 +92,20 @@ async function start() {
   volume.oninput = () => ambience.setVolume(volume.valueAsNumber / 100)
   updateSound()
   const ladder = $('#ladder')
-  ladder.onclick = () => walk.useLadder()
+  const { circuits } = world.deckLighting
+  const switches = shipSwitches(world.ship, circuits)
+  function available() {
+    return walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
+  }
+  function interact() {
+    if (!available()) return
+    const target = switches.focus(camera)
+    if (target) {
+      circuits.toggle(target.id)
+      ambience.click(target.position, walk, !!circuits.level(target.id))
+    } else walk.useLadder()
+  }
+  ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
   let mode, homeDistance
   function resize() {
@@ -122,49 +134,8 @@ async function start() {
     walk.keys.clear()
     walk.releaseMouse()
   })
-  const lighting = $('#lighting')
-  const toggleLight = $('#light-toggle')
-  const levels = lighting.querySelectorAll('#review input[type=range]')
-  const refreshCircuits = circuitPanel(world.deckLighting.circuits, setLighting)
-  function setLighting(patch, commit) {
-    if (patch) world.deckLighting.update(patch, commit)
-    const { settings } = world.deckLighting
-    for (const input of levels) {
-      input.value = settings[input.id]
-      input.previousElementSibling.value = input.value + '%'
-    }
-    $('#follow-sky').checked = settings.automatic
-    $('#bow').setAttribute('aria-pressed', String(settings.fromBow))
-    $('#stern').setAttribute('aria-pressed', String(!settings.fromBow))
-  }
-  for (const input of levels) {
-    input.oninput = () => {
-      const patch = { [input.id]: input.valueAsNumber }
-      if (input.id === 'daylight') patch.automatic = false
-      if (input.id === 'lamps') patch.override = true
-      setLighting(patch, false)
-    }
-    input.onchange = () => setLighting({ [input.id]: input.valueAsNumber })
-  }
-  $('#follow-sky').onchange = (e) => setLighting({ automatic: e.target.checked })
-  $('#bow').onclick = () => setLighting({ fromBow: true, automatic: false })
-  $('#stern').onclick = () => setLighting({ fromBow: false, automatic: false })
-  $('#light-reset').onclick = () => setLighting(defaultLight)
-  toggleLight.onclick = () => {
-    const opening = lighting.hidden
-    closeMenus()
-    if (!opening) return
-    walk.releaseMouse()
-    walk.keys.clear()
-    refreshCircuits()
-    setLighting()
-    lighting.hidden = false
-    toggleLight.setAttribute('aria-expanded', 'true')
-  }
   function closeMenus() {
     panel.close()
-    lighting.hidden = true
-    toggleLight.setAttribute('aria-expanded', 'false')
     list.hidden = true
     location.setAttribute('aria-expanded', 'false')
   }
@@ -347,10 +318,8 @@ async function start() {
     if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
-    if (!lighting.hidden && !['Escape','l','L'].includes(e.key)) return
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return
     if (!e.repeat) {
-      if (e.code === 'KeyL' && walk.active) toggleLight.click()
       if (e.key === 'Escape') {
         closeMenus()
         walk.releaseMouse()
@@ -358,7 +327,7 @@ async function start() {
       if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
       if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
-      if (e.code === 'KeyE' && list.hidden && lighting.hidden) walk.useLadder()
+      if (e.code === 'KeyE') interact()
       if (e.code === 'KeyF') $('#full').click()
     }
     if (walk.active) walk.keys.add(e.code)
@@ -377,13 +346,18 @@ async function start() {
     if (!document.hidden) voyage.tick(time)
     const sky = sampleSky(voyage)
     panel.refresh(sky)
+    switches.update(dt)
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)
       ambience.update(walk)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
-      const action = walk.ladderAction
-      ladder.hidden = !action || !list.hidden || !lighting.hidden
+      const canInteract = available()
+      const target = canInteract && switches.focus(camera)
+      const action = target
+        ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
+        : walk.ladderAction
+      ladder.hidden = !canInteract || !action
       if (action && ladder.lastElementChild.textContent !== action)
         ladder.lastElementChild.textContent = action
     } else {

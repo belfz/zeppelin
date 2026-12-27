@@ -41,7 +41,6 @@ export class Circuits {
     }
     this.levels = new Map(circuits.map((c) => [c.id, 1]))
     this.off = new Set()
-    this.disabled = new Set()
   }
 
   level(id) {
@@ -52,7 +51,7 @@ export class Circuits {
   power(id) {
     const f = this.fixtures.get(id)
     if (!f) throw new Error('Unknown lamp ' + id)
-    return this.disabled.has(id) ? 0 : this.level(f.circuit)
+    return this.level(f.circuit)
   }
 
   setLevel(id, value) {
@@ -71,20 +70,11 @@ export class Circuits {
     this.setLevel(id, this.level(id) ? 0 : this.levels.get(id))
   }
 
-  setFixture(id, on) {
-    if (!this.fixtures.has(id) || typeof on !== 'boolean') throw new Error('Invalid lamp command')
-    if (this.disabled.has(id) === !on) return
-    if (on) this.disabled.delete(id)
-    else this.disabled.add(id)
-    this.changed()
-  }
-
   toJSON() {
     return {
       version: 1,
       levels: Object.fromEntries(this.levels),
       off: [...this.off],
-      disabled: [...this.disabled],
     }
   }
 
@@ -94,8 +84,7 @@ export class Circuits {
       !state.levels ||
       typeof state.levels !== 'object' ||
       Array.isArray(state.levels) ||
-      !Array.isArray(state.off) ||
-      !Array.isArray(state.disabled)
+      !Array.isArray(state.off)
     )
       throw new Error('Invalid circuit save')
     // Validate the entire save before changing the ship. Newly fitted circuits
@@ -103,10 +92,8 @@ export class Circuits {
     const next = new Circuits({ circuits: [...this.groups.values()], fixtures: [...this.fixtures.values()] })
     for (const [id, value] of Object.entries(state.levels)) next.setLevel(id, value)
     for (const id of state.off) next.setLevel(id, 0)
-    for (const id of state.disabled) next.setFixture(id, false)
     this.levels = next.levels
     this.off = next.off
-    this.disabled = next.disabled
     this.changed()
   }
 }

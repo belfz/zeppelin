@@ -37,7 +37,7 @@ export function loopBuffer(context, audio, overlap) {
     const out = loop.getChannelData(channel)
     out.set(input.subarray(edge + fade, edge + fade + length))
     for (let i = 0; i < fade; i++) {
-      const t = (i / (fade - 1)) * Math.PI / 2
+      const t = ((i / (fade - 1)) * Math.PI) / 2
       const j = length - fade + i
       out[j] = out[j] * Math.cos(t) + input[edge + i] * Math.sin(t)
     }
@@ -167,6 +167,36 @@ export class Ambience {
       this.creak(mix.frame)
       this.nextCue = now + 9 + Math.random() * 14
     }
+  }
+
+  // Two short impacts, the spring releasing and the porcelain toggle seating.
+  click(position, listener, on) {
+    if (!this.audible || !this.context) return
+    const ctx = this.context
+    if (!this.snap) {
+      this.snap = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.092), ctx.sampleRate)
+      const samples = this.snap.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) {
+        const t = i / ctx.sampleRate
+        const hit = t < 0.026 ? t : t - 0.026
+        samples[i] =
+          (t < 0.026 ? 0.26 : 0.55) *
+          Math.exp(-hit * 130) *
+          (Math.random() - 0.5 + 0.55 * Math.sin(hit * 8700) + 0.3 * Math.sin(hit * 3300))
+      }
+    }
+    const dx = position.x + 125 - listener.x
+    const dy = -position.z - listener.y
+    const distance = Math.max(0.45, Math.hypot(dx, dy))
+    const source = ctx.createBufferSource()
+    source.buffer = this.snap
+    source.playbackRate.value = on ? 1.06 : 0.93
+    const side = ctx.createStereoPanner()
+    side.pan.value = (dx * Math.cos(listener.yaw) - dy * Math.sin(listener.yaw)) / distance
+    const gain = ctx.createGain()
+    gain.gain.value = 0.63 / (1 + distance * distance * 0.35)
+    source.connect(gain).connect(side).connect(this.master)
+    source.start()
   }
 
   creak(level) {

@@ -17,27 +17,33 @@ export function verifyCircuits(plan, gltf, glb) {
   )
   assert.throws(() => panel.setLevel('emergency', 0.5))
   assert.throws(() => panel.setLevel('lounge', NaN))
-  panel.setLevel('sconces', 0.4)
-  panel.setFixture('sconce-fore', false)
+  panel.setLevel('lounge', 0.4)
+  assert.equal(panel.power('sconce-fore'), 0.4)
   assert.equal(panel.power('sconce-aft'), 0.4)
-  panel.toggle('sconces')
+  panel.toggle('lounge')
   assert.equal(panel.power('sconce-aft'), 0)
   const saved = JSON.parse(JSON.stringify(panel))
   const restored = new Circuits({ circuits, fixtures: fixtures.slice().reverse() })
   restored.restore(saved)
   assert.deepEqual(restored.toJSON(), saved)
-  assert.throws(() => restored.restore({ ...saved, disabled: ['lost'] }))
+  assert.throws(() => restored.restore({ ...saved, off: ['lost'] }))
   assert.throws(() => restored.restore({ ...saved, version: 2 }))
   assert.deepEqual(restored.toJSON(), saved)
-  restored.toggle('sconces')
+  restored.toggle('lounge')
   assert.equal(restored.power('sconce-aft'), 0.4)
-  assert.equal(restored.power('sconce-fore'), 0)
-  assert.equal(restored.level('lounge'), 1)
+  assert.equal(restored.power('sconce-fore'), 0.4)
+  assert.equal(restored.level('port-walk'), 1)
   restored.toggle('cabin-01')
   assert.equal(restored.level('cabin-03'), 1)
 
   // Verify the binary associations, including shared materials, after welding
   // and export. Each diffuser must stay within its own fitting.
+  const controls = gltf.nodes.filter((n) => n.extras?.switchCircuit)
+  for (const { id } of circuits) {
+    const expected = id === 'emergency' ? 0 : id === 'aisle' ? 2 : 1
+    assert.equal(controls.filter((n) => n.extras.switchCircuit === id).length, expected, id)
+  }
+  assert.equal(controls.length, 24)
   const seen = new Set()
   const bin = 28 + glb.readUInt32LE(12)
   function data(index, n) {

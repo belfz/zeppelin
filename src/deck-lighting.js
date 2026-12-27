@@ -140,9 +140,9 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
   function prepare(root) {
     const zone = root.userData.passengerDeck
       ? 'deck'
-      : /^(Control_car|Rudder_elevator|Navigation_gondola)/.test(root.name)
+      : root.userData.bridgeSwitch || /^(Control_car|Rudder_elevator|Navigation_gondola)/.test(root.name)
         ? 'bridge'
-        : /^(Cargo|Cell|Ring|Keel|FORWARD|CONTROL)|Lining/.test(root.name)
+        : root.userData.switchCircuit || /^(Cargo|Cell|Ring|Keel|FORWARD|CONTROL)|Lining/.test(root.name)
           ? 'inside'
           : 'hull'
     root.traverse((node) => {

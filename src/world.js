@@ -184,7 +184,7 @@ export async function makeWorld(renderer, progress) {
       return (0.75 * lamps.reduce((s, f) => s + circuits.power(f.id), 0)) / lamps.length
     }
     if (settings.override) glow.value.setScalar(settings.lamps / 100)
-    else glow.value.set(average('lounge', 'sconces'), average('dining'))
+    else glow.value.set(average('lounge', 'port-walk'), average('dining', 'starboard-walk'))
     for (const pane of glazing) {
       const power = pane.name === 'Panorama glass' ? 1 : average('bridge')
       pane.emissive.setHex(0xffbf73)

@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-27T19:25:26.017Z",
+  "capturedAt": "2026-12-27T20:58:44.801Z",
   "hardware": {
     "cpu": "Apple M1 Max",
     "arch": "arm64",
@@ -15,10 +15,10 @@
   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
   "pixelRatio": 1,
   "fov": 69,
-  "firstInteriorRenderMs": 1331.2,
-  "glbRequestMs": 120.3,
-  "glbBytes": 34790536,
-  "glbSha256": "111fc1011835bf686c5f2052d8fe3dbe9f501d88a52be3888b17d69c0e4f5be9",
+  "firstInteriorRenderMs": 1394.9,
+  "glbRequestMs": 134.1,
+  "glbBytes": 36796980,
+  "glbSha256": "15ac3355f904cebee0f2832798e3b5a5db62e0268db32c400e80fa06d4638348",
   "eyeHeightM": 1.66,
   "views": [
     {
@@ -80,21 +80,21 @@
     "warmup": 2,
     "passes": 12
   },
-  "frames": 1811,
-  "elapsedMs": 30182.1,
+  "frames": 1809,
+  "elapsedMs": 30148.8,
   "fps": 60.002,
   "frameMs": {
     "min": 16.5,
     "median": 16.7,
-    "p95": 16.8,
+    "p95": 16.7,
     "p99": 16.8,
     "max": 16.8
   },
   "drawCalls": {
-    "min": 117,
-    "median": 137,
-    "p95": 179,
-    "p99": 182,
-    "max": 182
+    "min": 143,
+    "median": 168,
+    "p95": 207,
+    "p99": 211,
+    "max": 211
   }
 }
