@@ -96,3 +96,7 @@ The [indexed 72 m lounge walk](indexed/lounge.json) held 60 fps with 163 median 
 ### Corrected stack
 
 With the forward structure restored, the [new Automatic run](sightlines/results.json) recorded 60 fps from the aft gallery at both tested densities on the M1 Max. Median gallery work was 196 draws and 563,070 triangles, compared with 283 draws and 717,337 triangles before optimisation. This exceeds the initial 500,000 triangle target. Keeping visible details takes priority. The two-way walk also held 60 fps, with a 16.8 ms p99 frame interval. All 20 sightlines matched full geometry within the test tolerance at noon and midnight. The Full resolution numbers above predate this correction.
+
+## Bridge and night watch
+
+See the [bridge refit report](watch/README.md) for updated comparisons, the Economy run and the accelerated two-day passage.
