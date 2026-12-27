@@ -1,0 +1,88 @@
+import * as T from 'three'
+
+// Downward work lamps share a single depth atlas in ship coordinates. A change
+// of heading, eye position or circuit power never requires a new projection.
+const near = 0.18
+const far = 12
+const slope = 1.3
+
+export function workShadows(renderer, ship, lamps, stats) {
+  const count = Math.ceil(Math.sqrt(lamps.length))
+  const size = Math.min(384, Math.floor(renderer.capabilities.maxTextureSize / count))
+  const width = count * size
+  const depth = new T.DepthTexture(width, width)
+  depth.compareFunction = T.LessEqualCompare
+  depth.minFilter = depth.magFilter = T.LinearFilter
+  const atlas = new T.WebGLRenderTarget(width, width, { format: T.RedFormat, depthTexture: depth })
+  const camera = new T.PerspectiveCamera(T.MathUtils.radToDeg(2 * Math.atan(slope)), 1, near, far)
+  camera.rotation.x = -Math.PI / 2
+  const opaque = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
+  const blockers = new T.Scene()
+  const inverse = new T.Matrix4()
+  stats.workBakes = 0
+
+  function bake() {
+    blockers.clear()
+    ship.updateWorldMatrix(true, true)
+    inverse.copy(ship.matrixWorld).invert()
+    for (const root of ship.children) {
+      // Only local casters. Exclude the diffusers, reflectors and guards.
+      if (
+        !root.userData.consignment &&
+        !root.userData.workCaster &&
+        !root.name.startsWith('Cargo_deck') &&
+        !root.name.startsWith('Cargo_bay')
+      )
+        continue
+      root.traverse((node) => {
+        if (!node.isMesh || node.material.name === 'Opal') return
+        const proxy = new T.Mesh(node.geometry, opaque)
+        proxy.matrixAutoUpdate = false
+        proxy.matrix.multiplyMatrices(inverse, node.matrixWorld)
+        blockers.add(proxy)
+      })
+    }
+    const previous = renderer.getRenderTarget()
+    const clear = renderer.autoClear
+    try {
+      renderer.autoClear = false
+      atlas.viewport.set(0, 0, width, width)
+      renderer.setRenderTarget(atlas)
+      renderer.clear()
+      for (const [index, lamp] of lamps.entries()) {
+        camera.position.fromArray(lamp.position)
+        atlas.viewport.set((index % count) * size, Math.floor(index / count) * size, size, size)
+        renderer.setRenderTarget(atlas)
+        renderer.render(blockers, camera)
+      }
+      stats.workBakes++
+    } finally {
+      renderer.setRenderTarget(previous)
+      renderer.autoClear = clear
+    }
+  }
+  bake()
+  return { bake, uniforms: { workDepth: { value: depth }, workCount: { value: count } } }
+}
+
+export const workVisibility = /* glsl */ `
+#ifdef ENCLOSED
+  uniform highp sampler2DShadow workDepth;
+  uniform float workCount;
+  float workShadow(float slot, vec3 ray) {
+    // ray points from a normal-offset receiver towards the lamp.
+    if(slot < .5 || ray.y < ${near}) return 1.;
+    vec2 uv = vec2(-ray.x,ray.z) / (ray.y * ${2 * slope}) + .5;
+    if(any(greaterThan(abs(uv-.5),vec2(.49)))) return 1.;
+    vec2 cell = vec2(mod(slot-1.,workCount), floor((slot-1.)/workCount));
+    vec2 sampleUV = (cell+uv)/workCount;
+    float reference = ${far / (far - near)} * (1.-${near}/(ray.y-.012));
+    float pixel = 0.9/float(textureSize(workDepth,0).x);
+    float v = 0.;
+    for(int i=-1;i<=1;i+=2)
+      for(int j=-1;j<=1;j+=2)
+        v += texture(workDepth,vec3(sampleUV+vec2(float(i),float(j))*pixel,reference));
+    return v*.25;
+  }
+#endif
+`

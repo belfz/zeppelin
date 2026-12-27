@@ -45,8 +45,10 @@ export function fixtureLight(plan, circuits) {
   cells.needsUpdate = true
   const values = new Float32Array(16 * (plan.fixtures.length + 1))
   const table = new T.DataTexture(values, 4, plan.fixtures.length + 1, T.RGBAFormat, T.FloatType)
+  const workLamps = []
   for (const [index, f] of plan.fixtures.entries()) {
     const start = 16 * (index + 1)
+    const workSlot = f.circuit === 'cargo' ? workLamps.push(f) : 0
     values.set(
       [
         ...f.position,
@@ -56,6 +58,7 @@ export function fixtureLight(plan, circuits) {
         ...new T.Color('#' + f.color).toArray(),
         0,
         f.output,
+        workSlot,
       ],
       start,
     )
@@ -69,7 +72,7 @@ export function fixtureLight(plan, circuits) {
     table.needsUpdate = true
   }
   refresh(null)
-  return { refresh, uniforms: { lampCells: { value: cells }, lampTable: { value: table } } }
+  return { refresh, workLamps, uniforms: { lampCells: { value: cells }, lampTable: { value: table } } }
 }
 
 export const fixtureUniforms = /* glsl */ `
@@ -96,7 +99,8 @@ export const electric = /* glsl */ `
       vec4 bulb = texelFetch(lampTable,ivec2(0,id),0);
       vec4 axis = texelFetch(lampTable,ivec2(1,id),0);
       vec4 colour = texelFetch(lampTable,ivec2(2,id),0);
-      float outputPower = texelFetch(lampTable,ivec2(3,id),0).x;
+      vec2 powerSlot = texelFetch(lampTable,ivec2(3,id),0).xy;
+      float outputPower = powerSlot.x;
       vec3 delta = bulb.xyz-shipPosition;
       float d2 = max(dot(delta,delta),.0001);
       vec3 ray = delta*inversesqrt(d2);
@@ -107,6 +111,15 @@ export const electric = /* glsl */ `
       float cutoff = (1.-smoothstep(.59,.98,radial))*(1.-smoothstep(1.0,1.55,abs(delta.y)/bulb.w));
       vec3 warm = colour.rgb*colour.a*cutoff;
       float pool = exp(-6.*radial*radial);
+      #ifdef ENCLOSED
+        if (powerSlot.y > .5) {
+          if (colour.a == 0.) continue;
+          float visible = workShadow(powerSlot.y,bulb.xyz-surface);
+          bounce += warm * .064 * exp(-2.8*radial*radial);
+          warm *= visible;
+          pool = exp(-4.9*radial*radial);
+        }
+      #endif
       float intensity = outputPower/(d2 + min(.16*outputPower,2.4));
       directLight.direction = shipView*ray;
       directLight.color = warm * (intensity*cone*pool);

@@ -9,6 +9,7 @@ root = Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sys.path.insert(0, str(root / "scripts"))
 from freight import build_freight
+from work_lamps import services
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -843,7 +844,13 @@ def wall(x, y, w, d):
 def light(x, y, z, circuit_id, output=12, reach=3.25, *, row=None):
     # Keep physical fixture IDs stable when wiring several rows to one switch.
     key = f"{row or circuit_id}-{x:g}-{y:g}" if not circuit_id.startswith("cabin-") else circuit_id + "-centre"
+    if row == "gallery" and x == 148:
+        key = "gallery-148-0"  # Offset the first shade around the shared hold pendant.
     fixture(key, circuit_id, x, y, z - 0.22, output, reach)
+    if circuit_id == "cargo":
+        scale = .68 if row == "gallery" else .82 if y == 0 else 1
+        bulb((x, y, z - .22 - .014*scale), (.094*scale, .094*scale, .123*scale), lamp)
+        return
     if (73 <= x <= 79 and abs(y) > 5.76) or circuit_id.startswith("cabin-"):
         # Spun brass escutcheon, stepped milk-glass diffuser and retaining button.
         def spun(profile, mat):
@@ -1014,11 +1021,11 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 if x < b:
                     tube((x, y, -15.7), (x + 5, y, -9.2), 0.068, iron, 5)
                     tube((x, y, -9.2), (x + 5, y, -15.7), 0.068, iron, 5)
-                light(x, s * 5, -9.27, "cargo", 22, 5.6, row="hold-port" if s < 0 else "hold-starboard")
+                light(x, s * 5, -10.06, "cargo", 44, 5.8, row="hold-port" if s < 0 else "hold-starboard")
                 if s == 1:
                     box((x, 0, -9.12), (0.23, 20, 0.32), frame)
                     box((x, 0, -9.32), (0.31, 20, 0.075), metal)
-                    light(x, 0, -9.36, "cargo", 9, 4.8, row="emergency")
+                    light(x, 0, -11.76, "cargo", 11, 4.25, row="emergency")
         else:
             for j in range(3):
                 tube(
@@ -1032,7 +1039,8 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 tube((x, y, -16), (x, y, -11.2), 0.105, frame, 6)
                 if s == 1:
                     tube((x, -w, -11.2), (x, w, -11.2), 0.095, iron)
-                    light(x, 0, -11.3, {48: "forward", 94: "keel", 148: "cargo"}[a], 13, 4.6,
+                    light(x, 1.24 if x == 148 else 0, -11.55 if a == 148 else -11.3,
+                          {48: "forward", 94: "keel", 148: "cargo"}[a], 13, 4.6,
                           row="gallery" if a == 148 else None)
 for x in [48, 174]:
     barrier(x, 0, 0.1, 4.2)
@@ -1854,6 +1862,9 @@ bpy.data.objects.remove(prototype)
 group("13   •   Freight and removable loads")
 work_finish = surface("Freight atlas", "freight", (1, 1))
 freight = build_freight(M, work_finish, place, furniture, floor)
+group("14   •   Hold lighting")
+marker = material("Reserve amber", "ffc879", emit=1.5)
+services(M, work_finish, fixtures, box, bulb, marker, floor)
 
 
 # Bounds for the player's feet and the full-height partitions on the same station grid.
@@ -1861,11 +1872,12 @@ nav = dict(
     electrical=dict(
         circuits=list(circuits.values()), fixtures=fixtures,
         # Room bounds in station and glTF transverse coordinates. Small rooms
-        # take precedence over the aisle and larger circulation spaces.
+        # take precedence over the aisle. The open keel and hold share one
+        # volume so light crosses their unpartitioned thresholds.
         rooms=[
             [round(68 + n * 22/6, 4), round(68 + (n+1)*22/6, 4), *sorted([1.4*s,5.7*s])]
             for n in range(6) for s in (-1, 1)
-        ] + [[64,94,5.7,17], [64,94,-17,-5.7], [64,94,-5.7,5.7], [108,149,-12,12]],
+        ] + [[64,94,5.7,17], [64,94,-17,-5.7], [64,94,-5.7,5.7]],
     ),
     floor=floor,
     bridge=bridge,

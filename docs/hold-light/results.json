@@ -1,0 +1,122 @@
+{
+  "entrance": {
+    "draws": 131,
+    "triangles": 488452
+  },
+  "optics": {
+    "draws": 101,
+    "triangles": 399756
+  },
+  "sacks": {
+    "draws": 58,
+    "triangles": 286331
+  },
+  "trunks": {
+    "draws": 65,
+    "triangles": 309792
+  },
+  "empty": {
+    "draws": 86,
+    "triangles": 423831
+  },
+  "lane": {
+    "draws": 92,
+    "triangles": 441887
+  },
+  "shadow-only": {
+    "draws": 64,
+    "triangles": 311079
+  },
+  "clear-floor": {
+    "draws": 64,
+    "triangles": 311079
+  },
+  "unloaded": {
+    "draws": 100,
+    "triangles": 396164
+  },
+  "shadow-restored": {
+    "draws": 64,
+    "triangles": 311079
+  },
+  "shadow": {
+    "removed": 6.043171296296296,
+    "restored": 0
+  },
+  "reloaded": {
+    "draws": 101,
+    "triangles": 399756
+  },
+  "guard": {
+    "draws": 207,
+    "triangles": 548483
+  },
+  "noon-entry-on": {
+    "draws": 142,
+    "triangles": 503593
+  },
+  "noon-load-on": {
+    "draws": 100,
+    "triangles": 399756
+  },
+  "noon-empty-on": {
+    "draws": 85,
+    "triangles": 423831
+  },
+  "noon-entry-off": {
+    "draws": 142,
+    "triangles": 503593
+  },
+  "noon-load-off": {
+    "draws": 100,
+    "triangles": 399756
+  },
+  "noon-empty-off": {
+    "draws": 85,
+    "triangles": 423831
+  },
+  "night-entry-on": {
+    "draws": 143,
+    "triangles": 503593
+  },
+  "night-load-on": {
+    "draws": 101,
+    "triangles": 399756
+  },
+  "night-empty-on": {
+    "draws": 86,
+    "triangles": 423831
+  },
+  "night-entry-off": {
+    "draws": 143,
+    "triangles": 503593
+  },
+  "night-load-off": {
+    "draws": 101,
+    "triangles": 399756
+  },
+  "night-empty-off": {
+    "draws": 86,
+    "triangles": 423831
+  },
+  "workBakes": 3,
+  "route": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+    "frames": 1843,
+    "fps": 60,
+    "frameMs": [
+      16.7,
+      16.7,
+      16.8
+    ],
+    "draws": [
+      107,
+      165,
+      172
+    ]
+  },
+  "cutaway": {
+    "draws": 100,
+    "triangles": 350381
+  }
+}
