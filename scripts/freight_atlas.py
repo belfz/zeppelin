@@ -149,6 +149,8 @@ for i in range(64):
     elif i < 57:
         draw.rectangle((0, 0, 255, 127), fill="#eee0be")
         text(128, 64, str((i - 39) * 5 if i < 48 else (i - 51) * 10), 110)
+    elif i < 61:
+        plate("24 V", f"K-{i-56:02}")
     else:
         continue
     dust = rng.normal(0, 6, (128, 256, 1))
