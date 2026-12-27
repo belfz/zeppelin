@@ -164,8 +164,10 @@ try {
   })
   // Recapturing the room can round a reflected colour by one 8-bit level.
   const difference = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length
+  assert.ok(await page.isChecked('#follow-sky'))
   const original = await bay()
   await page.click('#stern')
+  assert.ok(!(await page.isChecked('#follow-sky')))
   const reversed = await bay()
   assert.ok(difference(original, reversed) > 2, 'Moving the sun must change the window shadows')
   await page.locator('#daylight').press('Home')
@@ -175,6 +177,7 @@ try {
   await page.locator('#lamps').press('Home')
   assert.ok(difference(lamplight, await bay()) > 2, 'Lamp output should change independently')
   await page.click('#light-reset')
+  assert.ok(await page.isChecked('#follow-sky'))
   assert.ok(difference(original, await bay()) < 0.1, 'Reset should restore the initial lighting')
   await page.keyboard.press('Escape')
   assert.ok(await page.locator('#lighting').isHidden())

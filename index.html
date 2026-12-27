@@ -52,6 +52,15 @@
             <option value="600">600×</option><option value="3600">3,600×</option>
           </select>
         </div>
+        <select id="sky-preset" aria-label="Lake Constance sky presets">
+          <option value="">Lake Constance · 1936</option>
+          <option value="1936-06-01T03:27">Dawn</option>
+          <option value="1936-06-01T11:20">Solar noon</option>
+          <option value="1936-06-01T19:04">Sunset</option>
+          <option value="1936-06-01T20:20">Late twilight</option>
+          <option value="1936-03-22T03:00">Moonless night</option>
+          <option value="1936-03-07T04:00">Moonlit night</option>
+        </select>
         <form id="scenario">
           <label>Set date and time (UTC)
             <input id="instant" type="datetime-local" step="1" min="1700-01-01T00:00" max="2100-12-31T23:59:59" required />
@@ -78,9 +87,10 @@
           aria-expanded="false" aria-controls="lighting"><i data-lucide="sun"></i></button>
         <section id="lighting" aria-label="Passenger deck lighting" hidden>
           <div><strong>Passenger deck</strong><button id="light-reset">Reset</button></div>
-          <label for="daylight">Daylight <output for="daylight"></output><input type="range" id="daylight" /></label>
+          <label class="follow"><input id="follow-sky" type="checkbox" /> Follow voyage sky</label>
+          <label for="daylight">Manual daylight <output for="daylight"></output><input type="range" id="daylight" /></label>
           <label for="lamps">Cabin lamps <output for="lamps"></output><input type="range" id="lamps" /></label>
-          <div>Light from <button id="bow">Bow</button><button id="stern">Stern</button></div>
+          <div>Manual light <button id="bow">Bow</button><button id="stern">Stern</button></div>
         </section>
       </div>
       <div id="joystick" hidden><div></div></div>

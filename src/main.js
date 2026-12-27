@@ -123,7 +123,7 @@ async function start() {
   })
   const lighting = $('#lighting')
   const toggleLight = $('#light-toggle')
-  const levels = lighting.querySelectorAll('input')
+  const levels = lighting.querySelectorAll('input[type=range]')
   function setLighting(patch, commit) {
     if (patch) world.deckLighting.update(patch, commit)
     const { settings } = world.deckLighting
@@ -131,15 +131,21 @@ async function start() {
       input.value = settings[input.id]
       input.previousElementSibling.value = input.value + '%'
     }
+    $('#follow-sky').checked = settings.automatic
     $('#bow').setAttribute('aria-pressed', String(settings.fromBow))
     $('#stern').setAttribute('aria-pressed', String(!settings.fromBow))
   }
   for (const input of levels) {
-    input.oninput = () => setLighting({ [input.id]: input.valueAsNumber }, false)
+    input.oninput = () => {
+      const patch = { [input.id]: input.valueAsNumber }
+      if (input.id === 'daylight') patch.automatic = false
+      setLighting(patch, false)
+    }
     input.onchange = () => setLighting({ [input.id]: input.valueAsNumber })
   }
-  $('#bow').onclick = () => setLighting({ fromBow: true })
-  $('#stern').onclick = () => setLighting({ fromBow: false })
+  $('#follow-sky').onchange = (e) => setLighting({ automatic: e.target.checked })
+  $('#bow').onclick = () => setLighting({ fromBow: true, automatic: false })
+  $('#stern').onclick = () => setLighting({ fromBow: false, automatic: false })
   $('#light-reset').onclick = () => setLighting(defaultLight)
   toggleLight.onclick = () => {
     const opening = lighting.hidden
@@ -380,7 +386,7 @@ async function start() {
       centerShip()
       if (mode === 'cutaway') updatePins()
     }
-    world.update(mode, camera, dt)
+    world.update(mode, camera, dt, sky)
     renderer.render(world.scene, camera)
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {
       performance.mark('first-interior-render')

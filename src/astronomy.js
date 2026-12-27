@@ -7,6 +7,8 @@ import {
   MoonPhase,
   Observer,
   Refraction,
+  Rotation_EQJ_HOR,
+  RotationAxis,
   KM_PER_AU,
 } from 'astronomy-engine'
 import { shipDirection } from './voyage-clock.js'
@@ -47,7 +49,17 @@ export function skyAt({ utcMs, observer: { latitude, longitude, altitude, headin
   moon.phaseAngle = light.phase_angle
   moon.phase = phase
   moon.waxing = phase < 180
-  return { sun, moon }
+  // Columns of the J2000 → ship rotation. HOR axes are north, west, up.
+  const c = Math.cos(heading * rad)
+  const h = Math.sin(heading * rad)
+  const stars = Rotation_EQJ_HOR(time, observer).rot.flatMap(([north, west, up]) => [
+    -c * north + h * west,
+    up,
+    h * north + c * west,
+  ])
+  const pole = RotationAxis(Body.Moon, time).north
+  moon.north = [0, 1, 2].map((i) => stars[i] * pole.x + stars[i + 3] * pole.y + stars[i + 6] * pole.z)
+  return { sun, moon, stars, heading }
 }
 
 // Share one solution between the instruments and the sky. A position edit

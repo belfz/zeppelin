@@ -5,6 +5,7 @@ export const WALK_SPEED = 2.4
 export const pilots = 'Pilots’ cabin'
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
+  'Starboard window': [76.72, 11.93, 0.39, -0.07],
   Lounge: [90.9, -6.8, -1.02, -0.09],
   'Seating bay': [76, -9.14, 0, -0.30],
   'Dining room': [66.8, 7.3, 1.93, -0.08],
@@ -21,6 +22,7 @@ export function locationName(x, y, onBridge = false) {
   if (x >= 108) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
   if (Math.abs(y) < 5.76) return 'Cabins'
+  if (y > 11.3 && x > 76 && x < 77.5) return 'Starboard window'
   if (Math.abs(y) > 9.65) return 'Promenade'
   if (y < 0 && x >= 73 && x <= 79) return 'Seating bay'
   return y < 0 ? 'Lounge' : 'Dining room'

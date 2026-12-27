@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "dawn": {
+      "utc": "1936-06-01T03:27:00.000Z",
+      "altitude": "-0.4°",
+      "moon": "-23.9°",
+      "phase": "84.8% · Waxing"
+    },
+    "noon": {
+      "utc": "1936-06-01T11:20:00.000Z",
+      "altitude": "64.4°",
+      "moon": "-41.6°",
+      "phase": "87.0% · Waxing"
+    },
+    "sunset": {
+      "utc": "1936-06-01T19:04:00.000Z",
+      "altitude": "0.7°",
+      "moon": "21.7°",
+      "phase": "89.0% · Waxing"
+    },
+    "twilight": {
+      "utc": "1936-06-01T20:20:00.000Z",
+      "altitude": "-8.8°",
+      "moon": "24.6°",
+      "phase": "89.3% · Waxing"
+    },
+    "moonless": {
+      "utc": "1936-03-22T03:00:00.000Z",
+      "altitude": "-23.2°",
+      "moon": "-15.7°",
+      "phase": "1.9% · Waning"
+    },
+    "moonlit": {
+      "utc": "1936-03-07T04:00:00.000Z",
+      "altitude": "-19.0°",
+      "moon": "11.0°",
+      "phase": "98.9% · Waxing"
+    }
+  },
+  "brightness": {
+    "exterior": {
+      "dawn": 96.21783854166667,
+      "noon": 149.96549479166666,
+      "sunset": 121.20221354166667,
+      "twilight": 55.17552083333333,
+      "moonless": 21.84921875,
+      "moonlit": 40.707421875
+    },
+    "window": {
+      "dawn": 83.24635416666666,
+      "noon": 129.210546875,
+      "sunset": 96.565234375,
+      "twilight": 56.3875,
+      "moonless": 40.671875,
+      "moonlit": 51.74453125
+    }
+  },
+  "times": {
+    "frames": 1441,
+    "maxChange": 8.481770833333334,
+    "midnightChange": 0.6588541666666666,
+    "simulatedHours": 24.016,
+    "maxStepSeconds": 61.2
+  }
+}
