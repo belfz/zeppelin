@@ -73,6 +73,45 @@ for (const [x, rail] of nav.widths) {
 }
 console.log('Port lounge camera positions and both walking routes are clear.')
 
+// Compare the ship-local footprints with the linked Blender instances in the GLB.
+const seats = nav.furniture.filter(({ x, y }) => x >= route.from && x <= route.to && y < -5.76)
+const chairs = gltf.nodes.filter((node) => node.name.startsWith('Lounge chair '))
+const table = seats.find((item) => item.radius)
+assert.equal(seats.length, 3)
+assert.equal(chairs.length, 2)
+assert.equal(chairs[0].mesh, chairs[1].mesh)
+for (const node of [...chairs, gltf.nodes.find((node) => node.name === 'Lounge table')]) {
+  const [x, height, z] = node.translation
+  assert.equal(height, nav.floor)
+  const item = seats.find((p) => Math.hypot(p.x - (x + 125), p.y + z) < 0.01)
+  assert.ok(item, 'Missing footprint for ' + node.name)
+  assert.ok(!canStand(nav, item.x, item.y))
+  if (item === table) {
+    assert.ok(item.y - item.radius >= -8.3 && item.y + item.radius <= -5.9)
+    assert.ok(item.x - item.radius >= 73.2 && item.x + item.radius <= 78.8)
+    continue
+  }
+  const c = Math.cos(item.angle)
+  const s = Math.sin(item.angle)
+  assert.ok(Math.abs(2 * Math.atan2(node.rotation[1], node.rotation[3]) - item.angle) < 0.0001)
+  for (const u of [-item.width / 2, item.width / 2]) {
+    for (const v of [-item.depth / 2, item.depth / 2]) {
+      const px = item.x + u * c - v * s
+      const py = item.y + u * s + v * c
+      assert.ok(px >= 73.2 && px <= 78.8 && py >= -8.3 && py <= -5.9)
+      assert.ok(!canStand(nav, px, py))
+    }
+  }
+  // On the window side, only the player's radius should extend past the chair.
+  const edge = item.width / 2
+  const side = Math.sign(s)
+  const beside = (gap) => canStand(nav, item.x - side * c * (edge + gap), item.y - side * s * (edge + gap))
+  assert.ok(!beside(0.27) && beside(0.29))
+}
+for (const x of [73.5, 78.5]) {
+  for (let y = -11.75; y <= -6.25; y += 0.25) accessible(x, y)
+}
+
 // Traverse the actual camera path and both landings without browser input.
 const walk = Object.assign(Object.create(Walk.prototype), {
   nav,
@@ -82,6 +121,20 @@ const walk = Object.assign(Object.create(Walk.prototype), {
   phase: 0,
 })
 const camera = new PerspectiveCamera()
+// Walk from the handrail to the tabletop, then back out without catching a leg.
+Object.assign(walk, views.find((v) => v.name === 'handrail'), { bob: 0 })
+walk.keys.add('KeyW')
+for (let i = 0; i < 120; i++) walk.update(camera, 1 / 60)
+const clearance = table.y - table.radius - walk.y
+assert.ok(clearance >= 0.28 && clearance < 0.32, 'Table approach blocked or overlapping')
+accessible(walk.x, walk.y)
+walk.keys.clear()
+walk.keys.add('KeyS')
+for (let i = 0; i < 90; i++) walk.update(camera, 1 / 60)
+walk.keys.clear()
+assert.ok(walk.y < -11.6)
+console.log('Verified chair rotation, table approach, return to the rail and both lounge crossings.')
+
 function climb(destination, floor) {
   assert.ok(walk.ladderAction)
   walk.useLadder()
