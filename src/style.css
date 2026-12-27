@@ -617,3 +617,7 @@ progress {
   .tools { gap: 2px; }
   .tools button { width: 31px; height: 31px; }
 }
+#ephemeris {
+  margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
+}
