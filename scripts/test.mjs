@@ -4,19 +4,24 @@ import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
 import { PerspectiveCamera, Vector2 } from 'three'
 import { route, views } from './lounge.mjs'
 import { cabinMix, loopBuffer } from '../src/ambience.js'
-import { VoyageClock, departure } from '../src/voyage-clock.js'
+import { VoyageClock, departure, origin, shipDirection } from '../src/voyage-clock.js'
 
 // The clock runs on unclamped frame timestamps, independent of walking physics.
 for (const fps of [24, 60, 144]) {
   const clock = new VoyageClock()
   for (let frame = 0; frame <= fps * 5; frame++) clock.tick((frame * 1000) / fps)
   assert.equal(clock.utcMs, departure + 5000)
+  clock.setObserver({ ...origin, longitude: 179, heading: 90 })
   clock.rate = 0
   clock.tick(6000)
   clock.tick(7000)
   assert.equal(clock.utcMs, departure + 5000)
   clock.rate = 60
   const restored = new VoyageClock(JSON.parse(JSON.stringify(clock)))
+  assert.deepEqual(restored.observer, clock.observer)
+  restored.setObserver({ ...restored.observer, longitude: 181 })
+  assert.equal(restored.observer.longitude, -179)
+  assert.equal(restored.utcMs, clock.utcMs)
   restored.tick(0)
   restored.tick(1000)
   clock.tick(8000)
@@ -39,6 +44,10 @@ for (const [start, end] of [
   clock.tick(1000)
   assert.equal(clock.utcMs, Date.parse(end + 'T00:00:00Z'))
 }
+assert.equal(shipDirection(90, 0, 90)[0], -1)
+assert.equal(shipDirection(0, 0, 90)[2], 1)
+assert.equal(shipDirection(90, 0, 0)[2], -1)
+assert.throws(() => new VoyageClock({ observer: { ...origin, latitude: -91 } }), RangeError)
 assert.throws(() => new VoyageClock({ utcMs: NaN }), RangeError)
 assert.throws(() => new VoyageClock({ rate: -1 }), RangeError)
 console.log('Verified voyage time, frame-rate independence, pause, restore, sleep and UTC rollovers.')

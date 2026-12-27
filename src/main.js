@@ -5,6 +5,7 @@ import {
   createIcons,
   RotateCcw,
   CircleHelp,
+  Clock3,
   Maximize,
   Orbit,
   Layers,
@@ -24,12 +25,14 @@ import { Ambience } from './ambience.js'
 import { defaultLight } from './deck-lighting.js'
 import { makeWorld } from './world.js'
 import { VoyageClock } from './voyage-clock.js'
+import { voyagePanel } from './voyage-panel.js'
 import { Walk, pilots, stops } from './walk.js'
 
 const $ = (sel) => document.querySelector(sel)
 const icons = {
   RotateCcw,
   CircleHelp,
+  Clock3,
   Maximize,
   Orbit,
   Layers,
@@ -110,6 +113,12 @@ async function start() {
       : 2 * T.MathUtils.radToDeg(Math.atan(halfWidth / camera.aspect))
     camera.updateProjectionMatrix()
   }
+  const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
+  const panel = voyagePanel(voyage, () => {
+    closeMenus()
+    walk.keys.clear()
+    walk.releaseMouse()
+  })
   const lighting = $('#lighting')
   const toggleLight = $('#light-toggle')
   const levels = lighting.querySelectorAll('input')
@@ -140,6 +149,7 @@ async function start() {
     toggleLight.setAttribute('aria-expanded', 'true')
   }
   function closeMenus() {
+    panel.close()
     lighting.hidden = true
     toggleLight.setAttribute('aria-expanded', 'false')
     list.hidden = true
@@ -300,7 +310,8 @@ async function start() {
       b.setAttribute('aria-current', String(b.textContent === $('#location span').textContent))
   }
   window.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('#locations')) closeMenus()
+    if (!e.target.closest('#locations, #clock-toggle, #voyage')) closeMenus()
+    else if (e.target.closest('#locations')) panel.close()
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
@@ -321,6 +332,8 @@ async function start() {
   )
   window.addEventListener('keydown', (e) => {
     if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.code === 'KeyT' && !e.repeat) panel.toggle()
+    if (!$('#voyage').hidden && e.key !== 'Escape') return
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return
     if (!e.repeat) {
       if (e.code === 'KeyL' && walk.active) toggleLight.click()
@@ -340,22 +353,15 @@ async function start() {
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior')
-    window.lounge = { walk, camera, renderer, lighting: world.deckLighting }
+    window.lounge = { walk, camera, renderer, voyage, lighting: world.deckLighting }
   } else setMode('exterior')
-  const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
-  const readout = $('#voyage-time')
-  let displayedSecond
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
     if (!document.hidden) voyage.tick(time)
-    if (help.open && displayedSecond !== Math.floor(voyage.utcMs / 1000)) {
-      displayedSecond = Math.floor(voyage.utcMs / 1000)
-      readout.dateTime = new Date(voyage.utcMs).toISOString()
-      readout.textContent = readout.dateTime.slice(0, 19).replace('T', ' ') + ' UTC'
-    }
+    panel.refresh()
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)
