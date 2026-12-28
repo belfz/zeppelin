@@ -91,13 +91,44 @@ export function verifyScout(nav, gltf, glb) {
     assert.ok(peak < -0.02 && peak > -0.055, 'Tap should pitch down by 1–3 degrees')
     assert.ok(Math.abs(controls.pitch) < 0.001)
     for (const sign of [1, -1]) {
-      for (let i = 0; i < fps * 3; i++) {
-        const previous = controls.pitch
-        controls.update(1 / fps, { climb: sign })
-        assert.ok(Math.abs(controls.pitch - previous) * fps <= 0.56, 'Bounded pitch rate')
+      const rudder = new Sortie(nav)
+      rudder.launch()
+      rudder.update(14)
+      rudder.command('return')
+      rudder.update(1, { rudder: sign })
+      assert.equal(rudder.guide, '')
+      assert.equal(rudder.bank, 0)
+      assert.ok(rudder.yaw * sign > 0.45 && rudder.yaw * sign < 0.55)
+      rudder.update(1)
+      assert.ok(Math.abs(rudder.rudderRate) < 0.001)
+      // Loop through both verticals, then fly a climbing/diving barrel roll
+      // well clear of the moving ship. Check the actual path and orientation.
+      for (const turn of [0, -1, 1]) {
+        const f = new Sortie(nav)
+        f.launch()
+        f.update(12)
+        f.position.z = 700
+        let inverted = false, vertical = false, upright = false
+        const up = new Vector3()
+        const previous = new Quaternion()
+        for (let i = 0; i < fps * (turn ? 3 : 6); i++) {
+          const tracking = f.aerobatic
+          previous.copy(f.attitude)
+          f.update(1 / fps, { climb: sign, turn })
+          if (!f.aerobatic) continue
+          if (tracking) assert.ok(previous.angleTo(f.attitude) * fps < 2.8)
+          up.set(0, 1, 0).applyQuaternion(f.attitude)
+          if (up.y < -0.85) inverted = true
+          if (inverted && up.y > 0.85) upright = true
+          if (Math.abs(f.pitch) > 1.5) vertical = true
+        }
+        assert.ok(inverted && upright)
+        if (turn) assert.ok((700 - f.position.z) * turn * sign > 25)
+        else assert.ok(vertical)
+        f.update(4)
+        assert.equal(f.phase, 'flying')
+        assert.ok(!f.aerobatic && Math.abs(f.pitch) + Math.abs(f.bank) < 0.001)
       }
-      assert.equal(controls.phase, 'flying')
-      assert.ok(Math.abs(controls.pitch * sign - (32 * Math.PI) / 180) < 0.005)
     }
     const wings = new Sortie(nav)
     wings.launch()
@@ -129,11 +160,9 @@ export function verifyScout(nav, gltf, glb) {
     assert.ok(f.rpm < 0.001)
     f.update(4.4)
     assert.equal(f.phase, 'flying')
-    f.command('roll')
     f.update(0.48, { turn: 1, boost: true })
-    assert.ok(f.bank > 0.6 && f.bank < 0.7 && f.roll > 2.9 && f.speed > 64)
+    assert.ok(f.bank > 0.6 && f.bank < 0.7 && f.speed > 64)
     f.update(1)
-    assert.equal(f.roll, 0)
     f.command('return')
     f.update(0.15, { turn: 1 })
     assert.equal(f.guide, '')
@@ -186,10 +215,10 @@ export function verifyScout(nav, gltf, glb) {
     })
   }
   assert.match(practice.caption, /Course complete/)
-  practice.command('roll')
-  practice.update(0.33)
+  practice.update(0.5, { turn: 1, climb: 1 })
+  assert.ok(practice.aerobatic)
   practice.stow()
-  assert.equal(practice.roll, 0)
+  assert.ok(!practice.aerobatic && !practice.rudderRate && !practice.bankRate)
   const f = new Sortie(nav)
   f.launch()
   f.update(11)

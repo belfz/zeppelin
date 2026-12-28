@@ -18,6 +18,18 @@ try {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().slice(-300))
     })
+    // Inspect the actual looping Web Audio sources without viewer test hooks.
+    await page.addInitScript(() => {
+      const start = AudioBufferSourceNode.prototype.start
+      window.motors = []
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.loop && this.buffer.duration === 4 && this.buffer.sampleRate === 24000) {
+          window.motors.push(this)
+          this.onended = () => window.motors.splice(window.motors.indexOf(this), 1)
+        }
+        return start.apply(this, args)
+      }
+    })
     await page.context().setOffline(true)
     await page.goto(pathToFileURL('dist/Aurelia.html').href)
     await page.locator('#loading').waitFor({ state: 'hidden', timeout: 45000 })
@@ -26,9 +38,7 @@ try {
       page.locator('.flight-caption').filter({ hasText: word }).waitFor({ timeout })
     const button = (k) => page.locator('[data-flight="' + k + '"]')
     await use(page.locator('[data-mode=interior]'))
-    if (!mobile) await page.keyboard.press('Escape')
-    await use(page.locator('#location'))
-    await use(page.getByRole('button', { name: 'Scout bay', exact: true }))
+    assert.equal(await page.locator('#location span').textContent(), 'Scout bay')
     const launch = page.locator('#ladder').filter({ hasText: 'Fly the Lark' })
     await launch.waitFor()
     if (mobile) await launch.tap()
@@ -36,7 +46,14 @@ try {
     await label('Opening')
     await label('Engine')
     await button('course').waitFor()
+    await page.waitForFunction(() => window.motors.length === 2 &&
+      window.motors.every(m => m.playbackRate.value > 0.6), null, { timeout: 5000 })
     if (mobile) {
+      for (const key of ['left', 'right']) {
+        const rect = await button(key).boundingBox()
+        assert.ok(rect.x >= 0 && rect.x + rect.width <= 390)
+        await button(key).tap()
+      }
       await button('course').tap()
       await label('Gate 1')
       await button('return').tap()
@@ -62,6 +79,7 @@ try {
       await label('Hoisting')
     }
     await launch.waitFor({ timeout: 18000 })
+    await page.waitForFunction(() => !window.motors.length, null, { timeout: 3000 })
     assert.equal(await page.locator('#location span').textContent(), 'Scout bay')
     assert.deepEqual(errors, [])
     console.log(

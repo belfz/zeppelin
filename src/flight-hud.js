@@ -17,7 +17,7 @@ export function instruments(touch, action) {
   root.innerHTML = `
     <div class="flight-bands" aria-hidden="true"></div>
     <div class="flight-caption" role="status"></div>
-    <div class="flight-controls">${touch ? control('return', 'Return') + control('roll', 'Roll') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>↑</b> Dive · <b>↓</b> Climb</span><span><b>A D</b> Bank</span><span><b>Q</b> Roll</span><span><b>W</b> Boost</span><span><b>S</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
+    <div class="flight-controls">${touch ? control('return', 'Return') + control('left', 'Yaw L') + control('right', 'Yaw R') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>↑</b> Dive · <b>↓</b> Climb</span><span><b>A D</b> Bank</span><span><b>Q E</b> Yaw</span><span><b>W</b> Boost</span><span><b>S</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
     ${control('course', 'Practice')}
     <div class="flight-tools">${control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
     <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}</div></div>`
@@ -66,7 +66,7 @@ export function instruments(touch, action) {
   const held = new Set()
   for (const b of root.querySelectorAll('button')) {
     const k = b.dataset.flight
-    if (['brake', 'boost'].includes(k)) {
+    if (['brake', 'boost', 'left', 'right'].includes(k)) {
       b.onpointerdown = (e) => {
         b.setPointerCapture(e.pointerId)
         held.add(k)
@@ -139,7 +139,7 @@ export function instruments(touch, action) {
       label(menu.querySelector('h2'), crash ? f.notice : 'Flight paused')
       label(menu.querySelector('p'), crash
         ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
-        : 'Approach beneath the stern, flying toward the nose. Return assist lines you up. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.')
+        : 'Hold climb or dive to loop. Add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.')
       button('retry').hidden = !crash
       button('resume').hidden = crash
     }

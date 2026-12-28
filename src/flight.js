@@ -64,7 +64,6 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     if (flight.paused) return
     if (e.code === 'KeyR') action(flight.phase === 'crash' ? 'retry' : 'return')
     if (e.code === 'KeyC') action('course')
-    if (e.code === 'KeyQ') action('roll')
     walk.keys.add(e.code)
   }
   document.addEventListener('visibilitychange', () => {
@@ -74,6 +73,9 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     const held = (k) => Number(walk.keys.has(k))
     const axis = (v) => (Math.abs(v) < 0.055 ? 0 : Math.min(1, Math.max(-1, v)))
     flight.update(dt, {
+      rudder: axis(
+        held('KeyE') - held('KeyQ') + Number(hud.held.has('right')) - Number(hud.held.has('left')),
+      ),
       turn: axis(
         held('KeyD') +
           held('ArrowRight') -

@@ -117,6 +117,27 @@ await review('scout', async (page, out, errors) => {
     await page.keyboard.up(key)
   }
   await page.waitForFunction(() => Math.abs(window.lounge.flight.bank) < 0.002, null, { timeout: 3000 })
+  for (const [key, sign] of [['q', -1], ['e', 1]]) {
+    const start = await page.evaluate(() => window.lounge.flight.yaw)
+    await page.keyboard.down(key)
+    await page.waitForFunction(([start, sign]) => {
+      const f = window.lounge.flight
+      return Math.sin(f.yaw - start) * sign > 0.18 && Math.abs(f.bank) < 0.003
+    }, [start, sign], { timeout: 2000 })
+    await page.keyboard.up(key)
+  }
+  await page.keyboard.down('ArrowDown')
+  await page.keyboard.down('d')
+  await page.waitForFunction(() => window.lounge.flight.bank > 2.2, null, { timeout: 3500 })
+  await shot('barrel')
+  await page.waitForFunction(() => window.lounge.flight.bank < -1, null, { timeout: 3000 })
+  await page.keyboard.up('d')
+  await page.keyboard.up('ArrowDown')
+  await page.waitForFunction(() => {
+    const f = window.lounge.flight
+    return !f.aerobatic && Math.abs(f.bank) + Math.abs(f.pitch) < 0.01
+  }, null, { timeout: 5000 })
+  console.log('Q and E yaw flat. Sustained climb plus D rolls through inverted and levels out.')
   console.log('A and D reverse the bank and settle back to level.')
   console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Releasing the arrows levels the plane.')
 })

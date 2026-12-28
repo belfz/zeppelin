@@ -1,3 +1,5 @@
+import { radialBuffers, radialEngine } from './radial.js'
+
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
 export function cabinMix({ x, y, yaw, onBridge }, hubs) {
   let weight = 0
@@ -171,23 +173,13 @@ export class Ambience {
     }
     if (!this.audible) return
     if (!this.drive) {
-      const motor = ctx.createOscillator()
-      const gain = ctx.createGain()
-      gain.gain.value = 0
-      motor.setPeriodicWave(ctx.createPeriodicWave(
-        new Float32Array(14),
-        Float32Array.of(0, .61, .24, .12, .48, .17, .15, .12, .08, .3, .04, .08, .035, .04)
-      ))
-      motor.connect(gain).connect(this.master)
-      motor.start()
-      this.drive = motor
-      this.thrust = gain.gain
+      this.radial ??= radialBuffers(ctx)
+      this.drive = radialEngine(ctx, this.radial, this.master)
     }
-    const rpm = flight.paused ? 0 : flight.rpm
-    this.drive.frequency.setTargetAtTime(19 + rpm * 48 + Math.sin(now*23)*.75, now, .045)
-    this.thrust.setTargetAtTime(.135 * rpm, now, .055)
-    this.wind.setTargetAtTime(flight.paused ? 0 : .16 + flight.speed / 115, now, .24)
-    this.engine.setTargetAtTime(.42 / (1 + flight.distance / 58), now, .25)
+    this.drive.update(flight, now)
+    const moving = flight.paused || flight.phase === 'crash' ? 0 : 1
+    this.wind.setTargetAtTime(moving * (0.12 + 0.88 * (flight.speed / 96) ** 2), now, 0.18)
+    this.engine.setTargetAtTime(moving * 0.42 / (1 + flight.distance / 58), now, 0.2)
     this.direction.pan.setTargetAtTime(0, now, .15)
     this.filter.frequency.setTargetAtTime(2600, now, .3)
     if (impact) {

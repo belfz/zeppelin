@@ -1,3 +1,4 @@
+import { shaftHz } from './radial.js'
 import { practiceMarkers } from './practice.js'
 import * as T from 'three'
 import { slipstream } from './slipstream.js'
@@ -44,6 +45,7 @@ export function scoutRig(world) {
     direction = new V()
   const angles = new T.Euler(0, 0, 0, 'YZX')
   const targetTilt = new T.Quaternion()
+  const counterRoll = new T.Quaternion(), shaft = new V(1, 0, 0)
   let rotor = 0
   let tracking = false, approach = 0, reach = 1
   pilot.visible = false
@@ -53,10 +55,11 @@ export function scoutRig(world) {
     pilot.visible = f.active
     for (const root of [airframe, propeller, pilot]) {
       root.position.copy(f.position)
-      root.rotation.set(-f.bank - (f.roll || 0), -f.yaw, -f.pitch, 'YZX')
+      if (f.aerobatic) root.quaternion.copy(f.attitude)
+      else root.rotation.set(-f.bank, -f.yaw, -f.pitch, 'YZX')
     }
     propeller.position.add(offset.copy(propOffset).applyQuaternion(airframe.quaternion))
-    rotor = f.active ? (rotor + dt * 118 * f.rpm) % (2 * Math.PI) : 0
+    rotor = f.active ? (rotor + dt * 2 * Math.PI * shaftHz * f.rpm) % (2 * Math.PI) : 0
     propeller.rotateX(rotor)
     blur.visible = f.rpm > 0.25
     blur.material.opacity = 0.13 * f.rpm
@@ -110,9 +113,19 @@ export function scoutRig(world) {
       // Follow orientation relative to the aircraft, never its world position.
       // Let the wings lead the horizon and look slightly into sustained turns.
       // Quaternion interpolation takes the short path across the heading seam.
-      targetTilt.setFromEuler(angles.set(-f.bank * 0.24, -f.yaw - f.bank * 0.16, -f.pitch * 0.89))
-      if (tracking) tilt.slerp(targetTilt, 1 - Math.exp(-7.5 * dt))
-      else tilt.copy(targetTilt)
+      if (f.aerobatic) {
+        // Follow a vertical loop over the top, but let the wings rotate
+        // independently of the camera during a barrel roll.
+        targetTilt.copy(f.attitude).multiply(counterRoll.setFromAxisAngle(shaft, f.twist))
+      } else {
+        const lean = 0.24 * Math.sin(f.bank)
+        targetTilt.setFromEuler(angles.set(-lean, -f.yaw - lean * 0.67, -f.pitch * 0.89))
+      }
+      if (tracking) {
+        // Releasing while inverted can put the horizon half a turn away.
+        const step = tilt.angleTo(targetTilt) * (1 - Math.exp(-7.5 * dt))
+        tilt.rotateTowards(targetTilt, Math.min(step, 2.4 * dt))
+      } else tilt.copy(targetTilt)
       const back = (12.7 + boost * 1.25 + approach * 2) * portrait
       offset.set(back, 3.55 - approach * 1.8, 0).applyQuaternion(tilt)
       // Retract immediately before a hull obstruction, then ease back out.
@@ -140,8 +153,8 @@ export function scoutRig(world) {
       tracking = true
       camera.position.copy(p).addScaledVector(offset, reach)
       aim.copy(p)
-      aim.y += 1.26 + approach * 0.55
       camera.up.applyQuaternion(tilt)
+      aim.addScaledVector(camera.up, 1.26 + approach * 0.55)
       fov = 54 + boost * 8
       if (f.phase === 'launch') {
         const blend = 1 - smoothstep(t, 7.7, 9.54)

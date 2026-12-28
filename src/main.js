@@ -120,7 +120,7 @@ async function start() {
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
   const scout = flightDeck(world, walk, camera, ambience, voyage, touch, () => {
     camera.up.set(0, 1, 0)
-    setMode('interior')
+    setMode('interior', null)
   })
   const { flight } = scout
   function available() {
@@ -191,7 +191,7 @@ async function start() {
     closeMenus()
     if (walk.active) {
       jump = true
-      walk.go('Promenade')
+      walk.go('Scout bay')
       return
     }
     controls.enableDamping = false
@@ -243,7 +243,7 @@ async function start() {
     const shift = T.MathUtils.clamp(offset * weight * 0.894, -0.235, 0.235)
     camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
   }
-  function setMode(next, stop) {
+  function setMode(next, stop = 'Scout bay') {
     jump = true
     mode = next
     walk.keys.clear()
@@ -292,7 +292,7 @@ async function start() {
   buttons.forEach(
     (b) =>
       (b.onclick = () => {
-        if (mode !== b.dataset.mode) setMode(b.dataset.mode)
+        if (mode !== b.dataset.mode || mode === 'interior') setMode(b.dataset.mode)
       }),
   )
   for (const stop of Object.keys({ ...stops, ...arrivals })) {
@@ -389,7 +389,7 @@ async function start() {
   window.addEventListener('resize', resize)
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
-    setMode('interior')
+    setMode('interior', 'Promenade')
     window.lounge = {
       walk, camera, renderer, voyage, controls, lighting: world.deckLighting,
       flight, ship: world.ship, setLoaded: world.setLoaded, switches, T,
