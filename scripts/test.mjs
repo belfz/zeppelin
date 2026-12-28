@@ -1,3 +1,4 @@
+import { verifyBathrooms } from './bathroom-test.mjs'
 import { verifyIndex } from './index-test.mjs'
 import { RenderScale } from '../src/render-scale.js'
 import { verifyCircuits } from './circuit-test.mjs'
@@ -72,6 +73,7 @@ const glb = readFileSync('public/aurelia.glb')
 assert.equal(glb.toString('ascii', 0, 4), 'glTF')
 const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
 verifyCircuits(nav.electrical,gltf,glb)
+verifyBathrooms(nav, gltf)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))
   .map(({ translation: [x, , z] }) => ({ x: x + 125, y: -z }))
@@ -370,7 +372,7 @@ const walk = Object.assign(Object.create(Walk.prototype), {
 })
 const camera = new PerspectiveCamera()
 // Aisle to the lower berth, across to the washstand and back through the doorway.
-assert.equal(gltf.nodes.filter((n) => n.extras?.lookingGlass).length, 1)
+assert.equal(gltf.nodes.filter((n) => n.extras?.lookingGlass).length, 3)
 assert.equal(gltf.nodes.filter((n) => n.extras?.belongings).length, 4)
 assert.equal(nav.electrical.fixtures.find((f) => f.id === 'cabin-01-wash').circuit, 'cabin-01')
 const bunk = nav.furniture.find((f) => f.name === 'Room 01 berths')
@@ -451,7 +453,7 @@ climb('Forward service', nav.floor)
 accessible(walk.x, walk.y)
 console.log('Verified both ladder directions, hatch clearance, bridge instruments and helm access.')
 console.log(
-  'Each jump point, all 12 cabins, both promenades and all four hold corners reachable from forward service. Checked outer rails, partitions and the keel path.',
+  'Each jump point, all 12 passenger rooms, both promenades and all four hold corners reachable from forward service. Checked outer rails, partitions and the keel path.',
 )
 
 const density = new RenderScale()

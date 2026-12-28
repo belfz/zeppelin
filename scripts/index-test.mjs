@@ -43,13 +43,17 @@ export function verifyIndex(nav) {
   assert.deepEqual(grid.at(-4, -8), ['edge'])
   assert.deepEqual(grid.at(4, 0), ['edge'])
   assert.deepEqual(grid.at(-8, -8), [])
+  const reference = {
+    ...nav,
+    furniture: nav.furniture.concat(nav.doors.map((d) => ({ ...d, x: d.station + d.travel * d.open, angle: 0 }))),
+  }
   let samples = 0
   for (const bridge of [true, false]) {
     for (let i = bridge ? 390 : 470; i <= (bridge ? 490 : 1750); i++)
       for (let j = bridge ? -24 : -160; j <= (bridge ? 24 : 160); j++) {
         const x = i / 10,
           y = j / 10
-        assert.equal(canStand(nav, x, y, bridge), original(nav, x, y, bridge), 'Collision at ' + [x, y])
+        assert.equal(canStand(nav, x, y, bridge), original(reference, x, y, bridge), 'Collision at ' + [x, y])
         samples++
       }
   }

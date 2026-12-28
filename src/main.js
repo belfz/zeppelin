@@ -23,6 +23,7 @@ import {
   VolumeX,
 } from 'lucide'
 import { Ambience } from './ambience.js'
+import { bathroomDoors } from './bathrooms.js'
 import { shipSwitches } from './switches.js'
 import { makeWorld } from './world.js'
 import { skySampler } from './astronomy.js'
@@ -109,6 +110,7 @@ async function start() {
   updateSound()
   const ladder = $('#ladder')
   const { circuits } = world.deckLighting
+  const doors = bathroomDoors(world.ship, world.nav)
   const switches = shipSwitches(world.ship, circuits)
   const relay = (station, on) => ambience.relay(station, walk, on)
   function available() {
@@ -120,7 +122,12 @@ async function start() {
     if (target) {
       circuits.toggle(target.id)
       ambience.click(target.position, walk, !!circuits.level(target.id))
-    } else walk.useLadder()
+    } else {
+      const door = doors.focus(camera, walk)
+      if (!door) return walk.useLadder()
+      door.use()
+      ambience.click(door.position, walk, true)
+    }
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
@@ -385,6 +392,7 @@ async function start() {
     panel.refresh(sky)
     circuits.advance(dt, relay)
     switches.update(dt)
+    doors.update(dt, walk)
     if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)
@@ -394,7 +402,7 @@ async function start() {
       const target = canInteract && switches.focus(camera)
       let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
-        : walk.ladderAction
+        : (canInteract && doors.focus(camera, walk)?.label) || walk.ladderAction
       if (target?.id === 'instruments') {
         const power = circuits.level(target.id)
         action = power === 1 ? 'Dim · Instruments' : power ? 'Turn off · Instruments' : 'Brighten · Instruments'

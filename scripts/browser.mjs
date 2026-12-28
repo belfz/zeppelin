@@ -275,6 +275,16 @@ try {
       { timeout: 5000 },
     )
   }
+  await touch.tap('#location')
+  await touch.locator('#list button').filter({ hasText: 'Bathrooms' }).tap()
+  for (const action of ['Close', 'Open']) {
+    await touch.waitForFunction(
+      (word) => !document.querySelector('#ladder').hidden &&
+        document.querySelector('#ladder span').textContent === word + ' · WC 05',
+      action, { timeout: 5000 },
+    )
+    await touch.tap('#ladder')
+  }
   await touch.tap('#help')
   await touch.selectOption('#adaptation','reduced')
   assert.equal(await touch.inputValue('#adaptation'),'reduced')

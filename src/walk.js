@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { touchesDoor } from './bathrooms.js'
 import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
@@ -12,6 +13,7 @@ export const stops = {
   'Dining room': [67.46, 6.93, 1.96, -0.16],
   Cabins: [67, 0, 1.56, -0.06],
   'Cabin 01': [69.833, -1.89, Math.PI, -0.14],
+  Bathrooms: [77.05, -.15, Math.PI, -.12],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
   [pilots]: [44.2, 0, -Math.PI / 2, -0.14],
   'Cargo hold': [104.48, -1.42, 1.77, 0.075],
@@ -25,6 +27,10 @@ export function locationName(x, y, onBridge = false) {
   if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
   if (x > 68 && x < 68 + 22 / 6 && y < -1.4 && y > -5.7) return 'Cabin 01'
+  if (x > 79 - 22 / 6 && x < 79 + 22 / 6) {
+    if (y < -1.4 && y > -5.7) return x < 79 ? 'Bathroom 05' : 'Bathroom 07'
+    if (y <= 0 && y >= -1.4 && Math.abs(x - 79) > 1.12 && Math.abs(x - 79) < 2.55) return 'Bathrooms'
+  }
   if (Math.abs(y) < 5.76) return 'Cabins'
   if (y > 11.3 && x > 76 && x < 77.5) return 'Starboard window'
   if (Math.abs(y) > 9.65) return 'Promenade'
@@ -83,6 +89,7 @@ export function canStand(nav, x, y, onBridge = false) {
     const { center, lengthRadius, widthRadius } = nav.bridge
     return ((x - center) / (lengthRadius - r)) ** 2 + (y / (widthRadius - r)) ** 2 < 1
   }
+  for (const door of nav.doors) if (touchesDoor(door, x, y, r)) return false
   if (nearFurniture(nav.furniture, x, y).some((item) => touchesFurniture(item, x, y, r))) return false
   const zone = nav.zones.find(([a, b]) => x >= a && x < b)
   if (!zone) return false

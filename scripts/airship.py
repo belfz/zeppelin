@@ -15,6 +15,7 @@ from keel import fit_keel
 from passenger import promenade
 from dining import dining_room
 from cabin import fit_cabin
+from bathrooms import bathrooms, room_plan
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -110,8 +111,10 @@ def circuit(key, title, minimum=0.1):
 circuit("lounge", "Lounge")
 circuit("dining", "Dining room")
 circuit("aisle", "Cabin aisle")
-for number in range(1, 13):
-    circuit(f"cabin-{number:02}", f"Cabin {number:02}")
+passenger_rooms = room_plan()
+for room in passenger_rooms:
+    name = "Bathroom" if room["type"] == "bathroom" else "Cabin"
+    circuit(room["id"], f"{name} {room['number']:02}")
 circuit("instruments", "Instruments")
 circuit("bridge", "Pilots’ cabin")
 circuit("forward", "Forward service")
@@ -1779,6 +1782,10 @@ def contacts():
             patch(x, y, 0, .195, .21, .19, .5, p["angle"], .58)
         elif p["name"].startswith("Dining table"):
             patch(x, y, 0, .31, .46, .43, .47, 0, .57)
+        elif p["name"].endswith("water closet"):
+            patch(x, y, .018, .205, .161, .211, .76)
+        elif p["name"].endswith(("linen press", "washbasin")):
+            patch(x, y, .018, .155, .434, .227, .43, p["angle"], .42)
         elif p["name"].startswith(("Writing desk", "Library", "Sideboard", "Room ")):
             patch(x, y, 0, p["width"] * .47, p["depth"] * .44, .19, .62, p["angle"], .24)
     for x in (73, 79):
@@ -1795,7 +1802,6 @@ def contacts():
     attr.data.foreach_set("color", [v for w in weights for v in (0.009, 0.004, 0.002, w)])
 
 
-contacts()
 
 
 # Recessed switches. Local -Y faces the user. Bake fixed hardware into a
@@ -1902,6 +1908,8 @@ def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False, post=
     handles.append(key)
 
 
+doors = bathrooms(sys.modules[__name__], passenger_rooms)
+contacts()
 group("11   •   Saloon switches", passenger=True)
 for sign, face in [(-1,0), (1,180)]:
     port = sign < 0
@@ -1909,7 +1917,7 @@ for sign, face in [(-1,0), (1,180)]:
            89.4 if port else 68.6, sign*5.77, face)
     for n in range(6):
         number = 2*n + (1 if port else 2)
-        switch(f"cabin-{number:02}", f"CABIN {number:02}", 68 + (n+0.5)*22/6 - 1.05,
+        switch(f"cabin-{number:02}", "WC" if passenger_rooms[number-1]["type"] == "bathroom" else f"CABIN {number:02}", 68 + (n+0.5)*22/6 - 1.05,
                sign*1.465, face)
 for x in (68.33,89.67):
     switch("aisle", "AISLE", x, 1.335, 0)
@@ -2019,6 +2027,8 @@ for name,color,pair in [
         signal["sector"]=name
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
+    passengerRooms=passenger_rooms,
+    doors=doors,
     electrical=dict(
         circuits=list(circuits.values()), fixtures=fixtures,
         # Room bounds in station and glTF transverse coordinates. Small rooms

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { canStand, stops } from '../src/walk.js'
-import { review } from './review.mjs'
+import { mirrorCost, review } from './review.mjs'
 import { readFileSync } from 'node:fs'
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
@@ -86,38 +86,7 @@ await review('passenger', async (page, output, errors) => {
   await view('berths', [70.46, -3.64, -1.84, -.23])
   await view('basin', [69.98, -4.08, 1.57, -.29])
   await view('glass', [70.58, -4.12, 1.57, .015])
-  // Isolate the auxiliary pass from main-camera counters. The clock is paused.
-  const cost = await page.evaluate(async () => {
-    const { renderer, camera, lighting } = window.lounge
-    const render = renderer.render
-    const samples = []
-    const frames = []
-    const count = lighting.stats.mirror
-    renderer.render = function (scene, view) {
-      const start = performance.now()
-      render.call(this, scene, view)
-      if (view === camera) return
-      const { calls, triangles } = this.info.render
-      samples.push({ calls, triangles, ms: performance.now() - start })
-    }
-    try {
-      let last = await new Promise(requestAnimationFrame)
-      for (let i = 0; i < 90; i++) {
-        const now = await new Promise(requestAnimationFrame)
-        frames.push(now - last)
-        last = now
-      }
-    } finally {
-      renderer.render = render
-    }
-    return {
-      calls: samples[0]?.calls, triangles: samples[0]?.triangles,
-      mirrorFrames: lighting.stats.mirror - count,
-      medianCpuMs: samples.map((s) => s.ms).sort((a,b) => a-b)[45],
-      medianFrameMs: frames.sort((a,b) => a-b)[45],
-      gpu: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? renderer.getContext().RENDERER),
-    }
-  })
+  const cost = await mirrorCost(page)
   console.log('Mirror', cost)
   assert.ok(cost.mirrorFrames >= 90 && cost.calls > 0)
   await view('oblique', [70.55, -2.29, 2.67, -.18])
