@@ -1,10 +1,10 @@
-"""Pair of private washrooms on the port side of station 79."""
+"""Four private washrooms around the central aisle at station 79."""
 
 from math import cos, sin, tau
 from cabin import basin, looking_glass
 from occlusion import shade_recesses
 
-BATHROOMS = (5, 7)
+BATHROOMS = (5, 6, 7, 8)
 
 
 def room_plan():
@@ -20,7 +20,7 @@ def room_plan():
                 type="bathroom" if wc else "sleeping",
                 berths=0 if wc else 2,
                 assignable=not wc,
-                shower=number == 7,
+                shower=wc,
             )
         )
     return rooms
@@ -49,83 +49,115 @@ def bathrooms(s, rooms):
         direction = 1 if x < 79 else -1
         angle = 0 if direction == 1 else 180
 
-        def fit(name, u, v, build, *materials):
-            # Both bathrooms use one linked mesh per fixture, facing opposite ways.
+        # Geometry is authored in the port half of the ship. Reflect transverse
+        # positions at the aisle and longitudinal positions at the wet wall.
+        bank = 1 if room["side"] == "port" else -1
+
+        def linked(name, build, *materials):
             if name not in fittings:
                 build(s, *materials)
                 obj = s.M.finish(f"Room {n:02} {name}", (0, 0, 0), True)
-                shade_recesses(obj)
+                if name != "linings":
+                    shade_recesses(obj)
                 fittings[name] = obj
             else:
                 obj = fittings[name].copy()
                 obj.name = f"Room {n:02} {name}"
                 s.collection.objects.link(obj)
-            s.place(obj, x + direction * u, v, angle)
             obj["washroom"] = n
+            obj.location = (x - 125, 0, s.floor)
+            return obj
 
-        # A continuous resilient floor with dark inlaid border. Cover the
-        # bedroom skirting and brass dado with washable enamel panels.
-        box, tube = s.box, s.tube
-        box((x, -3.55, s.floor + 0.009), (3.50, 4.14, 0.018), tiles)
-        for side in (-1, 1):
-            box((x + 1.605 * side, -3.55, s.floor + 0.019), (0.045, 3.83, 0.003), trim)
-            box((x, -3.55 + 1.896 * side, s.floor + 0.019), (3.18, 0.045, 0.003), trim)
-        for h, height, m in [
-            (0.09, 0.15, trim),
-            (0.669, 1.008, glaze),
-            (1.2, 0.054, trim),
-            (1.239, 0.024, s.brass),
-            (2.12, 1.738, mint),
-        ]:
-            for j in [-1, 1]:
-                box((x + j * 1.721, -3.55, s.floor + h), (0.041, 4.075, height), m)
-            box((x, -5.575, s.floor + h), (3.4, 0.05, height), m)
-        for j in range(1, 6):
-            box(
-                (x - 1.7 + j * 3.4 / 6, -5.546, s.floor + 1.54),
-                (0.007, 0.009, 2.77),
-                trim,
-            )
-        # A shuttered ceiling-level extraction grille and a towel bar.
-        box((x, -5.521, s.floor + 2.42), (1.105, 0.075, 0.41), trim)
-        for j in range(9):
-            box(
-                (x, -5.465, s.floor + 2.265 + j * 0.039), (1.02, 0.049, 0.015), s.chrome
-            )
-        for side in (-1, 1):
-            u = x + side * 0.47
-            tube(
-                (u, -5.55, s.floor + 1.49),
-                (u, -5.435, s.floor + 1.49),
-                0.029,
-                s.chrome,
-                12,
-            )
-        tube(
-            (x - 0.51, -5.428, s.floor + 1.49),
-            (x + 0.51, -5.428, s.floor + 1.49),
-            0.017,
-            s.chrome,
-            12,
+        shell = linked("linings", linings, tiles, trim, glaze, mint, towel)
+        shell.scale.y = bank
+        s.place(
+            linked("washbasin", washstand), x + direction * 1.358, -3.27 * bank, angle
         )
-        for j in [-1, 1]:
-            drape(s, x + 0.217 * j, j, towel, glaze)
-        s.M.finish(f"Room {n:02} linings", weld=True)["washroom"] = n
-
-        fit("washbasin", 1.358, -3.27, washstand)
-        looking_glass(s, n, x, -3.27, direction)
-        fit("linen press", -1.521, -3.27, linen_cupboard, towel, trim, glaze)
+        looking_glass(s, n, x, -3.27 * bank, direction)
+        s.place(
+            linked("linen press", linen_cupboard, towel, trim, glaze),
+            x - direction * 1.521,
+            -3.27 * bank,
+            angle,
+        )
+        s.place(
+            linked("water closet", closet, enamel, seat_wood, porcelain, water),
+            x + direction * 1.196,
+            -4.69 * bank,
+            angle,
+        )
         if room["shower"]:
-            shower(s, x, mint, glaze, trim)
-        fit("water closet", 1.196, -4.69, closet, enamel, seat_wood, porcelain, water)
+            stall = linked("shower", shower, mint, glaze, trim)
+            stall.scale = (-direction, bank, 1)
+            for u, v, w, h in [
+                (1.102, -4.176, 1.15, 0.048),
+                (0.549, -5.265, 0.112, 0.317),
+                (1.517, -4.834, 0.286, 1.265),
+            ]:
+                s.barrier(x - direction * u, bank * v, w, h)
 
         # The front door remains in ship axes on both sides of the plumbing wall.
         door = dict(
-            number=n, station=x, y=-1.582, width=1.38, depth=0.17, travel=1.04, open=1
+            number=n,
+            station=x,
+            y=-1.582 * bank,
+            width=1.38,
+            depth=0.17,
+            travel=1.04,
+            open=1,
         )
-        entrance(s, door, trim, mint)
+        entrance(s, door, trim, mint, bank)
         doors.append(door)
     return doors
+
+
+def linings(s, tiles, trim, glaze, mint, towel):
+    x = 0
+    # A continuous resilient floor with dark inlaid border. Cover the
+    # bedroom skirting and brass dado with washable enamel panels.
+    box, tube = s.box, s.tube
+    box((x, -3.55, 0.009), (3.50, 4.14, 0.018), tiles)
+    for side in (-1, 1):
+        box((x + 1.605 * side, -3.55, 0.019), (0.045, 3.83, 0.003), trim)
+        box((x, -3.55 + 1.896 * side, 0.019), (3.18, 0.045, 0.003), trim)
+    for h, height, m in [
+        (0.09, 0.15, trim),
+        (0.669, 1.008, glaze),
+        (1.2, 0.054, trim),
+        (1.239, 0.024, s.brass),
+        (2.12, 1.738, mint),
+    ]:
+        for j in [-1, 1]:
+            box((x + j * 1.721, -3.55, h), (0.041, 4.075, height), m)
+        box((x, -5.575, h), (3.4, 0.05, height), m)
+    for j in range(1, 6):
+        box(
+            (x - 1.7 + j * 3.4 / 6, -5.546, 1.54),
+            (0.007, 0.009, 2.77),
+            trim,
+        )
+    # A shuttered ceiling-level extraction grille and a towel bar.
+    box((x, -5.521, 2.42), (1.105, 0.075, 0.41), trim)
+    for j in range(9):
+        box((x, -5.465, 2.265 + j * 0.039), (1.02, 0.049, 0.015), s.chrome)
+    for side in (-1, 1):
+        u = x + side * 0.47
+        tube(
+            (u, -5.55, 1.49),
+            (u, -5.435, 1.49),
+            0.029,
+            s.chrome,
+            12,
+        )
+    tube(
+        (x - 0.51, -5.428, 1.49),
+        (x + 0.51, -5.428, 1.49),
+        0.017,
+        s.chrome,
+        12,
+    )
+    for j in [-1, 1]:
+        drape(s, x + 0.217 * j, j, towel, glaze)
 
 
 def drape(s, x, phase, towel, band):
@@ -140,7 +172,7 @@ def drape(s, x, phase, towel, band):
                 (
                     x + (u - 0.5) * (0.372 - 0.026 * weight) - phase * 0.009 * weight,
                     y + weight * (0.011 * wave + 0.013),
-                    s.floor + z + weight * (0.004 * wave + 0.018 * (u - 0.5) * phase),
+                    z + weight * (0.004 * wave + 0.018 * (u - 0.5) * phase),
                 )
             )
         return line
@@ -702,15 +734,17 @@ def paper_holder(s):
         s.M.face([edge(i, 0), edge(i + 1, 0), edge(i + 1, 1), edge(i, 1)], s.paper)
 
 
-def entrance(s, d, trim, mint):
+def entrance(s, d, trim, mint, bank):
     x, y, n = d["station"], d["y"], d["number"]
     box, tube = s.box, s.tube
-    # Fixed enamel cartouche faces +Y, independently of the door position.
+    # Turn the plate to face the aisle so the lettering always reads correctly.
     box((0, 0, 1.565), (0.34, 0.04, 0.235), s.brass)
     box((0, -0.021, 1.565), (0.32, 0.016, 0.215), trim)
     s.legend("WC", 1.603, 0.102, 0.031)
     s.legend(f"{n:02}", 1.507, 0.057, 0.031)
-    s.assembly(f"Room {n:02} aisle plate", x - 1.028, -1.309, 0, 180)
+    s.assembly(
+        f"Room {n:02} aisle plate", x - 1.028, -1.309 * bank, 0, 180 if bank == 1 else 0
+    )
     box((0, 0, 1.113), (d["width"], 0.059, 2.201), s.timber)
     for j in (-1, 1):
         for h, height in [(0.465, 0.649), (1.474, 1.19)]:
@@ -724,21 +758,25 @@ def entrance(s, d, trim, mint):
         tube((-0.548, j * 0.1, 1.124), (-0.548, j * 0.1, 1.364), 0.016, s.brass, 12)
     box((-0.579, -0.057, 1.53), (0.213, 0.032, 0.136), trim)
     leaf = s.assembly(f"Room {n:02} privacy door", x + d["travel"], y, 0)
+    leaf.scale.y = bank
     leaf["slidingDoor"] = n
     box((0, 0, 0), (0.216, 0.039, 0.037), s.brass)
     tube((0.05, 0, 0), (0.05, -0.036, 0), 0.021, s.brass, 12)
-    bolt = s.assembly(f"Room {n:02} bolt", x + d["travel"] - 0.51, y - 0.092, 1.53)
+    bolt = s.assembly(
+        f"Room {n:02} bolt", x + d["travel"] - 0.51, y - 0.092 * bank, 1.53
+    )
+    bolt.scale.y = bank
     bolt["doorBolt"] = n
     # Receiver reaches back to the jamb, clear of the travelling panel.
     box((-0.775, 0.018, 1.53), (0.092, 0.161, 0.136), s.timber)
     box((-0.754, -0.085, 1.53), (0.14, 0.08, 0.105), s.brass)
     box((0.519, 0, 2.235), (2.478, 0.129, 0.072), s.timber)
     tube((-0.69, -0.042, 2.185), (1.73, -0.042, 2.185), 0.014, s.brass, 12)
-    s.assembly(f"Room {n:02} track", x, y, 0)
+    s.assembly(f"Room {n:02} track", x, y, 0).scale.y = bank
 
 
-def shower(s, station, mint, glaze, trim):
-    """Wet corner aft of the linen press. Walk in from the room centre."""
+def shower(s, mint, glaze, trim):
+    """Wet corner beside the linen press. Walk in from the room centre."""
     box, tube, chrome, brass = s.box, s.tube, s.chrome, s.brass
     curtain = s.surface("Shower ticking", "ivory", (0.34, 0.34), "e6d9bb")
     # Low enamel tray, nonskid flutes and a perforated drain.
@@ -840,7 +878,3 @@ def shower(s, station, mint, glaze, trim):
                 glaze if i in (2, 12, 21) else curtain,
                 smooth=True,
             )
-    s.assembly("Room 07 shower", station, 0, 0)["washroom"] = 7
-    s.barrier(station + 1.102, -4.176, 1.15, 0.048)
-    s.barrier(station + 0.549, -5.265, 0.112, 0.317)
-    s.barrier(station + 1.517, -4.834, 0.286, 1.265)
