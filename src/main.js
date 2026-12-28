@@ -275,15 +275,15 @@ async function start() {
   }
   function updateTips() {
     canvas.classList.toggle('walking', walk.active)
-    const tips = walk.active
-      ? [
-          ['keyboard', touch ? 'Joystick to walk' : 'WASD to walk'],
-          touch ? ['move', 'Drag to look'] : ['mouse', walk.looking ? 'Esc for cursor' : 'Click to look'],
-        ]
-      : [
-          ['move', 'Drag to orbit'],
-          ['mouse', touch ? 'Pinch to zoom' : 'Scroll to zoom'],
-        ]
+    let tips
+    if (!walk.active) {
+      tips = [['move', 'Drag to orbit'], ['mouse', touch ? 'Pinch to zoom' : 'Scroll to zoom']]
+    } else if (touch) {
+      tips = [['keyboard', 'Joystick to walk'], ['move', 'Drag to look']]
+    } else {
+      tips = walk.looking ? [] : [['mouse', 'Click to look']]
+    }
+    $('#tips').hidden = !tips.length
     $('#tips').innerHTML = tips
       .map(([icon, label]) => '<span><i data-lucide="' + icon + '"></i>' + label + '</span>')
       .join('')
