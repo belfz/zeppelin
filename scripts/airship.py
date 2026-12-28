@@ -12,6 +12,7 @@ from freight import build_freight
 from work_lamps import services
 from inspection import gallery, restraints
 from keel import fit_keel
+from passenger import promenade
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -1365,7 +1366,8 @@ aft.name = "Lounge chair aft"
 collection.objects.link(aft)
 place(forward, 74.98, -6.98, 60)
 place(aft, 77.02, -6.98, -60)
-place(lounge_table(), 76, -7.52, round_top=True)
+tea_table = lounge_table()
+place(tea_table, 76, -7.52, round_top=True)
 
 # Passenger fittings. Model small assemblies at a local origin so they can be moved as units.
 china = material("Bone porcelain", "fff5dd", rough=0.19)
@@ -1718,6 +1720,7 @@ def tea_set():
 
 
 tea_set()
+promenade(sys.modules[__name__])
 
 
 # Soft, non-directional contact under stationary furnishings. A single mesh with
@@ -1768,6 +1771,8 @@ def contacts():
                 patch(x + s * 0.318 * cos(a), y + s * 0.318 * sin(a), 0, 0.011, 0.27, 0.045, 0.81, a, 0.42)
         elif p["name"].startswith("Lounge cabinet"):
             patch(x, y, 0, 0.27, 0.20, 0.175, 0.64, 0, 0.35)
+        elif p["name"].startswith(("Writing desk", "Library")):
+            patch(x, y, 0, p["width"] * .47, p["depth"] * .44, .19, .62, p["angle"], .24)
     for x in (73, 79):
         patch(x, -9.7, 0, 0.117, 0.117, 0.24, 0.63)
     for s in (-1, 1):

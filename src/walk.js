@@ -7,7 +7,7 @@ export const pilots = 'Pilots’ cabin'
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
   'Starboard window': [76.72, 11.93, 0.39, -0.07],
-  Lounge: [90.42, -6.92, -0.75, -0.16],
+  Lounge: [90.42, -6.92, -1.17, -0.16],
   'Seating bay': [76, -9.14, 0, -0.30],
   'Dining room': [67.46, 6.93, 2.34, -0.16],
   Cabins: [67, 0, 1.56, -0.06],

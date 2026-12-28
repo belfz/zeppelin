@@ -51,7 +51,7 @@ export function verifyCircuits(plan, gltf, glb) {
   panel.setLevel('cargo', 1)
   // Each room owns its window row. The opposite side and aisle stay lit.
   for (const [group, members, count] of [
-    ['lounge', /^(lounge|sconce|port-walk)-/, 22],
+    ['lounge', /^(lounge|sconce|port-walk)-/, 24],
     ['dining', /^(dining|starboard-walk)-/, 20],
   ]) {
     assert.equal(fixtures.filter((f) => members.test(f.id)).length, count)

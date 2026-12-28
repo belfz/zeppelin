@@ -269,14 +269,27 @@ const chairs = gltf.nodes.filter((node) => node.name.startsWith('Lounge chair ')
 const cabinets = gltf.nodes.filter((node) => node.name.startsWith('Lounge cabinet '))
 const table = seats.find((item) => item.radius)
 assert.equal(seats.length, 5)
-assert.equal(chairs.length, 2)
-assert.equal(chairs[0].mesh, chairs[1].mesh)
+assert.equal(chairs.length, 10)
+assert.ok(chairs.every((node) => node.mesh === chairs[0].mesh))
+assert.equal(gltf.nodes.filter((n) => n.extras?.routeMural).length, 1)
+for (const side of [-1, 1]) {
+  for (let x = 65; x <= 93; x += 0.125) {
+    accessible(x, side * 10.5)
+    accessible(x, side * 9)
+  }
+  for (const x of [66, 92]) {
+    for (let y = 0; y <= 10.5; y += 0.125) accessible(x, side * y)
+  }
+}
+for (const item of nav.furniture.filter((item) => item.y < -5.76 && item.x < 94)) {
+  assert.ok(!canStand(nav, item.x, item.y), item.name)
+}
 assert.equal(cabinets.length, 2)
 assert.equal(cabinets[0].mesh, cabinets[1].mesh)
 for (const node of [...chairs, ...cabinets, gltf.nodes.find((node) => node.name === 'Lounge table')]) {
   const [x, height, z] = node.translation
   assert.equal(height, nav.floor)
-  const item = seats.find((p) => p.name === node.name)
+  const item = nav.furniture.find((p) => p.name === node.name)
   assert.ok(item, 'Missing footprint for ' + node.name)
   // Recover the centre and extents independently from all the exported primitives.
   // The mesh pivot can differ from the centre, e.g. because of drawer pulls.
@@ -302,17 +315,19 @@ for (const node of [...chairs, ...cabinets, gltf.nodes.find((node) => node.name 
     assert.ok(item.x - item.radius >= 73.2 && item.x + item.radius <= 78.8)
     continue
   }
-  assert.ok(Math.abs(angle - item.angle) < 0.0001)
+  assert.ok(Math.hypot(c - Math.cos(item.angle), s - Math.sin(item.angle)) < 0.0001)
   assert.ok(Math.abs(right - left - item.width) < 0.0001)
   assert.ok(Math.abs(far - near - item.depth) < 0.0001)
   for (const u of [-item.width / 2, item.width / 2]) {
     for (const v of [-item.depth / 2, item.depth / 2]) {
       const px = item.x + u * c - v * s
       const py = item.y + u * s + v * c
-      assert.ok(px >= 73.2 && px <= 78.8 && py >= -8.3 && py <= -5.9)
+      if (seats.includes(item)) assert.ok(px >= 73.2 && px <= 78.8)
+      assert.ok(py >= -8.3 && py <= -5.84, node.name)
       assert.ok(!canStand(nav, px, py))
     }
   }
+  if (!seats.includes(item)) continue
   if (cabinets.includes(node)) {
     assert.ok(!canStand(nav, item.x, item.y - item.depth / 2 - 0.27))
     continue

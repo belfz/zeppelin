@@ -2174,6 +2174,42 @@
     "color": "ffd197"
    },
    {
+    "id": "lounge-writing-0",
+    "circuit": "lounge",
+    "position": [
+     -40.27,
+     -14.868,
+     6.295
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 0.55,
+    "reach": 1.38,
+    "color": "ffd197"
+   },
+   {
+    "id": "lounge-writing-1",
+    "circuit": "lounge",
+    "position": [
+     -37.45,
+     -14.868,
+     6.295
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 145,
+    "output": 0.55,
+    "reach": 1.38,
+    "color": "ffd197"
+   },
+   {
     "id": "inspection-152",
     "circuit": "cargo",
     "position": [
@@ -2869,6 +2905,98 @@
    "angle": 0.0,
    "width": 0.66,
    "depth": 0.5376
+  },
+  {
+   "name": "Reading table 0",
+   "x": 70.6,
+   "y": -7.76,
+   "radius": 0.42
+  },
+  {
+   "name": "Lounge chair reading 0.0",
+   "x": 69.4507,
+   "y": -7.5202,
+   "angle": 1.3089969158172607,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Lounge chair reading 0.1",
+   "x": 71.6993,
+   "y": -7.3803,
+   "angle": -1.1344640254974365,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Lounge chair reading 0.2",
+   "x": 70.5199,
+   "y": -6.7488,
+   "angle": -0.12217304855585098,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Reading table 1",
+   "x": 81.48,
+   "y": -7.55,
+   "radius": 0.42
+  },
+  {
+   "name": "Lounge chair reading 1.0",
+   "x": 80.3608,
+   "y": -7.7199,
+   "angle": 1.7627825736999512,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Lounge chair reading 1.1",
+   "x": 82.5193,
+   "y": -7.0903,
+   "angle": -1.1170107126235962,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Lounge chair reading 1.2",
+   "x": 81.2302,
+   "y": -6.4707,
+   "angle": 0.296705961227417,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Library shelves",
+   "x": 70.6,
+   "y": -6.0568,
+   "angle": 0.0,
+   "width": 3.87,
+   "depth": 0.4235
+  },
+  {
+   "name": "Writing desk",
+   "x": 86.14,
+   "y": -6.3155,
+   "angle": 0.0,
+   "width": 4.23,
+   "depth": 0.821
+  },
+  {
+   "name": "Lounge chair bureau 0",
+   "x": 85.2201,
+   "y": -7.2242,
+   "angle": 3.0368728637695312,
+   "width": 0.708,
+   "depth": 0.7445
+  },
+  {
+   "name": "Lounge chair bureau 1",
+   "x": 87.0598,
+   "y": -7.4343,
+   "angle": 3.4208452701568604,
+   "width": 0.708,
+   "depth": 0.7445
   },
   {
    "name": "Cargo P01-A optics",
