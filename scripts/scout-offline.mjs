@@ -44,6 +44,8 @@ try {
     if (mobile) await launch.tap()
     else await page.keyboard.press('e')
     await label('Opening')
+    assert.ok(await page.locator('#jump').isHidden())
+    await page.keyboard.press('Space')
     await label('Engine')
     await button('course').waitFor()
     await page.waitForFunction(() => window.motors.length === 2 &&
@@ -87,6 +89,7 @@ try {
         ? 'Touch launch, course, return and abort passed.'
         : 'Offline launch, course, overspeed, retry, braking, recovery and return to walking passed.',
     )
+    if (mobile) await page.locator('#jump').waitFor()
     await page.close()
   }
 } finally {

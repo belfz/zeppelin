@@ -17,6 +17,7 @@ import {
   Footprints,
   MapPin,
   ChevronDown,
+  ChevronsUp,
   X,
   Mouse,
   Move,
@@ -45,6 +46,7 @@ const icons = {
   Footprints,
   MapPin,
   ChevronDown,
+  ChevronsUp,
   X,
   Mouse,
   Move,
@@ -69,11 +71,11 @@ async function start() {
   const eyes = new Eyes()
   const adaptation = $('#adaptation')
   const trim = $('#exposure')
-  let jump = true
+  let resetExposure = true
   if (import.meta.env.MODE === 'baseline') eyes.mode = adaptation.value = 'fixed'
   adaptation.onchange = () => {
     eyes.mode = adaptation.value
-    jump = true
+    resetExposure = true
   }
   trim.oninput = () => {
     eyes.offset = Number(trim.value)
@@ -113,6 +115,7 @@ async function start() {
   volume.oninput = () => ambience.setVolume(volume.valueAsNumber / 100)
   updateSound()
   const ladder = $('#ladder')
+  const jumpButton = $('#jump')
   const { circuits } = world.deckLighting
   const doors = roomDoors(world.ship, world.nav)
   const switches = shipSwitches(world.ship, circuits)
@@ -126,9 +129,22 @@ async function start() {
   function available() {
     return walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
   }
+  function jump() {
+    if (available()) walk.jump()
+  }
+  // Fire on contact so the other thumb can keep steering the stick.
+  jumpButton.onpointerdown = (event) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    jump()
+  }
+  jumpButton.onclick = (event) => {
+    if (event.detail === 0) jump() // keyboard or assistive activation
+  }
   function interact() {
-    if (!available()) return
+    if (!available() || walk.air) return
     if (scout.board()) {
+      jumpButton.hidden = true
       ladder.hidden = true
       return
     }
@@ -190,7 +206,7 @@ async function start() {
   function reset() {
     closeMenus()
     if (walk.active) {
-      jump = true
+      resetExposure = true
       walk.go('Scout bay')
       return
     }
@@ -244,8 +260,10 @@ async function start() {
     camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
   }
   function setMode(next, stop = 'Scout bay') {
-    jump = true
+    resetExposure = true
     mode = next
+    walk.land()
+    jumpButton.hidden = true
     walk.keys.clear()
     walk.active = mode === 'interior'
     if (import.meta.env.MODE !== 'baseline') {
@@ -299,7 +317,7 @@ async function start() {
     const b = document.createElement('button')
     b.textContent = stop
     b.onclick = () => {
-      jump = true
+      resetExposure = true
       walk.go(stop)
       closeMenus()
       if (!touch) walk.lookAround()
@@ -372,6 +390,13 @@ async function start() {
     if (flight.active) return scout.keydown(e)
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
+    if (e.code === 'Space') {
+      if (!walk.active || !list.hidden) return
+      if (!walk.looking && e.target.closest('button, input, select, summary')) return
+      e.preventDefault()
+      if (!e.repeat) jump()
+      return
+    }
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return
     if (!e.repeat) {
       if (e.key === 'Escape') {
@@ -418,7 +443,12 @@ async function start() {
       const label = walk.update(camera, dt)
       ambience.update(walk)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
-      const canInteract = available()
+      const ready = available()
+      if (touch) {
+        jumpButton.hidden = !ready || !(walk.canJump || walk.air)
+        jumpButton.disabled = !!walk.air
+      }
+      const canInteract = ready && !walk.air
       const target = canInteract && switches.focus(camera)
       let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
@@ -440,8 +470,8 @@ async function start() {
     const outside = flight.active && flight.lift > 0.32
     const view = outside ? 'exterior' : mode
     world.update(view, camera, dt, sky)
-    renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, jump)
-    jump = false
+    renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, resetExposure)
+    resetExposure = false
     renderer.render(world.scene, camera)
     if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.(sky)
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {

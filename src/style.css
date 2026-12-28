@@ -368,10 +368,35 @@ dd {
   font: inherit;
   padding: 1px 7px;
 }
+#jump {
+  position: fixed;
+  right: max(7%, env(safe-area-inset-right));
+  bottom: calc(max(161px, 22%) + 17px);
+  width: 72px;
+  height: 72px;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 50%;
+  border: var(--line);
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 650;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#jump svg {
+  color: #ffce88;
+  width: 24px;
+  height: 24px;
+}
+#jump:disabled {
+  opacity: 0.55;
+}
 #joystick {
   position: fixed;
   left: 7%;
-  bottom: 22%;
+  bottom: max(161px, 22%);
   width: 106px;
   height: 106px;
   background: #1124355e;
@@ -380,6 +405,14 @@ dd {
   display: grid;
   place-items: center;
   touch-action: none;
+}
+@media (max-height: 530px) and (min-width: 540px) {
+  #joystick {
+    bottom: 22%;
+  }
+  #jump {
+    bottom: calc(22% + 17px);
+  }
 }
 #joystick div {
   border-radius: 50%;

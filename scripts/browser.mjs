@@ -119,8 +119,27 @@ try {
   await soundState('playing')
   assert.equal(await location.textContent(), 'Scout bay')
   assert.deepEqual(await tips(page), [])
-  await go('Cargo hold')
   const prompt = page.locator('#ladder')
+  // The boarding prompt is available only while grounded. Holding Space
+  // through landing must not bounce or launch the scout.
+  await prompt.waitFor()
+  await page.keyboard.down('Space')
+  await prompt.waitFor({ state: 'hidden', timeout: 1500 })
+  await page.keyboard.press('e')
+  await prompt.waitFor({ timeout: 2500 })
+  await page.keyboard.down('Space')
+  await page.waitForTimeout(120)
+  assert.ok(await prompt.isVisible())
+  await page.keyboard.up('Space')
+  await page.keyboard.press('Space')
+  await prompt.waitFor({ state: 'hidden', timeout: 1500 })
+  await page.keyboard.press('2')
+  await page.waitForFunction(() => !document.pointerLockElement)
+  await page.keyboard.press('Shift+Digit3')
+  await locked()
+  await prompt.waitFor()
+  assert.equal(await location.textContent(), 'Scout bay')
+  await go('Cargo hold')
   const expectAction = async (text) => {
     await prompt.waitFor({ state: 'visible', timeout: 5000 })
     await page.waitForFunction((t) => document.querySelector('#ladder span').textContent === t, text, {
@@ -228,6 +247,7 @@ try {
   await locked()
   await page.keyboard.press('1')
   await page.keyboard.press('2')
+  await page.waitForFunction(() => !document.pointerLockElement)
   await page.keyboard.press('Shift+Digit3')
   await locked()
   assert.equal(await location.textContent(), 'Cabin 01')
@@ -298,10 +318,23 @@ try {
   const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
   })
+  const jumpButton = touch.getByRole('button', { name: 'Jump', exact: true })
+  await jumpButton.waitFor()
   await touch.tap('#location')
+  await jumpButton.waitFor({ state: 'hidden' })
   await touch.locator('#list button').filter({ hasText: 'Cabins' }).tap()
+  await jumpButton.waitFor()
   const stick = await touch.locator('#joystick').boundingBox()
-  await finger('touchStart', stick.x + stick.width / 2, stick.y + stick.height / 2 + 38)
+  const jump = await jumpButton.boundingBox()
+  assert.ok(jump.width >= 44 && jump.x + jump.width <= 390 && jump.x > stick.x + stick.width)
+  const thumb = { id: 1, x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 + 38 }
+  const tap = { id: 2, x: jump.x + jump.width / 2, y: jump.y + jump.height / 2 }
+  const fingers = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  await fingers('touchStart', thumb)
+  await fingers('touchStart', thumb, tap)
+  await touch.waitForSelector('#jump:disabled', { timeout: 1500 })
+  await fingers('touchEnd', tap)
+  await touch.waitForSelector('#jump:enabled', { timeout: 2000 })
   await touch.waitForFunction(() => document.querySelector('#location span').textContent === 'Forward service',
     null, { timeout: 5000 })
   await finger('touchEnd')
