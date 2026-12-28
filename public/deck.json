@@ -3183,10 +3183,10 @@
   {
    "name": "Library shelves",
    "x": 70.6,
-   "y": -6.0568,
+   "y": -6.0573,
    "angle": 0.0,
    "width": 3.87,
-   "depth": 0.4235
+   "depth": 0.4246
   },
   {
    "name": "Writing desk",
@@ -3510,11 +3510,11 @@
   },
   {
    "name": "Room 05 water closet",
-   "x": 78.4852,
-   "y": -4.7305,
+   "x": 78.4662,
+   "y": -4.7381,
    "angle": 0.0,
-   "width": 0.855,
-   "depth": 0.965
+   "width": 0.825,
+   "depth": 0.9741
   },
   {
    "name": "Room 07 washbasin",
@@ -3534,11 +3534,11 @@
   },
   {
    "name": "Room 07 water closet",
-   "x": 79.5148,
-   "y": -4.6495,
+   "x": 79.5338,
+   "y": -4.6419,
    "angle": 3.1415927410125732,
-   "width": 0.855,
-   "depth": 0.965
+   "width": 0.825,
+   "depth": 0.9741
   },
   {
    "name": "Cargo P01-A optics",

@@ -13,6 +13,7 @@ from work_lamps import services
 from inspection import gallery, restraints
 from keel import fit_keel
 from passenger import promenade
+from bindings import volume
 from dining import dining_room
 from cabin import fit_cabin
 from bathrooms import bathrooms, room_plan
@@ -1567,17 +1568,12 @@ def bouquet():
     assembly("Fluted vase and poppies", 78, -6.13, 0.781)
 
 
-def book(w, d, h, mat, cover=False):
-    box((0, 0, h / 2), (w - 0.008, d - 0.01, h - 0.005), paper)
-    for z in (0.0015, h - 0.0015):
-        box((0, 0, z), (w, d, 0.003), mat)
-    box((-w / 2 + 0.001, 0, h / 2), (0.005, d, h), mat)
-    if cover:
-        M.face(
-            [(x * w, y * d, h + 0.0003) for x, y in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]],
-            guide,
-            [(0, 0), (0.5, 0), (0.5, 1), (0, 1)],
-        )
+bindings = surface("Library bindings", "bindings", (1, 1))
+bindings["loungeReflection"] = True
+
+
+def book(w, d, h, style, cover=False):
+    volume(sys.modules[__name__], lambda u, v, t: (v - w / 2, t - d / 2, u + h / 2), h, w, d, style, cover)
 
 
 frieze()
@@ -1589,8 +1585,8 @@ place(left, 74.15, -6.16)
 place(right, 77.85, -6.16)
 radio()
 bouquet()
-for i, mat in enumerate([calf, lagoon, buckram]):
-    book(0.166, 0.226, 0.03, mat, i == 2)
+for i, style in enumerate([0, 7, 14]):
+    book(0.166, 0.226, 0.03, style, i == 2)
     assembly("Library volume %d" % i, 77.698, -6.23, 0.781 + 0.03 * i, (-8, 7, -4)[i])
 
 
@@ -1713,7 +1709,7 @@ def tea_set():
     porcelain_arc(x, y, 0, [(-0.157, 0.17, 0.014), (-0.162, 0.173, 0.014)], brass)
     porcelain_arc(x, y, 0, [(-0.162, 0.173, 0.009), (-0.163, 0.174, 0.009)], ebony)
     assembly("Tea for two", 76, -7.52, 0.622)
-    book(0.166, 0.224, 0.017, buckram, True)
+    book(0.166, 0.224, 0.017, 14, True)
     assembly("Travel guide", 75.95, -7.723, 0.622, -18)
     # Landscape boarding pass, a separate loose sheet across the cover.
     M.face(
@@ -2067,6 +2063,7 @@ bpy.ops.export_scene.gltf(
     export_yup=True,
     export_extras=True,
     export_attributes=True,
+    export_vertex_color="ACTIVE",
     export_cameras=False,
     export_lights=False,
 )

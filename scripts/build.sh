@@ -5,6 +5,7 @@ blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
 if [ ! -x "$blender" ]; then blender=blender; fi
 .venv/bin/python scripts/textures.py
 .venv/bin/python scripts/surfaces.py
+.venv/bin/python scripts/book_prints.py
 .venv/bin/python scripts/lounge_prints.py
 .venv/bin/python scripts/coast.py
 .venv/bin/python scripts/freight_atlas.py

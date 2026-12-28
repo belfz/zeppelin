@@ -120,13 +120,27 @@ for (const [name, texture] of Object.entries({
   'Walnut rails': 'walnut',
   'Satin brass': 'satin',
   'Polished aluminium': 'polish',
+  'Library bindings': 'bindings',
+  'Cast enamel': 'ceramic',
+  'Glazed ivory': 'ceramic',
+  'Varnished walnut': 'walnut',
 })) {
   const { pbrMetallicRoughness: pbr, normalTexture, extras } = gltf.materials.find((m) => m.name === name)
   assert.ok(extras.repeat_m.length === 2 && extras.repeat_m.every((m) => m > 0))
   if (['walnut', 'satin', 'polish'].includes(texture)) assert.ok(extras.loungeReflection)
   assert.equal(imageName(pbr.metallicRoughnessTexture), texture + '-mr')
   if (texture !== 'polish') assert.equal(imageName(normalTexture), texture + '-normal')
-  if (!['satin', 'polish'].includes(texture)) assert.equal(imageName(pbr.baseColorTexture), texture)
+  if (!['satin', 'polish', 'ceramic'].includes(texture)) assert.equal(imageName(pbr.baseColorTexture), texture)
+}
+// Opposite washrooms must share each detailed fixture, including its baked shading.
+const library = gltf.nodes.find((n) => n.name === 'Library shelves')
+assert.ok(library.extras.volumes > 200)
+for (const part of ['water closet', 'linen press', 'washbasin']) {
+  const fixtures = ['05', '07'].map((id) => gltf.nodes.find((n) => n.name === 'Room ' + id + ' ' + part))
+  assert.equal(fixtures[0].mesh, fixtures[1].mesh, part)
+  for (const primitive of gltf.meshes[fixtures[0].mesh].primitives) {
+    assert.ok(primitive.attributes.COLOR_0 !== undefined, 'Missing recess shading on ' + part)
+  }
 }
 // Window frames and furnishings must enter the same daylight shadow pass.
 for (const node of gltf.nodes) {
