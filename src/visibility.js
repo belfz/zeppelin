@@ -68,7 +68,7 @@ export function visibleLayers(mode, position, distance) {
   if (mode === 'cutaway') return all
   if (mode === 'exterior') {
     // At close range keep the actual rooms behind the tinted windows.
-    return distance < 110 ? all : all & ~(accommodation | bit(cockpit) | bit(fittings) | bit(aisleDoors))
+    return distance < 110 && position.y > -24 ? all : all & ~(accommodation | bit(cockpit) | bit(fittings) | bit(aisleDoors))
   }
   const station = position.x + 125
   let mask = all

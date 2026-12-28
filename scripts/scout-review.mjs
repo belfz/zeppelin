@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import { review } from './review.mjs'
+
+await review('scout', async (page, out, errors) => {
+  page.on('pageerror', (e) => console.log(e.message))
+  await page.addStyleTag({ content: 'body > #sortie:not([hidden]) {display:block!important}' })
+  const shot = async (n) => {
+    await page.waitForTimeout(280)
+    await page.screenshot({ path: out + '/' + n + '.jpg', quality: 94 })
+    assert.deepEqual(errors, [])
+    console.log(
+      n,
+      await page.evaluate(() => {
+        const { flight: f, renderer: r } = window.lounge
+        return [f.phase, f.time, f.caption, r.info.render.calls]
+      }),
+    )
+  }
+  await page.evaluate(() => {
+    const { walk, lighting, voyage } = window.lounge
+    voyage.setTime(Date.UTC(1936, 5, 1, 13))
+    lighting.update({ automatic: true })
+    walk.go('Scout bay')
+  })
+  await shot('parked')
+  await page.keyboard.press('e')
+  await page.waitForFunction(() => window.lounge.flight.active, null, { timeout: 4000 })
+  async function advance(t, name) {
+    await page.evaluate((t) => {
+      const f = window.lounge.flight
+      f.update(Math.max(0, t - f.time))
+    }, t)
+    await shot(name)
+  }
+  await advance(1.7, 'doors')
+  await advance(4.85, 'lower')
+  await advance(7.1, 'runup')
+  await advance(9.56, 'chase')
+  await page.keyboard.press('c')
+  await shot('gates')
+  await page.keyboard.press('c')
+  await page.keyboard.down('d')
+  await page.waitForTimeout(650)
+  await shot('bank')
+  await page.keyboard.up('d')
+  await page.keyboard.press('r')
+  await page.evaluate(() => {
+    const f = window.lounge.flight
+    for (let i = 0; i < 6000 && !(f.linedUp && f.astern < 94) && f.phase === 'flying'; i++) f.update(1 / 60)
+  })
+  await shot('final')
+  await page.keyboard.down('Space')
+  await page.evaluate(() => {
+    const f = window.lounge.flight
+    for (let i = 0; i < 2000 && f.astern > 19 && f.phase === 'flying'; i++) f.update(1 / 60, { brake: true })
+  })
+  await shot('approach')
+  await page.waitForFunction(() => window.lounge.flight.phase === 'recover', null, { timeout: 8000 })
+  await page.keyboard.up('Space')
+  await shot('caught')
+  await advance(4.25, 'hoist')
+  await advance(7.36, 'stow')
+  await page.waitForFunction(() => window.lounge.walk.active, null, { timeout: 4000 })
+  await shot('restored')
+  await page.keyboard.press('2')
+  await page.evaluate(() => {
+    const { camera, controls } = window.lounge
+    controls.minDistance = 1
+    controls.target.set(17, -13, 0)
+    camera.position.set(13.7, -11.8, 9.2)
+    controls.update()
+  })
+  await shot('cutaway')
+  await page.keyboard.press('3')
+  await page.keyboard.press('e')
+  await page.waitForFunction(() => window.lounge.flight.active)
+  for (const [hour, name] of [
+    [13, 'rendezvous'],
+    [19, 'dusk'],
+    [23, 'night'],
+  ]) {
+    await page.evaluate((hour) => {
+      const { voyage, flight } = window.lounge
+      voyage.setTime(Date.UTC(1936, 5, 1, hour))
+      if (flight.phase === 'launch') flight.update(10)
+      flight.position.set(95, 4, 283)
+      flight.yaw = 1.29
+      flight.bank = 0
+      flight.pitch = 0
+    }, hour)
+    await shot(name)
+  }
+})

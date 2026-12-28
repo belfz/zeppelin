@@ -157,6 +157,50 @@ export class Ambience {
     }
   }
 
+  // Split the radial engine pulses from the underlying ship rumble. Reuse
+  // the existing master bus so mute, volume and tab suspension still apply.
+  fly(flight, impact = false) {
+    if (!this.frame) return
+    const ctx = this.context
+    const now = ctx.currentTime
+    if (!flight) {
+      this.drive?.stop()
+      this.drive = null
+      this.nextUpdate = 0
+      return
+    }
+    if (!this.audible) return
+    if (!this.drive) {
+      const motor = ctx.createOscillator()
+      const gain = ctx.createGain()
+      gain.gain.value = 0
+      motor.setPeriodicWave(ctx.createPeriodicWave(
+        new Float32Array(14),
+        Float32Array.of(0, .61, .24, .12, .48, .17, .15, .12, .08, .3, .04, .08, .035, .04)
+      ))
+      motor.connect(gain).connect(this.master)
+      motor.start()
+      this.drive = motor
+      this.thrust = gain.gain
+    }
+    const rpm = flight.paused ? 0 : flight.rpm
+    this.drive.frequency.setTargetAtTime(19 + rpm * 48 + Math.sin(now*23)*.75, now, .045)
+    this.thrust.setTargetAtTime(.135 * rpm, now, .055)
+    this.wind.setTargetAtTime(flight.paused ? 0 : .16 + flight.speed / 115, now, .24)
+    this.engine.setTargetAtTime(.42 / (1 + flight.distance / 58), now, .25)
+    this.direction.pan.setTargetAtTime(0, now, .15)
+    this.filter.frequency.setTargetAtTime(2600, now, .3)
+    if (impact) {
+      const hit = ctx.createBufferSource()
+      hit.buffer = this.relayOn
+      hit.playbackRate.value = flight.phase === 'crash' ? .31 : .67
+      const gain = ctx.createGain()
+      gain.gain.value = .6
+      hit.connect(gain).connect(this.master)
+      hit.start()
+    }
+  }
+
   update(listener) {
     if (!this.audible || !this.frame) return
     const now = this.context.currentTime

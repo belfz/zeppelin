@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict'
+import { Box3, Vector3, Matrix4, Quaternion, Triangle, BufferAttribute } from 'three'
+import { boardPrompt, Sortie } from '../src/sortie.js'
+import { canStand, stops } from '../src/walk.js'
+
+export function verifyScout(nav, gltf, glb) {
+  const rig = Object.fromEntries(
+    gltf.nodes.filter((n) => n.extras?.scoutPart).map((n) => [n.extras.scoutPart, n]),
+  )
+  const bin = glb.byteOffset + 28 + glb.readUInt32LE(12)
+  const data = (i) => {
+    const a = gltf.accessors[i],
+      v = gltf.bufferViews[a.bufferView]
+    const Type = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[
+      a.componentType
+    ]
+    return new Type(
+      glb.buffer,
+      bin + (a.byteOffset || 0) + (v.byteOffset || 0),
+      a.count * (a.type === 'VEC3' ? 3 : 1),
+    )
+  }
+  function transform(n) {
+    return new Matrix4().compose(
+      new Vector3(...(n.translation || [])),
+      new Quaternion(...(n.rotation || [])),
+      new Vector3(...(n.scale || [1, 1, 1])),
+    )
+  }
+  const swept = new Box3()
+  let triangles = 0
+  for (const name of ['airframe', 'pilot', 'propeller']) {
+    const node = rig[name]
+    for (const p of gltf.meshes[node.mesh].primitives) {
+      const a = gltf.accessors[p.attributes.POSITION]
+      swept.union(new Box3(new Vector3(...a.min), new Vector3(...a.max)).applyMatrix4(transform(node)))
+      triangles += gltf.accessors[p.indices].count / 3
+    }
+  }
+  const { min, max } = swept
+  const [a, b, c, d] = nav.scout.well
+  assert.ok(min.y - nav.floor > 2.1)
+  assert.ok(min.x + 125 > a + 0.6 && max.x + 125 < b - 0.6 && min.z > c + 0.5 && max.z < d - 0.5)
+  console.log('Scout', triangles, 'triangles, span', max.z - min.z, 'headroom', min.y - nav.floor)
+  min.y -= nav.scout.drop
+  swept.expandByScalar(0.04)
+  // The actual opened hatch leaves must clear the whole vertically extruded
+  // bounding box. Include all stationary geometry including stays and lamps.
+  const tri = new Triangle()
+  for (const n of gltf.nodes) {
+    if (n.mesh == null) continue
+    const key = n.extras?.scoutPart
+    const matrix = transform(n)
+    if (key?.startsWith('shell'))
+      matrix.multiply(new Matrix4().makeRotationX(key.endsWith('-1') ? -1.67 : 1.67))
+    else if (key?.startsWith('deck')) {
+      matrix.elements[12] += key.endsWith('-1') ? -4.13 : 4.13
+      matrix.elements[13] -= 0.34
+    } else if (key && !key.startsWith('winch')) continue
+    for (const p of gltf.meshes[n.mesh].primitives) {
+      const pos = gltf.accessors[p.attributes.POSITION]
+      if (
+        !swept.intersectsBox(new Box3(new Vector3(...pos.min), new Vector3(...pos.max)).applyMatrix4(matrix))
+      )
+        continue
+      const xyz = new BufferAttribute(data(p.attributes.POSITION), 3)
+      const idx = data(p.indices)
+      for (let j = 0; j < idx.length; j += 3) {
+        tri.setFromAttributeAndIndices(xyz, idx[j], idx[j + 1], idx[j + 2])
+        for (const v of [tri.a, tri.b, tri.c]) v.applyMatrix4(matrix)
+        assert.ok(!swept.intersectsTriangle(tri), n.name + ' blocks hoist at ' + tri.a.toArray())
+      }
+    }
+  }
+  const [x, y, yaw, pitch] = stops['Scout bay']
+  assert.ok(canStand(nav, x, y))
+  assert.equal(boardPrompt({ x, y, yaw, pitch, nav }), 'Fly the Lark')
+  assert.ok(!boardPrompt({ x, y, yaw: yaw + Math.PI, pitch, nav }))
+  assert.ok(!boardPrompt({ x: 110, y, yaw, pitch, nav }))
+  assert.ok(!new Sortie({ ...nav, access: { moored: true } }).launch())
+  for (const fps of [20, 60, 144]) {
+    const f = new Sortie(nav)
+    f.launch()
+    f.update(1.6)
+    assert.equal(f.open, 1)
+    assert.equal(f.rpm, 0)
+    f.update(4)
+    assert.equal(f.lift, 1)
+    assert.ok(f.rpm < 0.001)
+    f.update(4.4)
+    assert.equal(f.phase, 'flying')
+    f.command('roll')
+    f.update(0.48, { turn: 1, boost: true })
+    assert.ok(f.bank > 0.8 && f.roll > 2.9 && f.speed > 64)
+    f.update(1)
+    assert.equal(f.roll, 0)
+    f.command('return')
+    f.update(0.15, { turn: 1 })
+    assert.equal(f.guide, '')
+    f.command('return')
+    let brake = false
+    for (let i = 0; i < 80 * fps && f.phase === 'flying'; i++) {
+      if (f.linedUp && f.astern < 70) brake = true
+      f.update(1 / fps, { brake })
+    }
+    assert.equal(f.phase, 'recover')
+    f.update(2.6)
+    assert.equal(f.rpm, 0)
+    assert.equal(f.lift, 1)
+    f.update(6)
+    assert.equal(f.phase, 'parked')
+    assert.equal(f.open, 0)
+    assert.equal(f.position.y, nav.scout.parked)
+    assert.ok(f.launch())
+  }
+  const practice = new Sortie(nav)
+  practice.launch()
+  practice.update(10)
+  practice.command('course')
+  practice.update(3.2)
+  assert.equal(practice.course.index, 1)
+  practice.update(4)
+  assert.match(practice.caption, /Missed gate/)
+  practice.command('course')
+  // Track each moving gate with the same bounded steering as the joystick.
+  for (let i = 0; i < 1800 && practice.course; i++) {
+    const target = practice.course.gates[practice.course.index]
+    const v = target.clone().sub(practice.position)
+    const limit = (x) => Math.max(-1, Math.min(1, x))
+    practice.update(1 / 60, {
+      turn: limit(2.5 * (Math.atan2(-v.z, Math.max(28, -v.x * 1.94)) - practice.yaw) - 0.4 * practice.bank),
+      climb: limit(v.y * 0.025 - practice.pitch * 0.7),
+    })
+  }
+  assert.match(practice.caption, /Course complete/)
+  practice.command('roll')
+  practice.update(0.33)
+  practice.stow()
+  assert.equal(practice.roll, 0)
+  const f = new Sortie(nav)
+  f.launch()
+  f.update(11)
+  f.command('return')
+  f.update(38)
+  assert.equal(f.phase, 'crash')
+  assert.match(f.notice, /Too fast/)
+  f.command('retry')
+  f.update(4, { turn: 0.18 })
+  assert.equal(f.phase, 'flying')
+  // An offset pass misses the hook without ending the sortie. Fly back
+  // manually at matching speed. Neither case requires the assist.
+  f.position.copy(f.home).add(new Vector3(3, -6, 7))
+  f.yaw = f.pitch = f.bank = 0
+  f.speed = 35
+  f.update(0.8, { turn: 0.001, brake: true })
+  assert.match(f.caption, /Missed/)
+  f.position.copy(f.home)
+  f.position.x += 2
+  f.update(0.5, { turn: 0.001, brake: true })
+  assert.equal(f.phase, 'recover')
+  console.log('Verified scout clearance, boarding, assisted and manual recovery, wave-off, strike and retry.')
+}
