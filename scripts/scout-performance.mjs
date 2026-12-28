@@ -1,6 +1,6 @@
 import { review } from './review.mjs'
 
-// A repeatable approach and a continuous bank, with the production HUD and auto scale.
+// A repeatable approach, partial-stick bank and full roll, with the production HUD and auto scale.
 const display = { viewport: { width: 1512, height: 900 }, deviceScaleFactor: 2 }
 
 await review('scout-performance', async (page, out) => {
@@ -17,12 +17,17 @@ await review('scout-performance', async (page, out) => {
     f.update(11)
     f.position.set(350, -42, 0)
   })
-  for (const turn of [false, true]) {
-    if (turn) {
-      await page.evaluate(() => {
-        window.lounge.flight.position.set(800, 150, 500)
-      })
-      await page.keyboard.down('d')
+  for (const label of ['approach', 'bank', 'roll']) {
+    if (label !== 'approach') {
+      await page.evaluate((label) => {
+        const { flight: f, walk } = window.lounge
+        f.position.set(800, 150, 500)
+        f.resetControls()
+        f.pitch = f.bank = f.yaw = 0
+        f.speed = 62
+        walk.stick.x = label === 'bank' ? 0.75 : 0
+      }, label)
+      if (label === 'roll') await page.keyboard.down('d')
     }
     const result = await page.evaluate(async () => {
       const w = window.lounge
@@ -53,7 +58,6 @@ await review('scout-performance', async (page, out) => {
         p95Ms: times[170].toFixed(1),
       }
     })
-    const label = turn ? 'bank' : 'approach'
     console.log(label, result)
     await page.screenshot({ path: out + '/' + label + '.jpg', quality: 94 })
   }

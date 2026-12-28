@@ -100,15 +100,14 @@ export function slipstream(ship) {
       sprite.material.color.setScalar(0.016 + 0.96 * day)
     }
     const length = 0.32 + Math.max(0, flight.speed - 60) * 0.05
-    const dx = Math.cos(flight.yaw) * length * Math.cos(flight.pitch),
-      dz = Math.sin(flight.yaw) * length * Math.cos(flight.pitch)
+    const track = flight.track
     gust.material.opacity = (0.052 + 0.14 * day) * flight.rpm
     motes.forEach((v, i) => {
       const x = eye.x + cycle(v.x + drift - eye.x, 95),
         y = eye.y + cycle(v.y - eye.y, 95),
         z = eye.z + cycle(v.z - eye.z, 95)
       pos.setXYZ(2 * i, x, y, z)
-      pos.setXYZ(2 * i + 1, x + dx, y - Math.sin(flight.pitch) * length, z + dz)
+      pos.setXYZ(2 * i + 1, x - track.x * length, y - track.y * length, z - track.z * length)
     })
     pos.needsUpdate = true
   }

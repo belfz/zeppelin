@@ -7,9 +7,11 @@ export const carrierSpeed = 30
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const clamp = (v) => M.clamp(v, -1, 1)
 const ease = M.smoothstep
-const maxBank = M.degToRad(56)
+const turnBank = M.degToRad(56)
+const rollEntry = M.degToRad(62)
+const rollSpeed = M.degToRad(135)
 const maxBankRate = M.degToRad(90)
-const pitchSpeed = M.degToRad(32)
+const pitchSpeed = M.degToRad(28)
 const loopSpeed = M.degToRad(66)
 
 export function boardPrompt(walk) {
@@ -29,6 +31,8 @@ export class Sortie {
     const { station, parked, drop } = nav.scout
     this.home = new Vector3(station - 125, parked - drop, 0)
     this.position = new Vector3()
+    this.track = new Vector3()
+    this.axis = new Vector3()
     this.attitude = new Quaternion()
     this.delta = new Quaternion()
     this.angles = new Euler(0, 0, 0, 'YZX')
@@ -38,6 +42,10 @@ export class Sortie {
     this.aileron = this.elevator = this.rudder = this.look = 0
     this.bankRate = this.pitchRate = this.rudderRate = 0
     this.pullTime = this.rollTime = this.twist = 0
+    this.coordination = 1
+    this.track.set(-1, 0, 0)
+    this.trimRate = 0
+    this.rolling = false
     this.aerobatic = false
     this.power = 0
   }
@@ -142,31 +150,82 @@ export class Sortie {
       this.flash = 0
     }
   }
-  // With sustained elevator, pitch around the wing axis and roll about the
-  // propeller shaft. Both rotate the velocity vector as the nose moves.
-  // Keep the quaternion through vertical, where heading is ambiguous.
-  aerobatics(dt, climb, turn) {
+  // Stick travel controls angular rates. Bank and pitch can outlast the
+  // input, so switching from a turn to a roll never resets either rate.
+  pilot(dt, turn, climb, rudder) {
+    const speed = ease(this.speed, 35, 75)
+    const reversing = climb * this.pitchRate < 0
+    if (reversing) this.pullTime = this.rollTime = 0
+    this.pullTime = Math.abs(climb) > 0.6 ? this.pullTime + dt : 0
+    this.rollTime = this.pullTime && Math.abs(turn) > 0.5 ? this.rollTime + dt : 0
+    const pull = Math.max(ease(this.pullTime, 0.54, 1.08), ease(this.rollTime, 0.19, 0.48))
+    const rate = climb * M.lerp(pitchSpeed, loopSpeed, pull) * (0.84 + 0.2 * speed)
+    const response = reversing ? 17 : climb ? 8 : 6.6 + speed
+    this.pitchRate = M.damp(this.pitchRate, rate, response, dt)
+    this.rudderRate = M.damp(this.rudderRate, rudder * M.degToRad(15 + 18 * ease(this.speed, 35, 62)), 7, dt)
+
+    const bank = this.bank
+    const horizontal = ease(Math.cos(this.pitch), 0.1, 0.58)
+    const upright = Math.cos(bank)
+    const full = ease(Math.abs(turn), 0.8, 0.98)
+    const entry = full * ease(Math.sign(turn) * bank, M.degToRad(30), rollEntry)
+    // Keep rolling through the upright pass until the player eases off.
+    // The automatic turn fades with roll input, then builds up as the
+    // wings settle. While a loop is under way the pilot owns the elevator.
+    if (Math.abs(turn) < 0.4) this.rolling = false
+    else if ((turn * Math.sign(bank) > 0.8 && Math.abs(bank) >= rollEntry) || this.rollTime > 0.32)
+      this.rolling = true
+    const roll = this.rolling ? 1 : entry
+    const loop = Math.max(pull, ease(Math.abs(this.pitch), 1.15, 1.45))
+    // A recovering wing carries the turn, but has less authority than a
+    // held bank. Feather the yaw component near knife-edge and inverted.
+    const pressure = 0.58 + 0.42 * ease(Math.abs(turn), 0, 0.35)
+    const coupling = pressure * (0.18 + 0.82 * ease(upright, -0.05, 0.68))
+    this.coordination = M.damp(this.coordination, (1 - roll) * (1 - loop) * coupling, 6, dt)
+    const bankTarget = M.clamp((turn * turnBank - bank) * 3.8, -maxBankRate, maxBankRate)
+    // A quick tap gives a small correction. With the stick centred, air
+    // resistance bleeds off roll momentum before the wings ease upright.
+    const leveling = horizontal * (1 - ease(Math.abs(climb), 0.05, 0.55))
+    const stability = 0.32 + 0.68 * ease(upright, -1, -0.5)
+    const righting = -M.clamp(1.75 * bank, -1.35, 1.35) * leveling * stability
+    const target = turn ? M.lerp(bankTarget, turn * rollSpeed, roll) : righting
+    this.bankRate = M.damp(this.bankRate, target, turn ? 9 - 3 * roll : 6.8, dt)
+
+    // Less vertical lift in a steep turn, especially when slow or inverted.
+    // Pitch trim is weak enough to carry a climb or dive through release.
+    const liftLoss = (1 - upright) * (0.11 + 0.055 * (1 - speed)) * horizontal
+    const trim = -0.17 * Math.sin(this.pitch) - liftLoss
+    const settling = (1 - ease(Math.abs(climb), 0, 0.8)) * (1 - 0.88 * roll)
+    this.trimRate = M.damp(this.trimRate, trim * settling, 3.4, dt)
+    const authority = 0.62 + 0.46 * ease(Math.abs(bank), 0, turnBank)
+    const steering = authority * (0.68 + 0.32 * ease(this.speed, 35, 62))
+    const bankTurn = Math.sin(bank) * (0.75 + 19 / this.speed) * steering * this.coordination * horizontal
+    const yaw = (bankTurn + this.rudderRate) * dt
+
+    // Integrate in body space. The elevator naturally turns the nose into
+    // a bank and reverses its vertical effect when the plane is inverted.
     if (!this.aerobatic) {
-      this.attitude.setFromEuler(this.angles.set(-this.bank, -this.yaw, -this.pitch))
-      this.twist = this.bank
-      this.aerobatic = true
+      this.attitude.setFromEuler(this.angles.set(-bank, -this.yaw, -this.pitch))
+      this.twist = bank
     }
-    this.bankRate = climb ? M.damp(this.bankRate, turn * M.degToRad(135), 6, dt) : 0
-    // Keep the exact pose, including through vertical and inverted flight.
-    if (!climb && !this.rudderRate) return
-    const roll = this.bankRate * dt
-    this.twist = wrap(this.twist + roll)
-    this.attitude.multiply(this.delta.setFromEuler(this.angles.set(-roll, 0, -this.pitchRate * dt)))
-    this.attitude.premultiply(this.delta.setFromEuler(this.angles.set(0, -this.rudderRate * dt, 0)))
-    this.attitude.normalize()
+    const rotation = this.bankRate * dt
+    this.attitude.multiply(this.delta.setFromEuler(this.angles.set(-rotation, 0, -this.pitchRate * dt)))
+    this.attitude.premultiply(this.delta.setFromEuler(this.angles.set(0, -yaw, 0)))
+    // Gravity and trim act in the vertical plane, independent of bank.
+    this.axis.set(Math.sin(this.yaw), 0, -Math.cos(this.yaw))
+    this.attitude.premultiply(this.delta.setFromAxisAngle(this.axis, this.trimRate * dt)).normalize()
     this.angles.setFromQuaternion(this.attitude)
     this.bank = -this.angles.x
     this.yaw = -this.angles.y
     this.pitch = -this.angles.z
-    // Repeated rolls around a curved path would slowly roll the camera
-    // as well. Correct that drift only when the horizon is well defined.
-    const horizon = Math.abs(turn) * ease(Math.cos(this.pitch), 0.3, 0.85)
+    this.aerobatic = this.rolling || pull > 0 || Math.abs(this.pitch) > 1.15 || Math.abs(this.bank) > 1.05
+    // Cancel spin in the chase view. Keep the horizon continuous through
+    // vertical, where a yaw/bank decomposition alone would flip the view.
+    this.twist = wrap(this.twist + rotation)
+    const horizon = horizontal * (1 - loop)
     this.twist = wrap(this.twist + wrap(this.bank - this.twist) * (1 - Math.exp(-3 * horizon * dt)))
+    const aileron = turn * 0.53 + this.bankRate / maxBankRate * 0.47
+    this.deflect(dt, aileron, climb, rudder + turn * 0.32 * this.coordination)
   }
   crash(message) {
     this.course = null
@@ -231,15 +290,8 @@ export class Sortie {
     }
     this.airtime += dt
     this.flash -= dt
-    const { climb = 0, rudder = 0, brake = false, boost = false } = input
-    let { turn = 0 } = input
+    const { climb = 0, turn = 0, rudder = 0, brake = false, boost = false } = input
     if (Math.abs(turn) + Math.abs(climb) + Math.abs(rudder) > 0.08) this.guide = ''
-    const yawRate = M.degToRad(15 + 18 * ease(this.speed, 35, 62))
-    this.rudderRate = M.damp(this.rudderRate, rudder * yawRate, 9, dt)
-    // Short corrections use a slower pitch rate. Sustained inputs allow loops
-    // and barrel rolls, including diagonal touch-stick inputs.
-    this.pullTime = Math.abs(climb) > 0.6 && !this.guide ? this.pullTime + dt : 0
-    this.rollTime = this.pullTime && Math.abs(turn) > 0.5 ? this.rollTime + dt : 0
     const d = this.astern
     const height = p.y - this.home.y
     if (this.distance > 40) this.armed = true
@@ -249,65 +301,50 @@ export class Sortie {
     if (this.guide === 'in' && d < 0) this.guide = ''
     const final = this.linedUp && d < 20 && brake && this.armed && !turn && !climb && !rudder
     const assisted = this.guide || final
-    const sustained = this.pullTime > 0.8 || this.rollTime > 0.32
-    // Command rotation, not an absolute angle. Neutral stops rotation at
-    // once, and the next tap starts gently even after a full loop.
-    const rate = climb * (sustained ? loopSpeed : pitchSpeed)
-    this.pitchRate = climb && !assisted ? M.damp(this.pitchRate, rate, sustained ? 4 : 12, dt) : 0
-    const free =
-      sustained ||
-      (climb && Math.abs(this.pitch) > M.degToRad(85)) ||
-      (this.aerobatic && (climb || !turn))
-    if (free && !assisted) {
-      this.aerobatics(dt, climb, turn)
-      this.deflect(dt, turn, climb, rudder)
-    } else {
-      this.aerobatic = false
-      const previousPitch = this.pitch
-      const demand = this.steer(dt, turn, assisted, final, d, height)
-      // Counter-steer when rolling out and retain some travel in a held bank.
-      const roll = demand * 0.53 + this.bankRate / maxBankRate * 0.47
-      const elevator = assisted ? (this.pitch - previousPitch) / (dt * pitchSpeed) : climb
-      this.deflect(dt, roll, elevator, rudder + demand * 0.32)
-    }
-    const cruise = brake ? 35 : boost ? 96 : 62
+    if (assisted) this.assist(dt, final, d, height)
+    else this.pilot(dt, turn, climb, rudder)
+    // Exchange airspeed for altitude. The brake governor keeps the hook
+    // approach repeatable, and tight turns shed a little more energy.
+    const drag = 3.5 * Math.sin(this.bank) ** 2 + 1.5 * Math.abs(this.pitchRate)
+    const load = assisted ? 0 : 11 * Math.sin(this.pitch) + drag
+    const cruise = brake ? 35 : (boost ? 96 : 62) - load
     this.speed = M.damp(this.speed, cruise, brake ? 1.68 : 0.87, dt)
     const demand = brake ? 0.16 : boost ? 1 : 0.64 + 0.17 * Math.sin(this.pitch)
     this.power = M.damp(this.power, demand, 5, dt)
     this.rpm = M.damp(this.rpm, 0.33 + 0.49 * this.power + 0.002 * this.speed, 2.4, dt)
-    this.advance(dt, d)
+    this.advance(dt, d, assisted)
   }
-  steer(dt, turn, assisted, final, d, height) {
-    const p = this.position
-    if (assisted) {
-      const out = this.guide === 'out' && !final
-      const course = out ? -this.turnSide * Math.PI * 0.96 : Math.atan2(p.z, Math.max(14, d * 0.53))
-      turn = clamp(wrap(course - this.yaw) * 1.8 - this.bank * 0.5)
-      const glide = out ? -30 : -Math.min(16, Math.max(0, d - 7) * 0.09)
-      // Stay above the envelope until clear if return was engaged overhead.
-      const target = out && p.y > 0 && d < 145 ? 54 - this.home.y : glide
-      const correction = clamp((target - height) * 0.068 - this.pitch * 0.66)
-      this.pitch = M.damp(this.pitch, correction * 0.86, 4.2, dt)
-    } else this.pitch += this.pitchRate * dt
-    // Give the wings inertia, including through neutral and direction changes.
-    // Taps make small corrections. A held key still reaches a steep bank.
-    const rollRate = M.clamp((turn * maxBank - this.bank) * 3.8, -maxBankRate, maxBankRate)
+  assist(dt, final, d, height) {
+    this.rolling = this.aerobatic = false
+    this.pullTime = this.rollTime = this.pitchRate = this.trimRate = 0
+    this.coordination = 1
+    this.rudderRate = M.damp(this.rudderRate, 0, 9, dt)
+    const out = this.guide === 'out' && !final
+    const course = out ? -this.turnSide * Math.PI * 0.96 : Math.atan2(this.position.z, Math.max(14, d * 0.53))
+    const turn = clamp(wrap(course - this.yaw) * 1.8 - this.bank * 0.5)
+    const glide = out ? -30 : -Math.min(16, Math.max(0, d - 7) * 0.09)
+    // Stay above the envelope until clear if return was engaged overhead.
+    const target = out && this.position.y > 0 && d < 145 ? 54 - this.home.y : glide
+    const correction = clamp((target - height) * 0.068 - this.pitch * 0.66)
+    const previous = this.pitch
+    const desired = M.damp(this.pitch, correction * 0.86, 4.2, dt)
+    this.pitch += M.clamp(desired - previous, -loopSpeed * dt, loopSpeed * dt)
+    const rollRate = M.clamp((turn * turnBank - this.bank) * 3.8, -maxBankRate, maxBankRate)
     this.bankRate = M.damp(this.bankRate, rollRate, 13, dt)
     this.bank = wrap(this.bank + this.bankRate * dt)
-    // Ease steering around level and at approach speed. A steep bank still
-    // has enough authority to fly a tight circuit around the carrier.
-    const authority = 0.62 + 0.46 * ease(Math.abs(this.bank), 0, maxBank)
-    const steering = assisted ? 1 : authority * (0.68 + 0.32 * ease(this.speed, 35, 62))
-    const bankTurn = Math.sin(this.bank) * (0.75 + 19 / this.speed) * steering
-    this.yaw = wrap(this.yaw + (bankTurn + this.rudderRate) * dt)
-    return turn
+    this.yaw = wrap(this.yaw + (Math.sin(this.bank) * (0.75 + 19 / this.speed) + this.rudderRate) * dt)
+    const aileron = turn * 0.53 + this.bankRate / maxBankRate * 0.47
+    this.deflect(dt, aileron, (this.pitch - previous) / (dt * pitchSpeed), turn * 0.32)
   }
-  advance(dt, d) {
+  advance(dt, d, assisted) {
     const p = this.position
-    const horizontal = Math.cos(this.pitch) * this.speed
-    p.x += (carrierSpeed - Math.cos(this.yaw) * horizontal) * dt
-    p.z -= Math.sin(this.yaw) * horizontal * dt
-    p.y += Math.sin(this.pitch) * this.speed * dt
+    // The airframe leads the trajectory slightly. Apply carrier motion
+    // after filtering so a turn never adds or removes airspeed.
+    const horizontal = Math.cos(this.pitch)
+    this.axis.set(-Math.cos(this.yaw) * horizontal, Math.sin(this.pitch), -Math.sin(this.yaw) * horizontal)
+    this.track.lerp(this.axis, 1 - Math.exp(-(assisted ? 14 : 7) * dt)).normalize()
+    p.addScaledVector(this.track, this.speed * dt)
+    p.x += carrierSpeed * dt
     if (this.strike()) return
     if (this.course) {
       const result = this.course.advance(p, carrierSpeed * dt, dt)
@@ -324,7 +361,7 @@ export class Sortie {
         Math.abs(this.yaw) < 0.24 &&
         Math.abs(this.pitch) < 0.2 &&
         Math.abs(this.bank) < 0.34 &&
-        (!this.aerobatic || !this.pitchRate)
+        Math.abs(this.pitchRate) < 0.25
       if (aligned && this.matched) {
         this.course = null
         this.aerobatic = false

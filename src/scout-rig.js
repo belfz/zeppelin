@@ -132,8 +132,8 @@ export function scoutRig(world) {
         // independently of the camera during a barrel roll.
         targetTilt.copy(f.attitude).multiply(counterRoll.setFromAxisAngle(shaft, f.twist))
       } else {
-        const lean = 0.24 * Math.sin(f.bank)
-        targetTilt.setFromEuler(angles.set(-lean, -f.yaw - lean * 0.67, -f.pitch * 0.89))
+        const lean = 0.24 * Math.sin(f.bank) * f.coordination
+        targetTilt.setFromEuler(angles.set(-lean, -f.yaw - lean * 0.67, -f.pitch))
       }
       if (tracking) {
         // Releasing while inverted can put the horizon half a turn away.

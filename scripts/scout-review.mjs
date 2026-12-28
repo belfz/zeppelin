@@ -40,8 +40,11 @@ await review('scout', async (page, out, errors) => {
   await shot('gates')
   await page.keyboard.press('c')
   await page.keyboard.down('d')
-  await page.waitForTimeout(650)
+  await page.waitForTimeout(210)
   await shot('bank')
+  await page.waitForFunction(() => window.lounge.flight.bank > 2.35, null, { timeout: 3500 })
+  await shot('inverted')
+  // Return assist should also recover from an inverted approach.
   await page.keyboard.up('d')
   await page.keyboard.press('r')
   await page.evaluate(() => {
@@ -118,14 +121,15 @@ await review('scout', async (page, out, errors) => {
       [release.height, sign],
       { timeout: 3000 },
     )
-    assert.equal(await page.evaluate(() => window.lounge.flight.pitch), release.pitch)
+    const carried = await page.evaluate(() => window.lounge.flight.pitch)
+    assert.ok((carried - release.pitch) * sign > 0.008, 'Pitch should carry through release')
   }
   for (const [key, sign] of [['a', -1], ['d', 1]]) {
     await page.keyboard.down(key)
     await page.waitForFunction((s) => window.lounge.flight.bank * s > 0.6, sign, { timeout: 3000 })
     await page.keyboard.up(key)
   }
-  await page.waitForFunction(() => Math.abs(window.lounge.flight.bank) < 0.002, null, { timeout: 3000 })
+  await page.waitForFunction(() => Math.abs(window.lounge.flight.bank) < 0.002, null, { timeout: 4500 })
   for (const [key, sign] of [['q', -1], ['e', 1]]) {
     const start = await page.evaluate(() => window.lounge.flight.yaw)
     await page.keyboard.down(key)
@@ -135,6 +139,30 @@ await review('scout', async (page, out, errors) => {
     }, [start, sign], { timeout: 2000 })
     await page.keyboard.up(key)
   }
+  // Hold a single key. Check the rendered aircraft and camera across
+  // inverted flight and the ±180° bank seam, then release on the upright pass.
+  for (const [key, sign] of [['a', -1], ['d', 1]]) {
+    await page.keyboard.down(key)
+    await page.waitForFunction(sign => {
+      const { flight: f, ship, camera, T } = window.lounge
+      const plane = ship.children.find(n => n.userData.scoutPart === 'airframe')
+      const up = new T.Vector3(0, 1, 0).applyQuaternion(plane.quaternion)
+      return f.bank * sign > 2.75 && up.y < -0.9 && camera.up.y > 0.99
+    }, sign, { timeout: 4000 })
+    const heading = await page.evaluate(() => window.lounge.flight.yaw)
+    await page.waitForFunction(sign => {
+      const { flight: f, camera } = window.lounge
+      return f.bank * sign < -0.07 && f.bank * sign > -0.32 && camera.up.y > 0.99
+    }, sign, { timeout: 3000 })
+    await page.keyboard.up(key)
+    await page.waitForFunction(() => {
+      const f = window.lounge.flight
+      return !f.aerobatic && Math.abs(f.bank) < 0.018 && Math.abs(f.bankRate) < 0.04
+    }, null, { timeout: 3500 })
+    const after = await page.evaluate(() => window.lounge.flight.yaw)
+    assert.ok(Math.abs(after - heading) < 0.14, 'Excessive yaw on rollout')
+  }
+  console.log('A and D each roll fully with a steady chase horizon and a smooth finish.')
   await page.keyboard.down('ArrowDown')
   await page.keyboard.down('d')
   await page.waitForFunction(() => window.lounge.flight.bank > 2.2, null, { timeout: 3500 })
@@ -142,12 +170,14 @@ await review('scout', async (page, out, errors) => {
   await page.waitForFunction(() => window.lounge.flight.bank < -1, null, { timeout: 3000 })
   await page.keyboard.up('d')
   await page.keyboard.up('ArrowDown')
-  const held = await page.evaluate(() => window.lounge.flight.pitch)
-  await page.waitForTimeout(600)
-  // Quaternion conversion after yaw input can round the last decimal place.
-  const after = await page.evaluate(() => window.lounge.flight.pitch)
-  assert.ok(Math.abs(after - held) < 1e-10)
-  console.log('Q and E yaw flat. Releasing during a barrel roll holds pitch.')
+  const released = await page.evaluate(() => window.lounge.flight.attitude.toArray())
+  await page.waitForTimeout(300)
+  const travel = await page.evaluate((q) => {
+    const { T, flight } = window.lounge
+    return flight.attitude.angleTo(new T.Quaternion().fromArray(q))
+  }, released)
+  assert.ok(travel > 0.08 && travel < 1, 'Barrel roll carries through release')
+  console.log('Q and E yaw flat. Barrel rolls coast into recovery.')
   console.log('A and D reverse the bank and release to wings level.')
-  console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Releasing either arrow holds pitch and continues the climb or dive.')
+  console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Pitch coasts after release.')
 })
