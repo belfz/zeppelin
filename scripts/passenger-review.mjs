@@ -100,6 +100,24 @@ await review('passenger', async (page, output, errors) => {
   assert.ok(cost.mirrorFrames >= 90 && cost.calls > 0)
   await view('oblique', [70.55, -2.29, 2.67, -.18])
   await view('rack', [69.97, -3.41, 2.95, -.26])
+  // Check both faces of the same leaf and wait for the full bolt stroke.
+  const doorPrompt = (verb) => page.waitForFunction(
+    (label) => !document.querySelector('#ladder').hidden &&
+      document.querySelector('#ladder span').textContent === label,
+    verb + ' · Cabin 01', { timeout: 5000 },
+  )
+  for (const [side, pose, close, open] of [
+    ['aisle', [69.66, 0.06, Math.PI - .10, -.28], 'Close', 'Open'],
+    ['inside', [69.73, -3.27, .06, -.26], 'Close and latch', 'Unlatch and open'],
+  ]) {
+    await view(side + '-open', pose)
+    await doorPrompt(close)
+    await page.keyboard.press('e')
+    await doorPrompt(open)
+    await shot(side + '-closed')
+    await page.keyboard.press('e')
+    await doorPrompt(close)
+  }
   // Check the physical cabin switch with the room on, off and back on.
   for (const power of [0, 1]) {
     await view('cabin-switch', [68.78, -2.22, 0, -.33])

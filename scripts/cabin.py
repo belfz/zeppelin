@@ -6,6 +6,7 @@ from math import cos, sin, pi, tau
 def fit_cabins(s):
     # Build one kit. Link its meshes in every room, with a second and third
     # cloth finish for the bunk unit. Lamps have per-circuit vertex attributes.
+    doors = []
     kit = []
     cases = {}
     wool = {}
@@ -44,8 +45,49 @@ def fit_cabins(s):
                         wool[shade] = mesh
                     obj.data = wool[shade]
         looking_glass(s, n, station, -4.087 * side, side)
-        entrance(s, room, side)
+        doors.append(entrance(s, room, side))
         luggage(s, n, station, side, angle, cases)
+    return doors
+
+
+def door_spec(room, bank, depth):
+    return dict(
+        number=room["number"],
+        station=room["station"],
+        y=-1.582 * bank,
+        width=1.38,
+        depth=depth,
+        travel=1.04,
+        open=1,
+    )
+
+
+def finish_door(s, room, d, trim, bank):
+    """Mount a centred panel, its sliding bolt and the fixed jamb hardware."""
+    x, y, n = d["station"], d["y"], d["number"]
+    box, tube = s.box, s.tube
+    box((-0.579, -0.057, 1.53), (0.213, 0.032, 0.136), trim)
+    leaf = s.assembly(f"Room {n:02} sliding door", x + d["travel"], y, 0)
+    leaf.scale.y = bank
+    leaf["slidingDoor"] = n
+    if room["assignable"]:
+        leaf["cabinDoor"] = room["id"]
+    box((0, 0, 0), (0.216, 0.039, 0.037), s.brass)
+    tube((0.05, 0, 0), (0.05, -0.036, 0), 0.021, s.brass, 12)
+    bolt = s.assembly(
+        f"Room {n:02} bolt", x + d["travel"] - 0.51, y - 0.092 * bank, 1.53
+    )
+    bolt.scale.y = bank
+    bolt["doorBolt"] = n
+    # Receiver reaches back to the jamb, clear of the travelling panel.
+    box((-0.775, 0.018, 1.53), (0.092, 0.161, 0.136), s.timber)
+    box((-0.754, -0.085, 1.53), (0.14, 0.08, 0.105), s.brass)
+    box((0.519, 0, 2.235), (2.478, 0.129, 0.072), s.timber)
+    if room["assignable"]:
+        tube((-0.69, 0, 2.185), (1.73, 0, 2.185), 0.014, s.brass, 12)
+    else:
+        tube((-0.69, -0.042, 2.185), (1.73, -0.042, 2.185), 0.014, s.brass, 12)
+    s.assembly(f"Room {n:02} track", x, y, 0).scale.y = bank
 
 
 def entrance(s, room, side):
@@ -59,33 +101,33 @@ def entrance(s, room, side):
     s.assembly(
         f"Room {n:02} aisle plate", x - 0.985, -1.31 * side, 0, 180 if side == 1 else 0
     )
-    s.box((0.52, 0, 2.235), (2.47, 0.128, 0.072), s.timber)
-    s.tube((-0.69, 0, 2.19), (1.72, 0, 2.19), 0.016, s.brass, 12)
-    for u in (0.51, 1.52):
+    door = door_spec(room, side, depth=0.21)
+    for u in (-0.53, 0.48):
         s.box((u, 0, 2.159), (0.084, 0.04, 0.074), s.brass)
-    s.box((1.04, 0, 1.08), (1.38, 0.056, 2.13), s.timber)
+    s.box((0, 0, 1.08), (door["width"], 0.056, 2.13), s.timber)
     for face in (-1, 1):
         for h, height in ((0.467, 0.65), (1.45, 1.16)):
-            s.box((1.04, face * 0.03, h), (1.21, 0.02, height), s.panel)
+            s.box((0, face * 0.03, h), (1.21, 0.02, height), s.panel)
             s.rectangle_frame(
-                1.04, face * 0.044, h, 1.228, height + 0.021, 0.021, 0.014, s.brass
+                0, face * 0.044, h, 1.228, height + 0.021, 0.021, 0.014, s.brass
             )
-        s.box((0.449, face * 0.051, 1.13), (0.088, 0.016, 0.41), s.enamel)
+        s.box((-0.591, face * 0.051, 1.13), (0.088, 0.016, 0.41), s.enamel)
         for h in (1.01, 1.25):
             s.tube(
-                (0.449, face * 0.056, h), (0.449, face * 0.093, h), 0.018, s.brass, 12
+                (-0.591, face * 0.056, h), (-0.591, face * 0.093, h), 0.018, s.brass, 12
             )
         s.tube(
-            (0.449, face * 0.093, 1.01), (0.449, face * 0.093, 1.25), 0.014, s.brass, 12
+            (-0.591, face * 0.093, 1.01),
+            (-0.591, face * 0.093, 1.25),
+            0.014,
+            s.brass,
+            12,
         )
         for i in range(5):
-            s.box((1.04, face * 0.049, 0.35 + 0.059 * i), (0.66, 0.016, 0.034), s.ebony)
-            s.box(
-                (1.04, face * 0.059, 0.366 + 0.059 * i), (0.67, 0.023, 0.012), s.brass
-            )
-    leaf = s.assembly(f"Room {n:02} open door", x, -1.58 * side, 0)
-    leaf["cabinDoor"] = room["id"]
-    s.barrier(x + 1.04, -1.58 * side, 1.38, 0.21)
+            s.box((0, face * 0.049, 0.35 + 0.059 * i), (0.66, 0.016, 0.034), s.ebony)
+            s.box((0, face * 0.059, 0.366 + 0.059 * i), (0.67, 0.023, 0.012), s.brass)
+    finish_door(s, room, door, s.enamel, side)
+    return door
 
 
 def prototype(s, number, kit):

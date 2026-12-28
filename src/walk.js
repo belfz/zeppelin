@@ -1,6 +1,6 @@
 import { arrivals, boardingStep, floorHeight, passages } from './boarding.js'
 import * as THREE from 'three'
-import { touchesDoor } from './bathrooms.js'
+import { touchesDoor } from './room-doors.js'
 import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
@@ -13,7 +13,7 @@ export const stops = {
   'Seating bay': [76, -9.14, 0, -0.30],
   'Dining room': [67.46, 6.93, 1.96, -0.16],
   Cabins: [67, 0, 1.56, -0.06],
-  'Cabin 01': [69.833, -1.89, Math.PI, -0.14],
+  'Cabin 01': [69.833, -2.05, Math.PI, -0.14],
   Bathrooms: [77.05, -.15, Math.PI, -.12],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
   [pilots]: [44.2, 0, -Math.PI / 2, -0.14],

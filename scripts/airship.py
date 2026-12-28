@@ -1953,8 +1953,9 @@ def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False, post=
     handles.append(key)
 
 
-fit_cabins(sys.modules[__name__])
-doors = bathrooms(sys.modules[__name__], passenger_rooms)
+doors = fit_cabins(sys.modules[__name__])
+doors.extend(bathrooms(sys.modules[__name__], passenger_rooms))
+doors.sort(key=lambda door: door["number"])
 contacts()
 group("11   •   Saloon switches", passenger=True)
 for sign, face in [(-1,0), (1,180)]:

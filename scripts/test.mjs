@@ -446,7 +446,7 @@ function pace(key, frames) {
 for (const { id, station: x, side } of cabins) {
   const sign = side === 'port' ? 1 : -1
   const room = 'Room ' + id.slice(-2)
-  assert.equal(byName.get(room + ' open door').extras.cabinDoor, id)
+  assert.equal(byName.get(room + ' sliding door').extras.cabinDoor, id)
   assert.ok(byName.get(room + ' valise').extras.belongings)
   assert.equal(nav.electrical.fixtures.find((f) => f.id === id + '-wash').circuit, id)
   assert.ok(!canStand(nav, x + .47, -sign * 1.58))

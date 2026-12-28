@@ -24,7 +24,7 @@ import {
   VolumeX,
 } from 'lucide'
 import { Ambience } from './ambience.js'
-import { bathroomDoors } from './bathrooms.js'
+import { roomDoors } from './room-doors.js'
 import { shipSwitches } from './switches.js'
 import { makeWorld } from './world.js'
 import { skySampler } from './astronomy.js'
@@ -112,7 +112,7 @@ async function start() {
   updateSound()
   const ladder = $('#ladder')
   const { circuits } = world.deckLighting
-  const doors = bathroomDoors(world.ship, world.nav)
+  const doors = roomDoors(world.ship, world.nav)
   const switches = shipSwitches(world.ship, circuits)
   const relay = (station, on) => ambience.relay(station, walk, on)
   function available() {
