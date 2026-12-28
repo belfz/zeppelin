@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Matrix4, Quaternion, Triangle, BufferAttribute } from 'three'
-import { boardPrompt, Sortie, wrap } from '../src/sortie.js'
+import { boardPrompt, cruiseSpeed, Sortie, topSpeed, wrap } from '../src/sortie.js'
 import { canStand, stops } from '../src/walk.js'
 
 export function verifyScout(nav, gltf, glb) {
@@ -113,7 +113,7 @@ export function verifyScout(nav, gltf, glb) {
         if (seconds < 2) {
           assert.ok(Math.abs(f.pitch) < Math.abs(carry), 'Gradual trim')
           assert.ok(f.pitch * sign > Math.abs(carry) * 0.4, 'No snap to horizontal')
-          assert.ok((62 - f.speed) * sign > 0.7, 'Trade speed for altitude')
+          assert.ok((cruiseSpeed - f.speed) * sign > 0.7, 'Trade speed for altitude')
         } else assert.ok(Math.abs(f.bank) < Math.abs(bank), 'Inverted recovery')
         f.command('return')
         f.update(0.5)
@@ -241,7 +241,7 @@ export function verifyScout(nav, gltf, glb) {
     f.update(4.4)
     assert.equal(f.phase, 'flying')
     f.update(0.48, { turn: 1, boost: true })
-    assert.ok(f.bank > 0.55 && f.bank < 0.7 && f.speed > 64)
+    assert.ok(f.bank > 0.55 && f.bank < 0.7 && f.speed > cruiseSpeed + 8)
     const releaseBank = f.bank
     f.update(0.08)
     assert.ok(f.bank > releaseBank, 'Roll momentum after release')
@@ -273,7 +273,8 @@ export function verifyScout(nav, gltf, glb) {
   for (const speed of [41, 45.9, 46, 46.1]) {
     const inbound = new Sortie(nav)
     inbound.launch()
-    inbound.update(11)
+    inbound.update(12)
+    assert.ok(inbound.armed)
     inbound.position.copy(inbound.home)
     inbound.position.x += 0.01
     inbound.speed = speed
@@ -281,13 +282,25 @@ export function verifyScout(nav, gltf, glb) {
     inbound.update(0.002, { brake: true })
     assert.equal(inbound.phase, speed <= 46 ? 'recover' : 'crash')
   }
+  const run = new Sortie(nav)
+  run.launch()
+  run.update(10)
+  assert.equal(run.speed, cruiseSpeed)
+  assert.equal(Math.round(run.speed * 3.6), 167)
+  assert.ok(!run.matched)
+  run.update(10, { boost: true })
+  assert.equal(Math.round(run.speed * 3.6), 286)
+  run.update(1.5, { boost: true, climb: -1 })
+  assert.ok(run.pitch < -0.5 && run.speed <= topSpeed, 'Boosted dive respects the speed limit')
+  run.update(5, { brake: true })
+  assert.equal(Math.round(run.speed * 3.6), 126)
   const practice = new Sortie(nav)
   practice.launch()
   practice.update(10)
   practice.command('course')
-  practice.update(3.2)
+  practice.update(4.2)
   assert.equal(practice.course.index, 1)
-  practice.update(4)
+  practice.update(5)
   assert.match(practice.caption, /Missed gate/)
   practice.command('course')
   // Track each moving gate with the same bounded steering as the joystick.
@@ -310,7 +323,7 @@ export function verifyScout(nav, gltf, glb) {
   f.launch()
   f.update(11)
   f.command('return')
-  f.update(38)
+  f.update(60)
   assert.equal(f.phase, 'crash')
   assert.match(f.notice, /Too fast/)
   f.command('retry')

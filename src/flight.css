@@ -140,7 +140,7 @@ body.flying #view {
     padding: 11px clamp(4px, 1.8vw, 13px);
   }
   body.flying #joystick {
-    bottom: 35%;
+    bottom: max(35%, 163px);
     left: 5%;
   }
 }

@@ -1,3 +1,4 @@
+import { topSpeed } from './sortie.js'
 import { radialBuffers, radialEngine } from './radial.js'
 
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
@@ -178,7 +179,7 @@ export class Ambience {
     }
     this.drive.update(flight, now)
     const moving = flight.paused || flight.phase === 'crash' ? 0 : 1
-    this.wind.setTargetAtTime(moving * (0.12 + 0.88 * (flight.speed / 96) ** 2), now, 0.18)
+    this.wind.setTargetAtTime(moving * (0.12 + 0.88 * (flight.speed / topSpeed) ** 2), now, 0.18)
     this.engine.setTargetAtTime(moving * 0.42 / (1 + flight.distance / 58), now, 0.2)
     this.direction.pan.setTargetAtTime(0, now, .15)
     this.filter.frequency.setTargetAtTime(2600, now, .3)

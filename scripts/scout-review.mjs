@@ -34,10 +34,13 @@ await review('scout', async (page, out, errors) => {
   }
   await advance(1.7, 'doors')
   await advance(4.85, 'lower')
+  const horizon = page.locator('[data-instrument=horizon]')
   await advance(7.1, 'runup')
+  assert.ok(await horizon.isHidden())
   await advance(9.56, 'chase')
   await page.keyboard.press('c')
   await shot('gates')
+  assert.ok(await horizon.isVisible())
   await page.keyboard.press('c')
   await page.keyboard.down('d')
   await page.waitForTimeout(210)
@@ -61,6 +64,7 @@ await review('scout', async (page, out, errors) => {
   await page.waitForFunction(() => window.lounge.flight.phase === 'recover', null, { timeout: 8000 })
   await page.keyboard.up('s')
   await shot('caught')
+  assert.ok(await horizon.isHidden())
   await advance(4.25, 'hoist')
   await advance(7.36, 'stow')
   await page.waitForFunction(() => window.lounge.walk.active, null, { timeout: 4000 })
@@ -180,4 +184,33 @@ await review('scout', async (page, out, errors) => {
   console.log('Q and E yaw flat. Barrel rolls coast into recovery.')
   console.log('A and D reverse the bank and release to wings level.')
   console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Pitch coasts after release.')
+
+  // Read the rendered dial away from the fixed wings and pitch ladder.
+  // Samples run clockwise from top left. The chase camera stays upright.
+  await page.keyboard.press('Escape')
+  await page.locator('.flight-menu').waitFor()
+  for (const [pitch, bank, expected] of [
+    [0, 0, 'SSGG'],
+    [22, 0, 'SSSS'],
+    [-22, 0, 'GGGG'],
+    [0, 60, 'SGGS'],
+    [0, -60, 'GSSG'],
+    [0, 180, 'GGSS'],
+  ]) {
+    const colours = await horizon.evaluate(async (canvas, [pitch, bank]) => {
+      const f = window.lounge.flight
+      f.pitch = pitch * Math.PI / 180
+      f.bank = bank * Math.PI / 180
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const context = canvas.getContext('2d')
+      const scale = canvas.width / 128
+      return [[-30, -10], [30, -10], [30, 10], [-30, 10]].map(([x, y]) => {
+        const [red, , blue] = context.getImageData((64 + x) * scale, (64 + y) * scale, 1, 1).data
+        return blue > red ? 'S' : 'G'
+      }).join('')
+    }, [pitch, bank])
+    assert.equal(colours, expected, 'Horizon at pitch ' + pitch + ', bank ' + bank)
+  }
+  console.log('Artificial horizon follows pitch and roll through inversion.')
 })

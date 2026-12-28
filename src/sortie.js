@@ -4,6 +4,11 @@ import { Euler, MathUtils as M, Quaternion, Vector3 } from 'three'
 // Ship frame, metres and seconds. Positive yaw is starboard. The airship
 // advances toward -X at 108 km/h even when the scout banks away.
 export const carrierSpeed = 30
+// Keep cruise just above the capture window so the final approach still
+// needs a speed correction. All simulation speeds are in metres per second.
+export const cruiseSpeed = 167 / 3.6
+export const topSpeed = 286 / 3.6
+const brakeSpeed = 126 / 3.6
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const clamp = (v) => M.clamp(v, -1, 1)
 const ease = M.smoothstep
@@ -126,7 +131,7 @@ export class Sortie {
       this.rpm = 1
       this.resetControls()
       this.power = 0.72
-      this.speed = 59
+      this.speed = cruiseSpeed
       this.guide = 'in'
       this.armed = true
       return
@@ -153,7 +158,9 @@ export class Sortie {
   // Stick travel controls angular rates. Bank and pitch can outlast the
   // input, so switching from a turn to a roll never resets either rate.
   pilot(dt, turn, climb, rudder) {
-    const speed = ease(this.speed, 35, 75)
+    // Centre the response curve on cruise, preserving the handling of the Lark.
+    const speed = ease(this.speed, cruiseSpeed - 27, cruiseSpeed + 13)
+    const authorityAtSpeed = ease(this.speed, brakeSpeed, cruiseSpeed)
     const reversing = climb * this.pitchRate < 0
     if (reversing) this.pullTime = this.rollTime = 0
     this.pullTime = Math.abs(climb) > 0.6 ? this.pullTime + dt : 0
@@ -162,7 +169,7 @@ export class Sortie {
     const rate = climb * M.lerp(pitchSpeed, loopSpeed, pull) * (0.84 + 0.2 * speed)
     const response = reversing ? 17 : climb ? 8 : 6.6 + speed
     this.pitchRate = M.damp(this.pitchRate, rate, response, dt)
-    this.rudderRate = M.damp(this.rudderRate, rudder * M.degToRad(15 + 18 * ease(this.speed, 35, 62)), 7, dt)
+    this.rudderRate = M.damp(this.rudderRate, rudder * M.degToRad(15 + 18 * authorityAtSpeed), 7, dt)
 
     const bank = this.bank
     const horizontal = ease(Math.cos(this.pitch), 0.1, 0.58)
@@ -198,8 +205,8 @@ export class Sortie {
     const settling = (1 - ease(Math.abs(climb), 0, 0.8)) * (1 - 0.88 * roll)
     this.trimRate = M.damp(this.trimRate, trim * settling, 3.4, dt)
     const authority = 0.62 + 0.46 * ease(Math.abs(bank), 0, turnBank)
-    const steering = authority * (0.68 + 0.32 * ease(this.speed, 35, 62))
-    const bankTurn = Math.sin(bank) * (0.75 + 19 / this.speed) * steering * this.coordination * horizontal
+    const steering = authority * (0.68 + 0.32 * authorityAtSpeed)
+    const bankTurn = Math.sin(bank) * (0.75 + 0.31 * cruiseSpeed / this.speed) * steering * this.coordination * horizontal
     const yaw = (bankTurn + this.rudderRate) * dt
 
     // Integrate in body space. The elevator naturally turns the nose into
@@ -263,9 +270,10 @@ export class Sortie {
       this.power = this.rpm = ease(t, 5.6, 7.65)
       p.y = this.nav.scout.parked - this.nav.scout.drop * this.lift
       if (t >= 7.7) {
-        const u = t - 7.7
-        this.speed = carrierSpeed + 13 * u
-        p.x = this.home.x - 6.5 * u * u
+        const u = Math.min(t - 7.7, 1.85)
+        const acceleration = (cruiseSpeed - carrierSpeed) / 1.85
+        this.speed = carrierSpeed + acceleration * u
+        p.x = this.home.x - 0.5 * acceleration * u * u
         p.y -= 9 * ease(u, 0, 1.85)
         this.pitch = -0.2 * Math.sin((Math.PI * u) / 1.85)
         if (u >= 1.85) {
@@ -307,8 +315,8 @@ export class Sortie {
     // approach repeatable, and tight turns shed a little more energy.
     const drag = 3.5 * Math.sin(this.bank) ** 2 + 1.5 * Math.abs(this.pitchRate)
     const load = assisted ? 0 : 11 * Math.sin(this.pitch) + drag
-    const cruise = brake ? 35 : (boost ? 96 : 62) - load
-    this.speed = M.damp(this.speed, cruise, brake ? 1.68 : 0.87, dt)
+    const target = brake ? brakeSpeed : M.clamp((boost ? topSpeed : cruiseSpeed) - load, brakeSpeed, topSpeed)
+    this.speed = M.damp(this.speed, target, brake ? 1.68 : 0.87, dt)
     const demand = brake ? 0.16 : boost ? 1 : 0.64 + 0.17 * Math.sin(this.pitch)
     this.power = M.damp(this.power, demand, 5, dt)
     this.rpm = M.damp(this.rpm, 0.33 + 0.49 * this.power + 0.002 * this.speed, 2.4, dt)

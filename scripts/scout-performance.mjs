@@ -1,3 +1,4 @@
+import { cruiseSpeed } from '../src/sortie.js'
 import { review } from './review.mjs'
 
 // A repeatable approach, partial-stick bank and full roll, with the production HUD and auto scale.
@@ -19,14 +20,14 @@ await review('scout-performance', async (page, out) => {
   })
   for (const label of ['approach', 'bank', 'roll']) {
     if (label !== 'approach') {
-      await page.evaluate((label) => {
+      await page.evaluate(({ label, cruise }) => {
         const { flight: f, walk } = window.lounge
         f.position.set(800, 150, 500)
         f.resetControls()
         f.pitch = f.bank = f.yaw = 0
-        f.speed = 62
+        f.speed = cruise
         walk.stick.x = label === 'bank' ? 0.75 : 0
-      }, label)
+      }, { label, cruise: cruiseSpeed })
       if (label === 'roll') await page.keyboard.down('d')
     }
     const result = await page.evaluate(async () => {

@@ -1,5 +1,5 @@
 import { MathUtils as M } from 'three'
-import { wrap } from './sortie.js'
+import { carrierSpeed, topSpeed, wrap } from './sortie.js'
 import './flight.css'
 
 const cream = '#fff4da',
@@ -37,7 +37,8 @@ export function instruments(touch, action) {
     tiles.push(entry)
     return entry
   }
-  const speed = tile(128, 128), altitude = tile(128, 128)
+  const speed = tile(128, 128), altitude = tile(128, 128), horizon = tile(128, 128)
+  horizon.canvas.dataset.instrument = 'horizon'
   const compass = tile(360, 56), marker = tile(100, 64), closure = tile(240, 32)
   function paint(entry, left, top, value) {
     const { canvas, context, width, height } = entry
@@ -123,6 +124,79 @@ export function instruments(touch, action) {
     text(c, label, 0, r * 0.42, 10, color)
     c.restore()
   }
+  function attitude(x, y, r, pitch, bank) {
+    const c = paint(horizon, x - 64, y - 64, [r, Math.round(pitch * 1000), Math.round(bank * 1000)].join())
+    if (!c) return
+    c.save()
+    c.translate(x, y)
+    c.scale(r / 58, r / 58)
+    function circle(radius, color) {
+      c.beginPath()
+      c.arc(0, 0, radius, 0, tau)
+      c.fillStyle = color
+      c.fill()
+    }
+    circle(58, '#0b1c2def')
+    circle(55, '#eec78c99')
+    circle(54, '#102638')
+    c.save()
+    // The sky rotates opposite the airframe. Translate along the rotated
+    // vertical so that pitch still reads correctly during inverted flight.
+    c.rotate(-bank)
+    c.beginPath()
+    c.arc(0, 0, 45, 0, tau)
+    c.clip()
+    const offset = M.radToDeg(pitch) * 1.65
+    const face = c.createLinearGradient(0, offset - 54, 0, offset + 54)
+    face.addColorStop(0, '#215283')
+    face.addColorStop(0.5, '#67b4dc')
+    face.addColorStop(0.5, '#b57546')
+    face.addColorStop(1, '#64382a')
+    c.fillStyle = face
+    c.fillRect(-46, -46, 92, 92)
+    line(c, -46, offset, 46, offset, cream, 2)
+    for (let deg = -90; deg <= 90; deg += 5) {
+      const row = offset - deg * 1.65
+      if (!deg || Math.abs(row) > 42) continue
+      const half = deg % 10 ? 6 : 14
+      line(c, -half, row, half, row, cream, 1.25)
+      if (deg % 20 === 0 && Math.abs(row) < 33) {
+        for (const side of [-1, 1]) text(c, Math.abs(deg), 23 * side, row + 3, 9)
+      }
+    }
+    c.restore()
+    for (const deg of [-90, -60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60, 90]) {
+      c.save()
+      c.rotate(M.degToRad(deg))
+      line(c, 0, -46, 0, deg % 30 ? -49 : -52, cream, deg % 30 ? 1 : 2)
+      c.restore()
+    }
+    c.save()
+    c.rotate(-bank)
+    c.beginPath()
+    c.moveTo(0, -45)
+    c.lineTo(-4, -37)
+    c.lineTo(4, -37)
+    c.fillStyle = amber
+    c.fill()
+    c.restore()
+    // Fixed wings and centre dot stay legible against either hemisphere.
+    c.beginPath()
+    for (const side of [-1, 1]) {
+      c.moveTo(side * 37, 0)
+      c.lineTo(side * 12, 0)
+      c.lineTo(side * 12, 6)
+    }
+    c.strokeStyle = '#102234'
+    c.lineWidth = 6
+    c.stroke()
+    c.strokeStyle = amber
+    c.lineWidth = 3
+    c.stroke()
+    circle(4, '#102234')
+    circle(2.5, amber)
+    c.restore()
+  }
   function draw(f, point, heading, muted) {
     root.hidden = !f.active
     if (!f.active) {
@@ -159,9 +233,13 @@ export function instruments(touch, action) {
       label(bands, 'LARK  /  ' + (f.phase === 'recover' ? 'RECOVERY' : 'LAUNCH'))
       return
     }
-    const radius = compact ? 43 : 58
-    const y = h - (compact ? 106 : 99)
-    dial(speed, radius + 18, y, radius, 'KM/H', Math.round(f.speed * 3.6), f.speed / 96, f.matched ? mint : amber)
+    const centred = w < 660
+    const small = w < 1040 || h < 520
+    const radius = small ? Math.min(43, (w - 56) / 6) : 58
+    const y = h - (small ? 112 : 99)
+    const horizonX = centred ? x : 3 * radius + 30
+    attitude(horizonX, y, radius, f.pitch, f.bank)
+    dial(speed, radius + 18, y, radius, 'KM/H', Math.round(f.speed * 3.6), f.speed / topSpeed, f.matched ? mint : amber)
     dial(
       altitude,
       w - radius - 18,
@@ -200,11 +278,17 @@ export function instruments(touch, action) {
       u = wrap(Math.atan2(f.position.z, f.astern) - f.yaw) > 0 ? w : -w
       v = 0
     }
-    const bound = Math.max(1, Math.abs(u) / (x - 56), Math.abs(v) / Math.max(40, h / 2 - 119))
+    // Keep an off-screen hook arrow clear of the instrument faces.
+    let bound = Math.max(1, Math.abs(u) / (x - 56), Math.abs(v) / Math.max(40, h / 2 - 119))
+    const markerX = x + u / bound
+    if (centred || markerX < horizonX + radius + 20 || markerX > w - 2 * radius - 38) {
+      const bottom = y - radius - (centred && close ? 58 : 20)
+      bound = Math.max(bound, v / Math.max(40, bottom - h / 2))
+    }
     const tx = x + u / bound,
       ty = h / 2 + v / bound
     // Put the range below a distant hook so the tag doesn't cover the ship.
-    const below = f.distance > 400 && bound === 1
+    const below = f.distance > 400 && bound === 1 && ty + 44 < y - radius
     c = paint(marker, tx - 50, ty - (below ? 20 : 44))
     const r = bound === 1 ? 10 : 8
     c.save()
@@ -231,10 +315,11 @@ export function instruments(touch, action) {
     }
     closure.canvas.hidden = !close
     if (close) {
-      c = paint(closure, x - 120, h - 94)
+      const bar = centred ? y - radius - 24 : h - 78
+      c = paint(closure, x - 120, bar - 16)
       c.fillStyle = '#061728b8'
       c.beginPath()
-      c.roundRect(x - 115, h - 91, 230, 26, 13)
+      c.roundRect(x - 115, bar - 13, 230, 26, 13)
       c.fill()
       const dx = f.position.z,
         dy = f.home.y - f.position.y
@@ -243,9 +328,9 @@ export function instruments(touch, action) {
       const rise = Math.abs(dy) < 1.2 ? 'LEVEL' : (dy > 0 ? 'UP ' : 'DOWN ') + Math.round(Math.abs(dy)) + ' m'
       text(
         c,
-        offset + rise + '    /    ' + Math.round((f.speed - 30) * 3.6) + ' km/h closure',
+        offset + rise + '    /    ' + Math.round((f.speed - carrierSpeed) * 3.6) + ' km/h closure',
         x,
-        h - 73,
+        bar + 5,
         12,
         color,
       )

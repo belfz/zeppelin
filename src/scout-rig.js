@@ -1,3 +1,4 @@
+import { cruiseSpeed, topSpeed } from './sortie.js'
 import { shaftHz } from './radial.js'
 import { practiceMarkers } from './practice.js'
 import * as T from 'three'
@@ -121,7 +122,7 @@ export function scoutRig(world) {
       aim.y -= 2 * (1 - sweep)
       fov = 48
     } else {
-      const boost = smoothstep(f.speed, 62, 96)
+      const boost = smoothstep(f.speed, cruiseSpeed, topSpeed)
       const landing = f.linedUp ? smoothstep(220 - f.astern, 0, 180) : 0
       approach = tracking ? damp(approach, landing, 4, dt) : landing
       // Follow orientation relative to the aircraft, never its world position.

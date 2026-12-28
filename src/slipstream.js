@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { carrierSpeed } from './sortie.js'
+import { carrierSpeed, cruiseSpeed } from './sortie.js'
 
 // A repeating volume in the air mass, independent of the ship-fixed panorama.
 // Billboards use a single procedural, soft-edged cloud texture.
@@ -99,7 +99,7 @@ export function slipstream(ship) {
         T.MathUtils.smoothstep(flight.lift, 0.45, 0.95)
       sprite.material.color.setScalar(0.016 + 0.96 * day)
     }
-    const length = 0.32 + Math.max(0, flight.speed - 60) * 0.05
+    const length = 0.32 + Math.max(0, flight.speed - cruiseSpeed) * 0.05
     const track = flight.track
     gust.material.opacity = (0.052 + 0.14 * day) * flight.rpm
     motes.forEach((v, i) => {
