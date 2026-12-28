@@ -586,6 +586,9 @@ progress {
 @media (min-width: 801px) and (max-width: 875px) {
   #locations { top: 96px; }
 }
+#berth-status { color: #edcc9d; font-size: .88rem; }
+#hoist-control:not([hidden]),
+#berth-control,
 #adapt-control,
 #render-control {
   display: flex;
@@ -595,6 +598,7 @@ progress {
   gap: 6px;
   margin-top: 12px;
 }
+#berth,
 #adaptation,
 #render-scale {
   font: inherit;

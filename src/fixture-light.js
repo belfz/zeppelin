@@ -13,7 +13,7 @@ export function fixtureGrid({ fixtures, rooms }) {
   const distances = new Float32Array(slots.length).fill(Infinity)
   const zone = (x, z) => rooms.findIndex(([a, b, c, d]) => x + 125 >= a && x + 125 < b && z >= c && z < d)
   fixtures.forEach(({ position: [x, y, z], reach }, i) => {
-    const lower = y < -17
+    const lower = y < -17 || (x + 125 >= 64 && x + 125 <= 94 && y < -16.24)
     const room = zone(x, z)
     const col = Math.floor((x - left) * scale)
     const row = Math.floor((z + 18) * scale)
@@ -90,7 +90,7 @@ export const electric = /* glsl */ `
     mat3 shipView = mat3(viewMatrix)*mat3(shipWorld);
     vec3 surface = shipPosition + .04 * (transpose(shipView)*geometryNormal);
     ivec2 tile = ivec2(floor((surface.xz - vec2(${left}.,-18.))*${scale}.));
-    if (surface.y < -17.) tile.y += ${height};
+    if (surface.y < -17. || (surface.x >= -61. && surface.x <= -31. && surface.y < -16.15)) tile.y += ${height};
     uvec4 list = texelFetch(lampCells,clamp(tile,ivec2(0),textureSize(lampCells,0)-1),0);
     vec3 bounce = vec3(0.);
     for (int i=0; i<4; ++i) {

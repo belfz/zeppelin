@@ -1,3 +1,4 @@
+import { arrivals, boardingStep, floorHeight, passages } from './boarding.js'
 import * as THREE from 'three'
 import { touchesDoor } from './bathrooms.js'
 import { SpatialGrid } from './spatial-grid.js'
@@ -24,6 +25,8 @@ export function locationName(x, y, onBridge = false) {
   if (x < 64) return 'Forward service'
   if (x >= 148) return 'Aft gallery'
   // Include the entrance controls on the last bay of the service walkway.
+  if (x >= 123 && x <= 128 && y > 2 && y < 8.6) return 'Freight hatch'
+  if (x >= 90.45 && x <= 91.65 && y < -5.69 && y > -7.3) return 'Saloon stairs'
   if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
   if (x > 68 && x < 90 && Math.abs(y) > 1.4 && Math.abs(y) < 5.7) {
@@ -180,7 +183,7 @@ export class Walk {
   go(stop) {
     this.climb = null
     this.onBridge = stop === pilots
-    ;[this.x, this.y, this.yaw, this.pitch] = stops[stop]
+    ;[this.x, this.y, this.yaw, this.pitch, this.level] = stops[stop] || arrivals[stop]
     this.bob = 0
   }
   get ladderAction() {
@@ -239,14 +242,23 @@ export class Walk {
     const dy = -Math.sin(this.yaw) * v.x + Math.cos(this.yaw) * v.y
     const oldX = this.x,
       oldY = this.y
-    if (canStand(this.nav, this.x + dx, this.y, this.onBridge)) this.x += dx
-    if (canStand(this.nav, this.x, this.y + dy, this.onBridge)) this.y += dy
+    const move = (x, y) => {
+      const level = this.onBridge
+        ? (canStand(this.nav, x, y, true) ? null : false)
+        : boardingStep(this.nav, this.level, x, y, canStand)
+      if (level === false) return
+      this.level = level
+      this.x = x
+      this.y = y
+    }
+    if (dx) move(this.x + dx, this.y)
+    if (dy) move(this.x, this.y + dy)
     const step = Math.hypot(this.x - oldX, this.y - oldY)
     this.phase += step * 4.4
     this.bob = THREE.MathUtils.damp(this.bob, step ? 0.024 : 0, 12, dt)
-    const floor = this.onBridge ? this.nav.bridge.floor : this.nav.floor
+    const floor = this.onBridge ? this.nav.bridge.floor : this.level ? floorHeight(this.nav, this.level, this.y) : this.nav.floor
     camera.position.set(this.x - 125, floor + 1.66 + this.bob * Math.sin(this.phase), -this.y)
     camera.rotation.set(this.pitch, -this.yaw, 0, 'YXZ')
-    return locationName(this.x, this.y, this.onBridge)
+    return passages[this.level] || locationName(this.x, this.y, this.onBridge)
   }
 }

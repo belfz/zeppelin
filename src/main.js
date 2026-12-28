@@ -1,3 +1,4 @@
+import { arrivals, inspectionControls } from './boarding.js'
 import { Eyes, meter } from './exposure.js'
 import { RenderScale } from './render-scale.js'
 import './style.css'
@@ -87,6 +88,7 @@ async function start() {
   controls.rotateSpeed = 0.64
   const world = await makeWorld(renderer, $('progress'))
   const walk = new Walk(world.nav, canvas, joystick, updateTips)
+  inspectionControls(world.access, walk)
   const sound = $('#sound')
   const volume = $('#volume')
   const ambience = new Ambience(world.hubs, updateSound)
@@ -281,7 +283,7 @@ async function start() {
         if (mode !== b.dataset.mode) setMode(b.dataset.mode)
       }),
   )
-  for (const stop of Object.keys(stops)) {
+  for (const stop of Object.keys({ ...stops, ...arrivals })) {
     const b = document.createElement('button')
     b.textContent = stop
     b.onclick = () => {

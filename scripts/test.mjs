@@ -1,3 +1,4 @@
+import { verifyAccess } from './boarding-test.mjs'
 import { verifyBathrooms } from './bathroom-test.mjs'
 import { verifyIndex } from './index-test.mjs'
 import { RenderScale } from '../src/render-scale.js'
@@ -74,6 +75,7 @@ assert.equal(glb.toString('ascii', 0, 4), 'glTF')
 const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
 verifyCircuits(nav.electrical,gltf,glb)
 verifyBathrooms(nav, gltf)
+verifyAccess(nav, gltf)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))
   .map(({ translation: [x, , z] }) => ({ x: x + 125, y: -z }))
