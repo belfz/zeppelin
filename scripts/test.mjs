@@ -1,3 +1,4 @@
+import { verifyRaids } from './raid-test.mjs'
 import { verifyJumps } from './jump-test.mjs'
 import { verifyDirections } from './evening-test.mjs'
 import { verifyScout } from './scout-test.mjs'
@@ -81,6 +82,7 @@ verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)
 verifyScout(nav, gltf, glb)
+verifyRaids(nav)
 verifyJumps(nav)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))

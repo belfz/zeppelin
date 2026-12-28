@@ -445,6 +445,23 @@ def install(s):
             rod(ps[0], ps[3], 0.012, rim)
         if i == 5:
             rod(ps[1], ps[2], 0.012, rim)
+    # Paired underslung gun fairings. The flash sockets use the same local
+    # coordinates as the Blender model after the glTF axis conversion.
+    for k in (-1, 1):
+        y, z = k * 1.94, -0.417
+        pod((0, y, z), [(-.98,.061,.061),(-.83,.112,.094),(-.34,.116,.094),
+                        (-.12,.071,.061),(-.052,.02,.025)], navy)
+        for x in (-.77, -.41):
+            box((x,y,z+.098), (.113,.154,.151), wire)
+            rod((x-.027,y,z),(x+.027,y,z),.119,rim,20)
+            bulb((x,y+k*.119,z),(.024,.012,.024),gold)
+        rod((-1.69,y,z),(-.89,y,z),.042,wire,20)
+        for i in range(10):
+            x = -1.51 + i*.051
+            rod((x,y,z),(x+.024,y,z),.052,navy,16)
+        for x,r,w,m in [(-1.605,.053,.035,rim),(-1.719,.064,.082,navy),
+                        (-1.731,.066,.015,gold),(-1.734,.047,.005,rubber)]:
+            rod((x,y,z),(x+w,y,z),r,m,20)
     part("airframe", (X, 0, Z), True)
 
     # Seated pilot. Tailored jacket and belt, bent arms reaching to the
@@ -751,4 +768,4 @@ def install(s):
             )
         bulb((X, k * 1.56, Z + HOOK), (0.11, 0.12, 0.11), s.marker)
     part("trapeze", (X, 0, Z + HOOK))
-    return dict(station=X, parked=Z, hook=HOOK, drop=20, well=list(WELL))
+    return dict(station=X, parked=Z, hook=HOOK, drop=20, well=list(WELL), muzzles=[[-1.734, -.417, side*1.94] for side in (-1, 1)])

@@ -87,7 +87,7 @@ export class Ambience {
   }
 
   get audible() {
-    return this.interior && !this.muted && !document.hidden && !this.failed
+    return (this.interior || this.combat) && !this.muted && !document.hidden && !this.failed
   }
 
   setVolume(value) {

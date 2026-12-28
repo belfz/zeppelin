@@ -1,3 +1,4 @@
+import { encounters } from './raid-control.js'
 import { flightDeck } from './flight.js'
 import { boardPrompt } from './sortie.js'
 import { arrivals, inspectionControls } from './boarding.js'
@@ -127,7 +128,7 @@ async function start() {
   })
   const { flight } = scout
   function available() {
-    return walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
+    return !encounter.lost && walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
   }
   function jump() {
     if (available()) walk.jump()
@@ -148,7 +149,7 @@ async function start() {
       ladder.hidden = true
       return
     }
-    const target = switches.focus(camera)
+    const target = !circuits.tripped && switches.focus(camera)
     if (target) {
       circuits.toggle(target.id)
       ambience.click(target.position, walk, !!circuits.level(target.id))
@@ -367,6 +368,7 @@ async function start() {
     if (!e.target.closest('#locations, #clock-toggle, #voyage')) closeMenus()
     else if (e.target.closest('#locations')) panel.close()
   })
+  const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
   $('#reset').onclick = reset
   $('#help').onclick = () => {
     ladder.hidden = true
@@ -386,7 +388,7 @@ async function start() {
     () => ($('#full').title = document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)'),
   )
   window.addEventListener('keydown', (e) => {
-    if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (flight.active) return scout.keydown(e)
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
@@ -420,7 +422,7 @@ async function start() {
     setMode('interior', 'Promenade')
     window.lounge = {
       walk, camera, renderer, voyage, controls, lighting: world.deckLighting,
-      flight, ship: world.ship, setLoaded: world.setLoaded, switches, T,
+      flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, switches, T,
     }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())
@@ -436,7 +438,9 @@ async function start() {
     circuits.advance(dt, relay)
     switches.update(dt)
     doors.update(dt, walk)
-    if (flight.active) {
+    if (encounter.lost) {
+      // The loss sequence owns the camera until retry or exit.
+    } else if (flight.active) {
       scout.update(dt, sky)
     } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
@@ -449,7 +453,7 @@ async function start() {
         jumpButton.disabled = !!walk.air
       }
       const canInteract = ready && !walk.air
-      const target = canInteract && switches.focus(camera)
+      const target = canInteract && !circuits.tripped && switches.focus(camera)
       let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
         : (canInteract && doors.focus(camera, walk)?.label) || boardPrompt(walk) || walk.ladderAction
@@ -467,7 +471,8 @@ async function start() {
       if (mode === 'cutaway') updatePins()
     }
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
-    const outside = flight.active && flight.lift > 0.32
+    encounter.update(dt)
+    const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)
     const view = outside ? 'exterior' : mode
     world.update(view, camera, dt, sky)
     renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, resetExposure)

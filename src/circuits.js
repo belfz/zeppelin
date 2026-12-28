@@ -18,6 +18,7 @@ export class Circuits {
     this.groups = index(circuits)
     this.fixtures = index(fixtures)
     this.changed = changed
+    this.tripped = false
     for (const { id, minimum } of circuits) {
       if (
         !Number.isFinite(minimum) ||
@@ -49,9 +50,17 @@ export class Circuits {
     this.rowDelay = 0
   }
 
+  // Trip the main feed without moving any switches or advancing the
+  // sequential cargo contactors. Resume the exact previous state on reset.
+  blackout(active) {
+    if (this.tripped === active) return
+    this.tripped = active
+    this.changed()
+  }
+
   level(id) {
     if (!this.groups.has(id)) throw new Error('Unknown circuit ' + id)
-    return this.off.has(id) ? 0 : this.levels.get(id)
+    return this.tripped || this.off.has(id) ? 0 : this.levels.get(id)
   }
 
   power(id) {
@@ -59,6 +68,7 @@ export class Circuits {
     if (!f) throw new Error('Unknown lamp ' + id)
     // The lever shows the command immediately. The lit section always
     // extends from the entrance to the last row that still has power.
+    if (this.tripped) return 0
     if (f.circuit === 'cargo')
       return this.litRows && f.position[0] <= this.cargoRows[this.litRows - 1] ? this.levels.get('cargo') : 0
     return this.level(f.circuit)
@@ -86,6 +96,7 @@ export class Circuits {
   // Advance in real time. Reversing the switch simply moves the same
   // boundary in the opposite direction, with no pending timers or sounds.
   advance(dt, relay) {
+    if (this.tripped) return
     const on = !this.off.has('cargo')
     const goal = on ? this.cargoRows.length : 0
     if (goal === this.litRows) return
@@ -103,6 +114,7 @@ export class Circuits {
 
   // Three detents on the chart shelf. Ordinary room switches remain binary.
   toggle(id) {
+    if (this.tripped) return
     if (id === 'instruments') {
       const power = this.level(id)
       return this.setLevel(id, power === 1 ? .24 : power ? 0 : 1)

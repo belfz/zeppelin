@@ -24,7 +24,12 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   canvas.addEventListener('lostpointercapture', () => (drag = null))
   function action(k) {
     if (k === 'mute') return ambience.toggle()
-    if (k === 'end') flight.stow()
+    if (k === 'raid') return flight.encounter.start()
+    if (k === 'course' && flight.raid) return
+    if (k === 'end') {
+      flight.encounter.stop()
+      flight.stow()
+    }
     if (k === 'pause' || k === 'resume') {
       if (flight.phase === 'crash') return
       flight.paused = k === 'pause'
@@ -67,12 +72,13 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     walk.keys.add(e.code)
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && flight.active && !flight.paused) action('pause')
+    if (document.hidden && flight.active && !flight.paused && !flight.encounter.lost) action('pause')
   })
   function update(dt, sky) {
     const held = (k) => Number(walk.keys.has(k))
     const axis = (v) => (Math.abs(v) < 0.055 ? 0 : Math.min(1, Math.max(-1, v)))
     flight.update(dt, {
+      pursue: held('KeyX') || flight.encounter.tracking,
       rudder: axis(
         held('KeyE') - held('KeyQ') + Number(hud.held.has('right')) - Number(hud.held.has('left')),
       ),
@@ -101,5 +107,5 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     ambience.fly(flight, cue !== lastCue)
     lastCue = cue
   }
-  return { flight, board, update, keydown }
+  return { flight, board, update, keydown, action }
 }

@@ -310,6 +310,8 @@ export class Sortie {
     const final = this.linedUp && d < 20 && brake && this.armed && !turn && !climb && !rudder
     const assisted = this.guide || final
     if (assisted) this.assist(dt, final, d, height)
+    else if (input.pursue && this.raid?.state === 'attack' && !turn && !climb && !rudder)
+      this.raid.pursue(this, dt)
     else this.pilot(dt, turn, climb, rudder)
     // Exchange airspeed for altitude. The brake governor keeps the hook
     // approach repeatable, and tight turns shed a little more energy.

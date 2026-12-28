@@ -384,7 +384,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
             if a < start or b > stop:
                 continue
             for i in range(72):
-                if scout.opening(a, i) or boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
+                if (162 <= a < 174 and 54 <= i < 60) or scout.opening(a, i) or boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
                     continue
                 ps, uv = zip(*[skin(x, j, side) for x, j in [(a, i), (a, i + 1), (b, i + 1), (b, i)]])
                 M.face(ps[::(-side)], fabric, uv[::(-side)], True)
@@ -415,7 +415,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
     for start, stop, panel in [(0.48, 30, "Bow"), (30, 210, "Removable"), (210, 250, "Stern")]:
         for x in range(max(2, ceil(start)), stop):
             for i in range(0, 72, 2):
-                if scout.opening(x, i) or boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
+                if (162 <= x < 174 and 54 <= i < 60) or scout.opening(x, i) or boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
                     continue
                 ps = []
                 for u, j in [(x, i), (x, i + 2), (x + 1, i + 2), (x + 1, i)]:
@@ -931,6 +931,24 @@ plate = material("Tread plate", tex="deck")
 windows = material("Panorama glass", "7295a0", 0.32, 0.19)
 windows.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.21
 windows.surface_render_method = "BLENDED"
+# Aft observation lights sit flush in each removable panel. Follow the
+# actual taper of the linen at every half station, including the end jambs.
+for side, tag in [(-1, "Port"), (1, "Starboard")]:
+    def pane(u, i):
+        return skin(u, i, side)[0]
+    for k in range(24):
+        x = 162 + k / 2
+        for i in range(54, 60):
+            M.face([pane(x,i),pane(x,i+1),pane(x+.5,i+1),pane(x+.5,i)], windows)
+        for i in (54, 60):
+            tube(pane(x,i),pane(x+.5,i),.119,iron)
+            if k % 4 == 0:
+                tube(pane(x,i),pane(x+.5,i),.125,metal,8)
+    for x in range(162, 175, 2):
+        for i in range(54, 60):
+            tube(pane(x,i),pane(x,i+1),.115 if x in (162,174) else .067,iron)
+    M.finish("Gallery windows " + tag, weld=True)
+
 walls = []
 
 
