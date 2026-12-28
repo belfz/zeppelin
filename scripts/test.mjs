@@ -1,3 +1,4 @@
+import { verifyDirections } from './evening-test.mjs'
 import { verifyScout } from './scout-test.mjs'
 import { verifyAccess } from './boarding-test.mjs'
 import { verifyBathrooms } from './bathroom-test.mjs'
@@ -77,6 +78,7 @@ const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
 verifyCircuits(nav.electrical,gltf,glb)
 verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
+verifyDirections(nav, gltf)
 verifyScout(nav, gltf, glb)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))

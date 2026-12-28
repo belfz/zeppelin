@@ -578,6 +578,7 @@ def luggage(s, number, station, direction, angle, cases):
 
 def make_case(s, leather):
     box, brass, tube = s.box, s.brass, s.tube
+    s.evening.luggage(s)
     # A separate strapped valise, handle, corner protectors and clasp plates.
     box((0, 0, 1.026), (0.799, 0.357, 0.333), leather)
     for sign in (-1, 1):

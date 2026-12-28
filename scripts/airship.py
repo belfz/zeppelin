@@ -15,7 +15,7 @@ from keel import fit_keel
 from passenger import promenade
 from bindings import volume
 from dining import dining_room
-import boarding, galley, scout
+import boarding, galley, scout, evening
 from cabin import fit_cabins
 from bathrooms import bathrooms, room_plan
 
@@ -1209,9 +1209,10 @@ def plaque(x, z, width, label):
     text.select_set(False)
 
 
-plaque(64.1, -13.42, 2.4, "FORWARD   /   CONTROL CAR")
 plaque(47.045, -14.74, 1.44, "CONTROL CAR")
 M.finish("Keel signs")
+transfers = material("Enamel and passage prints", tex="evening", rough=.58)
+evening.signs(sys.modules[__name__])
 
 group("09   •   Port lounge", passenger=True)
 chrome = surface("Polished aluminium", "polish", (0.20, 0.20), "e4e6e5", normal=False)
