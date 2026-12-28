@@ -243,12 +243,7 @@ def bureau(s):
     s.assembly("Banker lamps", origin, -6.31, 0)
     for i, side in enumerate((-1, 1)):
         box((0, 0, 0.002), (0.236, 0.302, 0.004), s.paper)
-        for j in range(8 + i * 4):
-            box(
-                (-0.019, 0.092 - j * 0.012, 0.0042),
-                (0.135 + 0.013 * (j % 4), 0.001, 0.0003),
-                s.buckram,
-            )
+        s.evening.stationery(s, i)
         for j in range(2):
             box((0.244, 0.065, 0.003 + j * 0.004), (0.175, 0.103, 0.004), s.china)
         tube((-0.16, -0.075, 0.008), (-0.139, 0.091, 0.008), 0.007, s.ebony, 10)
@@ -260,6 +255,7 @@ def bureau(s):
         s.assembly(
             f"Correspondence {i}", origin + side * 0.92, -6.38, 0.79, -9 + i * 16
         )
+    s.evening.book(s)
     z = 1.844
     box((0, 0, z), (4.31, 0.064, 1.544), s.paper)
     s.rectangle_frame(0, -0.022, z, 4.4, 1.64, 0.061, 0.092, wood)

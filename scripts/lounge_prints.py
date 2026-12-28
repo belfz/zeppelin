@@ -186,14 +186,14 @@ def papers():
     for i in range(3):
         d.line((54, 345 + 12 * i, 458, 345 + 12 * i), gold, 4)
     label(256, 559, "REISEFÜHRER", 47, cream)
-    label(256, 631, "S O M M E R    ·    1 9 3 7", 22, gold)
+    label(256, 631, "S O M M E R    ·    1 9 3 6", 22, gold)
     d.rectangle((523, 15, 1010, 690), outline=navy, width=4)
     label(767, 93, "BORDKARTE", 58, navy)
     label(767, 167, "AURELIA    /    LUFTSCHIFFAHRT", 24, navy)
     d.line((552, 206, 985, 206), navy, 4)
-    label(767, 264, "FRANKFURT", 42, red)
+    label(767, 264, "FRIEDRICHSHAFEN", 37, red)
     label(767, 331, "LAKEHURST", 42, navy)
-    label(767, 428, "A   /   KABINE    07", 26, navy)
+    label(767, 428, "A   /   KABINE    01", 26, navy)
     for i in range(550, 990, 15):
         d.line((i, 495, i + 7, 495), navy, 2)
     label(767, 579, "N°  041826", 50, red)

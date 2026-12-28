@@ -93,7 +93,7 @@ for i in range(64):
             ("NEW YORK", "NYC  •  1087"),
             ("BOSTON", "BOS  •  0164"),
             ("CHICAGO", "CHI  •  2052"),
-            ("POST   /   MAIL", "LZ 131   •   36"),
+            ("POST   /   MAIL", "LKH  •  1 VI 36"),
             ("PAR AVION", "USA   •   AIR MAIL"),
             ("OPTIK   /   GLAS", "ZOLL   •   0131"),
             ("MASCHINEN", "F.N.  •  7742"),
@@ -125,7 +125,7 @@ for i in range(64):
         # A two-page inspection ledger seen from above.
         for x0 in (5, 132):
             draw.rectangle((x0, 6, x0 + 118, 121), outline=ink)
-            text(x0 + 59, 16, "LZ 131   /   KONTROLLE", 12)
+            text(x0 + 59, 16, "1 VI 36    /    HECK" if x0 == 5 else "18.15   /   WACHE", 12)
             for x1 in (26, 80, 98):
                 draw.line((x0 + x1, 24, x0 + x1, 121), fill="#8d7f63")
             for j in range(8):

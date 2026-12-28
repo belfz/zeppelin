@@ -300,6 +300,7 @@ def dining_room(s):
     for i in range(2):
         place_service(s, glass, linen)
         arrangement(s, i)
+        s.evening.menu(s, i)
         service = s.M.finish(f"Place settings {i}", (0, 0, 0), True)
         service["tableService"] = True
         settings.append(service)

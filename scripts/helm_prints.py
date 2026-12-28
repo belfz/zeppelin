@@ -129,7 +129,7 @@ for x, y in [(1440, 1390), (972, 1342), (650, 1510), (313, 1590)]:
     d.ellipse((x - 18, y - 18, x + 18, y + 18), outline=red, width=5)
 d.line([(1440, 1390), (972, 1342), (650, 1510), (313, 1590)], red, 5)
 text((563, 1854), "B O D E N S E E", 65)
-text((563, 1931), "ÜBUNGSFLUG     •     1936", 36, red)
+text((563, 1931), "1 VI 1936    •    LAKEHURST    /    I", 36, red)
 for j in range(32):
     a = radians(j * 11.25)
     r = 136 if j % 4 == 0 else 82

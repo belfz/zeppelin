@@ -189,6 +189,21 @@ class Inspection(Workshop):
                 a = tau * j / 5
                 self.tube((x, -0.124, 1.32), (x + 0.125 * sin(a), -0.124, 1.32 + 0.125 * cos(a)), 0.009, RED)
             self.stud(x, -0.129, 1.32, ALLOY, 0.028)
+        # An interrupted valve job. The gasket, nuts and spanner lie beside the ledger.
+        self.hoop(
+            (-0.424, -0.181, 1.068), (0.067, 0, 0), (0, 0.067, 0), 0.006, BLACK, 24
+        )
+        for x, y in [(-0.39, -0.072), (-0.34, -0.118), (-0.415, -0.18)]:
+            self.tube((x, y, 1.062), (x, y, 1.085), 0.021, ALLOY, 6)
+            self.tube((x, y, 1.085), (x, y, 1.086), 0.011, DARK, 12)
+        self.bar((-0.84, -0.186, 1.075), (-0.615, -0.105, 1.075), 0.032, 0.016, ALLOY)
+        self.hoop(
+            (-0.87, -0.197, 1.075), (0.029, 0, 0), (0, 0.029, 0), 0.011, ALLOY, 12
+        )
+        for side in (-1, 1):
+            jaw = (-0.59 - 0.012 * side, -0.096 + 0.03 * side, 1.075)
+            self.bar((-0.63, -0.11, 1.075), jaw, 0.022, 0.021, ALLOY)
+            self.bar(jaw, (jaw[0] + 0.04, jaw[1] + 0.014, jaw[2]), 0.016, 0.02, ALLOY)
         self.box((0, -0.074, 1.077), (0.559, 0.383, 0.03), HIDE)
         self.box((0, -0.074, 1.102), (0.531, 0.361, 0.024), CREAM)
         self.panel((0, -0.074, 1.116), (0.53, 0, 0), (0, 0.36, 0), 51, True)
