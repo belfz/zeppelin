@@ -413,7 +413,7 @@ async function start() {
     renderer.toneMappingExposure = eyes.update(meter(mode, walk, sky, circuits), dt, jump)
     jump = false
     renderer.render(world.scene, camera)
-    if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.()
+    if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.(sky)
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {
       performance.mark('first-interior-render')
     }

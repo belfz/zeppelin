@@ -8,7 +8,8 @@ import { chromium } from 'playwright'
 import { origin, departure } from '../src/voyage-clock.js'
 
 const full = process.argv.includes('--full')
-const folder = 'artifacts/lounge/performance' + (full ? '-full' : '')
+const economy = process.argv.includes('--economy')
+const folder = 'artifacts/lounge/performance' + (full ? '-full' : economy ? '-economy' : '')
 const viewport = { width: 1440, height: 900 }
 const outDir = mkdtempSync(join(tmpdir(), 'aurelia-perf-'))
 const options = { mode: 'baseline', build: { outDir }, logLevel: 'error' }
@@ -17,6 +18,7 @@ const scenarios = [
   ['hold', 'Cargo hold'],
   ['shutdown', 'Cargo hold'],
   ['startup', 'Cargo hold'],
+  ['ladder', 'Forward service'],
   ['helm', 'Pilots’ cabin'],
   ['turn', 'Pilots’ cabin'],
   ['fast', 'Pilots’ cabin'],
@@ -25,7 +27,7 @@ const scenarios = [
 ]
 mkdirSync(folder, { recursive: true })
 const report = {
-  quality: full ? 'native' : 'auto',
+  quality: full ? 'native' : economy ? 'economy' : 'auto',
   viewport,
   origin,
   utc: new Date(departure).toISOString(),
@@ -44,6 +46,9 @@ function setup() {
   w.beginRender = () => renderer.info.reset()
   w.samples = []
   const focus = switches.focus
+  const { circuits } = lighting
+  const bulbs = [...circuits.fixtures.keys()]
+  const active = () => bulbs.reduce((sum, id) => sum + Number(circuits.power(id) > 0), 0)
   let focusMs = 0
   switches.focus = (camera) => {
     const start = performance.now()
@@ -53,7 +58,7 @@ function setup() {
   }
   w.endRender = () => {
     const { calls, triangles } = renderer.info.render
-    w.samples.push({ calls, triangles, focusMs, scale: renderer.getPixelRatio() })
+    w.samples.push({ calls, triangles, focusMs, active: active(), scale: renderer.getPixelRatio() })
     focusMs = 0
   }
   const sources = new Set()
@@ -109,7 +114,7 @@ async function measure({ name, stop, origin, departure }) {
     fps: +((times.length * 1000) / (last - start)).toFixed(1),
     ms: summary(times),
   }
-  for (const key of ['calls', 'triangles', 'focusMs', 'scale'])
+  for (const key of ['calls', 'triangles', 'focusMs', 'scale', 'active'])
     result[key] = summary(w.samples.map((row) => row[key]))
   for (const key in stats) result[key] = stats[key] - initial[key]
   return result
@@ -121,7 +126,7 @@ try {
   server = await preview({ ...options, preview: { host: '127.0.0.1', port: 0, open: false } })
   browser = await chromium.launch({ channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome' })
   report.browser = browser.version()
-  for (const deviceScaleFactor of full ? [2] : [1, 2]) {
+  for (const deviceScaleFactor of full || economy ? [2] : [1, 2]) {
     const page = await browser.newPage({ viewport, deviceScaleFactor })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -130,12 +135,12 @@ try {
     })
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
-    if (full)
-      await page.evaluate(() => {
+    if (full || economy)
+      await page.evaluate((mode) => {
         const quality = document.querySelector('#render-scale')
-        quality.value = 'native'
+        quality.value = mode
         quality.dispatchEvent(new Event('change'))
-      })
+      }, report.quality)
     const run = { deviceScaleFactor, ...(await page.evaluate(setup)), scenes: {} }
     report.runs.push(run)
     for (const [name, stop, key] of scenarios) {
@@ -154,7 +159,10 @@ try {
         r.focusMs[0],
         r.scale[0],
       )
-      if (deviceScaleFactor === 1 && ['hold', 'gallery', 'helm', 'cutaway', 'exterior'].includes(name))
+      if (
+        deviceScaleFactor === 1 &&
+        ['hold', 'gallery', 'ladder', 'helm', 'cutaway', 'exterior'].includes(name)
+      )
         await page.screenshot({ path: join(folder, name + '.jpg'), quality: 93 })
     }
     // Check both manual choices after timing, including the actual bound texture.

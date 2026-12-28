@@ -1,0 +1,433 @@
+{
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "departure": -1059825600000,
+  "origin": {
+    "latitude": 47.65,
+    "longitude": 9.48,
+    "altitude": 1500,
+    "heading": 240,
+    "pitch": 0,
+    "roll": 0
+  },
+  "hours": 48.015,
+  "days": [
+    {
+      "frames": 1506,
+      "fps": 60,
+      "ms": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "draws": [
+        225,
+        491,
+        1110,
+        1373
+      ],
+      "triangles": [
+        1360897,
+        2549865,
+        4116188,
+        5233785
+      ],
+      "density": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "frames": 1507,
+      "fps": 60,
+      "ms": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "draws": [
+        226,
+        491,
+        1110,
+        1371
+      ],
+      "triangles": [
+        1360897,
+        2557553,
+        4094106,
+        5236007
+      ],
+      "density": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "paused": 4,
+  "events": [
+    {
+      "hour": 0.017,
+      "event": "step 0"
+    },
+    {
+      "hour": 1,
+      "event": "step 1"
+    },
+    {
+      "hour": 2,
+      "event": "step 2"
+    },
+    {
+      "hour": 3,
+      "event": "step 3"
+    },
+    {
+      "event": "moonrise",
+      "from": -1059811801200,
+      "to": -1059811740000
+    },
+    {
+      "hour": 4,
+      "event": "step 4"
+    },
+    {
+      "hour": 5,
+      "event": "step 5"
+    },
+    {
+      "hour": 6,
+      "event": "step 6"
+    },
+    {
+      "hour": 7,
+      "event": "step 7"
+    },
+    {
+      "event": "sunset",
+      "from": -1059800101200,
+      "to": -1059800040000
+    },
+    {
+      "hour": 8,
+      "event": "step 8"
+    },
+    {
+      "hour": 9,
+      "event": "step 9"
+    },
+    {
+      "hour": 10,
+      "event": "step 10"
+    },
+    {
+      "hour": 11,
+      "event": "step 11"
+    },
+    {
+      "hour": 12,
+      "event": "step 12"
+    },
+    {
+      "hour": 13,
+      "event": "step 13"
+    },
+    {
+      "event": "moonset",
+      "from": -1059777601200,
+      "to": -1059777540000
+    },
+    {
+      "hour": 14,
+      "event": "step 14"
+    },
+    {
+      "hour": 15,
+      "event": "step 15"
+    },
+    {
+      "event": "sunrise",
+      "from": -1059769620000,
+      "to": -1059769562400
+    },
+    {
+      "hour": 16,
+      "event": "step 16"
+    },
+    {
+      "hour": 17,
+      "event": "step 17"
+    },
+    {
+      "hour": 18,
+      "event": "step 18"
+    },
+    {
+      "hour": 19.016,
+      "event": "step 19"
+    },
+    {
+      "hour": 20.016,
+      "event": "step 20"
+    },
+    {
+      "hour": 21.016,
+      "event": "step 21"
+    },
+    {
+      "hour": 22.016,
+      "event": "step 22"
+    },
+    {
+      "hour": 23.016,
+      "event": "step 23"
+    },
+    {
+      "hour": 24.016,
+      "event": "step 24"
+    },
+    {
+      "hour": 25.016,
+      "event": "step 25"
+    },
+    {
+      "hour": 26.016,
+      "event": "step 26"
+    },
+    {
+      "hour": 27.016,
+      "event": "step 27"
+    },
+    {
+      "hour": 28.016,
+      "event": "step 28"
+    },
+    {
+      "event": "moonrise",
+      "from": -1059721502400,
+      "to": -1059721444800
+    },
+    {
+      "hour": 29.016,
+      "event": "step 29"
+    },
+    {
+      "hour": 30.016,
+      "event": "step 30"
+    },
+    {
+      "hour": 31.016,
+      "event": "step 31"
+    },
+    {
+      "event": "sunset",
+      "from": -1059713643600,
+      "to": -1059713582400
+    },
+    {
+      "hour": 32.016,
+      "event": "step 32"
+    },
+    {
+      "hour": 33.016,
+      "event": "step 33"
+    },
+    {
+      "hour": 34.016,
+      "event": "step 34"
+    },
+    {
+      "hour": 35.015,
+      "event": "step 35"
+    },
+    {
+      "hour": 36.015,
+      "event": "step 36"
+    },
+    {
+      "hour": 37.015,
+      "event": "step 37"
+    },
+    {
+      "event": "moonset",
+      "from": -1059689466000,
+      "to": -1059689404800
+    },
+    {
+      "hour": 38.015,
+      "event": "step 38"
+    },
+    {
+      "hour": 39.015,
+      "event": "step 39"
+    },
+    {
+      "event": "sunrise",
+      "from": -1059683223600,
+      "to": -1059683166000
+    },
+    {
+      "hour": 40.015,
+      "event": "step 40"
+    },
+    {
+      "hour": 41.015,
+      "event": "step 41"
+    },
+    {
+      "hour": 42.015,
+      "event": "step 42"
+    },
+    {
+      "hour": 43.015,
+      "event": "step 43"
+    },
+    {
+      "hour": 44.015,
+      "event": "step 44"
+    },
+    {
+      "hour": 45.015,
+      "event": "step 45"
+    },
+    {
+      "hour": 46.015,
+      "event": "step 46"
+    },
+    {
+      "hour": 47.015,
+      "event": "step 47"
+    }
+  ],
+  "counts": {
+    "moonrise": 2,
+    "sunset": 2,
+    "moonset": 2,
+    "sunrise": 2
+  },
+  "maxes": {
+    "seconds": 61.2,
+    "ev": 0.016636869242986796,
+    "solarStep": 0.17183084116982172,
+    "moonStep": 0.16708947119411732
+  },
+  "worstTransition": 16.80000000000109,
+  "delta": {
+    "projections": 5331,
+    "workBakes": 0,
+    "sky": 148,
+    "rooms": 74
+  },
+  "snapshots": [
+    {
+      "hour": 0,
+      "geometries": 374,
+      "textures": 47,
+      "programs": 56,
+      "heapMiB": 167.7,
+      "projections": 6,
+      "workBakes": 1,
+      "sky": 1,
+      "rooms": 5
+    },
+    {
+      "hour": 6,
+      "geometries": 374,
+      "textures": 47,
+      "programs": 56,
+      "heapMiB": 163.39,
+      "projections": 753,
+      "workBakes": 1,
+      "sky": 12,
+      "rooms": 13
+    },
+    {
+      "hour": 12,
+      "geometries": 375,
+      "textures": 47,
+      "programs": 58,
+      "heapMiB": 169.91,
+      "projections": 1339,
+      "workBakes": 1,
+      "sky": 36,
+      "rooms": 20
+    },
+    {
+      "hour": 18,
+      "geometries": 376,
+      "textures": 48,
+      "programs": 60,
+      "heapMiB": 168.7,
+      "projections": 2088,
+      "workBakes": 1,
+      "sky": 63,
+      "rooms": 36
+    },
+    {
+      "hour": 24,
+      "geometries": 376,
+      "textures": 48,
+      "programs": 60,
+      "heapMiB": 168.17,
+      "projections": 2672,
+      "workBakes": 1,
+      "sky": 73,
+      "rooms": 42
+    },
+    {
+      "hour": 30,
+      "geometries": 376,
+      "textures": 48,
+      "programs": 60,
+      "heapMiB": 161.83,
+      "projections": 3420,
+      "workBakes": 1,
+      "sky": 85,
+      "rooms": 50
+    },
+    {
+      "hour": 36,
+      "geometries": 376,
+      "textures": 48,
+      "programs": 60,
+      "heapMiB": 161.25,
+      "projections": 4003,
+      "workBakes": 1,
+      "sky": 110,
+      "rooms": 56
+    },
+    {
+      "hour": 42,
+      "geometries": 376,
+      "textures": 48,
+      "programs": 60,
+      "heapMiB": 170.08,
+      "projections": 4752,
+      "workBakes": 1,
+      "sky": 139,
+      "rooms": 73
+    },
+    {
+      "hour": 48,
+      "geometries": 376,
+      "textures": 48,
+      "programs": 60,
+      "heapMiB": 168.11,
+      "projections": 5335,
+      "workBakes": 1,
+      "sky": 149,
+      "rooms": 79
+    }
+  ],
+  "walkMs": [
+    16.7,
+    16.8,
+    16.8,
+    16.8
+  ],
+  "walkSeconds": 17.516
+}
