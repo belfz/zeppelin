@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mapDisplay } from './exposure.js'
 import { Circuits } from './circuits.js'
 import { fixtureLight, fixtureUniforms, electric } from './fixture-light.js'
 import { workShadows, workVisibility } from './work-shadows.js'
@@ -137,6 +138,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
           '#include <lights_fragment_end>',
           '#include <lights_fragment_end>\n' + (deck ? lighting : shipLight) + (wired ? electric : ''),
         )
+        .replace('#include <tonemapping_fragment>', mapDisplay)
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
   }
 
