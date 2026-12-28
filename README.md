@@ -13,7 +13,9 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 | 3 · Interior | Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
 | All views | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
 
-Start on the port promenade. Walk aft to the first pair of chairs and round table between stations 73 and 79, or select **Seating bay** from the location menu to face them. Both the inner aisle and window promenade remain open.
+Start on the port promenade. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
+
+Select **Cabin 01** or take the first port door from the forward end of the cabin aisle. The switch just inside controls the ceiling light and the lamp over the mirror. Step between the berths and washstand to see the reflection change. The berth ladder and taps are decorative. The other eleven cabins remain empty. See the [walkthrough and performance notes](docs/passenger/README.md).
 
 Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. After landing, turn right to find the **BRIDGE** switch on the chart shelf. Press **E** to toggle the lights. Look back at the ladder and press **E** to climb up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
@@ -37,7 +39,7 @@ Pitch and roll in the voyage panel tilt the horizon and natural light relative t
 
 ## Ship lighting
 
-Choose **Interior → Lounge** to face the switch near the aft corner of the cabin block. Press **E** or tap **Turn off · Lounge**. The lounge ceiling lights, wall sconces and port promenade lights go out together. The **Dining room** switch controls the dining room and the starboard promenade. The prompt shows the next action. You can also walk up to a switch and aim with the mouse or arrow keys.
+Choose **Interior → Lounge** to face the switch near the aft corner of the cabin block. Press **E** or tap **Turn off · Lounge**. The lounge ceiling lights, wall sconces, reading lamps and port promenade lights go out together. The **Dining room** switch controls the dining room and the starboard promenade. The prompt shows the next action. You can also walk up to a switch and aim with the mouse or arrow keys.
 
 Each cabin has a switch just inside its door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** faces the **HOLD + AFT** switch on the last upright to your right as you approach the hold. Press **E** to extinguish the lights from the far end of the gallery back to the entrance. Press again to light them from near to far. You can reverse the sequence while it runs. Your settings follow you between locations and views until you reload the viewer.
 
@@ -58,7 +60,7 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 - **model/Aurelia.blend** is the editable scene with packed textures. Collections separate the envelope, tail, control car, power cars, cells and girders, passenger rooms, and service deck. The meshes named Removable and Removable Lining are the side panels.
 - **public/aurelia.glb** is the GLB with embedded textures. Independent rotor nodes pivot about their shafts. The application adds lighting, sky, a fabric shading pass and the walking camera.
 - **public/deck.json** contains the walkable widths, partitions, rail boundaries, furniture footprints and hull profile. One scene unit is one metre. Station 0 is the bow. At station s and transverse coordinate t the Blender point is (s − 125, t, height) and the Three.js point is (s − 125, height, −t).
-- The **Port lounge** collection includes linked chairs and cabinets, a tea service, a radio, books, flowers and framed artwork. See the [material study and close-ups](docs/lounge/materials/README.md) for texture scales, reflections and performance. The generator measures each chair and cabinet as a rotated rectangle and the table as a circle for the 0.28 m player radius. The rest of the lounge, cabins and dining room are unfurnished.
+- The **Port lounge** collection includes linked chairs and cabinets, a tea service, a radio, books, flowers and framed artwork. See the [material study and close-ups](docs/lounge/materials/README.md) for texture scales, reflections and performance. The generator measures each chair and cabinet as a rotated rectangle and the table as a circle for the 0.28 m player radius.
 - The upper walkway runs from stations 48 to 174 at −16 m. A ladder at station 47.5 connects it to the control car at −20.64 m. Engine interiors and gas cells are outside the walkable area. Flight controls, terrain and a map are future work.
 
 ## Rebuild and verify
@@ -69,6 +71,7 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
 - `npm run test:performance` measures both display densities against the [rendering and interaction budgets](docs/performance/README.md) after a build.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
+- `node scripts/passenger-review.mjs` walks both promenades and the dining aisle, checks the mirror pass and captures the cabin with its lights on and off.
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
 - For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.

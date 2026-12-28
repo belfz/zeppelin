@@ -369,6 +369,31 @@ const walk = Object.assign(Object.create(Walk.prototype), {
   phase: 0,
 })
 const camera = new PerspectiveCamera()
+// Aisle to the lower berth, across to the washstand and back through the doorway.
+assert.equal(gltf.nodes.filter((n) => n.extras?.lookingGlass).length, 1)
+assert.equal(gltf.nodes.filter((n) => n.extras?.belongings).length, 4)
+assert.equal(nav.electrical.fixtures.find((f) => f.id === 'cabin-01-wash').circuit, 'cabin-01')
+const bunk = nav.furniture.find((f) => f.name === 'Room 01 berths')
+assert.ok(!canStand(nav, bunk.x, bunk.y))
+assert.ok(canStand({ ...nav, furniture: nav.furniture.filter((f) => f !== bunk) }, bunk.x, bunk.y))
+Object.assign(walk, { x: 69.833, y: 0, yaw: Math.PI, pitch: 0, bob: 0 })
+function pace(key, frames) {
+  walk.keys.add(key)
+  for (let i = 0; i < frames; i++) walk.update(camera, 1 / 60)
+  walk.keys.clear()
+  accessible(walk.x, walk.y)
+}
+pace('KeyW', 104)
+assert.ok(Math.abs(walk.y + 4.16) < .001)
+pace('KeyD', 24)
+assert.ok(walk.x > 69.43 && walk.x < 69.49)
+pace('KeyA', 46)
+assert.ok(walk.x > 70.55 && walk.x < 70.61)
+pace('KeyD', 19)
+pace('KeyS', 104)
+assert.ok(Math.abs(walk.y) < .001)
+console.log('Walked into Cabin 01, stopped at both fittings and returned to the aisle.')
+
 // Walk from the handrail to the tabletop, then back out without catching a leg.
 Object.assign(
   walk,

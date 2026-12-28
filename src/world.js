@@ -1,3 +1,4 @@
+import { cabinMirror } from './cabin-mirror.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
@@ -166,6 +167,7 @@ export async function makeWorld(renderer, progress) {
   edge.position.set(1, 1, -1)
   const moonlight = new T.DirectionalLight(0xbcdcff, 0)
   scene.add(sun, ambient, edge, moonlight)
+  const reflectCabin = cabinMirror(renderer, scene, ship, stats)
 
   // Reuse the cube and PMREM scratch buffers. Relight one room at a time
   // with the physical hull closed and without sampling its own previous image.
@@ -299,6 +301,7 @@ export async function makeWorld(renderer, progress) {
       }
     }
     backdrop.position.copy(camera.position)
+    reflectCabin(mode, camera)
     for (const rotor of rotors) rotor.rotation.x += dt * 2.85
     if (mode === 'cutaway') {
       for (const node of panels)

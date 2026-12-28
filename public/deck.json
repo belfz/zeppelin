@@ -2210,6 +2210,24 @@
     "color": "ffd197"
    },
    {
+    "id": "cabin-01-wash",
+    "circuit": "cabin-01",
+    "position": [
+     -53.6587,
+     -13.71,
+     4.087
+    ],
+    "direction": [
+     -0.6,
+     -0.8,
+     0
+    ],
+    "beam": 170,
+    "output": 1.64,
+    "reach": 2.62,
+    "color": "ffd197"
+   },
+   {
     "id": "inspection-152",
     "circuit": "cargo",
     "position": [
@@ -3245,6 +3263,38 @@
    "angle": -1.5707963705062866,
    "width": 2.96,
    "depth": 0.686
+  },
+  {
+   "name": "Room 01 berths",
+   "x": 68.667,
+   "y": -4.23,
+   "angle": 0.0,
+   "width": 0.9846,
+   "depth": 2.2511
+  },
+  {
+   "name": "Room 01 ladder",
+   "x": 69.215,
+   "y": -3.49,
+   "angle": 0.0,
+   "width": 0.2853,
+   "depth": 0.4941
+  },
+  {
+   "name": "Room 01 rack",
+   "x": 70.2683,
+   "y": -5.256,
+   "angle": 0.0,
+   "width": 1.582,
+   "depth": 0.527
+  },
+  {
+   "name": "Room 01 washstand",
+   "x": 71.1913,
+   "y": -4.0352,
+   "angle": 0.0,
+   "width": 0.622,
+   "depth": 1.2235
   },
   {
    "name": "Cargo P01-A optics",

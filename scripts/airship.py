@@ -14,6 +14,7 @@ from inspection import gallery, restraints
 from keel import fit_keel
 from passenger import promenade
 from dining import dining_room
+from cabin import fit_cabin
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -1723,6 +1724,7 @@ def tea_set():
 tea_set()
 promenade(sys.modules[__name__])
 dining_room(sys.modules[__name__])
+fit_cabin(sys.modules[__name__], 1)
 
 
 # Soft, non-directional contact under stationary furnishings. A single mesh with
@@ -1777,7 +1779,7 @@ def contacts():
             patch(x, y, 0, .195, .21, .19, .5, p["angle"], .58)
         elif p["name"].startswith("Dining table"):
             patch(x, y, 0, .31, .46, .43, .47, 0, .57)
-        elif p["name"].startswith(("Writing desk", "Library", "Sideboard")):
+        elif p["name"].startswith(("Writing desk", "Library", "Sideboard", "Room ")):
             patch(x, y, 0, p["width"] * .47, p["depth"] * .44, .19, .62, p["angle"], .24)
     for x in (73, 79):
         patch(x, -9.7, 0, 0.117, 0.117, 0.24, 0.63)
