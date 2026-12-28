@@ -8,13 +8,14 @@ export function touchesDoor(d, x, y, radius, open = d.open) {
   return dx * dx + dy * dy < radius * radius
 }
 
-export function bathroomDoors(ship, nav) {
+export function roomDoors(ship, nav) {
   const aim = new Vector3()
   const entries = nav.doors.map((d) => {
     const leaf = ship.children.find((n) => n.userData.slidingDoor === d.number)
     const bolt = ship.children.find((n) => n.userData.doorBolt === d.number)
     const offset = bolt.position.x - leaf.position.x
-    const name = 'WC ' + String(d.number).padStart(2, '0')
+    const room = nav.passengerRooms.find((r) => r.number === d.number)
+    const name = (room.type === 'bathroom' ? 'WC ' : 'Cabin ') + String(d.number).padStart(2, '0')
     // Closing takes the first part of the travel. The bolt shoots only once
     // the leaf meets the jamb, and withdraws first on the return stroke.
     return { d, leaf, bolt, offset, name, phase: 1, goal: 1 }
@@ -22,15 +23,21 @@ export function bathroomDoors(ship, nav) {
   function update(dt, walk) {
     for (const entry of entries) {
       const { d, leaf, bolt, offset } = entry
-      // A room jump must never leave a locked, vacant bathroom behind.
-      if (entry.goal < 0 && ((walk.y - d.y) * d.y <= 0 || Math.abs(walk.x - d.station) > 22 / 12))
+      // A room jump must never leave a locked, vacant room behind.
+      if (
+        entry.goal < 0 &&
+        (walk.level ||
+          (walk.y - d.y) * d.y <= 0 ||
+          Math.abs(walk.y) > 5.7 ||
+          Math.abs(walk.x - d.station) > 22 / 12)
+      )
         entry.goal = 0
       if (entry.phase === entry.goal) continue
       const next = entry.phase + MathUtils.clamp(entry.goal - entry.phase, -dt * 1.65, dt * 1.65)
       const open = MathUtils.smoothstep(next, 0, 1)
       // Reverse a closing leaf if someone steps through. Wait before
       // retracting if the player is still against the wall beside the jamb.
-      if (open !== d.open && touchesDoor(d, walk.x, walk.y, 0.28, open)) {
+      if (!walk.level && open !== d.open && touchesDoor(d, walk.x, walk.y, 0.28, open)) {
         if (open < d.open) entry.goal = 1
         continue
       }
@@ -44,6 +51,8 @@ export function bathroomDoors(ship, nav) {
   }
 
   function focus(camera, walk) {
+    // The aft starboard cabin shares its footprint with the galley below.
+    if (walk.level) return
     camera.getWorldDirection(aim)
     for (const entry of entries) {
       const { d, name } = entry

@@ -60,6 +60,7 @@ await review('bathrooms', async (page, output, errors) => {
   await pose([74.4, 0, Math.PI / 2, -0.09])
   await shot('crossing')
   for (const { station: x, number, y } of nav.doors) {
+    if (nav.passengerRooms[number - 1].type !== 'bathroom') continue
     const n = String(number).padStart(2, '0')
     const s = x < 79 ? 1 : -1
     const view = ([u, v, yaw, pitch]) => pose(y < 0 ? [u, v, yaw, pitch] : [u, -v, Math.PI - yaw, pitch])

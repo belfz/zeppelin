@@ -293,6 +293,21 @@ try {
     )
     await touch.tap('#ladder')
   }
+  await touch.tap('#location')
+  await touch.locator('#list button').filter({ hasText: 'Cabin 01' }).tap()
+  const cabinAction = (verb) => touch.waitForFunction(
+    (word) => !document.querySelector('#ladder').hidden &&
+      document.querySelector('#ladder span').textContent === word + ' · Cabin 01',
+    verb, { timeout: 8000 },
+  )
+  // Turn toward the entrance, then use only the touch prompt for the door.
+  await touch.keyboard.down('ArrowRight')
+  await cabinAction('Close and latch')
+  await touch.keyboard.up('ArrowRight')
+  await touch.tap('#ladder')
+  await cabinAction('Unlatch and open')
+  await touch.tap('#ladder')
+  await cabinAction('Close and latch')
   await touch.tap('#help')
   await touch.selectOption('#adaptation','reduced')
   assert.equal(await touch.inputValue('#adaptation'),'reduced')

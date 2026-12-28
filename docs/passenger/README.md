@@ -21,17 +21,26 @@ From **Cabins**, walk to the first doorway on the port side. Stand between the f
 | ![Lit washstand](lamp.jpg) | ![Both cabin lights off](unlit.jpg) |
 | ![Mirror at eye height](glass.jpg) | ![Grazing view from the entrance](oblique.jpg) |
 
+### Sliding doors
+
+Face the doorway and press **E** or tap the prompt. Closing from the aisle leaves the door unlocked. Closing from inside sets the brass privacy bolt. Use the same control to unlatch and open. Stepping into the closing door makes it reverse. Jumping away releases the bolt and leaves the door closed.
+
+| Open | Closed |
+| --- | --- |
+| ![View from the aisle](cabins/aisle-open.jpg) | ![Closed from the aisle](cabins/aisle-closed.jpg) |
+| ![Inside Cabin 01](cabins/inside-open.jpg) | ![Privacy bolt engaged](cabins/inside-closed.jpg) |
+
 ## Rebuilding and testing
 
 - Run `npm run model` followed by `npm test`, `npm run build` and `npm run test:browser`. The collision tests use the exported footprints and the same walking controller as the viewer.
-- Run `node scripts/passenger-review.mjs` for the views at 13:00 UTC on 1 June 1936. It walks the three aisles, checks the mirror pass, toggles the switch with E and captures the deck in cutaway. Output goes to `artifacts/lounge/passenger/`.
+- Run `node scripts/passenger-review.mjs` for the views at 13:00 UTC on 1 June 1936. It walks the three aisles, checks the mirror pass, operates the door and light switch with E and captures the deck in cutaway. Output goes to `artifacts/lounge/passenger/`.
 - Run `npm run baseline` for the 72 m timed lounge walk under the existing fixed lighting. Run `npm run test:working` to check the open aisle from both directions.
 
 ### Scene structure
 
 `passenger.py` links the lounge furniture. The map uses the `routeMural` mesh and the original `crossing.jpg` print. In `dining.py`, removable service objects carry `tableService` and never enter the collision list. Fixed chairs and dining tables share their meshes in Blender and are instanced by bay in the viewer.
 
-All eight sleeping cabins share linked ladders, racks and washstands. Three wool finishes distinguish the bunks. `fit_cabins` rotates the kit for even-numbered rooms while the open sliding doors all retract aft. The cases, books and hats carry `belongings` so they can be exchanged separately. Rooms 05 through 08 are [shared bathrooms](../bathrooms/README.md). Only one reflection target serves the twelve mirrors.
+All eight sleeping cabins share linked ladders, racks and washstands. Three wool finishes distinguish the bunks. `fit_cabins` rotates the kit for even-numbered rooms while all sliding doors retract aft. The cases, books and hats carry `belongings` so they can be exchanged separately. Rooms 05 through 08 are [shared bathrooms](../bathrooms/README.md). Only one reflection target serves the twelve mirrors.
 
 | Port 03 | Starboard 02 |
 | --- | --- |

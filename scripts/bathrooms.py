@@ -1,7 +1,7 @@
 """Four private washrooms around the central aisle at station 79."""
 
 from math import cos, sin, tau
-from cabin import basin, looking_glass
+from cabin import basin, door_spec, finish_door, looking_glass
 from occlusion import shade_recesses
 
 BATHROOMS = (5, 6, 7, 8)
@@ -97,16 +97,8 @@ def bathrooms(s, rooms):
                 s.barrier(x - direction * u, bank * v, w, h)
 
         # The front door remains in ship axes on both sides of the plumbing wall.
-        door = dict(
-            number=n,
-            station=x,
-            y=-1.582 * bank,
-            width=1.38,
-            depth=0.17,
-            travel=1.04,
-            open=1,
-        )
-        entrance(s, door, trim, mint, bank)
+        door = door_spec(room, bank, depth=0.17)
+        entrance(s, room, door, trim, mint, bank)
         doors.append(door)
     return doors
 
@@ -734,8 +726,8 @@ def paper_holder(s):
         s.M.face([edge(i, 0), edge(i + 1, 0), edge(i + 1, 1), edge(i, 1)], s.paper)
 
 
-def entrance(s, d, trim, mint, bank):
-    x, y, n = d["station"], d["y"], d["number"]
+def entrance(s, room, d, trim, mint, bank):
+    x, n = d["station"], d["number"]
     box, tube = s.box, s.tube
     # Turn the plate to face the aisle so the lettering always reads correctly.
     box((0, 0, 1.565), (0.34, 0.04, 0.235), s.brass)
@@ -756,23 +748,7 @@ def entrance(s, d, trim, mint, bank):
         for h in [1.124, 1.364]:
             tube((-0.548, j * 0.065, h), (-0.548, j * 0.1, h), 0.014, s.brass)
         tube((-0.548, j * 0.1, 1.124), (-0.548, j * 0.1, 1.364), 0.016, s.brass, 12)
-    box((-0.579, -0.057, 1.53), (0.213, 0.032, 0.136), trim)
-    leaf = s.assembly(f"Room {n:02} privacy door", x + d["travel"], y, 0)
-    leaf.scale.y = bank
-    leaf["slidingDoor"] = n
-    box((0, 0, 0), (0.216, 0.039, 0.037), s.brass)
-    tube((0.05, 0, 0), (0.05, -0.036, 0), 0.021, s.brass, 12)
-    bolt = s.assembly(
-        f"Room {n:02} bolt", x + d["travel"] - 0.51, y - 0.092 * bank, 1.53
-    )
-    bolt.scale.y = bank
-    bolt["doorBolt"] = n
-    # Receiver reaches back to the jamb, clear of the travelling panel.
-    box((-0.775, 0.018, 1.53), (0.092, 0.161, 0.136), s.timber)
-    box((-0.754, -0.085, 1.53), (0.14, 0.08, 0.105), s.brass)
-    box((0.519, 0, 2.235), (2.478, 0.129, 0.072), s.timber)
-    tube((-0.69, -0.042, 2.185), (1.73, -0.042, 2.185), 0.014, s.brass, 12)
-    s.assembly(f"Room {n:02} track", x, y, 0).scale.y = bank
+    finish_door(s, room, d, trim, bank)
 
 
 def shower(s, mint, glaze, trim):
