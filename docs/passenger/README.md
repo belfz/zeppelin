@@ -29,7 +29,7 @@ From **Cabins**, walk to the first doorway on the port side. Stand between the f
 
 `passenger.py` links the lounge furniture. The map uses the `routeMural` mesh and the original `crossing.jpg` print. In `dining.py`, removable service objects carry `tableService` and never enter the collision list. Fixed chairs and dining tables share their meshes in Blender and are instanced by bay in the viewer.
 
-`fit_cabin` in `cabin.py` rotates the layout for even-numbered rooms. The valise and books carry `belongings` so they can be exchanged separately. Only the first cabin is furnished. The viewer drives one live mirror. When furnishing further rooms, select the visible pane before reusing the reflection target.
+`fit_cabin` in `cabin.py` rotates the layout for even-numbered rooms. The valise and books carry `belongings` so they can be exchanged separately. Only the first cabin is furnished. Rooms 05 and 07 are [shared bathrooms](../bathrooms/README.md). The viewer now selects one visible mirror and reuses the same render target across all three rooms.
 
 ### Rendering checks
 

@@ -4,11 +4,13 @@ from math import cos, sin, pi, tau
 
 
 def fit_cabin(s, number):
+    room = s.passenger_rooms[number - 1]
+    if not room["assignable"]:
+        raise ValueError(f"Room {number:02} is reserved for shared facilities")
     s.group(f"09c   •   Stateroom {number:02}", passenger=True)
-    station = 68 + ((number - 1) // 2 + 0.5) * 22 / 6
+    station = room["station"]
     direction = 1 if number % 2 else -1
     angle = 0 if direction == 1 else 180
-    key = f"cabin-{number:02}"
 
     def fit(name, x, y, solid=False, personal=False):
         item = s.M.finish(f"Room {number:02} {name}", (0, 0, 0), True)
@@ -183,6 +185,29 @@ def fit_cabin(s, number):
         box((-0.24, y, 0.431), (0.034, 0.482, 0.68), s.panel)
         box((-0.276, y * 0.38, 0.576), (0.038, 0.024, 0.154), brass)
     box((0, 0, 0.833), (0.622, 1.12, 0.049), s.china)
+    basin(s)
+    # Hand towel with two bands on the end rail.
+    for x in (-0.196, 0.196):
+        tube((x, 0.491, 0.746), (x, 0.637, 0.746), 0.012, brass)
+    tube((-0.194, 0.637, 0.746), (0.194, 0.637, 0.746), 0.014, s.chrome)
+    box((0, 0.637, 0.537), (0.284, 0.044, 0.456), white)
+    for h in [0.352, 0.381]:
+        box((0, 0.661, h), (0.283, 0.005, 0.012), blue)
+    fit("washstand", 1.358, -4.087, True)
+
+    looking_glass(s, number, station, -4.087 * direction, direction)
+    box((0, 0, 1.712), (0.05, 1.164, 0.162), wood)
+    for j in (-1, 0, 1):
+        y = j * 0.373
+        tube((-0.043, y, 1.712), (-0.123, y, 1.674), 0.019, brass, 12)
+        tube((-0.123, y, 1.674), (-0.168, y, 1.751), 0.018, brass, 12)
+        s.bulb((-0.168, y, 1.751), (0.024, 0.024, 0.024), s.china)
+        tube((0, y, 1.712), (-0.051, y, 1.712), 0.047, brass, 16)
+    fit("coat rail", 1.692, -2.36)
+
+
+def basin(s):
+    tube, brass = s.tube, s.brass
     bowl = [
         (0.858, 0.209),
         (0.88, 0.229),
@@ -225,15 +250,13 @@ def fit_cabin(s, number):
             s.red if sign == 1 else s.lagoon,
             12,
         )
-    # Hand towel with two bands on the end rail.
-    for x in (-0.196, 0.196):
-        tube((x, 0.491, 0.746), (x, 0.637, 0.746), 0.012, brass)
-    tube((-0.194, 0.637, 0.746), (0.194, 0.637, 0.746), 0.014, s.chrome)
-    box((0, 0.637, 0.537), (0.284, 0.044, 0.456), white)
-    for h in [0.352, 0.381]:
-        box((0, 0.661, h), (0.283, 0.005, 0.012), blue)
-    fit("washstand", 1.358, -4.087, True)
 
+
+def looking_glass(s, number, station, y, direction):
+    """Place a mirror facing across the room, with the lamp on its own room circuit."""
+    box, tube, wood, brass = s.box, s.tube, s.timber, s.brass
+    key = f"cabin-{number:02}"
+    angle = 0 if direction == 1 else 180
     # Mirror plane faces local -Y, rotated to look across the berths. Identity
     # is exported with the pane so the viewer doesn't need cabin coordinates.
     for m, w, h, d in [(wood, 0.819, 1.051, 0.045), (brass, 0.759, 0.991, 0.018)]:
@@ -241,7 +264,9 @@ def fit_cabin(s, number):
             depth = 0.084 if m == brass else 0.069
             box((0, j * (w - d) / 2, 1.641), (depth, d, h - 2 * d), m)
             box((0, 0, 1.641 + j * (h - d) / 2), (depth, w, d), m)
-    fit("glass frame", 1.639, -4.087)
+    s.assembly(
+        f"Room {number:02} glass frame", station + direction * 1.639, y, 0, angle
+    )
     silver = s.material("Silver backing", "89a5ac", 0.73, 0.14)
     s.M.face(
         [
@@ -258,36 +283,30 @@ def fit_cabin(s, number):
     mirror = s.assembly(
         f"Room {number:02} looking glass",
         station + direction * 1.618,
-        -4.087 * direction,
+        y,
         1.641,
         angle - 90,
     )
     mirror["lookingGlass"] = number
-    box((1.678, -4.087, 2.29), (0.076, 0.77, 0.165), wood)
+    box((1.678, 0, 2.29), (0.076, 0.77, 0.165), wood)
     for j in (-1, 1):
-        y = -4.087 + j * 0.322
-        box((1.579, y, 2.29), (0.178, 0.033, 0.083), brass)
-        tube((1.508, y, 2.29), (1.508, y + j * 0.046, 2.29), 0.076, brass, 16)
+        offset = j * 0.322
+        box((1.579, offset, 2.29), (0.178, 0.033, 0.083), brass)
+        tube((1.508, offset, 2.29), (1.508, offset + j * 0.046, 2.29), 0.076, brass, 16)
     s.fixture(
         key + "-wash",
         key,
         station + direction * 1.508,
-        -4.087 * direction,
+        y,
         s.floor + 2.29,
         1.64,
         2.62,
         (-direction * 0.6, -0.8, 0),
         170,
     )
-    tube((1.508, -4.41, 2.29), (1.508, -3.764, 2.29), 0.057, s.lamp, 20)
+    tube((1.508, -0.323, 2.29), (1.508, 0.323, 2.29), 0.057, s.lamp, 20)
     # Keep diffuser vertices in ship axes to match all other electrical fittings.
-    s.M.v = [(station + direction * x, direction * y, s.floor + z) for x, y, z in s.M.v]
-    s.M.finish(f"Room {number:02} dressing lamp", weld=True)["stateroom"] = number
-    box((0, 0, 1.712), (0.05, 1.164, 0.162), wood)
-    for j in (-1, 0, 1):
-        y = j * 0.373
-        tube((-0.043, y, 1.712), (-0.123, y, 1.674), 0.019, brass, 12)
-        tube((-0.123, y, 1.674), (-0.168, y, 1.751), 0.018, brass, 12)
-        s.bulb((-0.168, y, 1.751), (0.024, 0.024, 0.024), s.china)
-        tube((0, y, 1.712), (-0.051, y, 1.712), 0.047, brass, 16)
-    fit("coat rail", 1.692, -2.36)
+    s.M.v = [
+        (station + direction * x, y + direction * v, s.floor + z) for x, v, z in s.M.v
+    ]
+    s.M.finish(f"Room {number:02} dressing lamp", weld=True)["roomNumber"] = number

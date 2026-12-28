@@ -117,6 +117,17 @@ def joinery():
     surface("polish", None, None, None, 0.155 + 0.018 * brush + 0.02 * wear, 0.94)
 
 
+def linoleum():
+    x,y = grid(512)
+    u,v = (x+y)*8,(x-y)*8
+    motif = abs(u-np.round(u))+abs(v-np.round(v))
+    edge = np.minimum(abs(u-np.round(u)),abs(v-np.round(v)))
+    base = np.where((motif<.19)[...,None], [45,93,91],[206,210,182])
+    fleck = noise(x,y,126,126)+noise(x,y,41,28)
+    surface("linoleum",base,4*fleck-22*(edge<.018),.019*fleck-.09*(edge<.018),.48+.034*fleck)
+
+
 if __name__ == "__main__":
     textiles()
     joinery()
+    linoleum()

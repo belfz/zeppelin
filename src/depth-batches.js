@@ -22,6 +22,8 @@ export function depthBatches(ship, blockers, opaque) {
     blockers.add(mesh)
   }
   for (const root of ship.children) {
+    // Exclude the travelling leaves in the enclosed passage from static joins.
+    if (root.userData.slidingDoor || root.userData.doorBolt) continue
     if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
     root.traverse((node) => {
       if (!node.isMesh || node.material.transparent) return

@@ -34,3 +34,38 @@ export async function review(folder, inspect) {
     rmSync(outDir, { recursive: true, force: true })
   }
 }
+
+export async function mirrorCost(page) {
+  // Isolate the auxiliary pass from main-camera counters. The clock is paused.
+  return page.evaluate(async () => {
+    const { renderer, camera, lighting } = window.lounge
+    const render = renderer.render
+    const samples = []
+    const frames = []
+    const count = lighting.stats.mirror
+    renderer.render = function (scene, view) {
+      const start = performance.now()
+      render.call(this, scene, view)
+      if (view === camera || !view.layers.isEnabled(6)) return
+      const { calls, triangles } = this.info.render
+      samples.push({ calls, triangles, ms: performance.now() - start })
+    }
+    try {
+      let last = await new Promise(requestAnimationFrame)
+      for (let i = 0; i < 90; i++) {
+        const now = await new Promise(requestAnimationFrame)
+        frames.push(now - last)
+        last = now
+      }
+    } finally {
+      renderer.render = render
+    }
+    return {
+      calls: samples[0]?.calls, triangles: samples[0]?.triangles,
+      mirrorFrames: lighting.stats.mirror - count,
+      medianCpuMs: samples.map((s) => s.ms).sort((a,b) => a-b)[45],
+      medianFrameMs: frames.sort((a,b) => a-b)[45],
+      gpu: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? renderer.getContext().RENDERER),
+    }
+  })
+}

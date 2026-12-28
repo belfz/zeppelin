@@ -15,7 +15,9 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 
 Start on the port promenade. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
 
-Select **Cabin 01** or take the first port door from the forward end of the cabin aisle. The switch just inside controls the ceiling light and the lamp over the mirror. Step between the berths and washstand to see the reflection change. The berth ladder and taps are decorative. The other eleven cabins remain empty. See the [walkthrough and performance notes](docs/passenger/README.md).
+Select **Cabin 01** or take the first port door from the forward end of the cabin aisle. The switch just inside controls the ceiling light and the lamp over the mirror. Step between the berths and washstand to see the reflection change. The berth ladder and taps are decorative. Nine more sleeping cabins await furnishing. See the [walkthrough and performance notes](docs/passenger/README.md).
+
+Choose **Interior → Bathrooms** to face WC 05. The next port doorway aft is WC 07, with a walk-in shower beside the linen cupboard. Inside either room, face the entrance and press **E** or tap the prompt to close and latch the door. Repeat to leave. Both rooms have a light switch beside the door. The taps, curtain and plumbing are fixed. See the [deck plan and bathroom views](docs/bathrooms/README.md).
 
 Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. After landing, turn right to find the **BRIDGE** switch on the chart shelf. Press **E** to toggle the lights. Look back at the ladder and press **E** to climb up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
@@ -66,12 +68,13 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 ## Rebuild and verify
 
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
-- `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including every cabin.
+- `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including both bathrooms, the shower and every cabin.
 - `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
 - `npm run test:performance` measures both display densities against the [rendering and interaction budgets](docs/performance/README.md) after a build.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
 - `node scripts/passenger-review.mjs` walks both promenades and the dining aisle, checks the mirror pass and captures the cabin with its lights on and off.
+- `node scripts/bathroom-review.mjs` checks the latches, measures mirror cost and compares the two bathrooms with their lights on and off at night.
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
 - For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
