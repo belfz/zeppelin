@@ -374,9 +374,13 @@ async function start() {
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const canInteract = available()
       const target = canInteract && switches.focus(camera)
-      const action = target
+      let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
         : walk.ladderAction
+      if (target?.id === 'instruments') {
+        const power = circuits.level(target.id)
+        action = power === 1 ? 'Dim · Instruments' : power ? 'Turn off · Instruments' : 'Brighten · Instruments'
+      }
       ladder.hidden = !canInteract || !action
       if (action && ladder.lastElementChild.textContent !== action)
         ladder.lastElementChild.textContent = action

@@ -89,7 +89,7 @@ export function verifyCircuits(plan, gltf, glb) {
     const expected = id === 'aisle' ? 2 : 1
     assert.equal(controls.filter((n) => n.extras.switchCircuit === id).length, expected, id)
   }
-  assert.equal(controls.length, 20)
+  assert.equal(controls.length, 21)
   const seen = new Set()
   const bin = 28 + glb.readUInt32LE(12)
   function data(index, n) {

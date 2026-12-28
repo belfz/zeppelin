@@ -109,6 +109,7 @@ circuit("dining", "Dining room")
 circuit("aisle", "Cabin aisle")
 for number in range(1, 13):
     circuit(f"cabin-{number:02}", f"Cabin {number:02}")
+circuit("instruments", "Instruments")
 circuit("bridge", "Pilots’ cabin")
 circuit("forward", "Forward service")
 circuit("keel", "Service walkway")
@@ -471,7 +472,6 @@ for k, title in enumerate(["Upper rudder", "Starboard stabilizer", "Lower rudder
     for s in [-1, 1]:
         for u in [0.36, 0.77]:
             tube(point(222, u, s), fin(207, 6, s * 11.75), 0.041, iron)
-    bulb(fin(233, 22.58, 0), (0.35, 0.17, 0.17), lamp if k % 2 == 0 else red if k == 3 else glass)
     M.finish(title, weld=True)
 group("03   •   Flight station")
 
@@ -1870,7 +1870,7 @@ def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False, post=
     ]:
         tube((0,-d,0), (0,-e,0), r, mat, sides)
     legend(label, 0.099, 0.032, 0.0245)
-    legend("ON", 0.059, 0.022, 0.0245)
+    legend("HIGH" if key=="instruments" else "ON", 0.059, 0.022, 0.0245)
     legend("OFF", -0.079, 0.025, 0.0245)
     for i in range(start,len(M.v)):
         M.v[i] = origin + rotation @ V(M.v[i])
@@ -1920,6 +1920,10 @@ for i in range(4):
     tube((x, y, shelf_top + 0.015), (x, y, shelf_top + 0.02), 0.007, iron, 6)
 box((post_x, post_y, bridge_floor + 1.418), (0.218, 0.112, 0.274), instrument)
 switch("bridge", "BRIDGE", post_x, post_y - 0.056, 0, bridge=True)
+# Separate three-position selector at the other end of the chart shelf.
+tube((44.18,1.31,shelf_top),(44.18,1.31,-19.33),.03,brass,16)
+box((44.18,1.31,bridge_floor+1.418),(.218,.112,.274),instrument)
+switch("instruments","DIALS",44.18,1.254,0,bridge=True)
 M.finish("Control car switch plate", weld=True)
 assert set(handles) == set(circuits)
 assert all(handles.count(key) <= (2 if key == "aisle" else 1) for key in circuits)
@@ -1938,6 +1942,68 @@ inspection = gallery(M, work_finish, stations, place, floor, fixture, bulb, lamp
 group("16   •   Keel services")
 fit_keel(M, work_finish, floor)
 
+group("17   •   Night watch")
+# Rolled, hooded reading lights supported from the console and shelf edges.
+for key,x,y,z,dx,dy in [
+    ("course",40.34,-.33,-18.96,-.24,0),
+    ("trim",42.4,-1.14,-18.96,0,-.24),
+    ("orders",42.3,.96,-19.20,0,.26),
+    ("map",44.85,1.21,-19.22,0,.28)
+]:
+    span=.27 if key=="map" else .11
+    tube((x+dx,y+dy,z-.07 if key!="map" else shelf_top),(x+dx,y+dy,z),.015,brass,12)
+    tube((x+dx,y+dy,z),(x,y,z),.014,brass,12)
+    length,width=(.09,span*2) if dx else (span*2,.09)
+    box((x,y,z-.025),(length,width,.04),iron)
+    for side in (-1,1):
+        box((x if not dx else x+side*.046,y if dx else y+side*.046,z-.048),
+            (length if not dx else .008,width if dx else .008,.044),brass)
+    fixture("watch-"+key,"instruments",x,y,z-.056,1.8 if key=="map" else .88,1.2,beam=110)
+    box((x,y,z-.05),(length*.95,width*.95,.012),lamp)
+    M.emitter=None
+M.finish("Helm reading lamps",weld=True)
+
+# Reserve markers are passive emissive inserts outside ordinary power.
+for start, stop, width in [(48,64,1.95),(64,94,1.14),(94,108,1.95)]:
+    for side in (-1,1):
+        for x in range(start+1,stop,3):
+            y=side*width
+            box((x,y,floor+.006),(.29,.09,.01),iron)
+            box((x,y,floor+.013),(.22,.038,.006),marker)
+            if start != 64:
+                box((x,side*2.045,floor+.63),(.24,.028,.086),iron)
+                box((x,side*2.028,floor+.63),(.18,.01,.036),marker)
+for side in (-1,1):
+    for x,z in [(48.55,floor+.019),(46.96,bridge_floor+.012),(94.5,floor+.019),(107.4,floor+.019)]:
+        for dy in (-.11,.11):
+            tube((x+.13,side*.72+dy,z),(x,side*.72,z),.016,marker)
+    for i in range(14):
+        z=bridge_floor+.26+i*.31
+        tube((47.87,.31*side,z),(47.87,.38*side,z),.036,marker)
+    tube((47.87,.4*side,-15.58),(47.87,.4*side,-15.05),.038,marker)
+    for x in (41,43,45,46):
+        box((x,side*.53,bridge_floor+.009),(.14,.034,.01),marker)
+M.finish("Keel reserve path",weld=True)
+
+# Paired sectors based on Annex D. Positions are specific to Aurelia.
+for name,color,pair in [
+    ("bow","fff1d2",[(.24,0,s*2.7) for s in (-1,1)]),
+    ("stern","fff1d2",[(249.75,0,s*1.72) for s in (-1,1)]),
+    ("port","ff1c0c",[(x,-21.42,0) for x in (88,92)]),
+    ("starboard","10ff72",[(x,21.42,0) for x in (88,92)])
+]:
+    lens_mat=material("Signal "+name,color,.14,.21,emit=2)
+    for j,c in enumerate(pair):
+        pos=V(c)
+        axis=V((0,0,c[2])) if c[2] else V((0,c[1],0))
+        axis.normalize()
+        tube(pos-axis*(abs(c[2]) if c[2] else .84),pos-axis*.09,.065,iron,12)
+        tube(pos-axis*.21,pos-axis*.13,.184,metal,24)
+        tube(pos+axis*.10,pos+axis*.12,.10,iron,24)
+        M.finish(f"Running light mount {name} {j}",pos,weld=True)
+        bulb(c,(.15,.15,.15),lens_mat)
+        signal=M.finish(f"Running light {name} {j}",pos,weld=True)
+        signal["sector"]=name
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
     electrical=dict(

@@ -431,3 +431,15 @@ for (const n of controls) {
   }
 }
 assert.equal(byName.get('Helm navigation chart').extras.north,'+Y starboard')
+
+import { inSector } from '../src/position-lights.js'
+const signals = gltf.nodes.filter(n=>n.extras?.sector)
+for (const zone of ['port','starboard','bow','stern']) {
+  const pair = signals.filter(n=>n.extras.sector===zone)
+  assert.equal(pair.length,2)
+  const axis = ['bow','stern'].includes(zone) ? 1 : 0
+  assert.ok(Math.abs(pair[0].translation[axis]-pair[1].translation[axis])>=2)
+}
+for (const [deg,expected] of [[-90,'bow port'],[90,'bow starboard'],[0,'bow port starboard'],[179,'stern'],[-111,'stern']]) {
+  assert.equal(['bow','port','starboard','stern'].filter(id=>inSector(id,deg)).join(' '),expected)
+}
