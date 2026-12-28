@@ -188,7 +188,7 @@ await review('scout', async (page, out, errors) => {
   // Read the rendered dial away from the fixed wings and pitch ladder.
   // Samples run clockwise from top left. The chase camera stays upright.
   await page.keyboard.press('Escape')
-  await page.locator('.flight-menu').waitFor()
+  await page.locator('#sortie .flight-menu').waitFor()
   for (const [pitch, bank, expected] of [
     [0, 0, 'SSGG'],
     [22, 0, 'SSSS'],
