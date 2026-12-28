@@ -39,7 +39,9 @@ export function assignLayers(ship) {
         if (name.startsWith('Cabins_saloon')) {
           // The same mesh carries the distant trim and the public aisle.
           if (['Satin brass', 'Walnut rails'].includes(node.material.name)) layer = fittings
-        } else if (/^(Passenger_switch_plates|Switch_aisle)/.test(name)) layer = fittings
+        } else if (/^(Passenger_switch_plates|Switch_aisle|Room_\d+_aisle_plate)/.test(name)) layer = fittings
+        // An open or closed leaf is visible down the aisle from the cargo hold.
+        else if (root.userData.slidingDoor) layer = fittings
         else layer = room
       } else if (root.userData.bridgeSwitch || /^(Helm_|Control_car_switch)/.test(name))
         layer = cockpit
