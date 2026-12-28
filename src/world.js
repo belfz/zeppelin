@@ -211,7 +211,7 @@ export async function makeWorld(renderer, progress) {
     for (const room of rooms) room.dirty = true
     previousSky = null
   }
-  function capture(room) {
+  function capture(room, mode) {
     const hidden = panels.filter((panel) => !panel.visible)
     for (const panel of hidden) panel.visible = true
     for (const m of room.materials) m.envMap = null
@@ -225,15 +225,21 @@ export async function makeWorld(renderer, progress) {
       m.envMapIntensity = m.transparent ? 0.43 : 0.84
     }
     for (const panel of hidden) panel.visible = false
+    room.mode = mode
     room.dirty = false
     stats.rooms++
   }
   function configure(mode) {
     const walk = mode === 'interior'
     deckLighting.enable(mode !== 'exterior')
-    if (mode === 'exterior') {
-      // Outside, glazing reflects the current sky, even over long voyages.
-      for (const room of rooms) for (const m of room.materials) m.envMap = null
+    // Exterior glazing uses the sky. Detach the room maps without discarding
+    // them. Changes to lighting, geometry and sky still invalidate the cache.
+    for (const room of rooms) {
+      if (mode === 'exterior') {
+        for (const m of room.materials) m.envMap = null
+      } else if (walk && room.mode === mode && !room.dirty) {
+        for (const m of room.materials) m.envMap = room.radiance.texture
+      } else room.dirty = true
     }
     for (const node of inside) node.visible = mode !== 'exterior'
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
@@ -241,7 +247,7 @@ export async function makeWorld(renderer, progress) {
       const seeInside = walk || (mode === 'cutaway' && pane.name === 'Panorama glass')
       pane.opacity = seeInside ? 0.12 : 0.89
     }
-    invalidate()
+    previousSky = null
   }
   const warm = new T.Color(0xff9451)
   const noon = new T.Color(0xffeed9)
@@ -327,7 +333,7 @@ export async function makeWorld(renderer, progress) {
         both && other.dirty && lastProbe === near ? other : near.dirty ? near : other.dirty ? other : null
       // A room with no visible reflective surfaces can wait until approach.
       if (room && (mode === 'cutaway' || (room === helm ? atHelm : onDeck))) {
-        capture(room)
+        capture(room, mode)
         lastProbe = room
         nextProbe = now + 120
       }
@@ -340,6 +346,27 @@ export async function makeWorld(renderer, progress) {
         node.visible = node.name.endsWith('Port') ? camera.position.z < 0 : camera.position.z >= 0
     }
   }
+  // The first passenger view needs the six-face lounge reflection, material
+  // variants for the main framebuffer, and the shared washstand mirror. Submit
+  // these under the loading cover instead of stalling the first walk from aft.
+  function prepareInterior(sample) {
+    configure('interior')
+    const camera = new T.PerspectiveCamera(85, 2, 0.04, 1650)
+    camera.rotation.y = Math.PI / 2
+    const viewport = renderer.getViewport(new T.Vector4())
+    try {
+      // Only the main view is tiny. The probes use their own render targets.
+      renderer.setViewport(0, 0, 8, 4)
+      const aftRoom = Math.max(...nav.passengerRooms.map((room) => room.station))
+      for (const station of [103, aftRoom + 1.5]) {
+        camera.position.set(station - 125, nav.floor + 1.66, 0)
+        update('interior', camera, 0, sample)
+        renderer.render(scene, camera)
+      }
+    } finally {
+      renderer.setViewport(viewport)
+    }
+  }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, access, hubs, configure, update, deckLighting, setLoaded, textureQuality }
+  return { scene, ship, nav, access, hubs, configure, prepareInterior, update, deckLighting, setLoaded, textureQuality }
 }

@@ -147,7 +147,18 @@ export class Walk {
       else this.setLooking(document.pointerLockElement === canvas)
     })
     canvas.addEventListener('mousemove', (e) => {
-      if (this.active && this.looking) this.turn(e.movementX * 0.003, e.movementY * 0.003)
+      if (!this.active || !this.looking) return
+      if (this.pendingLocks && document.pointerLockElement !== canvas) return
+      const { movementX: dx, movementY: dy } = e
+      if (!dx && !dy) return
+      // Some browsers include the cursor warp from the menu to the centre
+      // in the first relative event. Keep small first movements responsive
+      // and leave subsequent fast turns at the normal sensitivity.
+      if (this.firstMotion) {
+        this.firstMotion = false
+        if (Math.hypot(dx, dy) > 64) return
+      }
+      this.turn(dx * 0.003, dy * 0.003)
     })
     canvas.addEventListener('click', (e) => {
       if (this.active && e.pointerType === 'mouse' && !this.looking) this.lookAround()
@@ -191,6 +202,7 @@ export class Walk {
   setLooking(enabled) {
     if (this.looking === enabled) return
     this.looking = enabled
+    this.firstMotion = enabled
     this.onLookChange()
   }
   async lookAround() {
