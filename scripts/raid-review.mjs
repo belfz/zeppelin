@@ -109,6 +109,17 @@ await review('raid', async (page, out, errors) => {
     walk.pitch = 0.13
   })
   await shot('hold')
+  // Look along the vertical axis of the rotating lamps. A bearing-only
+  // shader projects a pointed wedge onto the gas cell and the carpet.
+  await page.evaluate(() => {
+    Object.assign(lounge.walk, { x: 134, y: -0.5, yaw: 1.58, pitch: 0.65 })
+  })
+  await shot('hold-overhead')
+  await page.evaluate(() => {
+    lounge.walk.go('Promenade')
+    Object.assign(lounge.walk, { x: 68, y: -9.6, yaw: 1.58, pitch: -0.64 })
+  })
+  await shot('lounge-floor')
   await page.evaluate(() => lounge.walk.go('Scout bay'))
   await shot('scout')
   await page.keyboard.press('e')

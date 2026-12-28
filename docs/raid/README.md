@@ -18,6 +18,12 @@ A motor siren winds up under the lookout’s call. It grows more urgent as damag
 ![Beacon over the promenade](lounge.jpg)
 ![Emergency lighting in the hold](hold.jpg)
 
+The rotating reflectors aim slightly downward. Look for a soft sweep across the carpet and a steady glow directly above each lamp.
+
+| Cargo hold ceiling | Lounge floor |
+| --- | --- |
+| ![Beacon mounted beneath the cargo girder](hold-overhead.jpg) | ![Sweeping light on the lounge carpet](lounge-floor.jpg) |
+
 ## Intercept
 
 Face the Lark in **Scout bay** and press **E** or tap **Fly the Lark**. The wing guns stay locked until release. Aim with the usual flight controls. An orange arrow points toward an off-screen attacker. Watch for the green aiming cue, hold **Space** or **Fire**, and follow the smoke. The guns alternate between wings. Each fighter takes 19 hits and trails smoke below half health. Hold **X** or **Track** for help turning toward a target. Steering takes priority and you still control speed and fire.
@@ -56,7 +62,7 @@ Seed 1234 produced the following results in simulation seconds. The assisted tes
 
 - `npm run build` creates the self-contained viewer. Run `npm run test:browser`, `node scripts/scout-offline.mjs` and `node scripts/raid-offline.mjs` against it. The raid test disables networking and checks a keyboard and emulated multi-touch, including simultaneous steering and firing, the siren, health, pause, abort and a new raid in flight.
 - `node scripts/raid-review.mjs` captures the windows, blackout, combat and both loss paths. It uses accelerated sections of the simulation between shots. Test-only controls are available in the baseline build.
-- `node scripts/raid-performance.mjs` compares 120 animation frames per sample at 1280 × 800 in Chromium. It measures the JavaScript heap after forced garbage collection and counts renderer resources. The first raid allocates reusable meshes and effect buffers. Five restarts kept the counts at 871 geometries and 68 textures. Ordinary cruise and the five-plane firing pass both measured 16.7 ms median and about 16.8 ms at the 95th percentile on the development Mac. This display-limited sample does not measure total GPU memory or predict phone performance.
+- `node scripts/raid-performance.mjs` compares 120 animation frames per sample at 1280 × 800 in Chromium. It measures the JavaScript heap after forced garbage collection and counts renderer resources. The first raid allocates reusable meshes and effect buffers. Five restarts kept the counts at 872 geometries and 68 textures. Ordinary cruise and the five-plane firing pass both measured 16.7 ms median and about 16.8 ms at the 95th percentile on the development Mac. This display-limited sample does not measure total GPU memory or predict phone performance.
 - `node scripts/raid-audio.mjs` uses FFmpeg to export stereo recordings of the actual Web Audio master. Compare [inside at the promenade](gallery.mp3) and [outside in the Lark](flight.mp3). OpenAI Sound generated the lookout voice and mechanical siren effect. The viewer crossfades the siren during the quiet part of its cycle and synthesizes pirate engines, gunfire and impacts locally. Listen for the changing bearing and pitch and for speech intelligibility over the siren. The captures peaked at 0.63 and 0.55 of full scale before MP3 encoding. Physical headphone and speaker listening remains a manual check.
 
 <img src="touch-flight.jpg" width="300" alt="Touch controls while banking and firing">
