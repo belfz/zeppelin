@@ -29,7 +29,9 @@ export function verifyScout(nav, gltf, glb) {
   }
   const swept = new Box3()
   let triangles = 0
-  for (const name of ['airframe', 'pilot', 'propeller']) {
+  const hinges = Object.keys(rig).filter((key) => rig[key].extras.hinge)
+  assert.deepEqual(hinges.sort(), ['elevator-1', 'elevator1', 'lower-1', 'lower1', 'rudder', 'upper-1', 'upper1'])
+  for (const name of ['airframe', 'pilot', 'helmet', 'propeller', ...hinges]) {
     const node = rig[name]
     for (const p of gltf.meshes[node.mesh].primitives) {
       const a = gltf.accessors[p.attributes.POSITION]
@@ -85,10 +87,12 @@ export function verifyScout(nav, gltf, glb) {
     // A quick tap should allow fine corrections, even at low frame rates.
     const tap = (climb) => {
       for (let i = 0; i / fps < 0.1; i++) controls.update(1 / fps, { climb })
+      assert.ok(controls.elevator * climb > 0.7)
       const angle = controls.pitch
       controls.update(1)
       assert.equal(controls.pitch, angle)
       assert.equal(controls.pitchRate, 0)
+      assert.ok(Math.abs(controls.elevator) < 0.001)
       return angle
     }
     const first = tap(-1)
@@ -124,9 +128,12 @@ export function verifyScout(nav, gltf, glb) {
       rudder.update(1, { rudder: sign })
       assert.equal(rudder.guide, '')
       assert.equal(rudder.bank, 0)
+      assert.ok(rudder.rudder * sign > 0.99 && rudder.look * sign > 0.97)
+      assert.equal(rudder.aileron, 0)
       assert.ok(rudder.yaw * sign > 0.45 && rudder.yaw * sign < 0.55)
       rudder.update(1)
       assert.ok(Math.abs(rudder.rudderRate) < 0.001)
+      assert.ok(Math.abs(rudder.rudder) < 0.001)
       // Loop through both verticals, then fly a climbing/diving barrel roll
       // well clear of the moving ship. Check the actual path and orientation.
       for (const turn of [0, -1, 1]) {
@@ -174,6 +181,8 @@ export function verifyScout(nav, gltf, glb) {
         wings.update(1 / fps, { turn })
         assert.ok(Math.abs(wings.bank - previous) * fps <= Math.PI / 2 + 1e-6, 'Smooth bank reversal')
       }
+      assert.ok(Math.abs(wings.aileron - turn * 0.53) < 0.01)
+      assert.ok(Math.abs(wings.rudder - turn * 0.32) < 0.01)
       assert.equal(wings.phase, 'flying')
       assert.ok(Math.abs(wings.bank - turn * 56 * Math.PI / 180) < 0.002)
     }
@@ -189,7 +198,9 @@ export function verifyScout(nav, gltf, glb) {
     assert.equal(f.phase, 'flying')
     f.update(0.48, { turn: 1, boost: true })
     assert.ok(f.bank > 0.6 && f.bank < 0.7 && f.speed > 64)
-    f.update(1)
+    f.update(0.23)
+    assert.ok(f.aileron < -0.1, 'Roll out with opposite aileron')
+    f.update(0.77)
     f.command('return')
     f.update(0.15, { turn: 1 })
     assert.equal(f.guide, '')

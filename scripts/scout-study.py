@@ -3,7 +3,8 @@
 from pathlib import Path
 import bpy
 import json
-from mathutils import Vector
+from math import radians
+from mathutils import Quaternion, Vector
 
 base = Path(__file__).resolve().parents[1]
 plan = json.loads((base / "public/deck.json").read_text())["scout"]
@@ -37,7 +38,7 @@ for frame, label, opening, lowered in [
     scene.timeline_markers.new(label, frame=frame)
     for name, obj in parts.items():
         obj.location = rest[name]
-        if name in {"airframe", "pilot", "propeller", "trapeze"}:
+        if name in {"airframe", "pilot", "helmet", "propeller", "trapeze"} or "hinge" in obj:
             obj.location.z -= plan["drop"] * lowered
         elif name.startswith("falls"):
             height = rest[name].z - rest["trapeze"].z
@@ -51,6 +52,18 @@ for frame, label, opening, lowered in [
             obj.rotation_euler.x = (1 if name == "shell1" else -1) * 1.67 * opening
         for prop in ("location", "rotation_euler", "scale"):
             obj.keyframe_insert(data_path=prop, frame=frame)
+# Scrub a crossed pair of control checks while the bar is fully lowered.
+# Blender's -Y and Z axes become +Z and +Y in the browser.
+for frame, sign in ((148, -1), (170, 1)):
+    scene.timeline_markers.new("Check left" if sign < 0 else "Check right", frame=frame)
+    for obj in parts.values():
+        kind = obj.get("hinge")
+        if not kind:
+            continue
+        axis = Vector((0, 0, 1) if kind == "rudder" else (0, -1, -obj["dihedral"])).normalized()
+        travel = {"aileron": 24 * obj["side"], "rudder": 28, "elevator": 26}[kind]
+        obj.rotation_euler = Quaternion(axis, radians(sign * travel)).to_euler()
+        obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 scene.frame_end = 317
 scene.frame_set(1)
 scene.render.engine = "BLENDER_WORKBENCH"

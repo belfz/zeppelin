@@ -25,6 +25,19 @@ For aerobatics, first fly clear of the airship. Hold **↓** to pull through a v
 | ![Approaching](final.jpg) | ![Matching speed](approach.jpg) |
 | ![On the bar](caught.jpg) | ![Hoisting](hoist.jpg) |
 
+## Flight controls up close
+
+![Control check with the camera fixed behind the Lark](controls.gif)
+
+This inspection loop holds the airframe still and sweeps the controls. During flight, look along the trailing edges of both wings. In a right bank the right ailerons rise and the left pair drop. Release **D** to see a short opposite movement as the wings level. The rudder follows the turn and the pilot glances into it. **Q/E** let you move the rudder independently. Both elevators move together and return to neutral when you release **↑/↓**, preserving the angle of flight.
+
+| Airframe | Pilot and cockpit |
+| --- | --- |
+| ![Rib tapes, wing fittings and cowl](three-quarter.jpg) | ![Leather helmet and harness](pilot.jpg) |
+| ![Radial engine and landing gear](radial.jpg) | ![Elevators and rudder](empennage.jpg) |
+
+The seven hinges use the local axes of the exported meshes. Maximum visual travel is 24° for the ailerons, 26° for the elevators and 28° for the rudder. These are animation choices for the arcade controls. The flight model still determines the trajectory. The pilot's hands stay posed on the controls.
+
 ## Installation
 
 The [Smithsonian aircraft record](https://www.si.edu/object/curtiss-f9c-2-sparrowhawk%3Anasm_A19410007000) gives a Curtiss F9C-2 length of 6.27 m, span of 7.63 m and height of 3.66 m. [NOAA's Macon history](https://montereybay.noaa.gov/maritime/shipwrecks/macon.html) describes lowering the aircraft and bringing up engine speed before releasing it. The [Navy's illustrated account](https://www.history.navy.mil/research/histories/naval-aviation-history/naval-aviation-news/back-issues/1970/1971/september.html#page=23) shows the biplane, radial engine and hook. Lark is an original design. Its dimensions below come from the exported meshes. A drop followed by an airborne start would add a power-off dive before the player has control, so the prototype uses the run-up sequence.
@@ -54,9 +67,9 @@ The same review pose at 23:00 UTC on 1 June 1936 uses the voyage sky and navigat
 
 ![Night](night.jpg)
 
-- Run `npm run model` for the integrated Blender scene, GLB and [isolated Blender study](../../model/Lark.blend). In the study, use the Plan, Section or Three-quarter camera and scrub frames 1, 40, 136, 182 and 317. The study uses solid materials and shows the supported poses. Free flight, pilot visibility and propeller rotation run in Three.js.
+- Run `npm run model` for the integrated Blender scene, GLB and [isolated Blender study](../../model/Lark.blend). In the study, use the Plan, Section or Three-quarter camera and scrub frames 1, 40, 136, 182 and 317. Frames 148 and 170 show opposite control checks with the Lark lowered. The study uses solid materials and shows the supported poses. Free flight, pilot visibility and propeller rotation run in Three.js.
 - Run `npm test` for the swept-volume intersection against the GLB including transformed open doors, the boarding position, assisted and manual recovery, missed approach, impact, abort and practice course. Run `npm run build`, `npm run test:browser` and `node scripts/scout-offline.mjs` for the standalone viewer. The last test uses real time and no network.
-- Run `node scripts/scout-review.mjs` for these views. The review advances the same flight simulation between shots and uses a fixed formation pose for the last three light comparisons. Run `npm run test:working` for the hold walk and visibility comparisons.
+- Run `node scripts/scout-details.mjs` for the close-ups and checks on hinge direction and head movement. Run `node scripts/scout-review.mjs` for the flight sequence. The review advances the same flight simulation between shots and uses a fixed formation pose for the last three light comparisons. Run `npm run test:working` for the hold walk and visibility comparisons.
 - Run `node scripts/scout-sound.mjs` to render the procedural radial engine through Web Audio and compare start, cruise, boost, braking and pause. The exhaust and propeller run on the same simulated shaft. Exhaust follows engine load, propeller speed lags the throttle and airflow follows airspeed.
 - Run `node scripts/scout-performance.mjs` to measure a straight approach and sustained bank in Chromium. Each sample covers 180 frame intervals at 1512 × 900 CSS pixels, 2× display density and automatic rendering. Compare the median and 95th percentile frame times alongside the drawing buffer scale. The overlay uses separate canvases for each instrument so the browser can reuse unchanged gauges.
-- The aircraft, pilot and propeller add 34,918 triangles. The GLB grew from 69,119,916 to 71,223,516 bytes. The 1280 × 800 hold walk on an M1 Max reached 60 fps with a 16.8 ms 99th percentile interval in Chromium. Mobile flight performance is still unmeasured.
+- The aircraft, pilot and propeller add 77,906 triangles. The GLB grew from 69,119,916 to 73,598,724 bytes. On an M1 Max the approach and bank both measured 16.7 ms at the median with a 1.5× drawing buffer. The 95th percentiles were 18.1 and 18.2 ms respectively. The 1280 × 800 hold walk on an M1 Max reached 60 fps with a 16.8 ms 99th percentile interval in Chromium. Mobile flight performance is still unmeasured.

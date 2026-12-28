@@ -8,7 +8,21 @@ export function scoutRig(world) {
   const parts = Object.fromEntries(
     world.ship.children.filter((n) => n.userData.scoutPart).map((n) => [n.userData.scoutPart, n]),
   )
-  const { airframe, propeller, pilot, trapeze } = parts
+  const { airframe, propeller, pilot, helmet, trapeze } = parts
+  // Keep the Blender hinge origins. Local rotations then work unchanged
+  // through loops and inverted flight as well as during the hoist.
+  const hinges = []
+  for (const part of Object.values(parts)) {
+    const { hinge, side, dihedral } = part.userData
+    if (!hinge) continue
+    airframe.attach(part)
+    const axis = hinge === 'rudder' ? new V(0, 1, 0) : new V(0, -dihedral, 1).normalize()
+    const travel = hinge === 'rudder' ? 28 : hinge === 'elevator' ? 26 : side * 24
+    hinges.push({ part, axis, hinge, angle: T.MathUtils.degToRad(travel) })
+  }
+  airframe.attach(propeller)
+  airframe.attach(pilot)
+  pilot.attach(helmet)
   // At flying RPM the tips trace a translucent sweep instead of strobing.
   const blur = new T.Mesh(
     new T.RingGeometry(0.18, 1.21, 64),
@@ -25,9 +39,8 @@ export function scoutRig(world) {
   propeller.add(blur)
   blur.visible = false
   const { hook, parked, drop } = world.nav.scout
-  const propOffset = propeller.position.clone().sub(airframe.position)
   const surfaces = []
-  for (const root of [airframe, propeller, pilot, trapeze]) {
+  for (const root of [airframe, trapeze]) {
     root.traverse((node) => {
       if (!node.isMesh) return
       const hangar = node.material
@@ -53,14 +66,15 @@ export function scoutRig(world) {
     const outside = f.lift > 0.32
     for (const { node, hangar, flight } of surfaces) node.material = outside ? flight : hangar
     pilot.visible = f.active
-    for (const root of [airframe, propeller, pilot]) {
-      root.position.copy(f.position)
-      if (f.aerobatic) root.quaternion.copy(f.attitude)
-      else root.rotation.set(-f.bank, -f.yaw, -f.pitch, 'YZX')
+    airframe.position.copy(f.position)
+    if (f.aerobatic) airframe.quaternion.copy(f.attitude)
+    else airframe.rotation.set(-f.bank, -f.yaw, -f.pitch, 'YZX')
+    for (const { part, axis, hinge, angle } of hinges) {
+      part.quaternion.setFromAxisAngle(axis, f[hinge] * angle)
     }
-    propeller.position.add(offset.copy(propOffset).applyQuaternion(airframe.quaternion))
+    helmet.rotation.set(-0.09 * f.look, -0.58 * f.look, -0.13 * f.elevator, 'YZX')
     rotor = f.active ? (rotor + dt * 2 * Math.PI * shaftHz * f.rpm) % (2 * Math.PI) : 0
-    propeller.rotateX(rotor)
+    propeller.rotation.x = rotor
     blur.visible = f.rpm > 0.25
     blur.material.opacity = 0.13 * f.rpm
     trapeze.position.y = parked + hook - drop * f.lift

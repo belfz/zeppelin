@@ -35,6 +35,7 @@ export class Sortie {
     this.stow()
   }
   resetControls() {
+    this.aileron = this.elevator = this.rudder = this.look = 0
     this.bankRate = this.pitchRate = this.rudderRate = 0
     this.pullTime = this.rollTime = this.twist = 0
     this.aerobatic = false
@@ -182,11 +183,22 @@ export class Sortie {
     const count = Math.ceil(dt * 120)
     for (let i = 0; i < count && this.active && this.phase !== 'crash'; i++) this.step(dt / count, input)
   }
+  // Animate control travel independently of attitude. Let the pilot look
+  // into a turn a little more slowly than the surfaces respond.
+  deflect(dt, roll, pitch, yaw) {
+    this.aileron = M.damp(this.aileron, clamp(roll), 14, dt)
+    this.elevator = M.damp(this.elevator, clamp(pitch), 14, dt)
+    this.rudder = M.damp(this.rudder, clamp(yaw), 12, dt)
+    this.look = M.damp(this.look, clamp(roll * 0.8 + yaw), 5, dt)
+  }
   step(dt, input) {
     this.elapsed += dt
     const t = (this.time += dt)
     const p = this.position
     if (this.phase === 'launch') {
+      // Ease away from the bar, then pull out of the shallow launch dive.
+      const release = (t - 7.7) / 1.85
+      this.deflect(dt, 0, release > 0 ? -0.44 * Math.cos(Math.PI * release) : 0, 0)
       this.open = ease(t, 0, 1.6)
       this.lift = ease(t, 1.6, 5.6)
       this.power = this.rpm = ease(t, 5.6, 7.65)
@@ -206,6 +218,7 @@ export class Sortie {
       return
     }
     if (this.phase === 'recover') {
+      this.deflect(dt, 0, 0, 0)
       this.open = 1 - ease(t, 6.85, 8.35)
       this.lift = 1 - ease(t, 2.6, 6.8)
       this.power = this.rpm = this.caught.rpm * (1 - ease(t, 1.25, 2.55))
@@ -247,9 +260,15 @@ export class Sortie {
       (this.aerobatic && (climb || !turn))
     if (free && !assisted) {
       this.aerobatics(dt, climb, turn)
+      this.deflect(dt, turn, climb, rudder)
     } else {
       this.aerobatic = false
-      this.steer(dt, turn, assisted, final, d, height)
+      const previousPitch = this.pitch
+      const demand = this.steer(dt, turn, assisted, final, d, height)
+      // Counter-steer when rolling out and retain some travel in a held bank.
+      const roll = demand * 0.53 + this.bankRate / maxBankRate * 0.47
+      const elevator = assisted ? (this.pitch - previousPitch) / (dt * pitchSpeed) : climb
+      this.deflect(dt, roll, elevator, rudder + demand * 0.32)
     }
     const cruise = brake ? 35 : boost ? 96 : 62
     this.speed = M.damp(this.speed, cruise, brake ? 1.68 : 0.87, dt)
@@ -281,6 +300,7 @@ export class Sortie {
     const steering = assisted ? 1 : authority * (0.68 + 0.32 * ease(this.speed, 35, 62))
     const bankTurn = Math.sin(this.bank) * (0.75 + 19 / this.speed) * steering
     this.yaw = wrap(this.yaw + (bankTurn + this.rudderRate) * dt)
+    return turn
   }
   advance(dt, d) {
     const p = this.position

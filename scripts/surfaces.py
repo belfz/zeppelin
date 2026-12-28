@@ -151,9 +151,22 @@ def swirls():
             .026*radial + .016*grain, .33+.061*sheen+.019*grain, .72)
 
 
+def enamel():
+    # Tight linen weave under sun-faded red dope, with a lightly mottled gloss.
+    x, y = grid(512)
+    weave = np.sin(2 * np.pi * 140 * x) * np.sin(2 * np.pi * 140 * y)
+    fade = noise(x, y, 5, 6)
+    grain = noise(x, y, 190, 186)
+    streaks = noise(x, y, 6, 100)
+    surface("enamel", (178, 39, 27), 4*fade + 3*grain + 2*streaks + 2*weave,
+            .026*weave + .025*grain + .023*streaks,
+            .385 + .038*fade + .027*grain + .015*streaks, .14)
+
+
 if __name__ == "__main__":
     textiles()
     joinery()
     linoleum()
     ceramic()
     swirls()
+    enamel()
