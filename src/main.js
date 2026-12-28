@@ -417,6 +417,7 @@ async function start() {
     if (walk.active) walk.keys.add(e.code)
   })
   window.addEventListener('resize', resize)
+  world.prepareInterior(sampleSky(voyage))
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')

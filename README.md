@@ -81,6 +81,7 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including all four bathrooms and showers and every cabin.
 - `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
+- `node scripts/entry-review.mjs` starts the offline build in exterior view, checks mouse capture at Scout bay and times the first run through the service walkway to the cabins. It checks for new shader programs along that route.
 - `npm run test:walkthrough` checks the four cutaway pins, room arrivals, returning to a cabin, rendering differences and repeated sorties. See the [furnished walkthrough and performance comparison](docs/walkthrough/README.md).
 - `npm run test:performance` measures both display densities against the [rendering and interaction budgets](docs/performance/README.md) after a build.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
