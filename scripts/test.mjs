@@ -415,3 +415,19 @@ sampleFrames(360, 33)
 assert.equal(density.scale, 2)
 assert.equal(density.reset('economy', 2, 1440 * 900), 1)
 console.log('Verified resolution limits, slow-frame response and recovery.')
+
+const controls = gltf.nodes.filter(n => n.extras?.controlAxis)
+assert.equal(controls.length,11)
+for (const n of controls) {
+  const [x,y,z] = n.translation
+  const [u,v,w] = n.extras.controlAxis
+  const axis = [u,w,-v] // Blender Z up to glTF Y up
+  assert.ok(x > -86 && x < -81 && y < -18 && Math.abs(z)<1.5)
+  if (n.name.includes('telegraph') || n.name.includes('order')) assert.deepEqual(axis.map(Math.abs), [0,0,1])
+  const p = gltf.meshes[n.mesh].primitives.flatMap(part => gltf.accessors[part.attributes.POSITION])
+  for (let i=0;i<3;i++) {
+    if (axis[i]) continue
+    assert.ok(Math.min(...p.map(a=>a.min[i]))<=0 && Math.max(...p.map(a=>a.max[i]))>=0, n.name)
+  }
+}
+assert.equal(byName.get('Helm navigation chart').extras.north,'+Y starboard')

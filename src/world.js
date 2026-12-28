@@ -31,6 +31,7 @@ export async function makeWorld(renderer, progress) {
     fetch('/stars.json').then((r) => r.json()),
   ])
   const ship = gltf.scene
+  const compass = ship.getObjectByName('Helm_compass_card')
   const sky = createSky(map, clouds, moonMap, catalog)
   const { backdrop } = sky
   scene.add(ship, backdrop)
@@ -258,6 +259,7 @@ export async function makeWorld(renderer, progress) {
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample) {
+    compass.rotation.x = T.MathUtils.degToRad(sample.heading)
     camera.layers.mask = visibleLayers(mode, camera.position, camera.position.length())
     const station = camera.position.x + 125
     const onDeck = station >= 55 && station <= 103
