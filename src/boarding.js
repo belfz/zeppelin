@@ -5,6 +5,8 @@ const ramp = (y, a, b, top, bottom) => top + (bottom - top) * ((y - a) / (b - a)
 export const arrivals = {
   'Saloon stairs': [91.05, -6.77, 0, -0.62, null],
   'B Deck landing': [92.97, 0.86, Math.PI, -0.32, 'landing'],
+  Galley: [92.36, 2.49, Math.PI, -0.32, 'galley'],
+  'Serving pantry': [91.61, 4.12, 1.77, -0.18, null],
   'Freight hatch': [123.82, 2.71, 0.86, -0.51, null],
 }
 
@@ -22,11 +24,22 @@ export function boardingStep(nav, level, x, y, canWalk) {
     if (y < start) return canWalk(nav, x, y) ? null : false
     return y > end ? 'landing' : 'stair'
   }
-  if (level === 'landing') {
+  if (level === 'landing' || level === 'galley') {
+    const { door, room, equipment } = nav.access.galley
+    const inDoor = within(x, door[0] + 0.33, door[1] - 0.33)
+    const thresholdY = room[2]
+    if (y >= thresholdY) {
+      if (y < thresholdY + 0.36 && !inDoor) return false
+      if (!within(x, room[0] + 0.3, room[1] - 0.3) || y > room[3] - 0.3) return false
+      for (const [a, b, c, d] of Object.values(equipment))
+        if (within(x, a - 0.28, b + 0.28) && within(y, c - 0.28, d + 0.28)) return false
+      return 'galley'
+    }
+    if (inDoor && y >= landing[3] - 0.28) return 'landing'
     if (stairs && y <= end) return 'stair'
     if (moored && exit && y < threshold[1]) return 'boarding'
     if (y < end + 0.33 && !stairs && !(moored && exit)) return false
-    return within(x, landing[0] + 0.28, landing[1] - 0.28) && y <= landing[3] - 0.28 ? level : false
+    return within(x, landing[0] + 0.28, landing[1] - 0.28) && y <= landing[3] - 0.28 ? 'landing' : false
   }
   if (level === 'boarding') {
     if (!exit) return false
@@ -51,6 +64,7 @@ export function floorHeight(nav, level, y) {
 export const passages = {
   stair: 'Saloon stairs',
   landing: 'B Deck landing',
+  galley: 'Galley',
   boarding: 'Boarding stairs',
   stage: 'Boarding platform',
 }

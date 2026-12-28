@@ -112,11 +112,13 @@ assert.equal(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((
 assert.ok(gltf.images.every((i) => i.bufferView !== undefined))
 // A diagonal brace can pierce the promenade even with both ends outside it.
 // Test the actual triangles in the GLB, including the thickness of the wires.
-function verifyPromenadeClearance() {
+function verifyClearances() {
   const deck = new Box3(new Vector3(64 - 125, nav.floor, -17), new Vector3(94 - 125, -13, 17))
   const triangle = new Triangle()
   const bin = glb.byteOffset + 28 + glb.readUInt32LE(12)
-  let checked = 0
+  let checked = 0, sections = 0
+  // Swept volume of the covered tray through the two deck linings.
+  const throat = new Box3(new Vector3(92.86 - 125, -17.32, -4.85), new Vector3(93.43 - 125, -14.48, -4.23))
   function data(index) {
     const a = gltf.accessors[index]
     const view = gltf.bufferViews[a.bufferView]
@@ -124,7 +126,9 @@ function verifyPromenadeClearance() {
     const offset = bin + (view.byteOffset || 0) + (a.byteOffset || 0)
     return new Type(glb.buffer, offset, a.count * (a.type === 'VEC3' ? 3 : 1))
   }
-  for (const mesh of gltf.meshes.filter((m) => /^Ring \d+$/.test(m.name))) {
+  for (const mesh of gltf.meshes) {
+    const ring = /^Ring \d+$/.test(mesh.name)
+    if (!ring && !/^(Cabins saloon|Galley lining|Galley dumbwaiter)/.test(mesh.name)) continue
     for (const part of mesh.primitives) {
       const position = gltf.accessors[part.attributes.POSITION]
       if (position.max[0] < deck.min.x || position.min[0] > deck.max.x) continue
@@ -132,15 +136,21 @@ function verifyPromenadeClearance() {
       const indices = data(part.indices)
       for (let i = 0; i < indices.length; i += 3) {
         triangle.setFromAttributeAndIndices(xyz, indices[i], indices[i + 1], indices[i + 2])
-        checked++
-        assert.ok(!deck.intersectsTriangle(triangle), mesh.name + ' crosses the passenger deck')
+        if (ring) {
+          checked++
+          assert.ok(!deck.intersectsTriangle(triangle), mesh.name + ' crosses the passenger deck')
+        } else {
+          sections++
+          assert.ok(!throat.intersectsTriangle(triangle), mesh.name + ' blocks the tray shaft')
+        }
       }
     }
   }
+  assert.ok(sections > 0, 'No service shaft structure found')
   assert.ok(checked > 0, 'No hull framing found at the promenade')
   console.log('Checked', checked, 'hull frame triangles for passenger deck clearance.')
 }
-verifyPromenadeClearance()
+verifyClearances()
 
 // Verify the exported material links, including data maps that may be packed by Blender.
 function imageName(texture) {

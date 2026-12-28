@@ -11,11 +11,12 @@ const rooms = 1,
   starboard = 8,
   inboard = 9,
   // Leave 10–21 for the individual passenger room reflections.
-  aisleDoors = 22
+  aisleDoors = 22,
+  galleyGear = 23
 const bit = (layer) => 1 << layer
 // Layer 6 belongs to the washstand reflection.
 const occupied = bit(port) | bit(starboard) | bit(inboard)
-const all = ((1 << 6) - 1) | occupied | bit(aisleDoors)
+const all = ((1 << 6) - 1) | occupied | bit(aisleDoors) | bit(galleyGear)
 const accommodation = occupied | bit(rooms)
 
 // The two unbroken walls at ±5.7 m run from station 68 to 90. When the
@@ -45,7 +46,9 @@ export function assignLayers(ship) {
         // An open or closed leaf is visible down the aisle from the cargo hold.
         else if (root.userData.slidingDoor || /^Room_\d+_aisle_plate/.test(name)) layer = aisleDoors
         else layer = room
-      } else if (root.userData.bridgeSwitch || /^(Helm_|Control_car_switch)/.test(name))
+      } else if (root.userData.galley && !/^Galley_(lining|dumbwaiter|lift|order|switch)/.test(name))
+        layer = galleyGear
+      else if (root.userData.bridgeSwitch || /^(Helm_|Control_car_switch)/.test(name))
         layer = cockpit
       else if (/^Removable_(Port|Starboard)$/.test(name)) layer = fabric
       else if (
@@ -75,6 +78,12 @@ export function visibleLayers(mode, position, distance) {
     if (position.z > -5.63) mask &= ~bit(starboard)
     if (Math.abs(position.z) > 5.77) mask &= ~(bit(inboard) | bit(aisleDoors))
   }
+  // B Deck equipment can only be seen through the port stairwell. Keep
+  // both shaft hatches, the carriage, the walls and the whole stair approach.
+  // From forward of station 81 even the aftmost worktop projects onto the
+  // solid floor ahead of the opening. The opposite bank has no line through it.
+  if (station >= 64 && station <= 94 && position.y > -16 && position.y < -13 &&
+      (station < 81 || position.z < 1.6)) mask &= ~bit(galleyGear)
   if (station > 67) mask &= ~bit(cockpit)
   // The deck is open end to end. Only the sunken control car is below
   // the sightline to the hold. Restore it before reaching the ladder rim.

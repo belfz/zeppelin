@@ -1,3 +1,4 @@
+import { boardingStep } from '../src/boarding.js'
 import assert from 'node:assert/strict'
 import { canStand } from '../src/walk.js'
 import { readFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -246,6 +247,7 @@ try {
           yaw: Math.atan2(-outward.x, outward.z),
           pitch: -Math.atan2(0.25, distance),
           onBridge: !!n.userData.bridgeSwitch,
+          level: id === 'galley' ? 'galley' : null,
           bob: 0,
         }
         return { id, title: lighting.circuits.groups.get(id).title, pose }
@@ -253,7 +255,8 @@ try {
   })
   const nav = JSON.parse(readFileSync('public/deck.json', 'utf8'))
   async function approach(pose) {
-    assert.ok(canStand(nav, pose.x, pose.y, pose.onBridge), JSON.stringify(pose))
+    if (pose.level) assert.equal(boardingStep(nav, pose.level, pose.x, pose.y, canStand), pose.level)
+    else assert.ok(canStand(nav, pose.x, pose.y, pose.onBridge), JSON.stringify(pose))
     return page.evaluate(async (pose) => {
       Object.assign(window.lounge.walk, pose)
       await new Promise(requestAnimationFrame)
@@ -375,7 +378,7 @@ try {
   await shot('switch-off')
   assert.equal(await approach(pose), 'Turn on · Lounge')
   report.switches = plates.length
-  assert.equal(plates.length, 21)
+  assert.equal(plates.length, 22)
   console.log('Checked all switches, both aisle levers, blocked and distant use.')
   writeFileSync(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])

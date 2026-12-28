@@ -134,8 +134,26 @@ def ceramic():
     surface("ceramic",None,None,.012*orange_peel+.048*ripple,.235+.019*orange_peel+.024*ripple)
 
 
+def swirls():
+    # Overlapping circles of abrasive polish on the cold locker and ovens.
+    x, y = grid(256)
+    u, v = x * 4, y * 4
+    dx = (u + .5 * (np.floor(v) % 2)) % 1 - .5
+    dy = v % 1 - .68
+    top = dx**2 + dy**2 > .61**2
+    dy = np.where(top, dy + 1, dy)
+    dx = np.where(top, dx - .5 * np.sign(dx), dx)
+    phase = np.arctan2(dy, dx)
+    radial = np.sin(np.hypot(dx, dy) * 114)
+    grain = noise(x, y, 254, 254)
+    sheen = np.cos(2 * phase + .34)
+    surface("swirl", (187,192,189), 19*sheen + 4*radial + grain*3,
+            .026*radial + .016*grain, .33+.061*sheen+.019*grain, .72)
+
+
 if __name__ == "__main__":
     textiles()
     joinery()
     linoleum()
     ceramic()
+    swirls()

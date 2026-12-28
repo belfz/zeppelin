@@ -121,18 +121,19 @@ section(
         (4.56, -16, "Service lift" if galley else "Reserved for service lift"),
     ],
 )
-section(
-    126,
-    -25,
-    -8,
-    -2,
-    11,
-    88,
-    "Aurelia    /    126 m    •    S04",
-    "Moored     /     deck opening 2.00 × 1.80 m     /     skid 1.20 × 1.22 m     /     2.55 m trolley travel",
-    [
-        (1.4, -16, "Centre bypass"),
-        (4.55, -20.3, "Lifting axis"),
-        (7.1, -15, "Secured position"),
-    ],
-)
+if not galley:
+    section(
+        126,
+        -25,
+        -8,
+        -2,
+        11,
+        88,
+        "Aurelia    /    126 m    •    S04",
+        "Moored     /     deck opening 2.00 × 1.80 m     /     skid 1.20 × 1.22 m     /     2.55 m trolley travel",
+        [
+            (1.4, -16, "Centre bypass"),
+            (4.55, -20.3, "Lifting axis"),
+            (7.1, -15, "Secured position"),
+        ],
+    )

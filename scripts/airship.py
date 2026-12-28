@@ -15,7 +15,7 @@ from keel import fit_keel
 from passenger import promenade
 from bindings import volume
 from dining import dining_room
-import boarding
+import boarding, galley
 from cabin import fit_cabins
 from bathrooms import bathrooms, room_plan
 
@@ -122,6 +122,7 @@ circuit("bridge", "Pilots’ cabin")
 circuit("forward", "Forward service")
 circuit("keel", "Service walkway")
 circuit("cargo", "Hold & gallery")
+circuit("galley", "Galley")
 
 
 def fixture(key, circuit_id, x, y, z, output=12, reach=3.25, direction=(0, -1, 0), beam=145):
@@ -1007,12 +1008,14 @@ def lining_edge(x, z, s):
 
 
 box((79, 0, -12.86), (30, 28, 0.18), frame)
-boarding.slab(sys.modules[__name__], (64,94,-10.5,10.5), -16.13, .22, frame, boarding.STAIR)
+boarding.slab(sys.modules[__name__], (64,92,-10.5,10.5), -16.13, .22, frame, boarding.STAIR)
+boarding.slab(sys.modules[__name__], (92,94,-10.5,10.5), -16.13, .22, frame, galley.SHAFT)
 for x in range(64, 94):
     for z, mat in [(floor, carpet), (-13, ceiling)]:
-        if z == floor and 90 <= x < 92:
-            l,r,c,d = boarding.STAIR
-            for u,v in [(x,l),(l,x+1)] if x==90 else [(x,r),(r,x+1)]:
+        if z == floor and 90 <= x < 94:
+            l,r,c,d = boarding.STAIR if x < 92 else galley.SHAFT
+            breaks = sorted([x, x+1] + [e for e in (l,r) if x < e < x+1])
+            for u,v in zip(breaks,breaks[1:]):
                 low,high = [edge(k,z) for k in [u,v]]
                 if u>=l and v<=r:
                     M.face([(u,-low,z),(v,-high,z),(v,c,z),(u,c,z)],mat)
@@ -1152,9 +1155,13 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                     12,
                 )
             for x in range(a, b, 4):
-                tube((x, y, -16), (x, y, -11.2), 0.105, frame, 6)
+                # Keep the whole post behind the aft pantry bulkhead.
+                upright = 94.2 if x == 94 else x
+                tube((upright, y, -16), (upright, y, -11.2), 0.105, frame, 6)
                 if s == 1:
-                    tube((x, -w, -11.2), (x, w, -11.2), 0.095, iron)
+                    tube((upright, -w, -11.2), (upright, w, -11.2), 0.095, iron)
+                    if x == 94:
+                        tube((x, 0, -11.2), (upright, 0, -11.2), .085, iron)
                     light(x, 1.24 if x == 148 else 0, -11.55 if a == 148 else -11.3,
                           {48: "forward", 94: "keel", 148: "cargo"}[a], 13, 4.6,
                           row="gallery" if a == 148 else None)
@@ -1985,6 +1992,9 @@ tube((44.18,1.31,shelf_top),(44.18,1.31,-19.33),.03,brass,16)
 box((44.18,1.31,bridge_floor+1.418),(.218,.112,.274),instrument)
 switch("instruments","DIALS",44.18,1.254,0,bridge=True)
 M.finish("Control car switch plate", weld=True)
+group("12b   •   Galley switch")
+switch("galley","GALLEY",92.36,1.666,180,height=boarding.B-floor+1.41)
+M.finish("Galley switch plate",weld=True)["galley"]=True
 assert set(handles) == set(circuits)
 assert all(handles.count(key) <= (2 if key == "aisle" else 1) for key in circuits)
 bpy.data.objects.remove(prototype)
@@ -2066,6 +2076,7 @@ for name,color,pair in [
         signal["sector"]=name
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 access = boarding.build(sys.modules[__name__])
+access["galley"] = galley.install(sys.modules[__name__])
 nav = dict(
     access=access,
     passengerRooms=passenger_rooms,

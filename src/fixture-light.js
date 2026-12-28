@@ -23,6 +23,9 @@ export function fixtureGrid({ fixtures, rooms }) {
         const px = left + (u + 0.5) / scale
         const pz = (v + 0.5) / scale - 18
         const d2 = (px - x) ** 2 + (pz - z) ** 2
+        // The enclosed B Deck kitchen shares an elevation with the landing.
+        // Cut the light field at the partition rather than bleeding up to A Deck.
+        if (lower && x + 125 >= 64 && (z < -1.6) !== (pz < -1.6)) continue
         if (d2 > reach * reach || (!lower && zone(px, pz) !== room)) continue
         const offset = ((v + (lower ? height : 0)) * width + u) * 4
         let k = offset + 3
