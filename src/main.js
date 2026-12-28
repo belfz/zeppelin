@@ -378,7 +378,10 @@ async function start() {
         closeMenus()
         walk.releaseMouse()
       }
-      if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
+      // A regular Interior selection still starts beside the Lark. Leave the
+      // walker untouched when explicitly returning from an orbit inspection.
+      if (e.shiftKey && e.code === 'Digit3' && !walk.active) setMode('interior', null)
+      else if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
       if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
       if (e.code === 'KeyE') interact()

@@ -1,3 +1,4 @@
+import { batchCabins } from './seating.js'
 import { Frustum, Matrix4, Vector3 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mapDisplay } from './exposure.js'
@@ -25,6 +26,7 @@ export function cabinMirror(renderer, scene, ship, stats, nav) {
     if (layer !== undefined) root.traverse((node) => node.layers.enable(layer))
   }
   for (const child of scene.children) if (child.isLight) child.layers.enable(cabinLayer)
+  const originals = batchCabins(ship, scene)
   const mirror = new Reflector(panes[0].pane.geometry, {
     textureWidth: 512,
     textureHeight: 384,
@@ -69,7 +71,14 @@ export function cabinMirror(renderer, scene, ship, stats, nav) {
       const reflection = mirror.getReflectionCamera(camera)
       reflection.layers.set(cabinLayer)
       reflection.layers.enable(layer)
-      mirror.onBeforeRender(renderer, scene, camera)
+      originals.matrix.copy(ship.matrixWorld)
+      originals.matrixWorldNeedsUpdate = true
+      originals.visible = true
+      try {
+        mirror.onBeforeRender(renderer, scene, camera)
+      } finally {
+        originals.visible = false
+      }
       pane.material = mirror.material
       stats.mirror++
       return

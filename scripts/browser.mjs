@@ -165,15 +165,20 @@ try {
   await go('Cabins')
   await locked()
   // The cabin aisle is static. Its central pixels should only change when looking.
-  const view = () => page.screenshot({ clip: { x: 460, y: 300, width: 360, height: 200 } })
+  const view = async () => {
+    // Let the renderer consume the last coalesced pointer event before capture.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    return page.screenshot({ clip: { x: 460, y: 300, width: 360, height: 200 } })
+  }
   const before = await view()
   await page.mouse.move(690, 480, { steps: 4 })
   const after = await view()
   assert.ok(!before.equals(after), 'Moving the mouse should turn the camera without a button down')
   await freeCursor()
   assert.deepEqual(await tips(page), ['Click to look'])
+  const released = await view()
   await page.mouse.move(320, 260)
-  assert.ok(after.equals(await view()), 'Moving the released cursor should leave the camera still')
+  assert.ok(released.equals(await view()), 'Moving the released cursor should leave the camera still')
   await page.mouse.click(320, 260)
   await locked()
   assert.deepEqual(await tips(page), [])
@@ -219,6 +224,13 @@ try {
   await freeCursor()
   await prompt.click()
   await expectAction('Turn off · Lounge')
+  await go('Cabin 01')
+  await locked()
+  await page.keyboard.press('1')
+  await page.keyboard.press('2')
+  await page.keyboard.press('Shift+Digit3')
+  await locked()
+  assert.equal(await location.textContent(), 'Cabin 01')
   await go('Seating bay')
   await locked()
   assert.ok(await prompt.isHidden())
@@ -273,11 +285,26 @@ try {
   assert.ok(box.x >= 0 && box.x + box.width <= 390)
   // Touch uses the same contextual button without requiring a hardware keyboard.
   const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  if (url.startsWith('file:')) await touch.context().setOffline(true)
+  if (url.startsWith('file:')) {
+    await touch.context().setOffline(true)
+    // Older engines with gzip streams still need the atob path.
+    await touch.addInitScript(() => { delete Uint8Array.fromBase64 })
+  }
   await touch.goto(url)
   await touch.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await touch.tap('[data-mode=interior]')
   assert.deepEqual(await tips(touch), ['Joystick to walk', 'Drag to look'])
+  const cdp = await touch.context().newCDPSession(touch)
+  const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+  })
+  await touch.tap('#location')
+  await touch.locator('#list button').filter({ hasText: 'Cabins' }).tap()
+  const stick = await touch.locator('#joystick').boundingBox()
+  await finger('touchStart', stick.x + stick.width / 2, stick.y + stick.height / 2 + 38)
+  await touch.waitForFunction(() => document.querySelector('#location span').textContent === 'Forward service',
+    null, { timeout: 5000 })
+  await finger('touchEnd')
   for (const [name, title] of [
     ['Lounge', 'Lounge'],
     ['Galley', 'Galley'],
@@ -310,10 +337,13 @@ try {
       document.querySelector('#ladder span').textContent === word + ' · Cabin 01',
     verb, { timeout: 8000 },
   )
-  // Turn toward the entrance, then use only the touch prompt for the door.
-  await touch.keyboard.down('ArrowRight')
+  // Three horizontal swipes turn from the berths back toward the door.
+  for (let swipe = 0; swipe < 3; swipe++) {
+    await finger('touchStart', 60, 368)
+    for (let i = 1; i <= 8; i++) await finger('touchMove', 60 + i * 33, 368)
+    await finger('touchEnd')
+  }
   await cabinAction('Close and latch')
-  await touch.keyboard.up('ArrowRight')
   await touch.tap('#ladder')
   await cabinAction('Unlatch and open')
   await touch.tap('#ladder')

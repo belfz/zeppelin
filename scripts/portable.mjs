@@ -1,8 +1,11 @@
 // Bundle Vite's output as a double-clickable HTML file with no network requests.
+import { gzipSync } from 'node:zlib'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const load = (path) => readFileSync('dist' + path)
 const embedded = (path, type) => 'data:' + type + ';base64,' + load(path).toString('base64')
+// Keep the large binary out of the JS parser and the data URL loader.
+const model = gzipSync(load('/aurelia.glb')).toString('base64')
 const page = load('/index.html')
   .toString()
   .replace('</body>', '<!--\n' + load('/astronomy-license.txt') + load('/sky-credits.txt') + '-->\n</body>')
@@ -16,7 +19,6 @@ const page = load('/index.html')
   .replace(/<script type="module"[^>]+src="([^"]+)"><\/script>/, (_, path) => {
     const js = load(path)
       .toString()
-      .replaceAll('/aurelia.glb', embedded('/aurelia.glb', 'model/gltf-binary'))
       .replaceAll('/deck.json', embedded('/deck.json', 'application/json'))
       .replaceAll('/stars.json', embedded('/stars.json', 'application/json'))
       .replaceAll('/moon.jpg', embedded('/moon.jpg', 'image/jpeg'))
@@ -24,6 +26,7 @@ const page = load('/index.html')
       .replaceAll('/alps.jpg', embedded('/alps.jpg', 'image/jpeg'))
       .replace(/\/audio\/(engine|wind|frame|relay-on|relay-off)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
       .replace(/<\/script/gi, '<\\/script')
-    return '<script type="module">' + js + '</script>'
+    return '<script id="model-gzip" type="application/octet-stream">' + model +
+      '</script><script type="module">' + js + '</script>'
   })
 writeFileSync('dist/Aurelia.html', page)

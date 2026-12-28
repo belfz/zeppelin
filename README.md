@@ -4,13 +4,13 @@ A 250 m rigid airship built in Blender and explored with Three.js. This first it
 
 ## Explore
 
-Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures, sounds, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
+Open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). It contains the ship, textures, sounds, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
 
 | View | Controls |
 | --- | --- |
 | 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
-| 3 · Interior | Start beside the Lark in Scout bay. Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
+| 3 · Interior | Start beside the Lark in Scout bay. From Exterior or Cutaway, press **Shift+3** to return to your last position and viewing direction instead. Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
 | Walking and orbit | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
 
 **Fly the Lark** from **Interior → Scout bay**. Face the hanging biplane and press **E** or tap the prompt. After release, use **↑** to dive, **↓** to climb and **A/D** to bank. Hold **A** or **D** for a full roll. Let go a little early. Pitch and roll carry through release, then the wings ease upright and the nose settles more slowly. **Q/E** yaw left/right with wings level. Hold a climb or dive to loop, then add **A/D** for a barrel roll. The Lark cruises at 167 km/h. Hold **W** to reach 286 km/h or **S** to brake. The artificial horizon shows pitch and bank against fixed amber wings. **C** starts a timed course. **R** flies a return circuit. When the brake cue appears, hold **S** through capture. See the [flight guide and hangar study](docs/scout/README.md).
@@ -77,6 +77,7 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including all four bathrooms and showers and every cabin.
 - `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
+- `npm run test:walkthrough` checks the four cutaway pins, room arrivals, returning to a cabin, rendering differences and repeated sorties. See the [furnished walkthrough and performance comparison](docs/walkthrough/README.md).
 - `npm run test:performance` measures both display densities against the [rendering and interaction budgets](docs/performance/README.md) after a build.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
 - `node scripts/passenger-review.mjs` walks both promenades and the dining aisle, checks the mirror pass and captures the cabin with its lights on and off.
