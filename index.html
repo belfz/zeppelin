@@ -109,6 +109,16 @@
         <dt>Voyage time</dt>
         <dd><time id="voyage-time"></time></dd>
       </dl>
+      <label id="berth-control" for="berth">Ship state
+        <select id="berth">
+          <option value="flight">In flight</option>
+          <option value="moored">Moored preview</option>
+        </select>
+      </label>
+      <label id="hoist-control" hidden>Freight hoist
+        <input id="hoist" type="range" min="0" max="5" value="5" step="1" />
+      </label>
+      <div id="berth-status" role="status"></div>
       <label id="render-control" for="render-scale">Rendering
         <select id="render-scale">
           <option value="auto">Automatic</option>

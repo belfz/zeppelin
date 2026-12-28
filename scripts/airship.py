@@ -15,6 +15,7 @@ from keel import fit_keel
 from passenger import promenade
 from bindings import volume
 from dining import dining_room
+import boarding
 from cabin import fit_cabins
 from bathrooms import bathrooms, room_plan
 
@@ -382,7 +383,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
             if a < start or b > stop:
                 continue
             for i in range(72):
-                if (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
+                if boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
                     continue
                 ps, uv = zip(*[skin(x, j, side) for x, j in [(a, i), (a, i + 1), (b, i + 1), (b, i)]])
                 M.face(ps[::(-side)], fabric, uv[::(-side)], True)
@@ -413,7 +414,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
     for start, stop, panel in [(0.48, 30, "Bow"), (30, 210, "Removable"), (210, 250, "Stern")]:
         for x in range(max(2, ceil(start)), stop):
             for i in range(0, 72, 2):
-                if (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
+                if boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
                     continue
                 ps = []
                 for u, j in [(x, i), (x, i + 2), (x + 1, i + 2), (x + 1, i)]:
@@ -838,6 +839,13 @@ for x in stations:
             tube(node(j), node(j + 1), 0.049, frame, 4)
         if x < 240:
             for j in range(x, 15 if x == 5 else x + 15, 5):
+                if j == 90 and i in (16,17,18):
+                    for m,n in [(90,92),(94,95)]:
+                        tube(hull(m,a,-.24),hull(n,a,-.24),.076,frame,5)
+                    continue
+                if j == 125 and i == 19:
+                    tube(hull(127,a,-.24),hull(130,a,-.24),.076,frame,5)
+                    continue
                 if j == 45 and i == 18:
                     for m, n in [(45, 47), (48, 50)]:
                         tube(hull(m, a, -0.24), hull(n, a, -0.24), 0.076, frame, 5)
@@ -849,6 +857,9 @@ for x in stations:
                 # Anchor the diagonal wire beside the ladder well.
                 tube(hull(x, a, -0.49), (47, 0.65, -17.6), 0.021, iron, 4)
                 tube((47, 0.65, -17.6), hull(60, b, -0.49), 0.021, iron, 4)
+            elif x == 90 and i == 16:
+                for m,n in [(90,92),(94,105)]:
+                    tube(hull(m,a+(b-a)*(m-90)/15,-.49),hull(n,a+(b-a)*(n-90)/15,-.49),.021,iron,4)
             elif x == 60 and i in (14, 22):
                 # Break the two incoming diagonals at the forward bulkhead.
                 # Port runs under the floor, starboard above the window heads.
@@ -996,9 +1007,19 @@ def lining_edge(x, z, s):
 
 
 box((79, 0, -12.86), (30, 28, 0.18), frame)
-box((79, 0, -16.13), (30, 21, 0.22), frame)
+boarding.slab(sys.modules[__name__], (64,94,-10.5,10.5), -16.13, .22, frame, boarding.STAIR)
 for x in range(64, 94):
     for z, mat in [(floor, carpet), (-13, ceiling)]:
+        if z == floor and 90 <= x < 92:
+            l,r,c,d = boarding.STAIR
+            for u,v in [(x,l),(l,x+1)] if x==90 else [(x,r),(r,x+1)]:
+                low,high = [edge(k,z) for k in [u,v]]
+                if u>=l and v<=r:
+                    M.face([(u,-low,z),(v,-high,z),(v,c,z),(u,c,z)],mat)
+                    M.face([(u,d,z),(v,d,z),(v,high,z),(u,low,z)],mat)
+                else:
+                    M.face([(u,-low,z),(v,-high,z),(v,high,z),(u,low,z)],mat)
+            continue
         M.face([deck_y(u, z, s) for u, s in [(x, -1), (x + 1, -1), (x + 1, 1), (x, 1)]], mat)
     for s in (-1, 1):
         for a, b, mat in [(-16, -15.45, panel), (-15.45, -13.32, windows), (-13.32, -13, cream)]:
@@ -1085,7 +1106,10 @@ M.finish("Cabins saloon and promenades", weld=True)
 group("07   •   Service keel and freight")
 for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
     cargo = w == 10
-    box(((a + b) / 2, 0, -16.13), (b - a, 2 * w, 0.26), plate)
+    if cargo:
+        boarding.slab(sys.modules[__name__], (a,b,-w,w), -16.13,.26,plate,boarding.WELL)
+    else:
+        box(((a + b) / 2, 0, -16.13), (b - a, 2 * w, 0.26), plate)
     for s in (-1, 1):
         y = s * w
         barrier((a + b) / 2, y, b - a, 0.12)
@@ -2041,7 +2065,9 @@ for name,color,pair in [
         signal=M.finish(f"Running light {name} {j}",pos,weld=True)
         signal["sector"]=name
 # Bounds for the player's feet and the full-height partitions on the same station grid.
+access = boarding.build(sys.modules[__name__])
 nav = dict(
+    access=access,
     passengerRooms=passenger_rooms,
     doors=doors,
     electrical=dict(

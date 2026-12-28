@@ -1,3 +1,4 @@
+import { boarding } from './boarding.js'
 import { cabinMirror } from './cabin-mirror.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -218,6 +219,7 @@ export async function makeWorld(renderer, progress) {
   const cool = new T.Color(0x9ebaea)
   const skyWhite = new T.Color(0xe1ecff)
   let previousSky, capturedLight, capturedSky, lastDensity
+  const access = boarding(ship, nav, deckLighting)
   let nextProbe = 0,
     lastProbe
   const lastDirection = new T.Vector3()
@@ -309,5 +311,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, hubs, configure, update, deckLighting, setLoaded, textureQuality }
+  return { scene, ship, nav, access, hubs, configure, update, deckLighting, setLoaded, textureQuality }
 }

@@ -1,0 +1,155 @@
+// Coordinates stay in the ship frame. Deck identity disambiguates overlapping
+// walkable floors. Only the ends of each flight connect to another level.
+const within = (x, a, b) => x >= a && x <= b
+const ramp = (y, a, b, top, bottom) => top + (bottom - top) * ((y - a) / (b - a))
+export const arrivals = {
+  'Saloon stairs': [91.05, -6.77, 0, -0.62, null],
+  'B Deck landing': [92.97, 0.86, Math.PI, -0.32, 'landing'],
+  'Freight hatch': [123.82, 2.71, 0.86, -0.51, null],
+}
+
+export function boardingStep(nav, level, x, y, canWalk) {
+  const { stair, landing, threshold, foot, stage, moored } = nav.access
+  const [a, b, start, end] = stair
+  const stairs = within(x, a + 0.32, b - 0.32)
+  const exit = within(x, threshold[0] - 0.44, threshold[0] + 0.44)
+  if (!level) {
+    if (stairs && within(y, start, end)) return 'stair'
+    return canWalk(nav, x, y) ? null : false
+  }
+  if (level === 'stair') {
+    if (!stairs) return false
+    if (y < start) return canWalk(nav, x, y) ? null : false
+    return y > end ? 'landing' : 'stair'
+  }
+  if (level === 'landing') {
+    if (stairs && y <= end) return 'stair'
+    if (moored && exit && y < threshold[1]) return 'boarding'
+    if (y < end + 0.33 && !stairs && !(moored && exit)) return false
+    return within(x, landing[0] + 0.28, landing[1] - 0.28) && y <= landing[3] - 0.28 ? level : false
+  }
+  if (level === 'boarding') {
+    if (!exit) return false
+    return y >= threshold[1] ? 'landing' : y <= foot ? 'stage' : level
+  }
+  if (level === 'stage') {
+    if (exit && y > foot) return 'boarding'
+    return within(x, stage[0] + 0.28, stage[1] - 0.28) &&
+      within(y, stage[2] + 0.28, stage[3] - (exit ? 0 : 0.28))
+      ? level
+      : false
+  }
+  return false
+}
+
+export function floorHeight(nav, level, y) {
+  const { level: lower, stair, threshold, foot, ground } = nav.access
+  if (level === 'stair') return ramp(y, stair[2], stair[3], nav.floor, lower)
+  if (level === 'boarding') return ramp(y, threshold[1], foot, lower, ground)
+  return level === 'stage' ? ground : lower
+}
+export const passages = {
+  stair: 'Saloon stairs',
+  landing: 'B Deck landing',
+  boarding: 'Boarding stairs',
+  stage: 'Boarding platform',
+}
+
+// Inspection stops along the actual lift path, with no simulation clock dependency.
+export function rigPosition(plan, stop) {
+  const [, from, ground] = plan.loading
+  const [, to, deck] = plan.secured
+  const y = stop < 3 ? from : to
+  const z = [ground, -20.28, plan.transfer, plan.transfer, deck, deck][stop]
+  return { y, z, hook: stop === 5 ? -11.2 : z + plan.hookHeight, secured: stop === 5 }
+}
+
+export function boarding(ship, nav, lighting) {
+  const nodes = new Map()
+  for (const root of ship.children) {
+    const key = root.userData.accessPart
+    if (key) nodes.set(key, root)
+  }
+  const plan = nav.access
+  const fixed = nav.walls
+  const [a, b, c, d] = plan.well
+  const [x, y] = plan.secured
+  const guard = [a - 0.11, b + 0.11, c - 0.11, d + 0.11]
+  const skid = [x - 0.81, x + 0.81, y - 0.79, y + 0.79]
+  const occupied = ([a, b, c, d], p) =>
+    !p.level && within(p.x, a - 0.28, b + 0.28) && within(p.y, c - 0.28, d + 0.28)
+  function apply(moored, stop, player) {
+    if (!Number.isInteger(stop) || stop < 0 || stop > 5 || (!moored && stop !== 5)) return false
+    if (
+      !moored &&
+      (plan.stop < 5 ||
+        (player.level === 'landing' && player.y < plan.threshold[1] + 0.33 && player.x > 92) ||
+        ['boarding', 'stage'].includes(player.level))
+    )
+      return false
+    if (moored && !plan.moored && occupied(guard, player)) return false
+    const pose = rigPosition(plan, stop)
+    Object.assign(plan, { moored, stop, lashed: pose.secured })
+    nav.walls = fixed.concat(moored ? [guard, skid] : [skid])
+    for (const [id, root] of nodes) {
+      const state = root.userData.berthState
+      let visible = state === 'fixed' || state === (moored ? 'moored' : 'flight')
+      if (id === 'S04 lashings') visible = pose.secured
+      if (id === 'S04 sling') visible = !pose.secured
+      if (visible && !root.parent) ship.add(root)
+      if (!visible && root.parent) ship.remove(root)
+    }
+    const get = (name) => nodes.get('S04 ' + name)
+    for (const part of ['sling', 'test skid', 'block', 'trolley', 'falls']) get(part).position.z = -pose.y
+    get('sling').position.y = get('test skid').position.y = pose.z
+    get('block').position.y = pose.hook
+    get('falls').scale.y = -10.2 - pose.hook
+    lighting.geometryChanged()
+    return true
+  }
+  apply(false, 5, {})
+  return { apply }
+}
+
+export function inspectionControls(access, walk) {
+  const select = document.querySelector('#berth')
+  const box = document.querySelector('#hoist-control')
+  const slider = document.querySelector('#hoist')
+  const report = document.querySelector('#berth-status')
+  const names = ['On platform', 'Through hull', 'Above coaming', 'Over skid position', 'On deck', 'Secured']
+  function change() {
+    const moored = select.value === 'moored'
+    const plan = walk.nav.access
+    const ok = access.apply(moored, Number(slider.value), walk)
+    select.value = plan.moored ? 'moored' : 'flight'
+    slider.value = plan.stop
+    box.hidden = !plan.moored
+    slider.setAttribute('aria-valuetext', names[plan.stop])
+    report.textContent = ok
+      ? plan.moored
+        ? 'S04 · ' + names[plan.stop]
+        : ''
+      : moored
+        ? 'Step off the freight hatch first.'
+        : !plan.lashed
+          ? 'Move the hoist to Secured first.'
+          : 'Return to the landing before folding the stairs.'
+  }
+  select.onchange = slider.oninput = change
+  window.addEventListener('keydown', (event) => {
+    if (
+      !walk.nav.access.moored ||
+      event.repeat ||
+      document.querySelector('dialog').open ||
+      !document.querySelector('#voyage').hidden ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return
+    if (event.code === 'BracketLeft') slider.stepDown()
+    else if (event.code === 'BracketRight') slider.stepUp()
+    else return
+    change()
+  })
+}

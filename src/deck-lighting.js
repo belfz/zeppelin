@@ -152,7 +152,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       ? 'deck'
       : root.userData.bridgeSwitch || /^(Control_car|Helm_|Navigation_gondola)/.test(root.name)
         ? 'bridge'
-        : root.userData.switchCircuit || /^(Cargo|Cell|Ring|Keel|FORWARD|CONTROL)|Lining/.test(root.name)
+        : root.userData.switchCircuit || /^(S04|B_deck|Saloon_stair|Landing_balustrade|Boarding_storm)/.test(root.name) || /^(Cargo|Cell|Ring|Keel|FORWARD|CONTROL)|Lining/.test(root.name)
           ? 'inside'
           : 'hull'
     root.traverse((node) => {
