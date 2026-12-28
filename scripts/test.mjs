@@ -7,7 +7,7 @@ import './astronomy-test.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { canStand, stops, locationName, pilots, Walk } from '../src/walk.js'
-import { PerspectiveCamera, Vector2, Vector3 } from 'three'
+import { Box3, BufferAttribute, PerspectiveCamera, Triangle, Vector2, Vector3 } from 'three'
 import { route, views } from './lounge.mjs'
 import { cabinMix, loopBuffer } from '../src/ambience.js'
 import { VoyageClock, departure, origin, shipDirection } from '../src/voyage-clock.js'
@@ -108,6 +108,38 @@ for (const [prefix, count] of Object.entries({ Rotor: 4, Cell: 16, Removable: 4,
 const bounds = gltf.meshes.flatMap((m) => m.primitives.map((p) => gltf.accessors[p.attributes.POSITION]))
 assert.equal(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((b) => b.min[0])), 250)
 assert.ok(gltf.images.every((i) => i.bufferView !== undefined))
+// A diagonal brace can pierce the promenade even with both ends outside it.
+// Test the actual triangles in the GLB, including the thickness of the wires.
+function verifyPromenadeClearance() {
+  const deck = new Box3(new Vector3(64 - 125, nav.floor, -17), new Vector3(94 - 125, -13, 17))
+  const triangle = new Triangle()
+  const bin = glb.byteOffset + 28 + glb.readUInt32LE(12)
+  let checked = 0
+  function data(index) {
+    const a = gltf.accessors[index]
+    const view = gltf.bufferViews[a.bufferView]
+    const Type = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType]
+    const offset = bin + (view.byteOffset || 0) + (a.byteOffset || 0)
+    return new Type(glb.buffer, offset, a.count * (a.type === 'VEC3' ? 3 : 1))
+  }
+  for (const mesh of gltf.meshes.filter((m) => /^Ring \d+$/.test(m.name))) {
+    for (const part of mesh.primitives) {
+      const position = gltf.accessors[part.attributes.POSITION]
+      if (position.max[0] < deck.min.x || position.min[0] > deck.max.x) continue
+      const xyz = new BufferAttribute(data(part.attributes.POSITION), 3)
+      const indices = data(part.indices)
+      for (let i = 0; i < indices.length; i += 3) {
+        triangle.setFromAttributeAndIndices(xyz, indices[i], indices[i + 1], indices[i + 2])
+        checked++
+        assert.ok(!deck.intersectsTriangle(triangle), mesh.name + ' crosses the passenger deck')
+      }
+    }
+  }
+  assert.ok(checked > 0, 'No hull framing found at the promenade')
+  console.log('Checked', checked, 'hull frame triangles for passenger deck clearance.')
+}
+verifyPromenadeClearance()
+
 // Verify the exported material links, including data maps that may be packed by Blender.
 function imageName(texture) {
   return gltf.images[gltf.textures[texture.index].source].name
