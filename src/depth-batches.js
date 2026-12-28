@@ -23,7 +23,10 @@ export function depthBatches(ship, blockers, opaque) {
   }
   for (const root of ship.children) {
     // Exclude the travelling leaves in the enclosed passage from static joins.
-    if (root.userData.slidingDoor || root.userData.doorBolt) continue
+    if (root.userData.flightEffect || root.userData.slidingDoor || root.userData.doorBolt) continue
+    // Keep the parked hatch as the static occluder. Never bake the moving aircraft.
+    const part = root.userData.scoutPart
+    if (part && !part.startsWith('shell') && !part.startsWith('deck')) continue
     if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
     root.traverse((node) => {
       if (!node.isMesh || node.material.transparent) return

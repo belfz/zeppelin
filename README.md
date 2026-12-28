@@ -1,6 +1,6 @@
 # Aurelia · LZ 131
 
-A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The ship is stationary beneath a time-dependent sky above the Alps. The propellers turn independently.
+A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The viewer uses the airship as its reference frame beneath a time-dependent sky above the Alps. During a scout sortie, Aurelia cruises at 108 km/h. The propellers turn independently.
 
 ## Explore
 
@@ -10,10 +10,12 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 | --- | --- |
 | 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
-| 3 · Interior | Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
-| All views | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
+| 3 · Interior | Start beside the Lark in Scout bay. Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
+| Walking and orbit | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
 
-Start on the port promenade. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
+**Fly the Lark** from **Interior → Scout bay**. Face the hanging biplane and press **E** or tap the prompt. After release, use **↑** to dive, **↓** to climb and **A/D** to bank. Hold **A** or **D** for a full roll. Let go a little early. Pitch and roll carry through release, then the wings ease upright and the nose settles more slowly. **Q/E** yaw left/right with wings level. Hold a climb or dive to loop, then add **A/D** for a barrel roll. The Lark cruises at 167 km/h. Hold **W** to reach 286 km/h or **S** to brake. The artificial horizon shows pitch and bank against fixed amber wings. **C** starts a timed course. **R** flies a return circuit. When the brake cue appears, hold **S** through capture. See the [flight guide and hangar study](docs/scout/README.md).
+
+For a passenger tour, select **Promenade** from the location menu. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
 
 Select **Cabin 01** or take the first port door from the forward end of the cabin aisle. The switch just inside controls the ceiling light and the lamp over the mirror. Step between the berths and washstand to see the reflection change. The berth ladder and taps are decorative. Rooms 01–04 and 09–12 have 16 berths between them. Face the doorway and press **E** or tap the prompt to slide the door. Closing from inside also sets the privacy bolt. Repeat to unlatch and open. See the [walkthrough and performance notes](docs/passenger/README.md).
 
@@ -21,7 +23,7 @@ Choose **Interior → Bathrooms** to face WC 05. Turn around for 06, or walk one
 
 Walk around either end of the cabin block to reach the central aisle. To visit the pilots’ cabin, go forward through the opening marked **Forward / Control Car**. Follow the service walkway to the yellow rails. Press **E** or tap the prompt to descend. After landing, turn right to find the **BRIDGE** switch on the chart shelf. Press **E** to toggle the lights. Look back at the ladder and press **E** to climb up. You can also select **Pilots’ cabin** in the location menu or cutaway.
 
-Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the [aft inspection gallery](docs/inspection/README.md). Inspect the [freight bays and loading plan](docs/freight/README.md), including the empty bay S04. Compare the [working lights and freight shadows](docs/hold-light/README.md) at noon and midnight. Use the location menu at the top to jump between areas. Switching out of the interior preserves your position.
+Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the [aft inspection gallery](docs/inspection/README.md). Inspect the [freight bays and loading plan](docs/freight/README.md), including the empty bay S04. Compare the [working lights and freight shadows](docs/hold-light/README.md) at noon and midnight. Use the location menu at the top to jump between areas. Selecting **Interior** again returns you to Scout bay. A cutaway pin takes you directly to its marked location.
 
 At the aft end of the lounge, descend **Saloon stairs** to B Deck. Select **Help → Ship state → Moored preview** to walk down to the boarding platform. At **Freight hatch**, use **[** and **]** or the hoist slider in Help to inspect loading bay S04. See the [boarding route, ship sections and hoist clearances](docs/boarding/README.md).
 

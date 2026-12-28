@@ -17,6 +17,7 @@ export const stops = {
   Bathrooms: [77.05, -.15, Math.PI, -.12],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
   [pilots]: [44.2, 0, -Math.PI / 2, -0.14],
+  'Scout bay': [137.28, -3.68, 0.966, 0.285],
   'Cargo hold': [104.48, -1.42, 1.77, 0.075],
   'Aft gallery': [171, 0, -1.56, 0.15],
 }
@@ -28,6 +29,7 @@ export function locationName(x, y, onBridge = false) {
   if (x >= 123 && x <= 128 && y > 2 && y < 8.6) return 'Freight hatch'
   if (x > 90.4 && x < 94 && y >= 2 && y < 5.57) return 'Serving pantry'
   if (x >= 90.45 && x <= 91.65 && y < -5.69 && y > -7.3) return 'Saloon stairs'
+  if (x > 136 && x < 147.5 && Math.abs(y) < 5) return 'Scout bay'
   if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
   if (x > 68 && x < 90 && Math.abs(y) > 1.4 && Math.abs(y) < 5.7) {
@@ -115,7 +117,7 @@ export class Walk {
     this.nav = nav
     this.canvas = canvas
     this.onLookChange = onLookChange
-    this.go('Promenade')
+    this.go('Scout bay')
     document.addEventListener('pointerlockchange', () => {
       // A menu may have released mouse look while the lock request was in flight.
       if (document.pointerLockElement === canvas && (!this.active || !this.looking)) this.releaseMouse()

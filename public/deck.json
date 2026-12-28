@@ -1,4 +1,16 @@
 {
+ "scout": {
+  "station": 142.25,
+  "parked": -12.46,
+  "hook": 1.87,
+  "drop": 20,
+  "well": [
+   139,
+   147,
+   -4.45,
+   4.45
+  ]
+ },
  "access": {
   "stair": [
    90.45,
@@ -2311,7 +2323,7 @@
     "circuit": "cargo",
     "position": [
      18,
-     -11.98,
+     -9.83,
      0
     ],
     "direction": [
@@ -4504,6 +4516,16 @@
    "height": 2.559
   },
   {
+   "name": "Cargo P03-A machine",
+   "x": 120.5,
+   "y": -3.46,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P03-A",
+   "height": 1.509
+  },
+  {
    "name": "Cargo P03-B machine",
    "x": 120.5,
    "y": -6.87,
@@ -4544,6 +4566,16 @@
    "height": 1.2183
   },
   {
+   "name": "Cargo P05-B trunks",
+   "x": 130.5,
+   "y": -6.87,
+   "angle": 0.0,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "P05-B",
+   "height": 1.169
+  },
+  {
    "name": "Cargo P06-A cases",
    "x": 135.5,
    "y": -3.46,
@@ -4562,16 +4594,6 @@
    "depth": 1.812,
    "consignment": "P06-B",
    "height": 2.449
-  },
-  {
-   "name": "Cargo P07-A machine",
-   "x": 140.5,
-   "y": -3.46,
-   "angle": 0.0,
-   "width": 2.46,
-   "depth": 1.812,
-   "consignment": "P07-A",
-   "height": 1.509
   },
   {
    "name": "Cargo P08-B parts",
@@ -4654,6 +4676,16 @@
    "height": 1.509
   },
   {
+   "name": "Cargo S06-A mail",
+   "x": 135.5,
+   "y": 3.46,
+   "angle": 3.1415927410125732,
+   "width": 2.46,
+   "depth": 1.812,
+   "consignment": "S06-A",
+   "height": 1.2183
+  },
+  {
    "name": "Cargo S06-B trunks",
    "x": 135.5,
    "y": 6.87,
@@ -4664,16 +4696,6 @@
    "height": 1.169
   },
   {
-   "name": "Cargo S07-A mail",
-   "x": 140.5,
-   "y": 3.46,
-   "angle": 3.1415927410125732,
-   "width": 2.46,
-   "depth": 1.812,
-   "consignment": "S07-A",
-   "height": 1.2183
-  },
-  {
    "name": "Cargo S07-B optics",
    "x": 140.5,
    "y": 6.87,
@@ -4682,16 +4704,6 @@
    "depth": 1.812,
    "consignment": "S07-B",
    "height": 2.009
-  },
-  {
-   "name": "Cargo S08-A trunks",
-   "x": 145.5,
-   "y": 3.46,
-   "angle": 3.1415927410125732,
-   "width": 2.46,
-   "depth": 1.812,
-   "consignment": "S08-A",
-   "height": 1.169
   },
   {
    "name": "Cargo Tool locker",
@@ -4851,6 +4863,16 @@
     ]
    },
    {
+    "id": "P03-A",
+    "bay": "P03",
+    "kind": "machine",
+    "position": [
+     120.5,
+     -3.46,
+     -16
+    ]
+   },
+   {
     "id": "P03-B",
     "bay": "P03",
     "kind": "machine",
@@ -4891,6 +4913,16 @@
     ]
    },
    {
+    "id": "P05-B",
+    "bay": "P05",
+    "kind": "trunks",
+    "position": [
+     130.5,
+     -6.87,
+     -16
+    ]
+   },
+   {
     "id": "P06-A",
     "bay": "P06",
     "kind": "cases",
@@ -4907,16 +4939,6 @@
     "position": [
      135.5,
      -6.87,
-     -16
-    ]
-   },
-   {
-    "id": "P07-A",
-    "bay": "P07",
-    "kind": "machine",
-    "position": [
-     140.5,
-     -3.46,
      -16
     ]
    },
@@ -5001,6 +5023,16 @@
     ]
    },
    {
+    "id": "S06-A",
+    "bay": "S06",
+    "kind": "mail",
+    "position": [
+     135.5,
+     3.46,
+     -16
+    ]
+   },
+   {
     "id": "S06-B",
     "bay": "S06",
     "kind": "trunks",
@@ -5011,32 +5043,12 @@
     ]
    },
    {
-    "id": "S07-A",
-    "bay": "S07",
-    "kind": "mail",
-    "position": [
-     140.5,
-     3.46,
-     -16
-    ]
-   },
-   {
     "id": "S07-B",
     "bay": "S07",
     "kind": "optics",
     "position": [
      140.5,
      6.87,
-     -16
-    ]
-   },
-   {
-    "id": "S08-A",
-    "bay": "S08",
-    "kind": "trunks",
-    "position": [
-     145.5,
-     3.46,
      -16
     ]
    }

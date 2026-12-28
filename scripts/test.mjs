@@ -1,3 +1,4 @@
+import { verifyScout } from './scout-test.mjs'
 import { verifyAccess } from './boarding-test.mjs'
 import { verifyBathrooms } from './bathroom-test.mjs'
 import { verifyIndex } from './index-test.mjs'
@@ -76,6 +77,7 @@ const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
 verifyCircuits(nav.electrical,gltf,glb)
 verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
+verifyScout(nav, gltf, glb)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))
   .map(({ translation: [x, , z] }) => ({ x: x + 125, y: -z }))
@@ -542,6 +544,11 @@ sampleFrames(50 * 36, 16.7)
 assert.equal(density.scale, 1.5)
 sampleFrames(360, 33)
 assert.equal(density.scale, 0.75)
+assert.equal(density.sample(16, true), 1.5)
+for (let i = 0; i < 180; i++) density.sample(33, true)
+assert.equal(density.scale, 1.125)
+for (let i = 0; i < 540; i++) density.sample(16, true)
+assert.equal(density.scale, 1.5)
 assert.equal(density.reset('native', 3, 1440 * 900), 2)
 sampleFrames(360, 33)
 assert.equal(density.scale, 2)

@@ -277,11 +277,11 @@ def build_freight(mesh, material, place, furniture, floor):
         "P": [
             ("optics", "mail"),
             ("trunks", "parts"),
-            (None, "machine"),
+            ("machine", "machine"),
             ("parts", "trunks"),
-            ("mail", None),
+            ("mail", "trunks"),
             ("cases", "instruments"),
-            ("machine", None),
+            (None, None),
             (None, "parts"),
         ],
         "S": [
@@ -290,9 +290,9 @@ def build_freight(mesh, material, place, furniture, floor):
             ("cases", "mail"),
             (None, None),
             ("instruments", "machine"),
-            (None, "trunks"),
-            ("mail", "optics"),
-            ("trunks", None),
+            ("mail", "trunks"),
+            (None, "optics"),
+            (None, None),
         ],
     }
     for side, pairs in plan.items():
@@ -325,13 +325,14 @@ def build_freight(mesh, material, place, furniture, floor):
         x = bay["start"] + 2.5
         s = -1 if i < 8 else 1
         # Permanent enamel number plates and recessed deck fittings stay on unload.
-        shop.panel((x, s * 2.15, floor + 0.012), (s * 0.89, 0, 0), (0, s * 0.44, 0), 16 + i, True)
+        shop.panel((x, s * (4.8 if x>139 else 2.15), floor + 0.012), (s * 0.89, 0, 0), (0, s * 0.44, 0), 16 + i, True)
         shop.box((x, s * 9.91, floor + 1.51), (1, 0.052, 0.5), STEEL)
         shop.sign((x, s * 9.88, floor + 1.51), 0.99, 0.49, (0, -s), i)
         for u in (-0.41, 0.41):
             shop.box((x + u, s * 9.96, floor + 1.20), (0.04, 0.04, 0.48), STEEL)
         for u in (-0.92, 0.92):
             for v in (2.61, 4.31, 6.02, 7.72):
+                if x>139 and v<5: continue
                 c = (x + u, s * v, floor + 0.018)
                 shop.box(c, (0.22, 0.126, 0.024), STEEL)
                 shop.hoop((c[0], c[1], floor + 0.038), (0.066, 0, 0), (0, 0.037, 0.005), 0.009, ALLOY, 10)

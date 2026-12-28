@@ -1,3 +1,5 @@
+import { flightDeck } from './flight.js'
+import { boardPrompt } from './sortie.js'
 import { arrivals, inspectionControls } from './boarding.js'
 import { Eyes, meter } from './exposure.js'
 import { RenderScale } from './render-scale.js'
@@ -115,11 +117,21 @@ async function start() {
   const doors = roomDoors(world.ship, world.nav)
   const switches = shipSwitches(world.ship, circuits)
   const relay = (station, on) => ambience.relay(station, walk, on)
+  const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
+  const scout = flightDeck(world, walk, camera, ambience, voyage, touch, () => {
+    camera.up.set(0, 1, 0)
+    setMode('interior', null)
+  })
+  const { flight } = scout
   function available() {
     return walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
   }
   function interact() {
     if (!available()) return
+    if (scout.board()) {
+      ladder.hidden = true
+      return
+    }
     const target = switches.focus(camera)
     if (target) {
       circuits.toggle(target.id)
@@ -147,6 +159,7 @@ async function start() {
     resetDensity()
     renderer.setSize(innerWidth, innerHeight, false)
     camera.aspect = innerWidth / innerHeight
+    if (flight.active) return
     camera.far = Math.max(1650, 1200 / camera.aspect)
     const halfWidth = Math.min(0.59, 0.87 * camera.aspect)
     const previous = homeDistance
@@ -162,7 +175,6 @@ async function start() {
       : 2 * T.MathUtils.radToDeg(Math.atan(halfWidth / camera.aspect))
     camera.updateProjectionMatrix()
   }
-  const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
   const sampleSky = skySampler()
   const panel = voyagePanel(voyage, () => {
     closeMenus()
@@ -179,7 +191,7 @@ async function start() {
     closeMenus()
     if (walk.active) {
       jump = true
-      walk.go('Promenade')
+      walk.go('Scout bay')
       return
     }
     controls.enableDamping = false
@@ -231,7 +243,7 @@ async function start() {
     const shift = T.MathUtils.clamp(offset * weight * 0.894, -0.235, 0.235)
     camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
   }
-  function setMode(next, stop) {
+  function setMode(next, stop = 'Scout bay') {
     jump = true
     mode = next
     walk.keys.clear()
@@ -280,7 +292,7 @@ async function start() {
   buttons.forEach(
     (b) =>
       (b.onclick = () => {
-        if (mode !== b.dataset.mode) setMode(b.dataset.mode)
+        if (mode !== b.dataset.mode || mode === 'interior') setMode(b.dataset.mode)
       }),
   )
   for (const stop of Object.keys({ ...stops, ...arrivals })) {
@@ -357,6 +369,7 @@ async function start() {
   )
   window.addEventListener('keydown', (e) => {
     if (help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (flight.active) return scout.keydown(e)
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return
@@ -376,16 +389,16 @@ async function start() {
   window.addEventListener('resize', resize)
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
-    setMode('interior')
+    setMode('interior', 'Promenade')
     window.lounge = {
       walk, camera, renderer, voyage, controls, lighting: world.deckLighting,
-      ship: world.ship, setLoaded: world.setLoaded, switches, T,
+      flight, ship: world.ship, setLoaded: world.setLoaded, switches, T,
     }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
-    const scale = resolution.sample(time - last)
+    const scale = resolution.sample(time - last, flight.phase === 'flying')
     if (scale) renderer.setPixelRatio(scale)
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
@@ -395,7 +408,9 @@ async function start() {
     circuits.advance(dt, relay)
     switches.update(dt)
     doors.update(dt, walk)
-    if (walk.active) {
+    if (flight.active) {
+      scout.update(dt, sky)
+    } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, dt)
       ambience.update(walk)
@@ -404,7 +419,7 @@ async function start() {
       const target = canInteract && switches.focus(camera)
       let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
-        : (canInteract && doors.focus(camera, walk)?.label) || walk.ladderAction
+        : (canInteract && doors.focus(camera, walk)?.label) || boardPrompt(walk) || walk.ladderAction
       if (target?.id === 'instruments') {
         const power = circuits.level(target.id)
         action = power === 1 ? 'Dim · Instruments' : power ? 'Turn off · Instruments' : 'Brighten · Instruments'
@@ -419,8 +434,10 @@ async function start() {
       if (mode === 'cutaway') updatePins()
     }
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
-    world.update(mode, camera, dt, sky)
-    renderer.toneMappingExposure = eyes.update(meter(mode, walk, sky, circuits), dt, jump)
+    const outside = flight.active && flight.lift > 0.32
+    const view = outside ? 'exterior' : mode
+    world.update(view, camera, dt, sky)
+    renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, jump)
     jump = false
     renderer.render(world.scene, camera)
     if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.(sky)

@@ -114,7 +114,8 @@ try {
   await page.keyboard.press('3')
   await locked()
   await soundState('playing')
-  assert.equal(await location.textContent(), 'Cargo hold')
+  assert.equal(await location.textContent(), 'Scout bay')
+  await go('Cargo hold')
   const prompt = page.locator('#ladder')
   const expectAction = async (text) => {
     await prompt.waitFor({ state: 'visible', timeout: 5000 })
@@ -200,9 +201,10 @@ try {
   assert.ok(await page.locator('#ladder').isHidden())
   await page.keyboard.press('1')
   await page.keyboard.press('3')
-  assert.equal(await location.textContent(), 'Pilots’ cabin')
+  assert.equal(await location.textContent(), 'Scout bay')
+  await go('Promenade')
   await page.keyboard.press('r')
-  await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Promenade')
+  await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Scout bay')
   // The same switch keeps its state after crossing the ship and using the ladder.
   await go('Lounge')
   await locked()
@@ -318,7 +320,7 @@ try {
     'Audio passed: real output, two loops, frame cues, keyboard and button mute, volume, camera fades.',
   )
   console.log(
-    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, retained location, walking into service, ladder down and up, pilots’ cabin, room menu, grouped wall switches, touch, mute, help, narrow layout.',
+    'Browser passed: orbit, zoom, reset, cutaway jump, mouse look, cursor release and recapture, scout bay entry, walking into service, ladder down and up, pilots’ cabin, room menu, grouped wall switches, touch, mute, help, narrow layout.',
   )
 } finally {
   await browser.close()

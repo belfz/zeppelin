@@ -1,3 +1,6 @@
+import { topSpeed } from './sortie.js'
+import { radialBuffers, radialEngine } from './radial.js'
+
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
 export function cabinMix({ x, y, yaw, onBridge }, hubs) {
   let weight = 0
@@ -154,6 +157,40 @@ export class Ambience {
       this.failed = true
       this.notify()
       console.warn('Interior sound unavailable', error)
+    }
+  }
+
+  // Split the radial engine pulses from the underlying ship rumble. Reuse
+  // the existing master bus so mute, volume and tab suspension still apply.
+  fly(flight, impact = false) {
+    if (!this.frame) return
+    const ctx = this.context
+    const now = ctx.currentTime
+    if (!flight) {
+      this.drive?.stop()
+      this.drive = null
+      this.nextUpdate = 0
+      return
+    }
+    if (!this.audible) return
+    if (!this.drive) {
+      this.radial ??= radialBuffers(ctx)
+      this.drive = radialEngine(ctx, this.radial, this.master)
+    }
+    this.drive.update(flight, now)
+    const moving = flight.paused || flight.phase === 'crash' ? 0 : 1
+    this.wind.setTargetAtTime(moving * (0.12 + 0.88 * (flight.speed / topSpeed) ** 2), now, 0.18)
+    this.engine.setTargetAtTime(moving * 0.42 / (1 + flight.distance / 58), now, 0.2)
+    this.direction.pan.setTargetAtTime(0, now, .15)
+    this.filter.frequency.setTargetAtTime(2600, now, .3)
+    if (impact) {
+      const hit = ctx.createBufferSource()
+      hit.buffer = this.relayOn
+      hit.playbackRate.value = flight.phase === 'crash' ? .31 : .67
+      const gain = ctx.createGain()
+      gain.gain.value = .6
+      hit.connect(gain).connect(this.master)
+      hit.start()
     }
   }
 

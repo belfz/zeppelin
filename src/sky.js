@@ -157,6 +157,7 @@ function starField(catalog, uniforms) {
         flux = hue*(.25+brightness*.98)*transmission*(1.-nautical)*(1.-.6*lunar)
           *smoothstep(.005,.012,distance(d,toMoon));
         gl_Position = projectionMatrix*modelViewMatrix*vec4(d*1090.,1.);
+        gl_Position.z = gl_Position.w;
         gl_PointSize = (2.1+3.3*brightness*brightness)*pixelRatio;
       }`,
       fragmentShader: /* glsl */ `
@@ -201,6 +202,8 @@ export function createSky(map, clouds, moonMap, catalog) {
       void main(){
         ray = position;
         gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
+        // The scout can see the carrier beyond the 1.1 km sky sphere.
+        gl_Position.z = gl_Position.w;
       }`,
       fragmentShader: skyFragment,
       side: T.BackSide,
