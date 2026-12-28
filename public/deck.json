@@ -49,7 +49,67 @@
    1.055
   ],
   "hookHeight": 2.4,
-  "transfer": -14.62
+  "transfer": -14.62,
+  "galley": {
+   "room": [
+    86.2,
+    93.85,
+    1.6,
+    5.68
+   ],
+   "door": [
+    90.55,
+    91.95
+   ],
+   "equipment": {
+    "cold": [
+     86.21,
+     87.62,
+     4.52,
+     5.68
+    ],
+    "range": [
+     87.62,
+     89.76,
+     4.47,
+     5.68
+    ],
+    "preparation": [
+     89.76,
+     92.03,
+     4.68,
+     5.68
+    ],
+    "wash": [
+     86.25,
+     89.99,
+     1.6,
+     2.52
+    ],
+    "lift": [
+     92.39,
+     93.85,
+     3.83,
+     5.25
+    ]
+   },
+   "shaft": [
+    92.62,
+    93.8,
+    3.94,
+    5.14
+   ],
+   "provisions": [
+    "Galley stores 01",
+    "Galley stores 02",
+    "Galley stores 03",
+    "Galley stores 04",
+    "Galley stores 05",
+    "Galley stores 06",
+    "Galley stores 07",
+    "Galley stores 08"
+   ]
+  }
  },
  "passengerRooms": [
   {
@@ -311,6 +371,11 @@
    {
     "id": "cargo",
     "title": "Hold & gallery",
+    "minimum": 0.1
+   },
+   {
+    "id": "galley",
+    "title": "Galley",
     "minimum": 0.1
    }
   ],
@@ -2780,6 +2845,168 @@
     "output": 8,
     "reach": 2.98,
     "color": "ffd197"
+   },
+   {
+    "id": "galley-87.35",
+    "circuit": "galley",
+    "position": [
+     -37.65,
+     -16.52,
+     -3.63
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 169,
+    "output": 9.3,
+    "reach": 3.02,
+    "color": "ffd197"
+   },
+   {
+    "id": "galley-89.44",
+    "circuit": "galley",
+    "position": [
+     -35.56,
+     -16.52,
+     -3.63
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 169,
+    "output": 9.3,
+    "reach": 3.02,
+    "color": "ffd197"
+   },
+   {
+    "id": "galley-91.58",
+    "circuit": "galley",
+    "position": [
+     -33.42,
+     -16.52,
+     -3.63
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 169,
+    "output": 9.3,
+    "reach": 3.02,
+    "color": "ffd197"
+   },
+   {
+    "id": "galley-93.12",
+    "circuit": "galley",
+    "position": [
+     -31.88,
+     -16.52,
+     -2.92
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 169,
+    "output": 9.3,
+    "reach": 3.02,
+    "color": "ffd197"
+   },
+   {
+    "id": "galley-task-0",
+    "circuit": "galley",
+    "position": [
+     -36.27,
+     -16.717,
+     -4.78
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 153,
+    "output": 3.55,
+    "reach": 1.98,
+    "color": "ffd197"
+   },
+   {
+    "id": "galley-task-1",
+    "circuit": "galley",
+    "position": [
+     -34.16,
+     -16.717,
+     -4.96
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 153,
+    "output": 3.55,
+    "reach": 1.98,
+    "color": "ffd197"
+   },
+   {
+    "id": "galley-task-2",
+    "circuit": "galley",
+    "position": [
+     -36.62,
+     -16.717,
+     -2.25
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 153,
+    "output": 3.55,
+    "reach": 1.98,
+    "color": "ffd197"
+   },
+   {
+    "id": "pantry-0",
+    "circuit": "dining",
+    "position": [
+     -31.854,
+     -13.959,
+     -3.155
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 169,
+    "output": 3.8,
+    "reach": 2.16,
+    "color": "ffd197"
+   },
+   {
+    "id": "pantry-1",
+    "circuit": "dining",
+    "position": [
+     -32.5,
+     -13.959,
+     -4.541
+    ],
+    "direction": [
+     0,
+     -1,
+     0
+    ],
+    "beam": 169,
+    "output": 3.8,
+    "reach": 2.16,
+    "color": "ffd197"
    }
   ],
   "rooms": [
@@ -3467,6 +3694,18 @@
    91.65,
    -1.6375000000000002,
    -1.5625
+  ],
+  [
+   92.4,
+   93.852,
+   3.83,
+   5.25
+  ],
+  [
+   93.02999999999999,
+   93.89,
+   2.0869999999999997,
+   3.899
   ]
  ],
  "furniture": [

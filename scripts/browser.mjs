@@ -270,6 +270,7 @@ try {
   await touch.tap('[data-mode=interior]')
   for (const [name, title] of [
     ['Lounge', 'Lounge'],
+    ['Galley', 'Galley'],
     ['Cargo hold', 'Hold & gallery'],
   ]) {
     await touch.tap('#location')

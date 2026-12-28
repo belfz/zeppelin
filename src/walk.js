@@ -26,6 +26,7 @@ export function locationName(x, y, onBridge = false) {
   if (x >= 148) return 'Aft gallery'
   // Include the entrance controls on the last bay of the service walkway.
   if (x >= 123 && x <= 128 && y > 2 && y < 8.6) return 'Freight hatch'
+  if (x > 90.4 && x < 94 && y >= 2 && y < 5.57) return 'Serving pantry'
   if (x >= 90.45 && x <= 91.65 && y < -5.69 && y > -7.3) return 'Saloon stairs'
   if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'

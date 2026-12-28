@@ -47,8 +47,11 @@ await review('passenger', async (page, output, errors) => {
         poses.push([x, side * 10.5, (side > 0 ? Math.PI : 0) + (x < 79 ? side : -side) * .81])
       }
     }
-    for (const [x, y, yaw] of poses) {
-      Object.assign(walk, { x, y, yaw, pitch: -.19, bob: 0 })
+    for (const x of [80.99, 81, 81.01]) poses.push([x, -11.96, .68, -.42])
+    for (const y of [-1.61, -1.6, -1.59]) poses.push([92.2, y, -1.87, -.69])
+    poses.push([91.05, -6.77, 0, -.62], [91.61, 4.12, 1.77, -.18])
+    for (const [x, y, yaw, pitch = -.19] of poses) {
+      Object.assign(walk, { x, y, yaw, pitch, bob: 0 })
       await new Promise(requestAnimationFrame)
       const mask = camera.layers.mask
       const a = pixels()

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector2 } from 'three'
-import { boarding, arrivals, rigPosition } from '../src/boarding.js'
+import { boarding, boardingStep, arrivals, rigPosition } from '../src/boarding.js'
 import { Walk, canStand } from '../src/walk.js'
 
 export function verifyAccess(data, gltf) {
@@ -38,6 +38,43 @@ export function verifyAccess(data, gltf) {
     assert.equal(p.update(camera, 0), name)
     if (!p.level) assert.ok(canStand(nav, p.x, p.y))
   }
+  // From beside the last dining table, cross aft of the cabins, turn
+  // down the stair, walk through the landing to the range and retrace.
+  Object.assign(p, { x: 92.01, y: 7.07, level: null, yaw: 0, pitch: 0 })
+  p.update(camera, 0)
+  pace('KeyS', 346)
+  pace('KeyA', 24)
+  pace('KeyW', 257)
+  assert.equal(p.level, 'galley')
+  pace('KeyA', 60)
+  assert.ok(Math.abs(p.x - 88.65) < 0.01)
+  pace('KeyW', 40)
+  assert.ok(p.y > 4.12 && p.y < 4.2)
+  pace('KeyS', 16)
+  pace('KeyD', 60)
+  pace('KeyS', 257)
+  assert.equal(p.level, null)
+  pace('KeyD', 24)
+  pace('KeyW', 346)
+  assert.ok(Math.abs(p.x - 92.01) < 0.01 && Math.abs(p.y - 7.07) < 0.05)
+  const { equipment, provisions } = plan.galley
+  for (const [a, b, c, d] of Object.values(equipment))
+    assert.equal(boardingStep(nav, 'galley', (a + b) / 2, (c + d) / 2, canStand), false)
+  for (const [x, y] of [
+    [87, 3.98],
+    [88.64, 3.53],
+    [89.93, 2.95],
+    [91.14, 4.14],
+    [92.02, 4.26],
+  ])
+    assert.equal(boardingStep(nav, 'galley', x, y, canStand), 'galley')
+  assert.ok(!canStand(nav, 93.12, 4.53))
+  const jars = gltf.nodes.filter((n) => n.extras?.provision)
+  assert.equal(jars.length, provisions.length)
+  assert.equal(new Set(jars.map((n) => n.mesh)).size, 3)
+  assert.equal(gltf.nodes.filter((n) => n.extras?.trayId).length, 2)
+  assert.equal(gltf.nodes.filter((n) => n.extras?.liftCarriage).length, 1)
+  console.log('Walked dining room to galley and back. Checked the pantry, lift, workstations and provisions.')
   p.go('Saloon stairs')
   p.update(camera, 0)
   pace('KeyW', 165)

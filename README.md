@@ -25,6 +25,8 @@ Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and o
 
 At the aft end of the lounge, descend **Saloon stairs** to B Deck. Select **Help → Ship state → Moored preview** to walk down to the boarding platform. At **Freight hatch**, use **[** and **]** or the hoist slider in Help to inspect loading bay S04. See the [boarding route, ship sections and hoist clearances](docs/boarding/README.md).
 
+Walk straight across the B Deck landing from the foot of the stairs into the **Galley**. The switch inside the door powers the whole kitchen. Upstairs the **Serving pantry** is beside the dining sideboard. See [the kitchen, service lift and sections](docs/galley/README.md).
+
 ## Rendering
 
 Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained slow frames and keeps menus and text at screen resolution. Full resolution uses up to 2× display density. Economy caps rendering at 1× and uses a smaller hull texture. Changes last for the session. See the [matched views and measurements](docs/performance/README.md).

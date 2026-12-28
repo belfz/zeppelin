@@ -52,7 +52,7 @@ export function verifyCircuits(plan, gltf, glb) {
   // Each room owns its window row. The opposite side and aisle stay lit.
   for (const [group, members, count] of [
     ['lounge', /^(lounge|sconce|port-walk)-/, 24],
-    ['dining', /^(dining|starboard-walk)-/, 20],
+    ['dining', /^(dining|starboard-walk|pantry)-/, 22],
   ]) {
     assert.equal(fixtures.filter((f) => members.test(f.id)).length, count)
     panel.toggle(group)
@@ -89,7 +89,7 @@ export function verifyCircuits(plan, gltf, glb) {
     const expected = id === 'aisle' ? 2 : 1
     assert.equal(controls.filter((n) => n.extras.switchCircuit === id).length, expected, id)
   }
-  assert.equal(controls.length, 21)
+  assert.equal(controls.length, 22)
   const seen = new Set()
   const bin = 28 + glb.readUInt32LE(12)
   function data(index, n) {
