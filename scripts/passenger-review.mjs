@@ -32,11 +32,16 @@ await review('passenger', async (page, output, errors) => {
   await view('bureau', [86.14, -8.97, 0, -.19])
   await view('writing', [86.04, -7.22, -.71, -.77])
   await view('sash', [76.34, 11.9, .92, -.48])
+  await view('dining', stops['Dining room'])
+  await view('restaurant', [67.22, 9.18, 1.87, -.16])
+  await view('service', [73.5, 8.66, Math.PI, -.84])
+  await view('linen', [78.97, 8.32, -1.99, -.46])
+  await view('sideboard', [91.68, 7.54, Math.PI / 2, -.18])
   // Use the ordinary walk controller from both end passages, including the posts.
   await page.evaluate(async () => {
     const { walk } = window.lounge
-    for (const sign of [-1, 1]) {
-      Object.assign(walk, { x: sign < 0 ? 65 : 93, y: 10.5 * sign, yaw: -sign * Math.PI / 2, pitch: -.11 })
+    for (const [sign, y] of [[-1, -10.5], [1, 10.5], [-1, 9]]) {
+      Object.assign(walk, { x: sign < 0 ? 65 : 93, y, yaw: -sign * Math.PI / 2, pitch: -.11 })
       walk.keys.add('KeyW')
       walk.keys.add('ShiftLeft')
       while (sign * (walk.x - 79) > -14) {
@@ -55,4 +60,11 @@ await review('passenger', async (page, output, errors) => {
     controls.update()
   })
   await shot('section')
+  await page.evaluate(() => {
+    const { controls, camera } = window.lounge
+    controls.target.set(-46, -14.6, -7)
+    camera.position.set(-46, -14.3, -36)
+    controls.update()
+  })
+  await shot('restaurant-section')
 })

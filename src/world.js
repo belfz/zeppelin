@@ -5,6 +5,7 @@ import { attitude } from './ship-shadows.js'
 import { createSky } from './sky.js'
 import { runningLights } from './position-lights.js'
 import { assignLayers, visibleLayers } from './visibility.js'
+import { batchSeating } from './seating.js'
 import { naturalLight } from './natural-light.js'
 
 function linen(shader) {
@@ -32,6 +33,7 @@ export async function makeWorld(renderer, progress) {
     fetch('/stars.json').then((r) => r.json()),
   ])
   const ship = gltf.scene
+  batchSeating(ship)
   const compass = ship.getObjectByName('Helm_compass_card')
   const sky = createSky(map, clouds, moonMap, catalog)
   const { backdrop } = sky

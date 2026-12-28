@@ -13,6 +13,7 @@ from work_lamps import services
 from inspection import gallery, restraints
 from keel import fit_keel
 from passenger import promenade
+from dining import dining_room
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -1153,7 +1154,7 @@ upholstery = surface("Lagoon moquette", "moquette", (0.32, 0.32))
 welt = material("Bound edges", "d2ae6c", rough=0.71)
 
 
-def padded(width, depth, thickness, corner, transform):
+def padded(width, depth, thickness, corner, transform, upholstery=upholstery):
     # Rounded plan, rolled edges and a shallow crown. The two narrow bands form the welts.
     # Cut the two faces in cloth space before reclining or wrapping the cushion.
     start = len(M.v)
@@ -1721,6 +1722,7 @@ def tea_set():
 
 tea_set()
 promenade(sys.modules[__name__])
+dining_room(sys.modules[__name__])
 
 
 # Soft, non-directional contact under stationary furnishings. A single mesh with
@@ -1771,7 +1773,11 @@ def contacts():
                 patch(x + s * 0.318 * cos(a), y + s * 0.318 * sin(a), 0, 0.011, 0.27, 0.045, 0.81, a, 0.42)
         elif p["name"].startswith("Lounge cabinet"):
             patch(x, y, 0, 0.27, 0.20, 0.175, 0.64, 0, 0.35)
-        elif p["name"].startswith(("Writing desk", "Library")):
+        elif p["name"].startswith("Dining chair"):
+            patch(x, y, 0, .195, .21, .19, .5, p["angle"], .58)
+        elif p["name"].startswith("Dining table"):
+            patch(x, y, 0, .31, .46, .43, .47, 0, .57)
+        elif p["name"].startswith(("Writing desk", "Library", "Sideboard")):
             patch(x, y, 0, p["width"] * .47, p["depth"] * .44, .19, .62, p["angle"], .24)
     for x in (73, 79):
         patch(x, -9.7, 0, 0.117, 0.117, 0.24, 0.63)
