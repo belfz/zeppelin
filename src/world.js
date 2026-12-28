@@ -78,7 +78,7 @@ export async function makeWorld(renderer, progress) {
     linenMaterials = new Set()
   for (const node of ship.children) {
     if (node.name.startsWith('Rotor')) rotors.push(node)
-    if (node.name.startsWith('Removable')) panels.push(node)
+    if (node.name.startsWith('Removable') || node.name.startsWith('Gallery_windows')) panels.push(node)
     if (/^(Cell|Ring|Cargo)/.test(node.name) || node.name.includes('Lining')) inside.push(node)
   }
   // Keep the shipped manifest intact. Only the live geometry and collision
@@ -117,6 +117,7 @@ export async function makeWorld(renderer, progress) {
     for (const map of [m.map, m.normalMap, m.roughnessMap]) {
       if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     }
+    if (!m.isMeshStandardMaterial) return
     if ((m.userData.loungeReflection && !m.defines.ENCLOSED) || m.name === 'Panorama glass')
       lounge.materials.add(m)
     if ((m.defines.HELM && m.metalness >= 0.15) || m.name === 'Bridge glass') helm.materials.add(m)
@@ -246,7 +247,7 @@ export async function makeWorld(renderer, progress) {
   const noon = new T.Color(0xffeed9)
   const cool = new T.Color(0x9ebaea)
   const skyWhite = new T.Color(0xe1ecff)
-  let previousSky, capturedLight, capturedSky, lastDensity
+  let previousBlackout, previousSky, capturedLight, capturedSky, lastDensity
   const access = boarding(ship, nav, deckLighting)
   let nextProbe = 0,
     lastProbe
@@ -274,7 +275,7 @@ export async function makeWorld(renderer, progress) {
     ambient.intensity = walk ? 0.58 + 0.87 * diffuse : 0.031 + 0.7 * diffuse + 0.054 * lunar
     scene.environmentIntensity = walk ? 0.28 : 0.65
     const { settings, circuits } = deckLighting
-    if (settings.override) glow.value.setScalar(settings.lamps / 100)
+    if (settings.override && !circuits.tripped) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
     for (const pane of glazing) {
       const power = pane.name === 'Panorama glass' ? 1 : 0.75 * circuits.level('bridge')
@@ -283,7 +284,7 @@ export async function makeWorld(renderer, progress) {
         pane.envMapIntensity = .08 + .92 * diffuse
       } else pane.envMapIntensity = 1
       pane.emissive.setHex(0xffbf73)
-      pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
+      pane.emissiveIntensity = mode === 'exterior' && !circuits.tripped ? power * (1 - diffuse) * 0.78 : 0
     }
     const direction = solar > 0 ? sun.position : moonlight.position
     const rotated =
@@ -303,7 +304,7 @@ export async function makeWorld(renderer, progress) {
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample) {
-    signals(camera, mode, sample.sun.geometric)
+    signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
     transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
     camera.layers.mask = visibleLayers(mode, camera.position, camera.position.length())
@@ -311,10 +312,11 @@ export async function makeWorld(renderer, progress) {
     const onDeck = station >= 55 && station <= 103
     const atHelm = station < 67
     deckLighting.setView(mode !== 'interior' || onDeck, mode !== 'interior' || atHelm)
-    if (previousSky !== sample || lastDensity !== renderer.getPixelRatio()) {
+    if (previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample || lastDensity !== renderer.getPixelRatio()) {
       lastDensity = renderer.getPixelRatio()
       illuminate(sample, mode)
       previousSky = sample
+      previousBlackout = deckLighting.circuits.tripped
     }
     const now = performance.now()
     if (mode !== 'exterior' && now >= nextProbe) {

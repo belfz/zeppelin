@@ -1,3 +1,4 @@
+import { beacons, beaconUniforms, redSweep } from './beacons.js'
 import * as T from 'three'
 import { mapDisplay } from './exposure.js'
 import { Circuits } from './circuits.js'
@@ -17,6 +18,7 @@ const declarations = /* glsl */ `
   varying vec3 shipPosition;
   uniform vec2 shadowOffset;
   uniform float daylight;
+  uniform float burnAge;
   uniform vec3 beamColor;
   uniform vec3 toSun;
   uniform mat4 lightProjection;
@@ -91,6 +93,18 @@ const shipLight = /* glsl */ `
   reflectedLight.directSpecular *= visibility;
 `
 
+// A moving front along the envelope avoids recompiling all of the ship's
+// materials for a new scene light at the moment of ignition.
+const firelight = /* glsl */ `
+  if (burnAge>=0.) {
+    float x=shipPosition.x;
+    float front=burnAge-abs(x-42.)/35.;
+    float wave=.7+.18*sin(18.*burnAge+x*.32)+.12*sin(31.*burnAge+shipPosition.y);
+    float intensity=smoothstep(-.55,.18,front)*(1.-smoothstep(8.,39.,x-42.));
+    totalEmissiveRadiance+=vec3(1.,.165,.009)*intensity*wave*1.65;
+  }
+`
+
 export function createDeckLighting(renderer, ship, plan, invalidate) {
   const { projections, stats, rebuild } = shipShadows(renderer, ship)
   const settings = { ...defaultLight }
@@ -99,10 +113,12 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     // The hold has no local probe. Refresh distant reflections once at the end.
     if (!sequencing) invalidate()
   })
+  const emergency = beacons(ship)
   const fixtures = fixtureLight(plan, circuits)
   const work = workShadows(renderer, ship, fixtures.workLamps, stats)
   const uniforms = {
     daylight: { value: settings.daylight / 100 },
+    burnAge: { value: -1 },
     beamColor: { value: new T.Color() },
     toSun: { value: new T.Vector3() },
     shipWorld: { value: ship.matrixWorld },
@@ -112,7 +128,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     const wired = zone !== 'hull'
     const deck = zone === 'deck'
     const region = projections[zone] ?? projections.hull
-    Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms)
+    Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms, wired && emergency.uniforms)
     if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms)
     if (shader.defines.DIFFUSER) {
       shader.vertexShader =
@@ -136,11 +152,11 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       )
     shader.fragmentShader =
       declarations +
-      (wired ? fixtureUniforms + workVisibility : '') +
+      (wired ? fixtureUniforms + workVisibility + beaconUniforms : '') +
       shader.fragmentShader
         .replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n' + (deck ? lighting : shipLight) + (wired ? electric : ''),
+          '#include <lights_fragment_end>\n' + (deck ? lighting : shipLight) + (wired ? electric + redSweep : firelight),
         )
         .replace('#include <tonemapping_fragment>', mapDisplay)
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
@@ -234,6 +250,8 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     update,
     follow,
     settings,
+    emergency,
+    burnAge: uniforms.burnAge,
     circuits,
     geometryChanged,
     prepare,

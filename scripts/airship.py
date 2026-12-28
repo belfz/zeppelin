@@ -384,7 +384,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
             if a < start or b > stop:
                 continue
             for i in range(72):
-                if scout.opening(a, i) or boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
+                if (162 <= a < 174 and 54 <= i < 60) or scout.opening(a, i) or boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
                     continue
                 ps, uv = zip(*[skin(x, j, side) for x, j in [(a, i), (a, i + 1), (b, i + 1), (b, i)]])
                 M.face(ps[::(-side)], fabric, uv[::(-side)], True)
@@ -415,7 +415,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
     for start, stop, panel in [(0.48, 30, "Bow"), (30, 210, "Removable"), (210, 250, "Stern")]:
         for x in range(max(2, ceil(start)), stop):
             for i in range(0, 72, 2):
-                if scout.opening(x, i) or boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
+                if (162 <= x < 174 and 54 <= i < 60) or scout.opening(x, i) or boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
                     continue
                 ps = []
                 for u, j in [(x, i), (x, i + 2), (x + 1, i + 2), (x + 1, i)]:
@@ -423,6 +423,40 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
                     ps.append((p[0], p[1] * 0.993, p[2] * 0.993))
                 M.face(ps[::side], lining, smooth=True)
         M.finish(panel + " Lining " + tag, weld=True)
+windows = material("Panorama glass", "7295a0", 0.32, 0.19)
+windows.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.21
+windows.surface_render_method = "BLENDED"
+
+# Part of the removable envelope, not A deck. The outer glass and inboard
+# reveals follow the same radial samples as the two layers of linen.
+for side, tag in [(-1, "Port"), (1, "Starboard")]:
+    def pane(u, i, inset=0):
+        p = V(skin(u, i, side)[0])
+        return p - V((0, p.y, p.z)).normalized() * inset
+
+    def reveal(x, i, u, j):
+        M.face([pane(x,i), pane(u,j), pane(u,j,.24), pane(x,i,.24)], iron)
+        tube(pane(x,i), pane(u,j), .08, iron)
+        tube(pane(x,i,.22), pane(u,j,.22), .103, frame)
+        tube(pane(x,i,.305), pane(u,j,.305), .032, metal)
+
+    for k in range(24):
+        x = 162 + k / 2
+        for i in range(54, 60):
+            M.face([pane(x,i), pane(x,i+1), pane(x+.5,i+1), pane(x+.5,i)][::-side], windows)
+        for i in (54, 60):
+            reveal(x, i, x+.5, i)
+    for x in (162, 163.5, 165, 167.25, 169.5, 171.75, 174):
+        for i in range(54, 60):
+            if x in (162, 165, 174):
+                reveal(x, i, x, i+1)
+            else:
+                tube(pane(x,i), pane(x,i+1), .069, iron)
+                tube(pane(x,i,.065), pane(x,i+1,.065), .045, metal)
+        for i in (54, 60):
+            bulb(pane(x,i,.325), (.057,.057,.057), brass)
+    M.finish("Gallery windows " + tag, weld=True)
+
 group("02   •   Empennage")
 # Stop each fin root between the linen backing and outer skin. Untrimmed,
 # the sunlit lower rudder protrudes into the view from the inspection rail.
@@ -735,7 +769,11 @@ for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
         for a in [-1.6, 1.7]:
             for delta in [-0.20, 0.20]:
                 t = atan2(y, z) + delta
-                foot = hull(x + a * 1.48, -s * t, -0.26)
+                # Terminate the stay at an exterior shoe instead of pushing
+                # its sunlit end through the inner lining.
+                station = x + a * 1.48
+                foot = hull(station, -s * t, .025)
+                tube(hull(station, -s*t, -.07), hull(station, -s*t, .08), .19, iron, 12)
                 tube(at(a, 0, 0.78), foot, 0.108, metal)
                 tube(at(-a, 0, 0.83), foot, 0.037, iron, 6)
                 bulb(at(a, 0, 1.15), (0.22, 0.2, 0.16), iron)
@@ -830,16 +868,31 @@ for x in stations:
                     tube(base, foot, 0.09, frame, 5)
                     tube(foot, (x + k, 0, -16.2), 0.08, frame, 5)
             continue
-        for offset in [-0.25, -0.77]:
-            tube(hull(x, a, offset), hull(x, b, offset), 0.088, frame, 5)
-        for j in range(6):
+        # Frame 165 carries the centre mullion. Close its truss into
+        # the head and sill, leaving the neighbouring panes unobstructed.
+        if x == 165 and min(i, 35-i) in (13, 14):
+            side = -1 if i < 18 else 1
+            if min(i, 35-i) == 13:
+                for offset in (-.25, -.77):
+                    tube(hull(x, -side*52*pi/72, offset), hull(x, -side*54*pi/72, -.24), .088, frame, 6)
+                tube(hull(x, -side*60*pi/72, -.77), hull(x, -side*60*pi/72, -.18), .088, frame, 6)
+            # Continue below to build the longitudinal runs.
+        else:
+            for offset in [-0.25, -0.77]:
+                tube(hull(x, a, offset), hull(x, b, offset), 0.088, frame, 5)
+            for j in range(6):
 
-            def node(k):
-                return hull(x, a + (b - a) * k / 6, -0.77 if k % 2 else -0.25)
+                def node(k):
+                    return hull(x, a + (b - a) * k / 6, -0.77 if k % 2 else -0.25)
 
-            tube(node(j), node(j + 1), 0.049, frame, 4)
+                tube(node(j), node(j + 1), 0.049, frame, 4)
         if x < 240:
             for j in range(x, 15 if x == 5 else x + 15, 5):
+                if i in (14, 22) and 160 <= j < 175:
+                    if j == 160 or j == 170:
+                        m, n = (160,162) if j == 160 else (174,175)
+                        tube(hull(m,a,-.24), hull(n,a,-.24), .076, frame, 5)
+                    continue
                 if j == 90 and i in (16,17,18):
                     for m,n in [(90,92),(94,95)]:
                         tube(hull(m,a,-.24),hull(n,a,-.24),.076,frame,5)
@@ -860,6 +913,13 @@ for x in stations:
                     continue
                 tube(hull(j, a, -0.24), hull(j + 5, a, -0.24), 0.076, frame, 5)
             if x == 135 and i in (16,18):
+                continue
+            if x in (150, 165) and i in (14,22):
+                # Land the crossing wires on the jambs outside the glazing.
+                if x == 150:
+                    tube(hull(x,a,-.49), hull(162,a,-.22), .021, iron, 4)
+                else:
+                    tube(hull(174,a,-.22), hull(180,b,-.49), .021, iron, 4)
                 continue
             if x == 45 and i == 18:
                 # Anchor the diagonal wire beside the ladder well.
@@ -928,9 +988,6 @@ brass = surface("Satin brass", "satin", (0.32, 0.32), "efd093")
 ceiling = material("Parchment", "f8ebcf")
 carpet = surface("Velour", "carpet", (2.4, 2.4))
 plate = material("Tread plate", tex="deck")
-windows = material("Panorama glass", "7295a0", 0.32, 0.19)
-windows.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.21
-windows.surface_render_method = "BLENDED"
 walls = []
 
 

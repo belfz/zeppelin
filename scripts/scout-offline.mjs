@@ -71,7 +71,7 @@ try {
       await page.keyboard.press('r')
       await label('Brake', 60000)
       await button('retry').waitFor({ timeout: 8000 })
-      assert.match(await page.locator('.flight-menu h2').innerText(), /too fast/i)
+      assert.match(await page.locator('#sortie .flight-menu h2').innerText(), /too fast/i)
       await page.keyboard.press('r')
       await label('Brake')
       await page.keyboard.down('s')
