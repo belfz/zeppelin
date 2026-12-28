@@ -139,7 +139,7 @@ export function instruments(touch, action) {
       label(menu.querySelector('h2'), crash ? f.notice : 'Flight paused')
       label(menu.querySelector('p'), crash
         ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
-        : 'Hold climb or dive to loop. Add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.')
+        : 'Release to hold pitch. Hold climb or dive to loop. Add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.')
       button('retry').hidden = !crash
       button('resume').hidden = crash
     }

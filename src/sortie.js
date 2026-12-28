@@ -9,8 +9,8 @@ const clamp = (v) => M.clamp(v, -1, 1)
 const ease = M.smoothstep
 const maxBank = M.degToRad(56)
 const maxBankRate = M.degToRad(90)
-const maxPitch = M.degToRad(32)
-const maxPitchRate = M.degToRad(32)
+const pitchSpeed = M.degToRad(32)
+const loopSpeed = M.degToRad(66)
 
 export function boardPrompt(walk) {
   const { scout, access } = walk.nav
@@ -150,8 +150,9 @@ export class Sortie {
       this.twist = this.bank
       this.aerobatic = true
     }
-    this.pitchRate = M.damp(this.pitchRate, climb * M.degToRad(66), 4, dt)
-    this.bankRate = M.damp(this.bankRate, turn * M.degToRad(135), 6, dt)
+    this.bankRate = climb ? M.damp(this.bankRate, turn * M.degToRad(135), 6, dt) : 0
+    // Keep the exact pose, including through vertical and inverted flight.
+    if (!climb && !this.rudderRate) return
     const roll = this.bankRate * dt
     this.twist = wrap(this.twist + roll)
     this.attitude.multiply(this.delta.setFromEuler(this.angles.set(-roll, 0, -this.pitchRate * dt)))
@@ -198,6 +199,7 @@ export class Sortie {
         this.pitch = -0.2 * Math.sin((Math.PI * u) / 1.85)
         if (u >= 1.85) {
           this.phase = 'flying'
+          this.pitch = 0
           this.time = 0
         }
       }
@@ -221,14 +223,10 @@ export class Sortie {
     if (Math.abs(turn) + Math.abs(climb) + Math.abs(rudder) > 0.08) this.guide = ''
     const yawRate = M.degToRad(15 + 18 * ease(this.speed, 35, 62))
     this.rudderRate = M.damp(this.rudderRate, rudder * yawRate, 9, dt)
-    // Keep short corrections gentle. Deliberate, sustained stick deflection
-    // releases the level assist, including diagonal touch-stick inputs.
+    // Short corrections use a slower pitch rate. Sustained inputs allow loops
+    // and barrel rolls, including diagonal touch-stick inputs.
     this.pullTime = Math.abs(climb) > 0.6 && !this.guide ? this.pullTime + dt : 0
     this.rollTime = this.pullTime && Math.abs(turn) > 0.5 ? this.rollTime + dt : 0
-    const free =
-      this.pullTime > 0.8 ||
-      this.rollTime > 0.32 ||
-      (this.aerobatic && Math.abs(climb) > 0.2 && !this.guide)
     const d = this.astern
     const height = p.y - this.home.y
     if (this.distance > 40) this.armed = true
@@ -238,14 +236,20 @@ export class Sortie {
     if (this.guide === 'in' && d < 0) this.guide = ''
     const final = this.linedUp && d < 20 && brake && this.armed && !turn && !climb && !rudder
     const assisted = this.guide || final
-    if (free) {
+    const sustained = this.pullTime > 0.8 || this.rollTime > 0.32
+    // Command rotation, not an absolute angle. Neutral stops rotation at
+    // once, and the next tap starts gently even after a full loop.
+    const rate = climb * (sustained ? loopSpeed : pitchSpeed)
+    this.pitchRate = climb && !assisted ? M.damp(this.pitchRate, rate, sustained ? 4 : 12, dt) : 0
+    const free =
+      sustained ||
+      (climb && Math.abs(this.pitch) > M.degToRad(85)) ||
+      (this.aerobatic && (climb || !turn))
+    if (free && !assisted) {
       this.aerobatics(dt, climb, turn)
     } else {
-      if (this.aerobatic) {
-        this.aerobatic = false
-        this.pitchRate *= Math.cos(this.bank)
-      }
-      this.steer(dt, climb, turn, assisted, final, d, height)
+      this.aerobatic = false
+      this.steer(dt, turn, assisted, final, d, height)
     }
     const cruise = brake ? 35 : boost ? 96 : 62
     this.speed = M.damp(this.speed, cruise, brake ? 1.68 : 0.87, dt)
@@ -254,7 +258,7 @@ export class Sortie {
     this.rpm = M.damp(this.rpm, 0.33 + 0.49 * this.power + 0.002 * this.speed, 2.4, dt)
     this.advance(dt, d)
   }
-  steer(dt, climb, turn, assisted, final, d, height) {
+  steer(dt, turn, assisted, final, d, height) {
     const p = this.position
     if (assisted) {
       const out = this.guide === 'out' && !final
@@ -265,15 +269,7 @@ export class Sortie {
       const target = out && p.y > 0 && d < 145 ? 54 - this.home.y : glide
       const correction = clamp((target - height) * 0.068 - this.pitch * 0.66)
       this.pitch = M.damp(this.pitch, correction * 0.86, 4.2, dt)
-      this.pitchRate = 0
-    } else {
-      // Ease into a bounded rotation, including when reversing the stick.
-      // Near the target, slow down early enough to level without bouncing.
-      const error = climb * maxPitch - this.pitch
-      const rate = M.clamp(error * 3, -maxPitchRate, maxPitchRate)
-      this.pitchRate = M.damp(this.pitchRate, rate, 12, dt)
-      this.pitch += this.pitchRate * dt
-    }
+    } else this.pitch += this.pitchRate * dt
     // Give the wings inertia, including through neutral and direction changes.
     // Taps make small corrections. A held key still reaches a steep bank.
     const rollRate = M.clamp((turn * maxBank - this.bank) * 3.8, -maxBankRate, maxBankRate)
@@ -308,9 +304,10 @@ export class Sortie {
         Math.abs(this.yaw) < 0.24 &&
         Math.abs(this.pitch) < 0.2 &&
         Math.abs(this.bank) < 0.34 &&
-        !this.aerobatic
+        (!this.aerobatic || !this.pitchRate)
       if (aligned && this.matched) {
         this.course = null
+        this.aerobatic = false
         this.phase = 'recover'
         this.caught = {
           position: p.clone(),

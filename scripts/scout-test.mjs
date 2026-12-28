@@ -83,14 +83,40 @@ export function verifyScout(nav, gltf, glb) {
     controls.launch()
     controls.update(14) // Clear the bow before testing sustained climbs.
     // A quick tap should allow fine corrections, even at low frame rates.
-    let peak = 0
-    for (let i = 0; i < fps * 1.5; i++) {
-      controls.update(1 / fps, { climb: i / fps < 0.1 ? -1 : 0 })
-      peak = Math.min(peak, controls.pitch)
+    const tap = (climb) => {
+      for (let i = 0; i / fps < 0.1; i++) controls.update(1 / fps, { climb })
+      const angle = controls.pitch
+      controls.update(1)
+      assert.equal(controls.pitch, angle)
+      assert.equal(controls.pitchRate, 0)
+      return angle
     }
-    assert.ok(peak < -0.02 && peak > -0.055, 'Tap should pitch down by 1–3 degrees')
-    assert.ok(Math.abs(controls.pitch) < 0.001)
+    const first = tap(-1)
+    assert.ok(first < -0.02 && first > -0.055, 'Tap should pitch down by 1–3 degrees')
+    assert.ok(tap(-1) < first)
+    assert.ok(Math.abs(tap(1) - first) < 1e-8)
+    assert.ok(Math.abs(tap(1)) < 1e-8)
     for (const sign of [1, -1]) {
+      // Release during a gentle correction, a steep climb/dive and the
+      // inverted half of a loop. The flight path must keep the same slope.
+      for (const seconds of [0.4, 1.5, 2.5]) {
+        const f = new Sortie(nav)
+        f.launch()
+        f.update(12)
+        f.position.z = 700
+        for (let i = 0; i < fps * seconds; i++) f.update(1 / fps, { climb: sign })
+        const { pitch, yaw, bank } = f
+        const height = f.position.y
+        if (seconds === 2.5) assert.ok(Math.abs(bank) > 3)
+        for (let i = 0; i < fps * 3; i++) f.update(1 / fps, { boost: i < fps, brake: i >= fps })
+        assert.equal(f.pitch, pitch)
+        assert.equal(f.yaw, yaw)
+        assert.equal(f.bank, bank)
+        assert.ok((f.position.y - height) * sign > 20)
+        f.command('return')
+        f.update(0.5)
+        assert.notEqual(f.pitch, pitch)
+      }
       const rudder = new Sortie(nav)
       rudder.launch()
       rudder.update(14)
@@ -125,9 +151,10 @@ export function verifyScout(nav, gltf, glb) {
         assert.ok(inverted && upright)
         if (turn) assert.ok((700 - f.position.z) * turn * sign > 25)
         else assert.ok(vertical)
+        const held = f.attitude.clone()
         f.update(4)
         assert.equal(f.phase, 'flying')
-        assert.ok(!f.aerobatic && Math.abs(f.pitch) + Math.abs(f.bank) < 0.001)
+        assert.ok(f.attitude.equals(held) && !f.pitchRate && !f.bankRate)
       }
     }
     const wings = new Sortie(nav)
@@ -211,7 +238,8 @@ export function verifyScout(nav, gltf, glb) {
     const limit = (x) => Math.max(-1, Math.min(1, x))
     practice.update(1 / 60, {
       turn: limit(2.5 * (Math.atan2(-v.z, Math.max(28, -v.x * 1.94)) - practice.yaw) - 0.4 * practice.bank),
-      climb: limit(v.y * 0.025 - practice.pitch * 0.7),
+      // Feed back pitch error now that neutral stick holds the slope.
+      climb: limit(4 * (Math.atan2(v.y, Math.max(50, -v.x)) - practice.pitch)),
     })
   }
   assert.match(practice.caption, /Course complete/)

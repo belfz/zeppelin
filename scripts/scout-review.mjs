@@ -109,7 +109,16 @@ await review('scout', async (page, out, errors) => {
     await page.keyboard.down(key)
     await page.waitForFunction((s) => window.lounge.flight.pitch * s > 0.06, sign, { timeout: 1500 })
     await page.keyboard.up(key)
-    await page.waitForFunction(() => Math.abs(window.lounge.flight.pitch) < 0.002, null, { timeout: 2500 })
+    const release = await page.evaluate(() => {
+      const f = window.lounge.flight
+      return { pitch: f.pitch, height: f.position.y }
+    })
+    await page.waitForFunction(
+      ([h, s]) => (window.lounge.flight.position.y - h) * s > 3,
+      [release.height, sign],
+      { timeout: 3000 },
+    )
+    assert.equal(await page.evaluate(() => window.lounge.flight.pitch), release.pitch)
   }
   for (const [key, sign] of [['a', -1], ['d', 1]]) {
     await page.keyboard.down(key)
@@ -133,11 +142,12 @@ await review('scout', async (page, out, errors) => {
   await page.waitForFunction(() => window.lounge.flight.bank < -1, null, { timeout: 3000 })
   await page.keyboard.up('d')
   await page.keyboard.up('ArrowDown')
-  await page.waitForFunction(() => {
-    const f = window.lounge.flight
-    return !f.aerobatic && Math.abs(f.bank) + Math.abs(f.pitch) < 0.01
-  }, null, { timeout: 5000 })
-  console.log('Q and E yaw flat. Sustained climb plus D rolls through inverted and levels out.')
-  console.log('A and D reverse the bank and settle back to level.')
-  console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Releasing the arrows levels the plane.')
+  const held = await page.evaluate(() => window.lounge.flight.pitch)
+  await page.waitForTimeout(600)
+  // Quaternion conversion after yaw input can round the last decimal place.
+  const after = await page.evaluate(() => window.lounge.flight.pitch)
+  assert.ok(Math.abs(after - held) < 1e-10)
+  console.log('Q and E yaw flat. Releasing during a barrel roll holds pitch.')
+  console.log('A and D reverse the bank and release to wings level.')
+  console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Releasing either arrow holds pitch and continues the climb or dive.')
 })
