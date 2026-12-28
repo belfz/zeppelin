@@ -24,13 +24,11 @@ try {
       window.shots = 0
       const start = AudioBufferSourceNode.prototype.start
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.buffer.sampleRate === 24000) {
-          if (this.loop && this.buffer.duration === 5) {
-            window.alarms.add(this)
-            this.addEventListener('ended', () => window.alarms.delete(this))
-          }
-          if (this.buffer.duration === 0.24 && this.playbackRate.value > 0.88) window.shots++
+        if (this.loop && Math.abs(this.buffer.duration - 7.06) < 0.05) {
+          window.alarms.add(this)
+          this.addEventListener('ended', () => window.alarms.delete(this))
         }
+        if (this.buffer.duration === 0.24 && this.playbackRate.value > 0.88) window.shots++
         return start.apply(this, args)
       }
     })

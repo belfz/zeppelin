@@ -1,4 +1,5 @@
 import { Vector3, MathUtils } from 'three'
+import { decode, loopBuffer } from './ambience.js'
 
 // Self-contained Web Audio effects, driven by the same world positions as
 // the meshes. No autoplay, extra context or network dependency in the viewer.
@@ -37,32 +38,6 @@ function samples(ctx) {
         (0.63 * m + 1.4 * l + 0.49 * sin(tau * t * (144 - 360 * t))) * Math.exp(-23 * t) +
         0.18 * n * Math.exp(-Math.abs(t - 0.053) * 210),
     ),
-    siren: buffer(5, (t) => {
-      // Two mismatched motor rotors beat against each other. Two sweeps
-      // per buffer, with a slow mechanical tremor and a seamless loop.
-      const sweep = tau * t * 0.4
-      const drift = sin(tau * t * 1.8)
-      const phase = tau * 448 * t - 365 * sin(sweep) + 1.3 * drift
-      const second = tau * 461 * t - 374 * sin(sweep - 0.11) - drift
-      const swell = 0.69 - 0.31 * Math.cos(sweep)
-      const rasp = 1 + 0.11 * sin(tau * t * 14)
-      return (
-        swell *
-        rasp *
-        (0.26 * sin(phase) +
-          0.17 * sin(second) +
-          0.12 * sin(2 * phase) +
-          0.066 * sin(3 * second) +
-          0.04 * sin(5 * phase))
-      )
-    }),
-    alarm: buffer(1.7, (t) => {
-      const u = t % 0.85
-      return (
-        (0.3 * sin(tau * (365 * u + 195 * u * u)) + 0.12 * sin(tau * 2 * (365 * u + 195 * u * u))) *
-        Math.min(1, u * 19, (0.85 - u) * 6)
-      )
-    }),
     thud: buffer(
       0.67,
       (t, n, m, l) =>
@@ -95,6 +70,7 @@ export function spatial(source, camera, velocity) {
 
 export function raidSound(ambience) {
   let buffers, voice, bus, compressor, loops, previous, active, lastPass
+  let siren, alarm, roar
   const listener = new Vector3(),
     relative = new Vector3()
   function stop() {
@@ -104,6 +80,7 @@ export function raidSound(ambience) {
     bus.disconnect()
     compressor.disconnect()
     loops = []
+    alarm = roar = null
     bus = null
   }
   function play(buffer, gain, pan = 0, rate = 1, frequency = 14000, loop = false) {
@@ -120,7 +97,11 @@ export function raidSound(ambience) {
     filter.frequency.value = frequency
     source.connect(filter).connect(side).connect(level).connect(bus)
     source.start()
-    if (loop) loops.push({ source, level, side, filter })
+    if (loop) {
+      const node = { source, level, side, filter }
+      loops.push(node)
+      return node
+    }
   }
   function update(r, camera, flight, walk, dt) {
     const c = ambience.context
@@ -141,13 +122,16 @@ export function raidSound(ambience) {
       compressor.attack.value = 0.002
       bus.connect(compressor).connect(ambience.master)
       for (const p of r.planes) play(buffers.engine, 0, 0, 1, 1200, true)
-      play(buffers.siren, 0, 0, 1, 2900, true)
-      if (r.elapsed < 5) play(buffers.alarm, 0.35, r.side * 0.3)
-      voice ??= fetch('/audio/lookout.mp3')
-        .then((res) => res.arrayBuffer())
-        .then((b) => c.decodeAudioData(b))
-        .catch(() => null)
       const current = bus
+      // Only decode the warning tracks on the first audible raid. A retry or
+      // exit during decoding must never start a second motor on the new bus.
+      siren ??= decode(c, '/audio/siren.mp3')
+        .then((b) => loopBuffer(c, b, 0.7))
+        .catch(() => null)
+      siren.then((b) => {
+        if (b && bus === current && r.state === 'attack') alarm = play(b, 0, 0, 1, 3300, true)
+      })
+      voice ??= decode(c, '/audio/lookout.mp3').catch(() => null)
       voice.then((b) => {
         if (b && bus === current && r.elapsed < 5) play(b, 0.87)
       })
@@ -156,17 +140,21 @@ export function raidSound(ambience) {
     }
     // Ignition may have occurred while muted. Restore the sustained roar
     // without replaying the initial impact on unmute.
-    if (r.state === 'burning' && loops.length === r.planes.length + 1)
-      play(buffers.fire, 0.7, 0, 1, 3100, true)
+    if (r.state === 'burning' && !roar) roar = play(buffers.fire, 0.7, 0, 1, 3100, true)
     bus.gain.setTargetAtTime(1, now, 0.03)
     const windowRow = walk.active && (Math.abs(walk.y) > 9 || walk.x >= 162)
     const outside = flight.active ? MathUtils.smoothstep(flight.lift, 0.05, 0.6) : walk.active ? 0 : 1
     const open = windowRow ? 0.55 : outside
-    const alarm = loops[r.planes.length]
-    const range = 1 / (1 + camera.position.length() / 220)
-    const intensity = r.state === 'attack' ? (walk.active ? 0.48 : 0.31 * range) * (1 + r.warning * 0.25) : 0
-    alarm.level.gain.setTargetAtTime(intensity, now, 0.13)
-    alarm.source.playbackRate.setTargetAtTime(1 + r.warning * 0.07, now, 0.4)
+    if (alarm) {
+      const running = r.state === 'attack'
+      const range = 1 / (1 + camera.position.length() / 220)
+      const level = walk.active ? 0.55 : 0.38 * range
+      const duck = 0.52 + 0.48 * MathUtils.smoothstep(r.elapsed, 1.4, 2.4)
+      const gain = running ? level * duck * (1 + r.warning * 0.19) : 0
+      alarm.level.gain.setTargetAtTime(gain, now, running ? 0.12 : 0.36)
+      alarm.filter.frequency.setTargetAtTime(walk.active ? 3300 : 650 + 2350 * range, now, 0.1)
+      alarm.source.playbackRate.setTargetAtTime(running ? 1 + r.warning * 0.025 : 0.32, now, 0.62)
+    }
     listener
       .subVectors(camera.position, previous)
       .multiplyScalar(1 / dt)
@@ -190,7 +178,6 @@ export function raidSound(ambience) {
       if (e.type === 'friendly') play(buffers.thud, 0.48, spatial(e.at, camera, listener).pan, 0.78 * pitch)
       if (e.type === 'hit') play(buffers.thud, 0.23, 0, 2.1 * pitch)
       if (e.type === 'kill') play(buffers.boom, 0.55, m.pan, pitch)
-      if (e.type === 'warning') play(buffers.alarm, 0.67, 0, 1 + r.warning * 0.25)
       if (e.type === 'fire') {
         play(buffers.boom, 0.95, 0, 0.75)
       }

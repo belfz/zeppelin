@@ -24,7 +24,7 @@ const page = load('/index.html')
       .replaceAll('/moon.jpg', embedded('/moon.jpg', 'image/jpeg'))
       .replaceAll('/clouds.jpg', embedded('/clouds.jpg', 'image/jpeg'))
       .replaceAll('/alps.jpg', embedded('/alps.jpg', 'image/jpeg'))
-      .replace(/\/audio\/(lookout|engine|wind|frame|relay-on|relay-off)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
+      .replace(/\/audio\/(lookout|siren|engine|wind|frame|relay-on|relay-off)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
       .replace(/<\/script/gi, '<\\/script')
     return '<script id="model-gzip" type="application/octet-stream">' + model +
       '</script><script type="module">' + js + '</script>'

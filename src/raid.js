@@ -6,9 +6,10 @@ const tick = 1 / 60
 const offset = new V(),
   direction = new V()
 const rotation = new Euler(0, 0, 0, 'YZX')
-export const gunRange = 480
+export const gunRange = 365
 
-export const pirateHealth = 14
+export const pirateHealth = 19
+const metresPerPhase = 64
 const passStart = 6.5
 
 // The carrier advances under a racetrack flown at constant horizontal
@@ -18,10 +19,10 @@ function raider(id, side, random) {
   const high = 55 + random() * 40
   const gap = 31 + random() * 7 + Math.floor(id / 2) * 5
   const deck = -14.6 - random() * 1.6
-  const radius = 70 + random() * 21
+  const radius = 84 + random() * 21
   const delay = id < 2 ? id * (1.3 + random()) : 3 + id * (1.4 + random())
   const period = 26 + random() * 1.8
-  const speed = carrierSpeed + (47 * 13) / period
+  const speed = carrierSpeed + (metresPerPhase * 13) / period
   const turn = (Math.PI * radius) / speed
   const outbound = (period * (1 - carrierSpeed / speed)) / 2 - turn
   return {
@@ -55,7 +56,7 @@ function fly(p, time, flight) {
   const lap = (time - p.delay) / period
   const phase = (lap - Math.floor(lap)) * 13
   const t = ((phase - passStart) * period) / 13
-  const start = 43 - 47 * (passStart - 3)
+  const start = 43 - metresPerPhase * (passStart - 3)
   const end = turn * 2 + outbound
   let x, z, angle
   if (t <= 0 || t >= end) {
@@ -190,7 +191,7 @@ export class Raid {
       offset.subVectors(p.position, f.position)
       const distance = offset.length()
       const cosine = offset.normalize().dot(aim)
-      if (assist && (distance > gunRange || cosine < Math.cos(0.073 + 3 / Math.max(distance, 10)))) continue
+      if (assist && (distance > gunRange || cosine < Math.cos(0.035 + 3 / Math.max(distance, 10)))) continue
       const cost = distance * 0.00035 + 1 - cosine
       if (cost < score && clearRange(this.nav, f.position, offset, distance) === distance) {
         best = p
@@ -228,7 +229,9 @@ export class Raid {
     const bank = wrap(turn * 0.96 - f.bank)
     f.bankRate = MathUtils.damp(f.bankRate, MathUtils.clamp(bank * 4, -1.55, 1.55), 10, dt)
     f.bank = wrap(f.bank + f.bankRate * dt)
-    f.yaw = wrap(f.yaw + MathUtils.clamp(error * 9, -1.04, 1.04) * dt)
+    // Ease off near the nose so a crossing target can outrun pursuit.
+    // The full turn rate is still available when turning back for a pass.
+    f.yaw = wrap(f.yaw + MathUtils.clamp(error * 4, -1.04, 1.04) * dt)
     const climb = MathUtils.clamp((MathUtils.clamp(pitch, -1, 1) - f.pitch) * 8, -0.81, 0.81)
     f.pitch += climb * dt
     f.aerobatic = f.rolling = false

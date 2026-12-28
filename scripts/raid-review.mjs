@@ -74,14 +74,15 @@ await review('raid', async (page, out, errors) => {
     walk.go('Starboard window')
     walk.yaw = f.raid.side === 1 ? Math.PI : 0
     walk.y = -11.93 * f.raid.side
-    f.raid.update(9.8 - f.raid.elapsed, f)
+    // Allow for the capture delay as the faster pair cross the promenade.
+    f.raid.update(8.6 - f.raid.elapsed, f)
   })
   await shot('window')
   await page.evaluate(() => {
     const { walk, flight: f } = lounge
     walk.yaw = f.raid.side === 1 ? 0 : Math.PI
     walk.y = 11.93 * f.raid.side
-    f.raid.update(10.2 + f.raid.planes[1].delay - f.raid.elapsed, f)
+    f.raid.update(8.9 + f.raid.planes[1].delay - f.raid.elapsed, f)
   })
   await shot('opposite')
   await page.evaluate(() => {
@@ -122,8 +123,8 @@ await review('raid', async (page, out, errors) => {
   await shot('launch')
   await page.keyboard.down('x')
   await page.keyboard.down('Space')
-  await page.waitForFunction(() => lounge.flight.raid.events.some((e) => e.type === 'kill'), null, {
-    timeout: 12000,
+  await page.waitForFunction(() => lounge.flight.raid.remaining < 5, null, {
+    timeout: 22000,
   })
   await shot('guns')
   await page.keyboard.up('x')
@@ -172,7 +173,7 @@ await review('raid', async (page, out, errors) => {
   })
   await page.keyboard.down('x')
   await page.keyboard.down('Space')
-  await page.waitForFunction(() => lounge.flight.raid?.state === 'won', null, { timeout: 50000 })
+  await page.waitForFunction(() => lounge.flight.raid?.state === 'won', null, { timeout: 85000 })
   await shot('won')
   await page.keyboard.up('x')
   await page.keyboard.up('Space')

@@ -23,11 +23,19 @@ function verifyGunnery(nav) {
     assert.equal(raid.health, 99.15)
     assert.ok(raid.events.some((e) => e.type === 'friendly'))
     assert.ok(Math.abs(raid.tracers[0].to.z * side - nav.hull[125]) < 0.1)
+    pilot.position.set(0, 0, 450 * side)
     pirate.position.set(0, 0, 42 * side)
+    assert.equal(raid.sight(pilot).target, undefined, 'Distant raider is out of range')
+    pilot.position.z = 342 * side
+    pirate.position.x = 23
+    assert.ok(raid.sight(pilot).hull, 'Wide shot at 300 m misses and continues into the hull')
+    pirate.position.x = 0
+    assert.equal(raid.sight(pilot).target, pirate, 'Aimed shot at 300 m connects')
+    pilot.position.z = 80 * side
     assert.equal(raid.sight(pilot).target, pirate)
     for (let i = 1; i < pirateHealth; i++) raid.fire(pilot)
     assert.equal(pirate.hp, 1)
-    assert.ok(pirateHealth >= 12)
+    assert.ok(pirateHealth >= 18)
     raid.fire(pilot)
     assert.equal(raid.remaining, 2)
     assert.equal(raid.health, 99.15, 'A hit in front of the envelope stops at the pirate')
@@ -50,6 +58,7 @@ function verifyTurns(nav) {
   f.update(10)
   for (const seed of [1, 555, 1234]) {
     const raid = new Raid(nav, seed)
+    for (const p of raid.planes) assert.ok(p.speed >= 59 && p.speed < 63)
     const last = raid.planes.map((p) => ({
       position: p.position.clone(),
       heading: p.heading.clone(),
@@ -179,7 +188,8 @@ export function verifyRaids(nav) {
       const kills = new Set()
       while (raid.state === 'attack' && raid.elapsed < 330) {
         plane.update(1 / 60, { pursue: true })
-        raid.update(1 / 60, plane, true)
+        raid.update(1 / 60, plane, !raid.sight(plane).hull)
+        assert.equal(raid.friendlyHits, 0)
         for (const e of raid.events)
           if (e.type === 'kill') {
             assert.ok(!kills.has(e.id))

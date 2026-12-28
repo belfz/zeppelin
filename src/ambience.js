@@ -48,7 +48,7 @@ export function loopBuffer(context, audio, overlap) {
   return loop
 }
 
-async function decode(context, url) {
+export async function decode(context, url) {
   const response = await fetch(url)
   if (!response.ok) throw Error('Could not load an ambience track')
   return context.decodeAudioData(await response.arrayBuffer())
