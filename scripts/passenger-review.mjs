@@ -84,6 +84,10 @@ await review('passenger', async (page, output, errors) => {
   await view('linen', [78.97, 8.32, -1.99, -.46])
   await view('sideboard', [91.68, 7.54, Math.PI / 2, -.18])
   await view('door', [69.833, -.82, Math.PI, -.12])
+  await view('numbered-aisle', [68.05, .6, 1.93, -.13])
+  await view('starboard-02', [69.83, 1.95, .12, -.18])
+  await view('port-03', [73.5, -1.97, -3.08, -.18])
+  await view('aft-12', [88.1, 2.45, .35, -.15])
   await view('cabin', stops['Cabin 01'])
   await view('berths', [70.46, -3.64, -1.84, -.23])
   await view('basin', [69.98, -4.08, 1.57, -.29])
@@ -145,4 +149,14 @@ await review('passenger', async (page, output, errors) => {
     controls.update()
   })
   await shot('cabin-section')
+  await page.evaluate(() => {
+    const { controls, camera } = window.lounge
+    controls.target.set(71.67-125, -16, 0)
+    camera.position.set(71.67-125, -3, .01)
+    camera.fov = 56
+    camera.near = 10.49
+    camera.updateProjectionMatrix()
+    controls.update()
+  })
+  await shot('forward-rooms')
 })

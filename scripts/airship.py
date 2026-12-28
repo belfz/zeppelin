@@ -15,7 +15,7 @@ from keel import fit_keel
 from passenger import promenade
 from bindings import volume
 from dining import dining_room
-from cabin import fit_cabin
+from cabin import fit_cabins
 from bathrooms import bathrooms, room_plan
 
 scene = bpy.context.scene
@@ -1741,7 +1741,7 @@ def tea_set():
 tea_set()
 promenade(sys.modules[__name__])
 dining_room(sys.modules[__name__])
-fit_cabin(sys.modules[__name__], 1)
+
 
 
 # Soft, non-directional contact under stationary furnishings. A single mesh with
@@ -1922,6 +1922,7 @@ def switch(key, label, x, y, angle, height=1.41, pipe=False, bridge=False, post=
     handles.append(key)
 
 
+fit_cabins(sys.modules[__name__])
 doors = bathrooms(sys.modules[__name__], passenger_rooms)
 contacts()
 group("11   •   Saloon switches", passenger=True)

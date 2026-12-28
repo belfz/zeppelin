@@ -3,7 +3,92 @@
 from math import cos, sin, pi, tau
 
 
-def fit_cabin(s, number):
+def fit_cabins(s):
+    # Build one kit. Link its meshes in every room, with a second and third
+    # cloth finish for the bunk unit. Lamps have per-circuit vertex attributes.
+    kit = []
+    cases = {}
+    wool = {}
+    for room in s.passenger_rooms:
+        if not room["assignable"]:
+            continue
+        n = room["number"]
+        side = 1 if n % 2 else -1
+        station = room["station"]
+        angle = 0 if side == 1 else 180
+        if not kit:
+            prototype(s, n, kit)
+        else:
+            s.group(f"09c   •   Stateroom {n:02}", passenger=True)
+            for original, name, x, y, solid in kit:
+                obj = original.copy()
+                s.collection.objects.link(obj)
+                obj.name = f"Room {n:02} {name}"
+                obj["stateroom"] = n
+                if solid:
+                    s.place(obj, station + side * x, side * y, angle)
+                else:
+                    obj.location = (station + side * x - 125, side * y, s.floor)
+                    obj.rotation_euler.z = angle * pi / 180
+                if name == "berths" and n % 3 != 1:
+                    shade = n % 3
+                    if shade not in wool:
+                        mesh = original.data.copy()
+                        idx = mesh.materials.find("Baltic wool")
+                        mesh.materials[idx] = s.surface(
+                            "Claret wool" if shade else "Spruce wool",
+                            "moquette",
+                            (0.19, 0.19),
+                            "883e42" if shade else "266157",
+                        )
+                        wool[shade] = mesh
+                    obj.data = wool[shade]
+        looking_glass(s, n, station, -4.087 * side, side)
+        entrance(s, room, side)
+        luggage(s, n, station, side, angle, cases)
+
+
+def entrance(s, room, side):
+    # The leaf slides aft, leaving the forward switch clear on either bank.
+    n, x = room["number"], room["station"]
+    s.box((0, 0, 1.56), (0.305, 0.038, 0.184), s.brass)
+    s.box((0, -0.021, 1.56), (0.284, 0.014, 0.163), s.enamel)
+    s.legend(f"{n:02}", 1.56, 0.125, 0.03)
+    for u in (-0.121, 0.121):
+        s.bulb((u, -0.028, 1.56), (0.008, 0.005, 0.008), s.brass)
+    s.assembly(
+        f"Room {n:02} aisle plate", x - 0.985, -1.31 * side, 0, 180 if side == 1 else 0
+    )
+    s.box((0.52, 0, 2.235), (2.47, 0.128, 0.072), s.timber)
+    s.tube((-0.69, 0, 2.19), (1.72, 0, 2.19), 0.016, s.brass, 12)
+    for u in (0.51, 1.52):
+        s.box((u, 0, 2.159), (0.084, 0.04, 0.074), s.brass)
+    s.box((1.04, 0, 1.08), (1.38, 0.056, 2.13), s.timber)
+    for face in (-1, 1):
+        for h, height in ((0.467, 0.65), (1.45, 1.16)):
+            s.box((1.04, face * 0.03, h), (1.21, 0.02, height), s.panel)
+            s.rectangle_frame(
+                1.04, face * 0.044, h, 1.228, height + 0.021, 0.021, 0.014, s.brass
+            )
+        s.box((0.449, face * 0.051, 1.13), (0.088, 0.016, 0.41), s.enamel)
+        for h in (1.01, 1.25):
+            s.tube(
+                (0.449, face * 0.056, h), (0.449, face * 0.093, h), 0.018, s.brass, 12
+            )
+        s.tube(
+            (0.449, face * 0.093, 1.01), (0.449, face * 0.093, 1.25), 0.014, s.brass, 12
+        )
+        for i in range(5):
+            s.box((1.04, face * 0.049, 0.35 + 0.059 * i), (0.66, 0.016, 0.034), s.ebony)
+            s.box(
+                (1.04, face * 0.059, 0.366 + 0.059 * i), (0.67, 0.023, 0.012), s.brass
+            )
+    leaf = s.assembly(f"Room {n:02} open door", x, -1.58 * side, 0)
+    leaf["cabinDoor"] = room["id"]
+    s.barrier(x + 1.04, -1.58 * side, 1.38, 0.21)
+
+
+def prototype(s, number, kit):
     room = s.passenger_rooms[number - 1]
     if not room["assignable"]:
         raise ValueError(f"Room {number:02} is reserved for shared facilities")
@@ -12,7 +97,7 @@ def fit_cabin(s, number):
     direction = 1 if number % 2 else -1
     angle = 0 if direction == 1 else 180
 
-    def fit(name, x, y, solid=False, personal=False):
+    def fit(name, x, y, solid=False):
         item = s.M.finish(f"Room {number:02} {name}", (0, 0, 0), True)
         u, v = station + direction * x, direction * y
         if solid:
@@ -21,8 +106,7 @@ def fit_cabin(s, number):
             item.location = (u - 125, v, s.floor)
             item.rotation_euler.z = angle * pi / 180
         item["stateroom"] = number
-        if personal:
-            item["belongings"] = True
+        kit.append((item, name, x, y, solid))
         return item
 
     # Open sheets, unlike the closed cross-sections of a lathe.
@@ -157,28 +241,6 @@ def fit_cabin(s, number):
     )
     fit("lake print", 0.435, -5.538)
 
-    # A separate strapped valise, handle, corner protectors and clasp plates.
-    box((0, 0, 1.026), (0.799, 0.357, 0.333), s.calf)
-    for sign in (-1, 1):
-        for z in (0.887, 1.164):
-            for j in (-1, 1):
-                box((sign * 0.368, j * 0.155, z), (0.074, 0.062, 0.066), brass)
-        box((sign * 0.248, 0, 1.027), (0.046, 0.37, 0.352), s.ebony)
-        box((sign * 0.248, 0.191, 1.111), (0.062, 0.014, 0.071), brass)
-        box((sign * 0.248, 0.202, 1.111), (0.029, 0.012, 0.034), s.ebony)
-        tube((sign * 0.087, 0.176, 1.12), (sign * 0.087, 0.222, 1.12), 0.009, brass)
-    tube((-0.087, 0.222, 1.12), (0.087, 0.222, 1.12), 0.015, s.ebony, 12)
-    fit("valise", 0.297, -5.307, personal=True)
-    for i, style in enumerate([5, 16, 7]):
-        s.book(0.188, 0.244, 0.034, style, i == 2)
-        s.assembly(
-            f"Personal book {number}.{i}",
-            station + direction * 1.022,
-            direction * -5.31,
-            0.856 + i * 0.034,
-            angle + i * 9,
-        )["belongings"] = True
-
     # Compact washstand, inset vitreous china, twin taps and drain.
     box((0.02, 0, 0.427), (0.494, 1.044, 0.792), wood)
     for y in [-0.25, 0.25]:
@@ -195,7 +257,6 @@ def fit_cabin(s, number):
         box((0, 0.661, h), (0.283, 0.005, 0.012), blue)
     fit("washstand", 1.358, -4.087, True)
 
-    looking_glass(s, number, station, -4.087 * direction, direction)
     box((0, 0, 1.712), (0.05, 1.164, 0.162), wood)
     for j in (-1, 0, 1):
         y = j * 0.373
@@ -404,3 +465,85 @@ def looking_glass(s, number, station, y, direction):
         (station + direction * x, y + direction * v, s.floor + z) for x, v, z in s.M.v
     ]
     s.M.finish(f"Room {number:02} dressing lamp", weld=True)["roomNumber"] = number
+
+
+def luggage(s, number, station, direction, angle, cases):
+    # The shelf rail stands in front of the luggage. Keep the case and
+    # loose effects independent for later passenger assignments.
+    leather = [s.calf, s.buckram, s.timber][(number - 1) % 3]
+    if leather not in cases:
+        make_case(s, leather)
+        case = s.M.finish(f"Room {number:02} valise", (0, 0, 0), True)
+        cases[leather] = case
+    else:
+        case = cases[leather].copy()
+        case.name = f"Room {number:02} valise"
+        s.collection.objects.link(case)
+    case["belongings"] = True
+    case["stateroom"] = number
+    flip = -1 if number in (2, 4, 9, 12) else 1
+    case.location = (
+        station + direction * (0.435 - flip * 0.23) - 125,
+        -5.307 * direction,
+        s.floor,
+    )
+    case.rotation_euler.z = angle * pi / 180
+    x = station + direction * (0.435 + flip * 0.476)
+    for i in range(1 + number % 3):
+        s.book(0.188, 0.244, 0.034, (5 * number + i * 7) % 32, True)
+        book = s.assembly(
+            f"Room {number:02} book {i}",
+            x,
+            -5.31 * direction,
+            0.856 + i * 0.034,
+            angle + i * 9,
+        )
+        book["belongings"] = True
+    if number in (2, 3, 10, 11):
+        # Felt travelling hat with a rolled brim, grosgrain band and bow.
+        felt = s.buckram if number in (2, 11) else s.calf
+        s.lathe(
+            0,
+            0,
+            0,
+            [
+                (0, 0.139),
+                (0.005, 0.166),
+                (0.011, 0.169),
+                (0.013, 0.161),
+                (0.01, 0.109),
+                (0.111, 0.092),
+                (0.118, 0.08),
+                (0.114, 0.061),
+                (0.098, 0.045),
+            ],
+            felt,
+            40,
+        )
+        s.lathe(0, 0, 0.014, [(0, 0.11), (0.035, 0.104)], s.ebony, 40)
+        s.box((0, 0.109, 0.032), (0.061, 0.01, 0.024), s.ebony)
+        s.box((0, 0.116, 0.032), (0.011, 0.005, 0.029), s.brass)
+        hat = s.assembly(
+            f"Room {number:02} hat",
+            case.location.x + 125,
+            -5.31 * direction,
+            1.195,
+            angle + 23,
+        )
+        hat.scale.x = 1.16
+        hat["belongings"] = True
+
+
+def make_case(s, leather):
+    box, brass, tube = s.box, s.brass, s.tube
+    # A separate strapped valise, handle, corner protectors and clasp plates.
+    box((0, 0, 1.026), (0.799, 0.357, 0.333), leather)
+    for sign in (-1, 1):
+        for z in (0.887, 1.164):
+            for j in (-1, 1):
+                box((sign * 0.368, j * 0.155, z), (0.074, 0.062, 0.066), brass)
+        box((sign * 0.248, 0, 1.027), (0.046, 0.37, 0.352), s.ebony)
+        box((sign * 0.248, 0.191, 1.111), (0.062, 0.014, 0.071), brass)
+        box((sign * 0.248, 0.202, 1.111), (0.029, 0.012, 0.034), s.ebony)
+        tube((sign * 0.087, 0.176, 1.12), (sign * 0.087, 0.222, 1.12), 0.009, brass)
+    tube((-0.087, 0.222, 1.12), (0.087, 0.222, 1.12), 0.015, s.ebony, 12)
