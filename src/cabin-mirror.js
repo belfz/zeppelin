@@ -2,7 +2,7 @@ import { Frustum, Matrix4, Vector3 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mapDisplay } from './exposure.js'
 
-// All three glasses share one render target. Layer 6 holds the shell and
+// All mirrors share one render target. Layer 6 holds the shell and
 // lights, layers 10 and up isolate the furnishings of each reflected room.
 export function cabinMirror(renderer, scene, ship, stats, nav) {
   const cabinLayer = 6
@@ -53,7 +53,7 @@ export function cabinMirror(renderer, scene, ship, stats, nav) {
       const depth = room.side === 'port' ? z : -z
       if (depth < -1.4 || depth > 5.7) continue
       if (depth > 1.4 && Math.abs(along) > 22 / 12) continue
-      if (door && depth < -door.y && !door.open) continue
+      if (door && depth < Math.abs(door.y) && !door.open) continue
       pane.updateWorldMatrix(true, false)
       eye.copy(camera.position).applyMatrix4(matrix.copy(pane.matrixWorld).invert())
       if (eye.z < 0 || eye.z > 5.2 || !frustum.intersectsObject(pane)) continue

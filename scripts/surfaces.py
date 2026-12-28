@@ -127,7 +127,15 @@ def linoleum():
     surface("linoleum",base,4*fleck-22*(edge<.018),.019*fleck-.09*(edge<.018),.48+.034*fleck)
 
 
+def ceramic():
+    x,y=grid(256)
+    orange_peel=noise(x,y,94,94)
+    ripple=noise(x,y,12,17)
+    surface("ceramic",None,None,.012*orange_peel+.048*ripple,.235+.019*orange_peel+.024*ripple)
+
+
 if __name__ == "__main__":
     textiles()
     joinery()
     linoleum()
+    ceramic()

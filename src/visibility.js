@@ -9,11 +9,13 @@ const rooms = 1,
   fabric = 5,
   port = 7,
   starboard = 8,
-  inboard = 9
+  inboard = 9,
+  // Leave 10–21 for the individual passenger room reflections.
+  aisleDoors = 22
 const bit = (layer) => 1 << layer
 // Layer 6 belongs to the washstand reflection.
 const occupied = bit(port) | bit(starboard) | bit(inboard)
-const all = ((1 << 6) - 1) | occupied
+const all = ((1 << 6) - 1) | occupied | bit(aisleDoors)
 const accommodation = occupied | bit(rooms)
 
 // The two unbroken walls at ±5.7 m run from station 68 to 90. When the
@@ -39,9 +41,9 @@ export function assignLayers(ship) {
         if (name.startsWith('Cabins_saloon')) {
           // The same mesh carries the distant trim and the public aisle.
           if (['Satin brass', 'Walnut rails'].includes(node.material.name)) layer = fittings
-        } else if (/^(Passenger_switch_plates|Switch_aisle|Room_\d+_aisle_plate)/.test(name)) layer = fittings
+        } else if (/^(Passenger_switch_plates|Switch_aisle)/.test(name)) layer = fittings
         // An open or closed leaf is visible down the aisle from the cargo hold.
-        else if (root.userData.slidingDoor) layer = fittings
+        else if (root.userData.slidingDoor || /^Room_\d+_aisle_plate/.test(name)) layer = aisleDoors
         else layer = room
       } else if (root.userData.bridgeSwitch || /^(Helm_|Control_car_switch)/.test(name))
         layer = cockpit
@@ -63,7 +65,7 @@ export function visibleLayers(mode, position, distance) {
   if (mode === 'cutaway') return all
   if (mode === 'exterior') {
     // At close range keep the actual rooms behind the tinted windows.
-    return distance < 110 ? all : all & ~(accommodation | bit(cockpit) | bit(fittings))
+    return distance < 110 ? all : all & ~(accommodation | bit(cockpit) | bit(fittings) | bit(aisleDoors))
   }
   const station = position.x + 125
   let mask = all
@@ -71,12 +73,12 @@ export function visibleLayers(mode, position, distance) {
   if (station >= 68 && station <= 90 && position.y > -16 && position.y < -13) {
     if (position.z < 5.63) mask &= ~bit(port)
     if (position.z > -5.63) mask &= ~bit(starboard)
-    if (Math.abs(position.z) > 5.77) mask &= ~bit(inboard)
+    if (Math.abs(position.z) > 5.77) mask &= ~(bit(inboard) | bit(aisleDoors))
   }
   if (station > 67) mask &= ~bit(cockpit)
   // The deck is open end to end. Only the sunken control car is below
   // the sightline to the hold. Restore it before reaching the ladder rim.
-  if (position.y < -18) mask &= ~(bit(workingDeck) | bit(fittings))
+  if (position.y < -18) mask &= ~(bit(workingDeck) | bit(fittings) | bit(aisleDoors))
   // The window recesses expose the outer skin well beyond the bulkhead.
   // Skip only the middle panels from the narrow aft gallery.
   if (station >= 148) mask &= ~bit(fabric)

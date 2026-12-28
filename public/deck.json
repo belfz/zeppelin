@@ -48,17 +48,17 @@
    "type": "bathroom",
    "berths": 0,
    "assignable": false,
-   "shower": false
+   "shower": true
   },
   {
    "number": 6,
    "id": "cabin-06",
    "station": 77.16666666666667,
    "side": "starboard",
-   "type": "sleeping",
-   "berths": 2,
-   "assignable": true,
-   "shower": false
+   "type": "bathroom",
+   "berths": 0,
+   "assignable": false,
+   "shower": true
   },
   {
    "number": 7,
@@ -75,10 +75,10 @@
    "id": "cabin-08",
    "station": 80.83333333333333,
    "side": "starboard",
-   "type": "sleeping",
-   "berths": 2,
-   "assignable": true,
-   "shower": false
+   "type": "bathroom",
+   "berths": 0,
+   "assignable": false,
+   "shower": true
   },
   {
    "number": 9,
@@ -132,9 +132,27 @@
    "open": 1
   },
   {
+   "number": 6,
+   "station": 77.16666666666667,
+   "y": 1.582,
+   "width": 1.38,
+   "depth": 0.17,
+   "travel": 1.04,
+   "open": 1
+  },
+  {
    "number": 7,
    "station": 80.83333333333333,
    "y": -1.582,
+   "width": 1.38,
+   "depth": 0.17,
+   "travel": 1.04,
+   "open": 1
+  },
+  {
+   "number": 8,
+   "station": 80.83333333333333,
+   "y": 1.582,
    "width": 1.38,
    "depth": 0.17,
    "travel": 1.04,
@@ -185,7 +203,7 @@
    },
    {
     "id": "cabin-06",
-    "title": "Cabin 06",
+    "title": "Bathroom 06",
     "minimum": 0.1
    },
    {
@@ -195,7 +213,7 @@
    },
    {
     "id": "cabin-08",
-    "title": "Cabin 08",
+    "title": "Bathroom 08",
     "minimum": 0.1
    },
    {
@@ -2388,12 +2406,48 @@
     "color": "ffd197"
    },
    {
+    "id": "cabin-06-wash",
+    "circuit": "cabin-06",
+    "position": [
+     -46.3253,
+     -13.71,
+     -3.27
+    ],
+    "direction": [
+     -0.6,
+     -0.8,
+     0
+    ],
+    "beam": 170,
+    "output": 1.64,
+    "reach": 2.62,
+    "color": "ffd197"
+   },
+   {
     "id": "cabin-07-wash",
     "circuit": "cabin-07",
     "position": [
      -45.6747,
      -13.71,
      3.27
+    ],
+    "direction": [
+     0.6,
+     -0.8,
+     0
+    ],
+    "beam": 170,
+    "output": 1.64,
+    "reach": 2.62,
+    "color": "ffd197"
+   },
+   {
+    "id": "cabin-08-wash",
+    "circuit": "cabin-08",
+    "position": [
+     -45.6747,
+     -13.71,
+     -3.27
     ],
     "direction": [
      0.6,
@@ -3063,6 +3117,42 @@
    -5.769
   ],
   [
+   75.48966666666666,
+   76.63966666666667,
+   -4.2,
+   -4.152
+  ],
+  [
+   76.56166666666667,
+   76.67366666666666,
+   -5.4235,
+   -5.1065
+  ],
+  [
+   75.50666666666667,
+   75.79266666666668,
+   -5.4665,
+   -4.201499999999999
+  ],
+  [
+   75.48966666666666,
+   76.63966666666667,
+   4.152,
+   4.2
+  ],
+  [
+   76.56166666666667,
+   76.67366666666666,
+   5.1065,
+   5.4235
+  ],
+  [
+   75.50666666666667,
+   75.79266666666668,
+   4.201499999999999,
+   5.4665
+  ],
+  [
    81.36033333333333,
    82.51033333333334,
    -4.2,
@@ -3079,6 +3169,24 @@
    82.49333333333333,
    -5.4665,
    -4.201499999999999
+  ],
+  [
+   81.36033333333333,
+   82.51033333333334,
+   4.152,
+   4.2
+  ],
+  [
+   81.32633333333334,
+   81.43833333333333,
+   5.1065,
+   5.4235
+  ],
+  [
+   82.20733333333332,
+   82.49333333333333,
+   4.201499999999999,
+   5.4665
   ]
  ],
  "furniture": [
@@ -3183,10 +3291,10 @@
   {
    "name": "Library shelves",
    "x": 70.6,
-   "y": -6.0568,
+   "y": -6.0573,
    "angle": 0.0,
    "width": 3.87,
-   "depth": 0.4235
+   "depth": 0.4246
   },
   {
    "name": "Writing desk",
@@ -3510,11 +3618,35 @@
   },
   {
    "name": "Room 05 water closet",
-   "x": 78.4852,
-   "y": -4.7305,
+   "x": 78.4662,
+   "y": -4.7381,
    "angle": 0.0,
-   "width": 0.855,
-   "depth": 0.965
+   "width": 0.825,
+   "depth": 0.9741
+  },
+  {
+   "name": "Room 06 washbasin",
+   "x": 78.5847,
+   "y": 3.27,
+   "angle": 0.0,
+   "width": 0.742,
+   "depth": 1.12
+  },
+  {
+   "name": "Room 06 linen press",
+   "x": 75.6732,
+   "y": 3.27,
+   "angle": 0.0,
+   "width": 0.4201,
+   "depth": 1.262
+  },
+  {
+   "name": "Room 06 water closet",
+   "x": 78.4662,
+   "y": 4.6419,
+   "angle": 0.0,
+   "width": 0.825,
+   "depth": 0.9741
   },
   {
    "name": "Room 07 washbasin",
@@ -3534,11 +3666,35 @@
   },
   {
    "name": "Room 07 water closet",
-   "x": 79.5148,
-   "y": -4.6495,
+   "x": 79.5338,
+   "y": -4.6419,
    "angle": 3.1415927410125732,
-   "width": 0.855,
-   "depth": 0.965
+   "width": 0.825,
+   "depth": 0.9741
+  },
+  {
+   "name": "Room 08 washbasin",
+   "x": 79.4153,
+   "y": 3.27,
+   "angle": 3.1415927410125732,
+   "width": 0.742,
+   "depth": 1.12
+  },
+  {
+   "name": "Room 08 linen press",
+   "x": 82.3268,
+   "y": 3.27,
+   "angle": 3.1415927410125732,
+   "width": 0.4201,
+   "depth": 1.262
+  },
+  {
+   "name": "Room 08 water closet",
+   "x": 79.5338,
+   "y": 4.7381,
+   "angle": 3.1415927410125732,
+   "width": 0.825,
+   "depth": 0.9741
   },
   {
    "name": "Cargo P01-A optics",

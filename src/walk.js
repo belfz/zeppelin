@@ -28,8 +28,11 @@ export function locationName(x, y, onBridge = false) {
   if (x >= 94) return 'Service walkway'
   if (x > 68 && x < 68 + 22 / 6 && y < -1.4 && y > -5.7) return 'Cabin 01'
   if (x > 79 - 22 / 6 && x < 79 + 22 / 6) {
-    if (y < -1.4 && y > -5.7) return x < 79 ? 'Bathroom 05' : 'Bathroom 07'
-    if (y <= 0 && y >= -1.4 && Math.abs(x - 79) > 1.12 && Math.abs(x - 79) < 2.55) return 'Bathrooms'
+    if (Math.abs(y) > 1.4 && Math.abs(y) < 5.7) {
+      const room = (x < 79 ? 5 : 7) + (y > 0 ? 1 : 0)
+      return 'Bathroom 0' + room
+    }
+    if (Math.abs(y) <= 1.4 && Math.abs(x - 79) > 1.12 && Math.abs(x - 79) < 2.55) return 'Bathrooms'
   }
   if (Math.abs(y) < 5.76) return 'Cabins'
   if (y > 11.3 && x > 76 && x < 77.5) return 'Starboard window'

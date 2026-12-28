@@ -1,6 +1,8 @@
 """Passenger deck assemblies. Positions in station metres, heights above carpet."""
 
 from math import cos, sin, pi
+from bindings import fill_shelves
+from occlusion import shade_recesses
 
 
 def linked(s, source, name, x, y, angle=0, round_top=False):
@@ -86,7 +88,7 @@ def promenade(s):
             ][i]
         ):
             linked(s, s.forward, f"Lounge chair reading {i}.{j}", x + dx, y + dy, a)
-        s.book(0.19, 0.254, 0.026, s.calf, True)
+        s.book(0.19, 0.254, 0.026, 0, True)
         s.assembly(f"Reading copy {i}", x - 0.1, y - 0.06, 0.622, 18 - i * 45)
         for z, r, h, m in [
             (0, 0.069, 0.014, s.china),
@@ -113,27 +115,37 @@ def library(s):
         x = (i - 1.5) * 0.922
         box((x, -0.14, 0.42), (0.91, 0.072, 0.55), s.panel)
         s.rectangle_frame(x, -0.18, 0.42, 0.81, 0.45, 0.014, 0.012, brass)
-        box((x, -0.205, 0.55), (0.19, 0.047, 0.021), brass)
-        for j in range(4):
-            # Two clusters with a few gaps and horizontal volumes.
-            z = 0.751 + 0.39 * j
-            for k in range(11 + (i + j) % 3):
-                u = x - 0.394 + k * 0.064
-                h = 0.217 + 0.022 * ((i * 3 + j + k * 7) % 6)
-                m = (s.calf, s.lagoon, s.buckram, s.buckram, s.paper)[
-                    (k * k + 3 * i + j + k) % 5
-                ]
-                box((u, -0.008, z + h / 2), (0.061, 0.244, h), m)
-                for a in (0.035, h - 0.048):
-                    box((u, -0.132, z + a), (0.056, 0.006, 0.005), brass)
-            if (i + j) % 3 == 0:
-                for k in range(3):
-                    box(
-                        (x + 0.36, -0.015, z + 0.035 + k * 0.072),
-                        (0.16, 0.27, 0.068),
-                        s.calf if k == 1 else s.paper,
-                    )
-    s.place(s.M.finish("Library shelves", (0, 0, 0), True), 70.6, -6.04)
+        for j in [-1, 1]:
+            a = x + j * 0.078
+            s.tube((a, -0.178, 0.55), (a, -0.21, 0.55), 0.022, brass, 12, end=0.012)
+            s.tube((a, -0.206, 0.55), (a, -0.218, 0.55), 0.011, brass, 12)
+        s.tube((x - 0.087, -0.218, 0.55), (x + 0.087, -0.218, 0.55), 0.01, brass, 12)
+        s.tube((x - 0.053, -0.218, 0.55), (x + 0.053, -0.218, 0.55), 0.012, s.ebony, 12)
+    # Stepped cap, shelf lips and retaining rods for the crossing.
+    for z, width, depth in [
+        (2.444, 3.8, 0.363),
+        (2.461, 3.836, 0.378),
+        (2.516, 3.87, 0.39),
+    ]:
+        box((0, 0, z), (width, depth, 0.016), wood)
+    for row in range(4):
+        z = 0.751 + 0.39 * row
+        box((0, -0.183, z + 0.005), (3.8, 0.019, 0.016), wood)
+        for x in (-1.88, 0, 1.88):
+            s.tube(
+                (x, -0.185, z + 0.056),
+                (x, -0.216, z + 0.056),
+                0.018,
+                brass,
+                12,
+                end=0.011,
+            )
+        s.tube((-1.89, -0.214, z + 0.056), (1.89, -0.214, z + 0.056), 0.006, brass, 10)
+    count = fill_shelves(s)
+    shelves = s.M.finish("Library shelves", (0, 0, 0), True)
+    shade_recesses(shelves)
+    shelves["volumes"] = count
+    s.place(shelves, 70.6, -6.04)
 
 
 def bureau(s):

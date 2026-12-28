@@ -8,6 +8,8 @@ Walk from **Promenade** past the library, the tea table and the writing desks. T
 | ![Two desks and the Atlantic mural](bureau.jpg) | ![Four complete place settings](service.jpg) |
 | ![Writing pad and banker's lamp](writing.jpg) | ![Cup and plate racks](sideboard.jpg) |
 
+See the [library and bathroom detail comparisons](../fittings/README.md) for close views and rendering costs.
+
 ## Cabin 01
 
 From **Cabins**, walk to the first doorway on the port side. Stand between the foot of the ladder and the washstand and turn toward the mirror. The curtains, ladder, cupboard doors and taps are fixed. The wall switch just inside the entrance powers both lights. The ceiling section below is a review camera angle.
@@ -29,9 +31,9 @@ From **Cabins**, walk to the first doorway on the port side. Stand between the f
 
 `passenger.py` links the lounge furniture. The map uses the `routeMural` mesh and the original `crossing.jpg` print. In `dining.py`, removable service objects carry `tableService` and never enter the collision list. Fixed chairs and dining tables share their meshes in Blender and are instanced by bay in the viewer.
 
-`fit_cabin` in `cabin.py` rotates the layout for even-numbered rooms. The valise and books carry `belongings` so they can be exchanged separately. Only the first cabin is furnished. Rooms 05 and 07 are [shared bathrooms](../bathrooms/README.md). The viewer now selects one visible mirror and reuses the same render target across all three rooms.
+`fit_cabin` in `cabin.py` rotates the layout for even-numbered rooms. The valise and books carry `belongings` so they can be exchanged separately. Only the first cabin is furnished. Rooms 05 through 08 are [shared bathrooms](../bathrooms/README.md). The viewer now selects one visible mirror and reuses the same render target across all five rooms.
 
-### Rendering checks
+### Rendering checks before furnishing the washrooms
 
 In Chrome on an M1 Max at 1280 × 800, the close-up mirror view added a 512 × 384 reflection pass with 61 draws and 151,615 triangles. Median CPU submission time for this pass was 0.5 ms over 90 intervals. This includes no GPU timing. The median full frame interval was 16.7 ms. The reflection uses the cabin geometry, passenger partitions, switches and lights. It skips the exterior, the sky and unrelated furnishings. The test checks that the mirror stops updating in the aft gallery.
 

@@ -23,7 +23,8 @@ export function bathroomDoors(ship, nav) {
     for (const entry of entries) {
       const { d, leaf, bolt, offset } = entry
       // A room jump must never leave a locked, vacant bathroom behind.
-      if (entry.goal < 0 && (walk.y > d.y || Math.abs(walk.x - d.station) > 22 / 12)) entry.goal = 0
+      if (entry.goal < 0 && ((walk.y - d.y) * d.y <= 0 || Math.abs(walk.x - d.station) > 22 / 12))
+        entry.goal = 0
       if (entry.phase === entry.goal) continue
       const next = entry.phase + MathUtils.clamp(entry.goal - entry.phase, -dt * 1.65, dt * 1.65)
       const open = MathUtils.smoothstep(next, 0, 1)
@@ -46,7 +47,7 @@ export function bathroomDoors(ship, nav) {
     camera.getWorldDirection(aim)
     for (const entry of entries) {
       const { d, name } = entry
-      const inside = walk.y < d.y
+      const inside = (walk.y - d.y) * d.y > 0
       const x = walk.x - d.station
       const depth = walk.y - d.y
       if (entry.phase !== entry.goal || Math.abs(x) > 1.56 || depth * aim.z <= 0) continue
