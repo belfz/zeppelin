@@ -51,7 +51,9 @@ try {
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 }).catch((e) => {
     throw new Error(errors.join('\n') || e.message)
   })
+  const tips = (viewer) => viewer.locator('#tips span').allTextContents()
   const location = page.locator('#location span')
+  assert.deepEqual(await tips(page), ['Drag to orbit', 'Scroll to zoom'])
   const locked = () =>
     page.waitForFunction(() => document.pointerLockElement === document.querySelector('#view'))
   const freeCursor = async () => {
@@ -99,6 +101,7 @@ try {
   await page.mouse.wheel(0, -340)
   await page.click('#reset')
   await page.click('button[data-mode=cutaway]')
+  assert.deepEqual(await tips(page), ['Drag to orbit', 'Scroll to zoom'])
   assert.equal(await page.evaluate(() => window.loops), 0)
   await page.locator('.pin').filter({ hasText: 'Cargo hold' }).click()
   assert.equal(await location.textContent(), 'Cargo hold')
@@ -115,6 +118,7 @@ try {
   await locked()
   await soundState('playing')
   assert.equal(await location.textContent(), 'Scout bay')
+  assert.deepEqual(await tips(page), [])
   await go('Cargo hold')
   const prompt = page.locator('#ladder')
   const expectAction = async (text) => {
@@ -167,10 +171,13 @@ try {
   const after = await view()
   assert.ok(!before.equals(after), 'Moving the mouse should turn the camera without a button down')
   await freeCursor()
+  assert.deepEqual(await tips(page), ['Click to look'])
   await page.mouse.move(320, 260)
   assert.ok(after.equals(await view()), 'Moving the released cursor should leave the camera still')
   await page.mouse.click(320, 260)
   await locked()
+  assert.deepEqual(await tips(page), [])
+  assert.ok(await page.locator('#tips').isHidden())
   await go('Cabins')
   await page.keyboard.down('Shift')
   await page.keyboard.down('s')
@@ -270,6 +277,7 @@ try {
   await touch.goto(url)
   await touch.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await touch.tap('[data-mode=interior]')
+  assert.deepEqual(await tips(touch), ['Joystick to walk', 'Drag to look'])
   for (const [name, title] of [
     ['Lounge', 'Lounge'],
     ['Galley', 'Galley'],
