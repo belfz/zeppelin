@@ -121,6 +121,7 @@ def services(mesh, finish, fixtures, box, bulb, marker, floor):
             for d in (-1, 1):
                 shop.tube((x + d * 0.077, y, glass - 0.1), (x + d * 0.077, y, glass + 0.035), 0.005, STEEL)
     for x in range(108, 149, 5):
+        if x == 143: continue
         for s in (-1, 1):
             shop.box((x, s * 1.9, floor + 0.019), (0.19, 0.084, 0.013), STEEL)
             box((x, s * 1.9, floor + 0.028), (0.131, 0.047, 0.008), marker)

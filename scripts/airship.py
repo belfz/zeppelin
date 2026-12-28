@@ -15,7 +15,7 @@ from keel import fit_keel
 from passenger import promenade
 from bindings import volume
 from dining import dining_room
-import boarding, galley
+import boarding, galley, scout
 from cabin import fit_cabins
 from bathrooms import bathrooms, room_plan
 
@@ -384,7 +384,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
             if a < start or b > stop:
                 continue
             for i in range(72):
-                if boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
+                if scout.opening(a, i) or boarding.opening(a, i, side) or (64 <= a < 94 and 52 <= i < 57) or (47 <= a < 48 and i == 71):
                     continue
                 ps, uv = zip(*[skin(x, j, side) for x, j in [(a, i), (a, i + 1), (b, i + 1), (b, i)]])
                 M.face(ps[::(-side)], fabric, uv[::(-side)], True)
@@ -415,7 +415,7 @@ for side, tag in [(-1, "Port"), (1, "Starboard")]:
     for start, stop, panel in [(0.48, 30, "Bow"), (30, 210, "Removable"), (210, 250, "Stern")]:
         for x in range(max(2, ceil(start)), stop):
             for i in range(0, 72, 2):
-                if boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
+                if scout.opening(x, i) or boarding.opening(x, i, side) or (64 <= x < 94 and 52 <= i < 58) or (x == 47 and i == 70):
                     continue
                 ps = []
                 for u, j in [(x, i), (x, i + 2), (x + 1, i + 2), (x + 1, i)]:
@@ -844,6 +844,11 @@ for x in stations:
                     for m,n in [(90,92),(94,95)]:
                         tube(hull(m,a,-.24),hull(n,a,-.24),.076,frame,5)
                     continue
+                if x == 135 and i in (17,18,19):
+                    if j != 140:
+                        m,n = (135,139) if j==135 else (147,150)
+                        tube(hull(m,a,-.24),hull(n,a,-.24),.076,frame,5)
+                    continue
                 if j == 125 and i == 19:
                     tube(hull(127,a,-.24),hull(130,a,-.24),.076,frame,5)
                     continue
@@ -854,6 +859,8 @@ for x in stations:
                 if 60 <= j < 95 and 12 <= min(i, 36 - i) <= 15:
                     continue
                 tube(hull(j, a, -0.24), hull(j + 5, a, -0.24), 0.076, frame, 5)
+            if x == 135 and i in (16,18):
+                continue
             if x == 45 and i == 18:
                 # Anchor the diagonal wire beside the ladder well.
                 tube(hull(x, a, -0.49), (47, 0.65, -17.6), 0.021, iron, 4)
@@ -1110,7 +1117,8 @@ group("07   •   Service keel and freight")
 for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
     cargo = w == 10
     if cargo:
-        boarding.slab(sys.modules[__name__], (a,b,-w,w), -16.13,.26,plate,boarding.WELL)
+        boarding.slab(sys.modules[__name__], (a,135,-w,w), -16.13,.26,plate,boarding.WELL)
+        boarding.slab(sys.modules[__name__], (135,b,-w,w), -16.13,.26,plate,scout.WELL)
     else:
         box(((a + b) / 2, 0, -16.13), (b - a, 2 * w, 0.26), plate)
     for s in (-1, 1):
@@ -1132,6 +1140,9 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 for i in range(2, 11, 2):
                     tube((x, i * s, -16), (x, i * s, -14.9), 0.05, frame)
             for x in range(a + 4, b, 4):
+                if x >= 140:
+                    box((x, s * 7.03, -15.992), (0.054, 4.7, 0.014), white)
+                    continue
                 box((x, s * 5.65, -15.992), (0.054, 7.48, 0.014), white)
                 box((x, s * 1.9, -15.992), (3.86, 0.064, 0.014), caution)
             for x in range(a, b + 1, 5):
@@ -1144,7 +1155,7 @@ for a, b, w in [(48, 64, 2.1), (94, 108, 2.1), (108, 148, 10), (148, 174, 2.1)]:
                 if s == 1:
                     box((x, 0, -9.12), (0.23, 20, 0.32), frame)
                     box((x, 0, -9.32), (0.31, 20, 0.075), metal)
-                    light(x, 0, -11.76, "cargo", 11, 4.25, row="emergency")
+                    light(x, 0, -9.61 if x==143 else -11.76, "cargo", 11, 4.25, row="emergency")
         else:
             for j in range(3):
                 tube(
@@ -2079,6 +2090,7 @@ for name,color,pair in [
 access = boarding.build(sys.modules[__name__])
 access["galley"] = galley.install(sys.modules[__name__])
 nav = dict(
+    scout=scout.install(sys.modules[__name__]),
     access=access,
     passengerRooms=passenger_rooms,
     doors=doors,
