@@ -57,6 +57,25 @@ function touchesFurniture(item, x, y, r) {
   return u * u + v * v < r * r
 }
 const radius = 0.28
+const origin = new THREE.Vector2()
+// Clearance envelopes in metres, including a margin above the eyes. Keep
+// the whole head clear of the lintels even when crossing a zone in midair.
+const head = 1.86
+const gravity = 9.81
+const launchSpeed = gravity * 0.30
+
+function jumpLimit(nav, onBridge, level, x, y) {
+  if (onBridge) return 1.99 - head // 2.13 m roof with pendant lamps
+  if (level === 'landing' || level === 'galley') return 2.13 - head
+  const [a, b, c, d] = nav.scout.well
+  if (x >= a - radius && x <= b + radius && y >= c - radius && y <= d + radius)
+    return 2.20 - head // lowest point of parked Lark is 2.212 m
+  if (x > 67.7 && x < 90.3 && Math.abs(y) > 1 && Math.abs(y) < 5.7)
+    return 2.06 - head // cabin doors, luggage racks and shower heads
+  if (Math.abs(x - 64) < 0.4 || Math.abs(x - 94) < 0.4) return 2.12 - head
+  return Infinity
+}
+
 const partitions = new WeakMap()
 const obstacles = new WeakMap()
 
@@ -109,6 +128,7 @@ export function canStand(nav, x, y, onBridge = false) {
   return Math.abs(y) <= width - r
 }
 export class Walk {
+  pendingLocks = 0
   keys = new Set()
   stick = new THREE.Vector2()
   phase = 0
@@ -119,6 +139,9 @@ export class Walk {
     this.onLookChange = onLookChange
     this.go('Scout bay')
     document.addEventListener('pointerlockchange', () => {
+      // A delayed unlock from the previous view can arrive while a fresh
+      // request is pending. Keep the new intent until that request settles.
+      if (!document.pointerLockElement && this.pendingLocks) return
       // A menu may have released mouse look while the lock request was in flight.
       if (document.pointerLockElement === canvas && (!this.active || !this.looking)) this.releaseMouse()
       else this.setLooking(document.pointerLockElement === canvas)
@@ -173,10 +196,13 @@ export class Walk {
   async lookAround() {
     // Movement over the canvas still works if a browser disallows pointer lock.
     this.setLooking(true)
+    this.pendingLocks++
     try {
       await this.canvas.requestPointerLock?.()
     } catch {
       // Keep ordinary mouse movement enabled until Escape.
+    } finally {
+      this.pendingLocks--
     }
   }
   releaseMouse() {
@@ -184,13 +210,13 @@ export class Walk {
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   go(stop) {
+    this.land()
     this.climb = null
     this.onBridge = stop === pilots
     ;[this.x, this.y, this.yaw, this.pitch, this.level] = stops[stop] || arrivals[stop]
-    this.bob = 0
   }
   get ladderAction() {
-    if (!this.active || this.climb || Math.abs(this.y) > 1.2) return null
+    if (!this.active || this.climb || this.air || Math.abs(this.y) > 1.2) return null
     const dx = this.x - this.nav.bridge.ladder
     if (this.onBridge) return dx >= -2 ? 'Climb to forward service' : null
     return dx <= 3 ? 'Descend to pilots’ cabin' : null
@@ -228,6 +254,76 @@ export class Walk {
     this.yaw += dx
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.49, 1.49)
   }
+  velocity() {
+    const key = (name) => Number(this.keys.has(name))
+    return new THREE.Vector2(
+      key('KeyD') - key('KeyA') + this.stick.x,
+      key('KeyW') - key('KeyS') - this.stick.y,
+    )
+      .clampLength(0, 1)
+      .multiplyScalar(key('ShiftLeft') || key('ShiftRight') ? 5 : WALK_SPEED)
+      .rotateAround(origin, -this.yaw)
+  }
+  get canJump() {
+    return this.active && !this.climb && !this.air && this.level !== 'boarding' && this.level !== 'stage'
+  }
+  jump() {
+    if (!this.canJump) return
+    const limit = jumpLimit(this.nav, this.onBridge, this.level, this.x, this.y)
+    this.air = {
+      velocity: this.velocity(),
+      up: Math.min(launchSpeed, Math.sqrt(2 * gravity * limit)),
+      height: 0,
+    }
+  }
+  land() {
+    this.air = null
+    this.bob = 0
+  }
+  move(x, y) {
+    const level = this.onBridge
+      ? (canStand(this.nav, x, y, true) ? null : false)
+      : boardingStep(this.nav, this.level, x, y, canStand)
+    if (level === false) return false
+    if (this.air && (level === 'boarding' ||
+        this.air.height > jumpLimit(this.nav, this.onBridge, level, x, y))) return false
+    this.level = level
+    this.x = x
+    this.y = y
+    return true
+  }
+  step(dt, input) {
+    const air = this.air
+    const v = air ? air.velocity : input
+    if (air && input.lengthSq()) {
+      // Retain takeoff velocity on release. Limit corrections to 3 m/s²,
+      // so turning the camera cannot instantly reverse a running jump.
+      const dx = input.x - v.x, dy = input.y - v.y
+      const amount = Math.min(1, (3 * dt) / (Math.hypot(dx, dy) || 1))
+      v.x += amount * dx
+      v.y += amount * dy
+    }
+    const oldX = this.x, oldY = this.y
+    if (v.x && !this.move(this.x + v.x * dt, this.y) && air) v.x = 0
+    if (v.y && !this.move(this.x, this.y + v.y * dt) && air) v.y = 0
+    if (!air) {
+      const step = Math.hypot(this.x - oldX, this.y - oldY)
+      this.phase += step * 4.4
+      this.bob = THREE.MathUtils.damp(this.bob, step ? 0.024 : 0, 12, dt)
+      return
+    }
+    // Height is relative to the walkable surface, including the continuous
+    // ramp beneath the stair treads. Only boardingStep can change decks.
+    this.bob = THREE.MathUtils.damp(this.bob, 0, 15, dt)
+    air.height += (air.up - gravity * dt / 2) * dt
+    air.up -= gravity * dt
+    const limit = jumpLimit(this.nav, this.onBridge, this.level, this.x, this.y)
+    if (air.height > limit) {
+      air.height = limit
+      air.up = 0
+    }
+    if (air.up < 0 && air.height <= 1e-8) this.land()
+  }
   update(camera, dt) {
     if (this.climb) return this.climbFrame(camera, dt)
     const key = (name) => Number(this.keys.has(name))
@@ -235,32 +331,12 @@ export class Walk {
       (key('ArrowRight') - key('ArrowLeft')) * dt * 1.6,
       (key('ArrowDown') - key('ArrowUp')) * dt * 1.6,
     )
-    const v = new THREE.Vector2(
-      key('KeyD') - key('KeyA') + this.stick.x,
-      key('KeyW') - key('KeyS') - this.stick.y,
-    )
-      .clampLength(0, 1)
-      .multiplyScalar(dt * (key('ShiftLeft') || key('ShiftRight') ? 5 : WALK_SPEED))
-    const dx = Math.cos(this.yaw) * v.x + Math.sin(this.yaw) * v.y
-    const dy = -Math.sin(this.yaw) * v.x + Math.cos(this.yaw) * v.y
-    const oldX = this.x,
-      oldY = this.y
-    const move = (x, y) => {
-      const level = this.onBridge
-        ? (canStand(this.nav, x, y, true) ? null : false)
-        : boardingStep(this.nav, this.level, x, y, canStand)
-      if (level === false) return
-      this.level = level
-      this.x = x
-      this.y = y
-    }
-    if (dx) move(this.x + dx, this.y)
-    if (dy) move(this.x, this.y + dy)
-    const step = Math.hypot(this.x - oldX, this.y - oldY)
-    this.phase += step * 4.4
-    this.bob = THREE.MathUtils.damp(this.bob, step ? 0.024 : 0, 12, dt)
+    const v = this.velocity()
+    // Bound airborne collision steps to 4.2 cm even on slow displays.
+    const steps = this.air ? Math.ceil(dt * 120) : 1
+    for (let i = 0; i < steps; i++) this.step(dt / steps, v)
     const floor = this.onBridge ? this.nav.bridge.floor : this.level ? floorHeight(this.nav, this.level, this.y) : this.nav.floor
-    camera.position.set(this.x - 125, floor + 1.66 + this.bob * Math.sin(this.phase), -this.y)
+    camera.position.set(this.x - 125, floor + 1.66 + (this.air?.height ?? 0) + this.bob * Math.sin(this.phase), -this.y)
     camera.rotation.set(this.pitch, -this.yaw, 0, 'YXZ')
     return passages[this.level] || locationName(this.x, this.y, this.onBridge)
   }

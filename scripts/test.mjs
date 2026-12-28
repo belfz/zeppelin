@@ -1,3 +1,4 @@
+import { verifyJumps } from './jump-test.mjs'
 import { verifyDirections } from './evening-test.mjs'
 import { verifyScout } from './scout-test.mjs'
 import { verifyAccess } from './boarding-test.mjs'
@@ -80,6 +81,7 @@ verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)
 verifyScout(nav, gltf, glb)
+verifyJumps(nav)
 const hubs = gltf.nodes
   .filter((node) => node.name.startsWith('Rotor'))
   .map(({ translation: [x, , z] }) => ({ x: x + 125, y: -z }))
