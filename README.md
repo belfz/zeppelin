@@ -15,7 +15,7 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 
 Start on the port promenade. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
 
-Select **Cabin 01** or take the first port door from the forward end of the cabin aisle. The switch just inside controls the ceiling light and the lamp over the mirror. Step between the berths and washstand to see the reflection change. The berth ladder and taps are decorative. Seven more sleeping cabins await furnishing. See the [walkthrough and performance notes](docs/passenger/README.md).
+Select **Cabin 01** or take the first port door from the forward end of the cabin aisle. The switch just inside controls the ceiling light and the lamp over the mirror. Step between the berths and washstand to see the reflection change. The berth ladder and taps are decorative. Rooms 01–04 and 09–12 have 16 berths between them. The numbered cabin doors stay open. See the [walkthrough and performance notes](docs/passenger/README.md).
 
 Choose **Interior → Bathrooms** to face WC 05. Turn around for 06, or walk one bay aft for 07 and 08. Each has a walk-in shower beside the linen cupboard. Inside, face the entrance and press **E** or tap the prompt to close and latch the door. Repeat to leave. Each room has a light switch beside its door. The taps, curtain and plumbing are fixed. See the [deck plan and bathroom views](docs/bathrooms/README.md).
 

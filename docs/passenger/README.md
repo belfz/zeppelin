@@ -31,7 +31,12 @@ From **Cabins**, walk to the first doorway on the port side. Stand between the f
 
 `passenger.py` links the lounge furniture. The map uses the `routeMural` mesh and the original `crossing.jpg` print. In `dining.py`, removable service objects carry `tableService` and never enter the collision list. Fixed chairs and dining tables share their meshes in Blender and are instanced by bay in the viewer.
 
-`fit_cabin` in `cabin.py` rotates the layout for even-numbered rooms. The valise and books carry `belongings` so they can be exchanged separately. Only the first cabin is furnished. Rooms 05 through 08 are [shared bathrooms](../bathrooms/README.md). The viewer now selects one visible mirror and reuses the same render target across all five rooms.
+All eight sleeping cabins share linked ladders, racks and washstands. Three wool finishes distinguish the bunks. `fit_cabins` rotates the kit for even-numbered rooms while the open sliding doors all retract aft. The cases, books and hats carry `belongings` so they can be exchanged separately. Rooms 05 through 08 are [shared bathrooms](../bathrooms/README.md). Only one reflection target serves the twelve mirrors.
+
+| Port 03 | Starboard 02 |
+| --- | --- |
+| ![Spruce wool](cabins/port-03.jpg) | ![Claret wool](cabins/starboard-02.jpg) |
+| ![Aisle](cabins/numbered-aisle.jpg) | ![Forward rooms](cabins/forward-rooms.jpg) |
 
 ### Rendering checks before furnishing the washrooms
 

@@ -19,7 +19,7 @@ The central aisle runs between the rows. Each pair shares a plumbing wall at sta
 
 The [Airship Heritage Trust’s description of Hindenburg](https://airshipsonline.com/airships/lz-129-hindenburg/) places passenger toilets and a shower on B Deck. [Airships.net’s deck plans and photographs](https://www.airships.net/hindenburg/interiors/) show how the public rooms and sleeping cabins fit together. Aurelia puts all four bathrooms on the existing passenger level. The paired layout, fittings and finishes are a design for this ship.
 
-For #8, use the `passengerRooms` entries in `public/deck.json` with `assignable` set to true. The stable IDs `cabin-05` through `cabin-08` keep their light circuits and have zero berths. Eight twin rooms allow **16 planned berths**. Cabin 01 has two installed. Seven sleeping cabins remain to furnish.
+For passenger assignments, use the `passengerRooms` entries in `public/deck.json` with `assignable` set to true. The stable IDs `cabin-05` through `cabin-08` keep their light circuits and have zero berths. Eight twin rooms have **16 installed berths**.
 
 | Port | Starboard |
 | --- | --- |

@@ -419,29 +419,42 @@ const walk = Object.assign(Object.create(Walk.prototype), {
 })
 const camera = new PerspectiveCamera()
 // Aisle to the lower berth, across to the washstand and back through the doorway.
-assert.equal(gltf.nodes.filter((n) => n.extras?.lookingGlass).length, 5)
-assert.equal(gltf.nodes.filter((n) => n.extras?.belongings).length, 4)
-assert.equal(nav.electrical.fixtures.find((f) => f.id === 'cabin-01-wash').circuit, 'cabin-01')
-const bunk = nav.furniture.find((f) => f.name === 'Room 01 berths')
-assert.ok(!canStand(nav, bunk.x, bunk.y))
-assert.ok(canStand({ ...nav, furniture: nav.furniture.filter((f) => f !== bunk) }, bunk.x, bunk.y))
-Object.assign(walk, { x: 69.833, y: 0, yaw: Math.PI, pitch: 0, bob: 0 })
+assert.equal(gltf.nodes.filter((n) => n.extras?.lookingGlass).length, 12)
+const cabins = nav.passengerRooms.filter((r) => r.assignable)
+for (const part of ['rack', 'ladder', 'washstand', 'berths']) {
+  const fittings = cabins.map(({ id }) => byName.get('Room ' + id.slice(-2) + ' ' + part))
+  assert.equal(new Set(fittings.map((f) => f.mesh)).size, part === 'berths' ? 3 : 1)
+}
 function pace(key, frames) {
   walk.keys.add(key)
   for (let i = 0; i < frames; i++) walk.update(camera, 1 / 60)
   walk.keys.clear()
-  accessible(walk.x, walk.y)
+  assert.ok(canStand(nav, walk.x, walk.y))
 }
-pace('KeyW', 104)
-assert.ok(Math.abs(walk.y + 4.16) < .001)
-pace('KeyD', 24)
-assert.ok(walk.x > 69.43 && walk.x < 69.49)
-pace('KeyA', 46)
-assert.ok(walk.x > 70.55 && walk.x < 70.61)
-pace('KeyD', 19)
-pace('KeyS', 104)
-assert.ok(Math.abs(walk.y) < .001)
-console.log('Walked into Cabin 01, stopped at both fittings and returned to the aisle.')
+for (const { id, station: x, side } of cabins) {
+  const sign = side === 'port' ? 1 : -1
+  const room = 'Room ' + id.slice(-2)
+  assert.equal(byName.get(room + ' open door').extras.cabinDoor, id)
+  assert.ok(byName.get(room + ' valise').extras.belongings)
+  assert.equal(nav.electrical.fixtures.find((f) => f.id === id + '-wash').circuit, id)
+  assert.ok(!canStand(nav, x + .47, -sign * 1.58))
+  for (const item of nav.furniture.filter((f) => f.name.startsWith(room))) {
+    assert.ok(!canStand(nav, item.x, item.y))
+  }
+  Object.assign(walk, { x, y: 0, yaw: sign === 1 ? Math.PI : 0, pitch: 0, bob: 0 })
+  pace('KeyW', 104)
+  assert.equal(locationName(walk.x, walk.y), 'Cabin ' + id.slice(-2))
+  assert.ok(Math.abs(walk.y * sign + 4.16) < .001)
+  pace('KeyD', 24)
+  assert.ok(Math.abs((x - walk.x) * sign - .36) < .03)
+  pace('KeyA', 46)
+  assert.ok(Math.abs((walk.x - x) * sign - .76) < .03)
+  pace('KeyD', 19)
+  walk.turn(Math.PI, 0)
+  pace('KeyW', 104)
+  assert.ok(Math.abs(walk.y) < .001)
+}
+console.log('Entered, turned and left all eight sleeping cabins, checking both banks of fittings.')
 
 // Walk from the handrail to the tabletop, then back out without catching a leg.
 Object.assign(

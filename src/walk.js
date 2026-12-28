@@ -26,12 +26,11 @@ export function locationName(x, y, onBridge = false) {
   // Include the entrance controls on the last bay of the service walkway.
   if (x >= 104) return 'Cargo hold'
   if (x >= 94) return 'Service walkway'
-  if (x > 68 && x < 68 + 22 / 6 && y < -1.4 && y > -5.7) return 'Cabin 01'
+  if (x > 68 && x < 90 && Math.abs(y) > 1.4 && Math.abs(y) < 5.7) {
+    const room = 2 * Math.floor((x - 68) * 6 / 22) + (y < 0 ? 1 : 2)
+    return (room >= 5 && room <= 8 ? 'Bathroom ' : 'Cabin ') + String(room).padStart(2, '0')
+  }
   if (x > 79 - 22 / 6 && x < 79 + 22 / 6) {
-    if (Math.abs(y) > 1.4 && Math.abs(y) < 5.7) {
-      const room = (x < 79 ? 5 : 7) + (y > 0 ? 1 : 0)
-      return 'Bathroom 0' + room
-    }
     if (Math.abs(y) <= 1.4 && Math.abs(x - 79) > 1.12 && Math.abs(x - 79) < 2.55) return 'Bathrooms'
   }
   if (Math.abs(y) < 5.76) return 'Cabins'
