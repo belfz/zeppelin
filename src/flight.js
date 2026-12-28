@@ -82,11 +82,9 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
           walk.stick.x +
           (drag?.turn || 0),
       ),
-      climb: axis(
-        held('KeyS') + held('ArrowUp') - held('KeyW') - held('ArrowDown') - walk.stick.y + (drag?.climb || 0),
-      ),
-      brake: held('Space') || hud.held.has('brake'),
-      boost: held('ShiftLeft') || held('ShiftRight') || hud.held.has('boost'),
+      climb: axis(held('ArrowDown') - held('ArrowUp') - walk.stick.y + (drag?.climb || 0)),
+      brake: held('KeyS') || hud.held.has('brake'),
+      boost: held('KeyW') || hud.held.has('boost'),
     })
     if (!flight.active) return finish()
     const point = rig.view(flight, camera, flight.paused ? 0 : dt, sky.sun.geometric)

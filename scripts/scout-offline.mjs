@@ -55,10 +55,10 @@ try {
       assert.match(await page.locator('.flight-menu h2').innerText(), /too fast/i)
       await page.keyboard.press('r')
       await label('Brake')
-      await page.keyboard.down('Space')
+      await page.keyboard.down('s')
       await label('Speed matched')
       await label('Hook secured', 22000)
-      await page.keyboard.up('Space')
+      await page.keyboard.up('s')
       await label('Hoisting')
     }
     await launch.waitFor({ timeout: 18000 })

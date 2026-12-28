@@ -49,14 +49,14 @@ await review('scout', async (page, out, errors) => {
     for (let i = 0; i < 6000 && !(f.linedUp && f.astern < 94) && f.phase === 'flying'; i++) f.update(1 / 60)
   })
   await shot('final')
-  await page.keyboard.down('Space')
+  await page.keyboard.down('s')
   await page.evaluate(() => {
     const f = window.lounge.flight
     for (let i = 0; i < 2000 && f.astern > 19 && f.phase === 'flying'; i++) f.update(1 / 60, { brake: true })
   })
   await shot('approach')
   await page.waitForFunction(() => window.lounge.flight.phase === 'recover', null, { timeout: 8000 })
-  await page.keyboard.up('Space')
+  await page.keyboard.up('s')
   await shot('caught')
   await advance(4.25, 'hoist')
   await advance(7.36, 'stow')
@@ -91,11 +91,18 @@ await review('scout', async (page, out, errors) => {
     await shot(name)
   }
   // Exercise the real flight bindings away from the hull.
-  for (const [key, sign] of [['w', -1], ['s', 1]]) {
+  await page.keyboard.down('w')
+  await page.waitForFunction(() => window.lounge.flight.speed > 68, null, { timeout: 2000 })
+  await page.keyboard.up('w')
+  await page.keyboard.down('s')
+  await page.waitForFunction(() => window.lounge.flight.speed < 50, null, { timeout: 2000 })
+  await page.keyboard.up('s')
+  assert.ok(await page.evaluate(() => Math.abs(window.lounge.flight.pitch) < 0.002))
+  for (const [key, sign] of [['ArrowUp', -1], ['ArrowDown', 1]]) {
     await page.keyboard.down(key)
     await page.waitForFunction((s) => window.lounge.flight.pitch * s > 0.06, sign, { timeout: 1500 })
     await page.keyboard.up(key)
     await page.waitForFunction(() => Math.abs(window.lounge.flight.pitch) < 0.002, null, { timeout: 2500 })
   }
-  console.log('W dives, S climbs and both settle to level flight.')
+  console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Releasing the arrows levels the plane.')
 })

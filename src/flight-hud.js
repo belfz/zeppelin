@@ -17,7 +17,7 @@ export function instruments(touch, action) {
   root.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <div class="flight-caption" role="status"></div>
-    <div class="flight-controls">${touch ? control('return', 'Return') + control('roll', 'Roll') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>W</b> Dive · <b>S</b> Climb</span><span><b>A D</b> Bank</span><span><b>Q</b> Roll</span><span><b>Shift</b> Boost</span><span><b>Space</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
+    <div class="flight-controls">${touch ? control('return', 'Return') + control('roll', 'Roll') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>↑</b> Dive · <b>↓</b> Climb</span><span><b>A D</b> Bank</span><span><b>Q</b> Roll</span><span><b>W</b> Boost</span><span><b>S</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
     ${control('course', 'Practice')}
     <div class="flight-tools">${control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
     <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}</div></div>`
