@@ -11,6 +11,7 @@ sys.path.insert(0, str(root / "scripts"))
 from freight import build_freight
 from work_lamps import services
 from inspection import gallery, restraints
+from keel import fit_keel
 
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
@@ -1890,6 +1891,9 @@ services(M, work_finish, fixtures, box, bulb, marker, floor)
 group("15   •   Aft inspection gallery")
 inspection = gallery(M, work_finish, stations, place, floor, fixture, bulb, lamp)
 
+
+group("16   •   Keel services")
+fit_keel(M, work_finish, floor)
 
 # Bounds for the player's feet and the full-height partitions on the same station grid.
 nav = dict(
