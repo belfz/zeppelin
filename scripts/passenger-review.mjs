@@ -26,6 +26,50 @@ await review('passenger', async (page, output, errors) => {
     window.lounge.voyage.setTime(Date.UTC(1936, 5, 1, 13))
     window.lounge.lighting.update({ automatic: true })
   })
+  // Compare identical frames with the bulkhead masks enabled and disabled.
+  // Include grazing views across the ends, the open cabin door and both rails.
+  const comparisons = await page.evaluate(async () => {
+    const { walk, camera, renderer, ship } = window.lounge
+    const canvas = renderer.domElement
+    const buffer = document.createElement('canvas')
+    buffer.width = canvas.width
+    buffer.height = canvas.height
+    const ctx = buffer.getContext('2d', { willReadFrequently: true })
+    function pixels() {
+      renderer.render(ship.parent, camera)
+      ctx.drawImage(canvas, 0, 0)
+      return ctx.getImageData(0, 0, buffer.width, buffer.height).data
+    }
+    const results = []
+    const poses = [[69.83, -1.89, Math.PI], [70.4, -4.1, 1.57], [78, 0, 1.57]]
+    for (const x of [67.99, 68, 68.01, 76, 89.99, 90, 90.01]) {
+      for (const side of [-1, 1]) {
+        poses.push([x, side * 10.5, (side > 0 ? Math.PI : 0) + (x < 79 ? side : -side) * .81])
+      }
+    }
+    for (const [x, y, yaw] of poses) {
+      Object.assign(walk, { x, y, yaw, pitch: -.19, bob: 0 })
+      await new Promise(requestAnimationFrame)
+      const mask = camera.layers.mask
+      const a = pixels()
+      const draws = renderer.info.render.calls
+      camera.layers.enableAll()
+      const b = pixels()
+      camera.layers.mask = mask
+      let changed = 0
+      for (let i=0; i<a.length; i+=4) {
+        if (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]) > 8) changed++
+      }
+      results.push({ x, y, changed, draws, full: renderer.info.render.calls })
+    }
+    return results
+  })
+  console.log(comparisons)
+  for (const { x, y, changed } of comparisons) {
+    assert.ok(canStand(nav,x,y))
+    assert.ok(changed <= 8, 'Partition mismatch at ' + [x, y, changed])
+  }
+  assert.ok(comparisons.some(({draws,full}) => draws < full))
   await view('lounge', stops.Lounge)
   await view('walk', stops.Promenade)
   await view('library', [69.4, -9.83, .33, -.22])
@@ -37,6 +81,58 @@ await review('passenger', async (page, output, errors) => {
   await view('service', [73.5, 8.66, Math.PI, -.84])
   await view('linen', [78.97, 8.32, -1.99, -.46])
   await view('sideboard', [91.68, 7.54, Math.PI / 2, -.18])
+  await view('door', [69.833, -.82, Math.PI, -.12])
+  await view('cabin', stops['Cabin 01'])
+  await view('berths', [70.46, -3.64, -1.84, -.23])
+  await view('basin', [69.98, -4.08, 1.57, -.29])
+  await view('glass', [70.58, -4.12, 1.57, .015])
+  // Isolate the auxiliary pass from main-camera counters. The clock is paused.
+  const cost = await page.evaluate(async () => {
+    const { renderer, camera, lighting } = window.lounge
+    const render = renderer.render
+    const samples = []
+    const frames = []
+    const count = lighting.stats.mirror
+    renderer.render = function (scene, view) {
+      const start = performance.now()
+      render.call(this, scene, view)
+      if (view === camera) return
+      const { calls, triangles } = this.info.render
+      samples.push({ calls, triangles, ms: performance.now() - start })
+    }
+    try {
+      let last = await new Promise(requestAnimationFrame)
+      for (let i = 0; i < 90; i++) {
+        const now = await new Promise(requestAnimationFrame)
+        frames.push(now - last)
+        last = now
+      }
+    } finally {
+      renderer.render = render
+    }
+    return {
+      calls: samples[0]?.calls, triangles: samples[0]?.triangles,
+      mirrorFrames: lighting.stats.mirror - count,
+      medianCpuMs: samples.map((s) => s.ms).sort((a,b) => a-b)[45],
+      medianFrameMs: frames.sort((a,b) => a-b)[45],
+      gpu: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? renderer.getContext().RENDERER),
+    }
+  })
+  console.log('Mirror', cost)
+  assert.ok(cost.mirrorFrames >= 90 && cost.calls > 0)
+  await view('oblique', [70.55, -2.29, 2.67, -.18])
+  await view('rack', [69.97, -3.41, 2.95, -.26])
+  // Check the physical cabin switch with the room on, off and back on.
+  for (const power of [0, 1]) {
+    await view('cabin-switch', [68.78, -2.22, 0, -.33])
+    await page.keyboard.press('e')
+    await page.waitForFunction((level) =>
+      window.lounge.lighting.circuits.power('cabin-01-wash') === level, power, {timeout:3000})
+    await view(power ? 'lamp' : 'unlit', [70.04, -4.1, 1.57, -.09])
+  }
+  const mirrorCount = await page.evaluate(() => window.lounge.lighting.stats.mirror)
+  await view('away', stops['Aft gallery'])
+  assert.equal(await page.evaluate(() => window.lounge.lighting.stats.mirror),mirrorCount)
   // Use the ordinary walk controller from both end passages, including the posts.
   await page.evaluate(async () => {
     const { walk } = window.lounge
@@ -67,4 +163,15 @@ await review('passenger', async (page, output, errors) => {
     controls.update()
   })
   await shot('restaurant-section')
+  // Review-only section through the cabin ceiling, using the existing orbit camera.
+  await page.evaluate(() => {
+    const { controls, camera } = window.lounge
+    controls.minDistance = 1
+    controls.target.set(69.833-125, -16, 3.55)
+    camera.position.set(69.833-125, -9.3, 3.57)
+    camera.near = 4.12
+    camera.updateProjectionMatrix()
+    controls.update()
+  })
+  await shot('cabin-section')
 })

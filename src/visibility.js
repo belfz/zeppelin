@@ -1,16 +1,37 @@
+import { Box3 } from 'three'
+
 // Camera layers only. Collision, shadow casters and the removable panels retain
 // their physical state. The long centre aisle remains visible from either end.
 const rooms = 1,
   cockpit = 2,
   fittings = 3,
   workingDeck = 4,
-  fabric = 5
+  fabric = 5,
+  port = 7,
+  starboard = 8,
+  inboard = 9
 const bit = (layer) => 1 << layer
-const all = (1 << 6) - 1
+// Layer 6 belongs to the washstand reflection.
+const occupied = bit(port) | bit(starboard) | bit(inboard)
+const all = ((1 << 6) - 1) | occupied
+const accommodation = occupied | bit(rooms)
+
+// The two unbroken walls at ±5.7 m run from station 68 to 90. When the
+// viewer and the whole object lie between the end planes, every ray to an
+// object on the other side crosses a wall. Keep anything spanning an edge.
+function compartment(root) {
+  const { min, max } = new Box3().setFromObject(root)
+  if (min.x < 68 - 125 || max.x > 90 - 125 || min.y < -16 || max.y > -13) return rooms
+  if (min.z > 5.77) return port
+  if (max.z < -5.77) return starboard
+  if (min.z > -5.63 && max.z < 5.63) return inboard
+  return rooms
+}
 
 export function assignLayers(ship) {
   for (const root of ship.children) {
     const name = root.name
+    const room = root.userData.passengerDeck ? compartment(root) : rooms
     root.traverse((node) => {
       if (!node.isMesh) return
       let layer = 0
@@ -19,7 +40,7 @@ export function assignLayers(ship) {
           // The same mesh carries the distant trim and the public aisle.
           if (['Satin brass', 'Walnut rails'].includes(node.material.name)) layer = fittings
         } else if (/^(Passenger_switch_plates|Switch_aisle)/.test(name)) layer = fittings
-        else layer = rooms
+        else layer = room
       } else if (root.userData.bridgeSwitch || /^(Helm_|Control_car_switch)/.test(name))
         layer = cockpit
       else if (/^Removable_(Port|Starboard)$/.test(name)) layer = fabric
@@ -40,11 +61,16 @@ export function visibleLayers(mode, position, distance) {
   if (mode === 'cutaway') return all
   if (mode === 'exterior') {
     // At close range keep the actual rooms behind the tinted windows.
-    return distance < 110 ? all : all & ~(bit(rooms) | bit(cockpit) | bit(fittings))
+    return distance < 110 ? all : all & ~(accommodation | bit(cockpit) | bit(fittings))
   }
   const station = position.x + 125
   let mask = all
-  if (station > 103 || station < 55) mask &= ~bit(rooms)
+  if (station > 103 || station < 55) mask &= ~accommodation
+  if (station >= 68 && station <= 90 && position.y > -16 && position.y < -13) {
+    if (position.z < 5.63) mask &= ~bit(port)
+    if (position.z > -5.63) mask &= ~bit(starboard)
+    if (Math.abs(position.z) > 5.77) mask &= ~bit(inboard)
+  }
   if (station > 67) mask &= ~bit(cockpit)
   // The deck is open end to end. Only the sunken control car is below
   // the sightline to the hold. Restore it before reaching the ladder rim.

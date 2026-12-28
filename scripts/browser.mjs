@@ -213,7 +213,7 @@ try {
   await go('Seating bay')
   await locked()
   assert.ok(await prompt.isHidden())
-  for (const name of ['Dining room', 'Aft gallery', 'Cargo hold']) await go(name)
+  for (const name of ['Dining room', 'Cabin 01', 'Aft gallery', 'Cargo hold']) await go(name)
   await freeCursor()
   assert.equal(await page.evaluate(() => window.loops), 2)
   assert.ok(await page.evaluate(() => window.creaks > 0))
