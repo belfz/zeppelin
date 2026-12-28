@@ -38,10 +38,23 @@ function samples(ctx) {
         0.18 * n * Math.exp(-Math.abs(t - 0.053) * 210),
     ),
     siren: buffer(5, (t) => {
-      // Integral of a rising and falling motor speed, periodic at the loop seam.
-      const phase = tau * 405 * t - 525 * Math.sin((tau * t) / 5)
-      const swell = 0.54 - 0.46 * Math.cos((tau * t) / 5)
-      return (0.3 * sin(phase) + 0.12 * sin(2 * phase) + 0.04 * sin(3 * phase)) * swell
+      // Two mismatched motor rotors beat against each other. Two sweeps
+      // per buffer, with a slow mechanical tremor and a seamless loop.
+      const sweep = tau * t * 0.4
+      const drift = sin(tau * t * 1.8)
+      const phase = tau * 448 * t - 365 * sin(sweep) + 1.3 * drift
+      const second = tau * 461 * t - 374 * sin(sweep - 0.11) - drift
+      const swell = 0.69 - 0.31 * Math.cos(sweep)
+      const rasp = 1 + 0.11 * sin(tau * t * 14)
+      return (
+        swell *
+        rasp *
+        (0.26 * sin(phase) +
+          0.17 * sin(second) +
+          0.12 * sin(2 * phase) +
+          0.066 * sin(3 * second) +
+          0.04 * sin(5 * phase))
+      )
     }),
     alarm: buffer(1.7, (t) => {
       const u = t % 0.85
@@ -153,6 +166,7 @@ export function raidSound(ambience) {
     const range = 1 / (1 + camera.position.length() / 220)
     const intensity = r.state === 'attack' ? (walk.active ? 0.48 : 0.31 * range) * (1 + r.warning * 0.25) : 0
     alarm.level.gain.setTargetAtTime(intensity, now, 0.13)
+    alarm.source.playbackRate.setTargetAtTime(1 + r.warning * 0.07, now, 0.4)
     listener
       .subVectors(camera.position, previous)
       .multiplyScalar(1 / dt)
@@ -173,6 +187,7 @@ export function raidSound(ambience) {
       const m = mix[e.id]
       const pitch = 0.87 + Math.random() * 0.25
       if (e.type === 'gun') play(buffers.gun, 0.52, r.round % 2 ? -0.4 : 0.4, pitch)
+      if (e.type === 'friendly') play(buffers.thud, 0.48, spatial(e.at, camera, listener).pan, 0.78 * pitch)
       if (e.type === 'hit') play(buffers.thud, 0.23, 0, 2.1 * pitch)
       if (e.type === 'kill') play(buffers.boom, 0.55, m.pan, pitch)
       if (e.type === 'warning') play(buffers.alarm, 0.67, 0, 1 + r.warning * 0.25)

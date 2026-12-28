@@ -141,6 +141,15 @@
   height: 2px;
   background: linear-gradient(to right, currentColor 22%, transparent 22% 78%, currentColor 78%);
 }
+#sight.unsafe {
+  color: #ff5549;
+}
+#sight.unsafe:after {
+  width: 40px;
+  height: 3px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
 #sight.hit {
   color: #ffb144;
   border-style: dashed;

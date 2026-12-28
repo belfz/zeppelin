@@ -61,7 +61,7 @@ export function beacons(ship) {
     alarm.value = rotors.visible = time !== null
     if (!alarm.value) return
     uniform.value.forEach((m, i) => {
-      m.w = time * 4.4 + i * 1.6
+      m.w = time * 6.3 + i * 1.6
       temp.position.copy(m)
       temp.rotation.y = -m.w
       temp.updateMatrix()

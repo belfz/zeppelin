@@ -1,3 +1,4 @@
+import { pirateHealth } from './raid.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -5,12 +6,12 @@ const V = T.Vector3
 const tau = Math.PI * 2
 
 // Shrike twin-boom interceptor. One vertex-coloured mesh per pirate, with
-// a separate spinning propeller and a swept disc behind the yellow spinner.
+// a separate spinning propeller and a swept disc behind the gunmetal spinner.
 function shrike() {
   const parts = []
-  const black = 0x18202d,
-    red = 0x9e1922,
-    yellow = 0xffb420,
+  const slate = 0x41464a,
+    charcoal = 0x26292c,
+    pewter = 0x63696c,
     steel = 0x889498
   function part(g, colour, x, y, z, angle = 0) {
     g.rotateY(angle).translate(x, y, z)
@@ -45,47 +46,47 @@ function shrike() {
     g.computeVertexNormals()
     part(g, colour, x, y, z)
   }
-  body(-0.7, 0, 0, 3.8, 0.87, 0.79, black)
-  body(-0.4, 0.65, 0, 1.48, 0.65, 0.56, 0x537b89)
-  for (const x of [-1.12, -0.2, 0.46]) body(x, 0.69, 0, 0.068, 0.65 - 0.11 * Math.abs(x), 0.58, black)
-  drum(-3.29, 0, 0, 0.9, 0.91, 1.12, red)
-  drum(-3.83, 0, 0, 0.94, 0.94, 0.21, yellow)
-  drum(-3.96, 0, 0, 0.79, 0.79, 0.16, black)
-  body(-4.18, 0, 0, 0.63, 0.4, 0.4, yellow)
+  body(-0.7, 0, 0, 3.8, 0.87, 0.79, slate)
+  body(-0.4, 0.65, 0, 1.48, 0.65, 0.56, 0x3e555f)
+  for (const x of [-1.12, -0.2, 0.46]) body(x, 0.69, 0, 0.068, 0.65 - 0.11 * Math.abs(x), 0.58, slate)
+  drum(-3.29, 0, 0, 0.9, 0.91, 1.12, charcoal)
+  drum(-3.83, 0, 0, 0.94, 0.94, 0.21, pewter)
+  drum(-3.96, 0, 0, 0.79, 0.79, 0.16, slate)
+  body(-4.18, 0, 0, 0.63, 0.4, 0.4, pewter)
   for (let i = 0; i < 12; i++) {
     const a = (i * tau) / 12
     drum(-3.91, 0.54 * Math.cos(a), 0.54 * Math.sin(a), 0.14, 0.17, 0.34, steel)
   }
   for (const s of [-1, 1]) {
-    // Each outer wing has a scalloped yellow tip and a two-bar recognition stripe.
+    // Each outer wing has a scalloped pewter tip and a two-bar recognition stripe.
     const n = parts.length
-    wing(-0.3, 0, 0, 6.65, 3.2, 1.13, 1.26, black)
-    wing(0.96, 0.41, 6.6, 1.12, 1.2, 0.52, 0.33, yellow)
-    for (const z of [4.75, 5.36]) box(-0.3 + z * 0.19, 0.07 * z, z, 3.22 - z * 0.3, 0.22, 0.29, red)
+    wing(-0.3, 0, 0, 6.65, 3.2, 1.13, 1.26, slate)
+    wing(0.96, 0.41, 6.6, 1.12, 1.2, 0.52, 0.33, pewter)
+    for (const z of [4.75, 5.36]) box(-0.3 + z * 0.19, 0.07 * z, z, 3.22 - z * 0.3, 0.22, 0.29, charcoal)
     if (s < 0)
       for (const g of parts.slice(n)) {
         g.scale(1, 1, -1)
         // Double-sided material handles the reflected wing.
       }
     const z = 2.43 * s
-    drum(1.37, 0.15, z, 0.48, 0.15, 6.74, black)
-    drum(-1.86, 0.15, z, 0.47, 0.47, 0.38, yellow)
+    drum(1.37, 0.15, z, 0.48, 0.15, 6.74, slate)
+    drum(-1.86, 0.15, z, 0.47, 0.47, 0.38, pewter)
     drum(-2.39, 0.15, z, 0.084, 0.084, 0.96, steel)
     for (let i = 0; i < 5; i++) box(-1.32 + i * 0.17, 0.59, z, 0.077, 0.08, 0.28, steel)
-    body(4.23, 0.69, z, 0.84, 1.61, 0.12, red)
-    box(4.36, 1.54, z, 1.38, 0.21, 0.26, yellow)
-    box(4.36, 1.17, z, 1.53, 0.1, 0.26, black)
-    body(4.23, 0.17, z, 1.16, 0.11, 1.57, black)
+    body(4.23, 0.69, z, 0.84, 1.61, 0.12, charcoal)
+    box(4.36, 1.54, z, 1.38, 0.21, 0.26, pewter)
+    box(4.36, 1.17, z, 1.53, 0.1, 0.26, slate)
+    body(4.23, 0.17, z, 1.16, 0.11, 1.57, slate)
     // Ivory death's head on the rudders.
     for (const side of [-1, 1]) {
       const face = z + side * 0.124
-      body(4.24, 0.79, face, 0.33, 0.31, 0.019, 0xffefd0)
+      body(4.24, 0.79, face, 0.39, 0.36, 0.019, 0xffefd0)
       box(4.24, 0.5, face, 0.34, 0.21, 0.034, 0xffefd0)
-      for (const dx of [-0.135, 0.135]) body(4.24 + dx, 0.8, face + side * 0.02, 0.095, 0.102, 0.017, black)
+      for (const dx of [-0.135, 0.135]) body(4.24 + dx, 0.8, face + side * 0.02, 0.101, 0.11, 0.017, 0x111315)
     }
     for (let i = 0; i < 4; i++) drum(-2.44 + i * 0.22, -0.1, s * 0.79, 0.09, 0.08, 0.19, steel)
   }
-  box(4.19, 0.16, 0, 1.11, 0.15, 4.9, red)
+  box(4.19, 0.16, 0, 1.11, 0.15, 4.9, charcoal)
   const geometry = mergeGeometries(parts)
   geometry.computeVertexNormals()
   const mesh = new T.Mesh(
@@ -235,8 +236,8 @@ export function raidView(scene) {
         'YZX',
       )
       mesh.children[0].rotation.x = t * 143
-      mesh.material.emissiveIntensity = p.hit > 0 ? 0.7 : 0.028
-      if (p.hp <= 2 && dt && (!p.lastSmoke || t - p.lastSmoke > 0.054)) {
+      mesh.material.emissiveIntensity = p.hit > 0 ? 0.5 : 0
+      if (p.hp <= pirateHealth / 2 && dt && (!p.lastSmoke || t - p.lastSmoke > 0.054)) {
         p.lastSmoke = t
         trails.push({ at: p.position.clone(), time: t })
       }
@@ -291,7 +292,7 @@ export function raidView(scene) {
       const source = b.from
       if (b.age < 0.057)
         flames.puff(camera, source.x, source.y, source.z, b.friendly ? 1.55 : 4, 0xffbf57, 1, 0)
-      if (!b.friendly && b.age > 0.08) flames.puff(camera, b.to.x, b.to.y, b.to.z, 3, 0xff8a42, 1, u)
+      if (b.hull && b.age > 0.08) flames.puff(camera, b.to.x, b.to.y, b.to.z, 3, 0xff8a42, 1, u)
     }
     lines.instanceMatrix.needsUpdate = true
     if (lines.instanceColor) lines.instanceColor.needsUpdate = true

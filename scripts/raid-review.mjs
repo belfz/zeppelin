@@ -28,6 +28,31 @@ await review('raid', async (page, out, errors) => {
       }),
     )
   }
+  await page.evaluate(() => {
+    const { walk } = lounge
+    walk.go('Aft gallery')
+    walk.x = 159
+    walk.yaw = 0.91
+    walk.pitch = 0.01
+  })
+  await shot('gallery')
+  const visible = await page.evaluate(() => {
+    const { ship, camera } = lounge
+    return ship.children
+      .filter((root) => root.name.startsWith('Gallery_windows'))
+      .map((root) => {
+        let glass = false,
+          frame = false
+        root.traverseVisible((node) => {
+          if (!node.isMesh || !camera.layers.test(node.layers)) return
+          if (node.material.name === 'Panorama glass') glass = true
+          else frame = true
+        })
+        return glass && frame
+      })
+  })
+  assert.deepEqual(visible, [true, true], 'Both gallery assemblies must survive aft culling')
+  await page.evaluate(() => lounge.walk.go('Promenade'))
   await page.click('#help')
   await page.click('#attack')
   await page.evaluate(() => {
@@ -161,4 +186,20 @@ await review('raid', async (page, out, errors) => {
     ['flying', false, false],
   )
   console.log('Victory, both losses, retry, exit, beacon and circuit recovery verified')
+  await page.evaluate(() => {
+    const { flight: f, encounter } = lounge
+    f.resetControls()
+    f.position.set(0, 0, 110)
+    f.track.set(0, 0, -1)
+    f.bank = f.pitch = 0
+    f.yaw = Math.PI / 2
+    encounter.start(1234)
+  })
+  await page.waitForSelector('#sight.unsafe')
+  await page.keyboard.down('Space')
+  await page.waitForFunction(() => lounge.flight.raid.friendlyHits >= 3)
+  await page.keyboard.up('Space')
+  await shot('friendly')
+  assert.match(await page.locator('#raid-call').innerText(), /hit Aurelia/)
+  assert.ok(await page.evaluate(() => lounge.flight.raid.health < 100 && lounge.flight.raid.hits === 0))
 })

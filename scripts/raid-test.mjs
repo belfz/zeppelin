@@ -1,12 +1,84 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { Sortie, boardPrompt } from '../src/sortie.js'
-import { Raid, clearRange } from '../src/raid.js'
+import { Sortie, boardPrompt, carrierSpeed } from '../src/sortie.js'
+import { Raid, clearRange, pirateHealth } from '../src/raid.js'
 import { spatial } from '../src/raid-sound.js'
 import { Circuits } from '../src/circuits.js'
 import { canStand, stops, WALK_SPEED } from '../src/walk.js'
 
+function verifyGunnery(nav) {
+  const pilot = new Sortie(nav)
+  pilot.launch()
+  pilot.update(10)
+  for (const side of [-1, 1]) {
+    const raid = new Raid(nav, 1)
+    pilot.position.set(0, 0, 80 * side)
+    pilot.yaw = (side * Math.PI) / 2
+    const pirate = raid.planes[0]
+    pirate.position.set(0, 0, -80 * side)
+    const hp = pirate.hp
+    assert.ok(raid.sight(pilot).hull)
+    raid.fire(pilot)
+    assert.equal(pirate.hp, hp, 'Aurelia shields an attacker on the other side')
+    assert.equal(raid.health, 99.15)
+    assert.ok(raid.events.some((e) => e.type === 'friendly'))
+    assert.ok(Math.abs(raid.tracers[0].to.z * side - nav.hull[125]) < 0.1)
+    pirate.position.set(0, 0, 42 * side)
+    assert.equal(raid.sight(pilot).target, pirate)
+    for (let i = 1; i < pirateHealth; i++) raid.fire(pilot)
+    assert.equal(pirate.hp, 1)
+    assert.ok(pirateHealth >= 12)
+    raid.fire(pilot)
+    assert.equal(raid.remaining, 2)
+    assert.equal(raid.health, 99.15, 'A hit in front of the envelope stops at the pirate')
+    pilot.yaw = -pilot.yaw
+    raid.fire(pilot)
+    assert.equal(raid.health, 99.15, 'Clear shot away from the hull')
+    pilot.yaw = -pilot.yaw
+    for (let i = 0; i < 130 && raid.health; i++) raid.fire(pilot)
+    assert.equal(raid.state, 'burning')
+    assert.deepEqual(
+      raid.events.filter((e) => ['warning', 'fire'].includes(e.type)).map((e) => e.type),
+      ['warning', 'warning', 'fire'],
+    )
+  }
+}
+
+function verifyTurns(nav) {
+  const f = new Sortie(nav)
+  f.launch()
+  f.update(10)
+  for (const seed of [1, 555, 1234]) {
+    const raid = new Raid(nav, seed)
+    const last = raid.planes.map((p) => ({
+      position: p.position.clone(),
+      heading: p.heading.clone(),
+      bank: p.bank,
+    }))
+    const velocity = new Vector3()
+    // Two full circuits including pursuit, reversal and the loop seam.
+    for (let i = 0; i < 3600; i++) {
+      f.position.set(145 * Math.cos(i * 0.002), -70, 205 * Math.sin(i * 0.0016))
+      raid.update(1 / 60, f)
+      for (const p of raid.planes) {
+        const prev = last[p.id]
+        velocity.subVectors(p.position, prev.position).multiplyScalar(60)
+        velocity.x -= carrierSpeed
+        assert.ok(velocity.length() > 35 && velocity.length() < 80, 'Continuous forward flight')
+        assert.ok(velocity.angleTo(p.heading) < 0.012, 'Heading follows actual motion')
+        assert.ok(prev.heading.angleTo(p.heading) < 0.019, 'Bounded turn rate')
+        assert.ok(Math.abs(prev.bank - p.bank) < 0.03, 'Smooth bank')
+        prev.position.copy(p.position)
+        prev.heading.copy(p.heading)
+        prev.bank = p.bank
+      }
+    }
+  }
+}
+
 export function verifyRaids(nav) {
+  verifyGunnery(nav)
+  verifyTurns(nav)
   const circuits = new Circuits(nav.electrical)
   circuits.toggle('lounge')
   circuits.toggle('instruments')

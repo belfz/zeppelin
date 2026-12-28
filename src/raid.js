@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Euler, MathUtils, Vector3 } from 'three'
+import { Euler, MathUtils, Vector3 } from 'three'
 import { carrierSpeed, wrap } from './sortie.js'
 
 const V = Vector3
@@ -8,47 +8,39 @@ const offset = new V(),
 const rotation = new Euler(0, 0, 0, 'YZX')
 export const gunRange = 480
 
-// All positions, including tracer endpoints, live in the moving carrier frame.
-// The inner leg parallels the two glazed rows. The far leg gives the raiders
-// room to reverse, climb, then turn in on a new pass.
+export const pirateHealth = 14
+const passStart = 6.5
+
+// The carrier advances under a racetrack flown at constant horizontal
+// airspeed. The two half circles integrate to zero fore/aft displacement.
+// Shorten the return leg so the next pass meets the moving gallery again.
 function raider(id, side, random) {
-  const high = 45 + random() * 64
+  const high = 55 + random() * 40
   const gap = 31 + random() * 7 + Math.floor(id / 2) * 5
   const deck = -14.6 - random() * 1.6
-  const spread = 130 + random() * 105
-  const points = [
-    [258, high, spread],
-    [184, 34, 128],
-    [112, -5, 65],
-    [43, deck, gap],
-    [-1, deck - 0.4, gap - 1],
-    [-48, deck, gap],
-    [-111, -10, gap + 12],
-    [-178, 7, 86],
-    [-202, 25, spread],
-    [-108, high, spread + 80],
-    [64, high + 17, spread + 122],
-    [219, high + 36, spread + 92],
-    [307, high + 27, spread + 34],
-  ]
-  const path = new CatmullRomCurve3(
-    points.map(([x, y, z]) => new V(x, y, z * side)),
-    true,
-    'catmullrom',
-  )
+  const radius = 70 + random() * 21
   const delay = id < 2 ? id * (1.3 + random()) : 3 + id * (1.4 + random())
+  const period = 26 + random() * 1.8
+  const speed = carrierSpeed + (47 * 13) / period
+  const turn = (Math.PI * radius) / speed
+  const outbound = (period * (1 - carrierSpeed / speed)) / 2 - turn
   return {
     id,
     side,
-    path,
     delay,
-    period: 26 + random() * 1.8,
-    hp: 4,
+    period,
+    high,
+    gap,
+    deck,
+    radius,
+    speed,
+    turn,
+    outbound,
+    hp: pirateHealth,
     position: new V(),
     velocity: new V(),
     heading: new V(),
     aim: new V(),
-    last: new V(),
     next: 0,
     fall: 0,
     hit: 0,
@@ -59,58 +51,100 @@ function raider(id, side, random) {
 }
 
 function fly(p, time, flight) {
-  const lap = (time - p.delay) / p.period
+  const { period, speed, turn, radius, outbound, side, position, velocity } = p
+  const lap = (time - p.delay) / period
   const phase = (lap - Math.floor(lap)) * 13
-  p.last.copy(p.position)
-  p.path.getPoint(phase / 13, p.position)
-  // Break formation on the outbound arc and strafe the last known Lark
-  // position. Commit to one intercept so a turn can evade the burst.
-  if (phase >= 6 && phase < 7 && p.cycle !== Math.floor(lap)) {
+  const t = ((phase - passStart) * period) / 13
+  const start = 43 - 47 * (passStart - 3)
+  const end = turn * 2 + outbound
+  let x, z, angle
+  if (t <= 0 || t >= end) {
+    angle = 0
+    x = start + (carrierSpeed - speed) * (t <= 0 ? t : t - period)
+    z = p.gap
+  } else if (t < turn) {
+    angle = (Math.PI * t) / turn
+    x = start + carrierSpeed * t - radius * Math.sin(angle)
+    z = p.gap + radius * (1 - Math.cos(angle))
+  } else if (t < turn + outbound) {
+    angle = Math.PI
+    x = start + carrierSpeed * t + speed * (t - turn)
+    z = p.gap + 2 * radius
+  } else {
+    angle = Math.PI + (Math.PI * (t - turn - outbound)) / turn
+    x = start + carrierSpeed * t + speed * outbound - radius * Math.sin(angle)
+    z = p.gap + radius * (1 - Math.cos(angle))
+  }
+  // Ease down the inbound leg, level out before the glazing and climb
+  // through the break. Position and tangent match across the lap seam.
+  const leg = phase < 3 ? phase + 13 : phase
+  const u = leg < 10.5 ? (leg - 5) / 5.5 : (16 - leg) / 5.5
+  const altitude = p.high - p.deck
+  position.set(x, p.deck + altitude * MathUtils.smoothstep(u, 0, 1), side * z)
+  const climb = u > 0 ? (6 * u * (1 - u) * altitude * 13) / (period * 5.5) : 0
+  velocity.set(
+    carrierSpeed - speed * Math.cos(angle),
+    leg < 10.5 ? climb : -climb,
+    side * speed * Math.sin(angle),
+  )
+
+  // Commit once to a predicted intercept, then ease back into formation.
+  // Limit both displacement and its derivative so a last-second dodge
+  // can't reverse a pursuer or pin it to a lateral boundary.
+  if (phase >= 6 && phase < 11 && p.cycle !== Math.floor(lap)) {
     p.cycle = Math.floor(lap)
     p.pursuit.set(0, 0, 0)
-    if (flight.phase === 'flying' && flight.distance < 540 && flight.position.z * p.side > -50) {
-      p.pursuit.copy(flight.position).addScaledVector(flight.track, flight.speed * 4)
-      p.pursuit.x += carrierSpeed * 4
-      p.pursuit.z = p.side * Math.max(43, p.side * p.pursuit.z)
-      p.pursuit.sub(p.path.getPoint(8 / 13)).clampLength(0, 215)
+    if (flight.phase === 'flying' && flight.distance < 540 && flight.position.z * side > -50) {
+      const ahead = (2.5 * period) / 13
+      p.pursuit.copy(flight.position).addScaledVector(flight.track, flight.speed * ahead)
+      p.pursuit.x += carrierSpeed * ahead
+      p.pursuit.sub(offset.set(start + turn * carrierSpeed, p.high, side * (p.gap + 2 * radius)))
+      p.pursuit.clampLength(0, 48)
     }
   }
-  if (phase > 6 && phase < 10) {
-    const weight = Math.sin(((phase - 6) * Math.PI) / 4) ** 2
-    p.position.addScaledVector(p.pursuit, weight)
-    p.position.z = p.side * Math.max(32, p.position.z * p.side)
+  if (phase > 6 && phase < 11) {
+    const a = ((phase - 6) * Math.PI) / 5
+    position.addScaledVector(p.pursuit, Math.sin(a) ** 2)
+    velocity.addScaledVector(p.pursuit, (Math.sin(2 * a) * Math.PI * 13) / (5 * period))
   }
-  if (!time) return
-  p.velocity.subVectors(p.position, p.last).multiplyScalar(1 / tick)
-  direction.copy(p.velocity)
+  direction.copy(velocity)
   direction.x -= carrierSpeed
   direction.normalize()
-  const turn = p.heading.z * direction.x - p.heading.x * direction.z
-  p.bank = MathUtils.damp(
-    p.bank,
-    MathUtils.clamp(105 * turn, -1.12, 1.12) + 0.24 * Math.sin(phase * 2.2 + p.id),
-    4,
-    tick,
-  )
+  const yawRate = (p.heading.x * direction.z - p.heading.z * direction.x) / tick
+  const bank =
+    MathUtils.clamp(yawRate * 1.8, -1.12, 1.12) + 0.18 * Math.sin((phase * 2 * Math.PI * 4) / 13 + p.id)
+  p.bank += MathUtils.clamp((bank - p.bank) * 4, -1.65, 1.65) * tick
   p.heading.copy(direction)
   p.hit = Math.max(0, p.hit - tick)
-  const hunt = phase > 6 && phase < 10 && flight.phase === 'flying'
+  const hunt = phase > 6 && phase < 11 && flight.phase === 'flying'
   if (hunt) {
-    offset.subVectors(flight.position, p.position)
+    offset.subVectors(flight.position, position)
     if (offset.length() < 260 && offset.normalize().dot(direction) > 0.67) return 'strafe'
   }
   if (phase > 1.55 && phase < 3.35 && Math.sin(phase * 12 + p.id) > -0.58) return 'raid'
 }
 
-// Stop shots at the envelope. March through just the section of the ray
-// near the ship, including when a fighter crosses behind the nose.
+// Clip to a bounding sphere first, then sample the same tapered profile
+// as the flight collision check. Refine the contact for tracer impacts.
 export function clearRange(nav, origin, ray, length) {
-  for (let t = 0; t < length; t += 3) {
-    const i = Math.round(origin.x + ray.x * t + 125)
-    if (i < 0 || i > 250) continue
+  const centre = -origin.dot(ray)
+  const halfSquared = 128 ** 2 - origin.lengthSq() + centre ** 2
+  if (halfSquared < 0) return length
+  const half = Math.sqrt(halfSquared)
+  const stop = Math.min(length, centre + half)
+  function inside(t) {
+    const x = origin.x + ray.x * t + 125
+    if (x < 0 || x >= 250) return false
+    const i = Math.floor(x)
+    const radius = MathUtils.lerp(nav.hull[i], nav.hull[i + 1], x - i)
     const y = origin.y + ray.y * t,
       z = origin.z + ray.z * t
-    if (y * y + z * z < nav.hull[i] ** 2) return t
+    return y * y + z * z <= radius * radius
+  }
+  for (let t = Math.max(0, centre - half); t <= stop; t += 1) {
+    if (!inside(t)) continue
+    for (let d = 0.5; d > 0.01; d *= 0.5) if (t >= d && inside(t - d)) t -= d
+    return t
   }
   return length
 }
@@ -138,7 +172,8 @@ export class Raid {
     this.health = 100
     this.state = 'attack'
     this.elapsed = this.accumulator = this.ending = this.next = this.hit = this.danger = 0
-    this.round = this.warning = this.hits = 0
+    this.round = this.warning = this.hits = this.friendlyHits = 0
+    this.shot = { gun: new V(), end: new V(), ray: new V() }
     this.events = []
     this.tracers = []
     this.guns = nav.scout.muzzles.map((p) => new V(...p))
@@ -155,7 +190,7 @@ export class Raid {
       offset.subVectors(p.position, f.position)
       const distance = offset.length()
       const cosine = offset.normalize().dot(aim)
-      if (assist && (distance > gunRange || cosine < Math.cos(0.105 + 3 / Math.max(distance, 10)))) continue
+      if (assist && (distance > gunRange || cosine < Math.cos(0.073 + 3 / Math.max(distance, 10)))) continue
       const cost = distance * 0.00035 + 1 - cosine
       if (cost < score && clearRange(this.nav, f.position, offset, distance) === distance) {
         best = p
@@ -200,19 +235,55 @@ export class Raid {
     f.pullTime = f.rollTime = f.rudderRate = f.pitchRate = f.trimRate = 0
     f.deflect(dt, f.bankRate * 0.6, climb, turn * 0.5)
   }
-  trace(from, to, friendly) {
-    this.tracers.push({ from: from.clone(), to: to.clone(), age: 0, friendly })
+  trace(from, to, friendly, hull = false) {
+    this.tracers.push({ from: from.clone(), to: to.clone(), age: 0, friendly, hull })
   }
-  fire(f) {
+  // Preview and fire use the same muzzle and ray. A target hidden by the
+  // hull, even just from the firing wing, cannot intercept the round.
+  sight(f) {
+    const { gun, end, ray } = this.shot
     const aim = forward(f, direction)
-    const p = this.target(f, aim)
-    const gun = this.guns[this.round++ % 2].clone()
+    gun.copy(this.guns[this.round % 2])
     if (f.aerobatic) gun.applyQuaternion(f.attitude)
     else gun.applyEuler(rotation.set(-f.bank, -f.yaw, -f.pitch))
     gun.add(f.position)
-    this.event('gun', gun)
-    const range = p ? 0 : clearRange(this.nav, f.position, aim, gunRange)
-    this.trace(gun, p ? p.position : offset.copy(f.position).addScaledVector(aim, range), true)
+    const p = this.target(f, aim)
+    const distance = p ? gun.distanceTo(p.position) : gunRange
+    ray.copy(aim)
+    let range = clearRange(this.nav, gun, ray, distance)
+    // Aim assist must never pull a shot away from an intervening hull.
+    if (p && range === distance) {
+      ray.subVectors(p.position, gun).normalize()
+      range = clearRange(this.nav, gun, ray, distance)
+    }
+    end.copy(gun).addScaledVector(ray, range)
+    this.shot.hull = range < distance
+    this.shot.target = this.shot.hull ? null : p
+    return this.shot
+  }
+  damage(friendly) {
+    if (friendly) this.friendlyHits++
+    else this.hits++
+    this.health = Math.max(0, 100 - this.hits * 0.166 - this.friendlyHits * 0.85)
+    const warning = this.health <= 20 ? 2 : this.health <= 65 ? 1 : 0
+    if (warning !== this.warning) {
+      this.warning = warning
+      this.event('warning')
+    }
+    if (!this.health) {
+      this.state = 'burning'
+      this.event('fire')
+    }
+  }
+  fire(f) {
+    const { gun, end, hull, target: p } = this.sight(f)
+    this.round++
+    this.event('gun', gun.clone())
+    this.trace(gun, end, true, hull)
+    if (hull) {
+      this.event('friendly', end.clone())
+      this.damage(true)
+    }
     if (!p) return
     this.hit = p.hit = 0.12
     this.event('hit', p.position.clone(), p.id)
@@ -248,7 +319,7 @@ export class Raid {
     if (fire && f.phase === 'flying' && this.elapsed >= this.next) {
       this.next = this.elapsed + 0.081
       this.fire(f)
-      if (!this.remaining) return
+      if (this.state !== 'attack') return
     }
     for (const p of this.planes) {
       if (!p.hp) continue
@@ -268,24 +339,14 @@ export class Raid {
       const range = clearRange(this.nav, p.position, offset.normalize(), length)
       if (!ship && range < length) continue
       aim.copy(p.position).addScaledVector(offset, range)
-      this.trace(p.position, aim, false)
+      this.trace(p.position, aim, false, ship)
       this.event(attack, aim.clone(), p.id)
       if (!ship) {
         this.danger = 0.4
         continue
       }
-      this.hits++
-      this.health = Math.max(0, 100 - this.hits * 0.166)
-      const warning = this.health <= 20 ? 2 : this.health <= 65 ? 1 : 0
-      if (warning !== this.warning) {
-        this.warning = warning
-        this.event('warning')
-      }
-      if (!this.health) {
-        this.state = 'burning'
-        this.event('fire')
-        return
-      }
+      this.damage(false)
+      if (!this.health) return
     }
   }
   update(dt, f, fire = false) {

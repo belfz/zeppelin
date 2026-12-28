@@ -132,8 +132,8 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     point.copy(f.position).addScaledVector(axis, 180).project(camera)
     place(sight, w * (1 + point.x), h * (1 - point.y))
     const target = r.focus(f)
-    const lock = r.target(f, axis)
-    sight.className = r.hit ? 'hit' : lock ? 'ready' : ''
+    const { target: lock, hull } = r.sight(f)
+    sight.className = hull ? 'unsafe' : r.hit ? 'hit' : lock ? 'ready' : ''
     guns.classList.toggle('danger', r.danger > 0)
     $('#fire').classList.toggle('held', firing || walk.keys.has('Space'))
     $('#pursuit').classList.toggle('held', tracking || walk.keys.has('KeyX'))
@@ -189,6 +189,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
       }
     }
     for (const e of r.events) {
+      if (e.type === 'friendly' && attack) announce('Cease fire · You hit Aurelia', 1.4)
       if (e.type === 'kill' && attack) announce('Pirate down · ' + r.remaining + ' left', 1.45)
       if (e.type === 'warning')
         announce(r.warning === 2 ? 'Critical · Defend Aurelia' : 'Aurelia taking heavy fire', 4)
@@ -208,7 +209,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     if (r.state === 'won' && r.ending >= 3) return stop()
     bar.hidden = !attack
     if (attack) {
-      const hp = Math.ceil(r.health)
+      const hp = Math.max(1, Math.round(r.health))
       if (
         meter.value !== hp ||
         bar.dataset.count !== String(r.remaining) ||
