@@ -1,0 +1,100 @@
+{
+  "capturedAt": "2026-12-28T19:11:12.593Z",
+  "hardware": {
+    "cpu": "Apple M1 Max",
+    "arch": "arm64",
+    "memoryGiB": 64,
+    "os": "macOS 26.7.3"
+  },
+  "channel": "chrome",
+  "browserVersion": "159.0.8154.113",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "pixelRatio": 1,
+  "fov": 69,
+  "firstInteriorRenderMs": 2099.2,
+  "glbRequestMs": 219.9,
+  "glbBytes": 65886912,
+  "glbSha256": "d8afbb009319fd80f580cde46a8673e3967d48a4125a66c48ec4bcc9297c26cb",
+  "eyeHeightM": 1.66,
+  "views": [
+    {
+      "name": "entrance",
+      "x": 66,
+      "y": -9.05,
+      "yaw": 1.42,
+      "pitch": -0.085
+    },
+    {
+      "name": "opposite",
+      "x": 90.9,
+      "y": -7.45,
+      "yaw": -1.58,
+      "pitch": -0.065
+    },
+    {
+      "name": "handrail",
+      "x": 76,
+      "y": -11.7,
+      "yaw": 0,
+      "pitch": -0.245
+    },
+    {
+      "name": "seating",
+      "x": 76,
+      "y": -9.14,
+      "yaw": 0,
+      "pitch": -0.3
+    },
+    {
+      "name": "upholstery",
+      "x": 75.31,
+      "y": -7.8,
+      "yaw": -0.39,
+      "pitch": -0.94
+    },
+    {
+      "name": "teatime",
+      "x": 76,
+      "y": -8.25,
+      "yaw": 0,
+      "pitch": -0.96
+    },
+    {
+      "name": "joinery",
+      "x": 73.65,
+      "y": -7.31,
+      "yaw": 0.38,
+      "pitch": -0.52
+    }
+  ],
+  "route": {
+    "from": 73,
+    "to": 79,
+    "speed": 2.4,
+    "y": -10.95,
+    "pitch": -0.22,
+    "warmup": 2,
+    "passes": 12
+  },
+  "frames": 1810,
+  "elapsedMs": 30165.4,
+  "fps": 60.003,
+  "frameMs": {
+    "min": 16.5,
+    "median": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8
+  },
+  "drawCalls": {
+    "min": 151,
+    "median": 189,
+    "p95": 467,
+    "p99": 488,
+    "max": 489
+  }
+}

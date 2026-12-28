@@ -1,0 +1,197 @@
+{
+  "comparisons": {
+    "Promenade": {
+      "before": 964,
+      "draws": 864,
+      "changed": 0
+    },
+    "Cabins": {
+      "before": 1219,
+      "draws": 1022,
+      "changed": 0
+    },
+    "Cabin 01": {
+      "before": 145,
+      "draws": 146,
+      "changed": 50
+    },
+    "Bathrooms": {
+      "before": 238,
+      "draws": 231,
+      "changed": 7
+    },
+    "Dining room": {
+      "before": 1254,
+      "draws": 1048,
+      "changed": 0
+    },
+    "Cargo hold": {
+      "before": 270,
+      "draws": 270,
+      "changed": 0
+    },
+    "Aft gallery": {
+      "before": 561,
+      "draws": 561,
+      "changed": 0
+    },
+    "Cutaway": {
+      "before": 1475,
+      "draws": 1243,
+      "changed": 0
+    },
+    "Glazing": {
+      "before": 1090,
+      "draws": 858,
+      "changed": 0
+    }
+  },
+  "laps": [
+    {
+      "lap": 0,
+      "ms": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "geometries": 1055,
+      "textures": 72,
+      "programs": 94,
+      "heapMiB": 19.74
+    },
+    {
+      "lap": 1,
+      "ms": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "geometries": 1055,
+      "textures": 72,
+      "programs": 94,
+      "heapMiB": 19.96
+    },
+    {
+      "lap": 2,
+      "ms": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "geometries": 1055,
+      "textures": 72,
+      "programs": 94,
+      "heapMiB": 20
+    },
+    {
+      "lap": 3,
+      "ms": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "geometries": 1055,
+      "textures": 72,
+      "programs": 94,
+      "heapMiB": 20
+    },
+    {
+      "lap": 4,
+      "ms": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "geometries": 1055,
+      "textures": 72,
+      "programs": 94,
+      "heapMiB": 20.01
+    },
+    {
+      "lap": 5,
+      "ms": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "geometries": 1055,
+      "textures": 72,
+      "programs": 94,
+      "heapMiB": 20.02
+    }
+  ],
+  "areas": {
+    "Promenade": [
+      864,
+      1364664
+    ],
+    "Starboard window": [
+      80,
+      445575
+    ],
+    "Lounge": [
+      788,
+      1080524
+    ],
+    "Seating bay": [
+      167,
+      512287
+    ],
+    "Dining room": [
+      1048,
+      1484627
+    ],
+    "Cabins": [
+      1022,
+      1473312
+    ],
+    "Cabin 01": [
+      146,
+      500979
+    ],
+    "Bathrooms": [
+      231,
+      684088
+    ],
+    "Forward service": [
+      120,
+      266640
+    ],
+    "Pilots’ cabin": [
+      90,
+      232025
+    ],
+    "Cargo hold": [
+      270,
+      620961
+    ],
+    "Aft gallery": [
+      561,
+      768055
+    ],
+    "Saloon stairs": [
+      463,
+      917988
+    ],
+    "B Deck landing": [
+      188,
+      551696
+    ],
+    "Galley": [
+      233,
+      580196
+    ],
+    "Serving pantry": [
+      362,
+      868739
+    ],
+    "Freight hatch": [
+      158,
+      497952
+    ],
+    "Scout bay": [
+      189,
+      486768
+    ]
+  }
+}
