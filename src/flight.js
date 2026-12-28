@@ -83,7 +83,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
           (drag?.turn || 0),
       ),
       climb: axis(
-        held('KeyW') + held('ArrowUp') - held('KeyS') - held('ArrowDown') - walk.stick.y + (drag?.climb || 0),
+        held('KeyS') + held('ArrowUp') - held('KeyW') - held('ArrowDown') - walk.stick.y + (drag?.climb || 0),
       ),
       brake: held('Space') || hud.held.has('brake'),
       boost: held('ShiftLeft') || held('ShiftRight') || hud.held.has('boost'),

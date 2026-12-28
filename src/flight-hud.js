@@ -17,7 +17,7 @@ export function instruments(touch, action) {
   root.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <div class="flight-caption" role="status"></div>
-    <div class="flight-controls">${touch ? control('return', 'Return') + control('roll', 'Roll') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>W S</b> Pitch</span><span><b>A D</b> Bank</span><span><b>Q</b> Roll</span><span><b>Shift</b> Boost</span><span><b>Space</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
+    <div class="flight-controls">${touch ? control('return', 'Return') + control('roll', 'Roll') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>W</b> Dive · <b>S</b> Climb</span><span><b>A D</b> Bank</span><span><b>Q</b> Roll</span><span><b>Shift</b> Boost</span><span><b>Space</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
     ${control('course', 'Practice')}
     <div class="flight-tools">${control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
     <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}</div></div>`
@@ -101,7 +101,7 @@ export function instruments(touch, action) {
       menu.querySelector('h2').textContent = crash ? f.notice : 'Flight paused'
       menu.querySelector('p').textContent = crash
         ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
-        : 'Approach beneath the stern, flying toward the nose. Return assist lines you up. Hold the brake to catch the bar at 125 km/h. Steering cancels assist.'
+        : 'Approach beneath the stern, flying toward the nose. Return assist lines you up. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.'
       button('retry').hidden = !crash
       button('resume').hidden = crash
     }

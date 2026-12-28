@@ -7,6 +7,8 @@ export const carrierSpeed = 30
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const clamp = (v) => M.clamp(v, -1, 1)
 const ease = M.smoothstep
+const maxPitch = M.degToRad(32)
+const maxPitchRate = M.degToRad(32)
 
 export function boardPrompt(walk) {
   const { scout, access } = walk.nav
@@ -30,6 +32,7 @@ export class Sortie {
   stow() {
     this.course = null
     this.phase = 'parked'
+    this.pitchRate = 0
     this.spin = this.roll = 0
     this.position.copy(this.home)
     this.position.y = this.nav.scout.parked
@@ -65,7 +68,7 @@ export class Sortie {
     )
   }
   get matched() {
-    return this.speed >= 31 && this.speed <= 41
+    return this.speed >= carrierSpeed + 1 && this.speed <= carrierSpeed + 16
   }
   get caption() {
     if (this.phase === 'launch')
@@ -89,7 +92,7 @@ export class Sortie {
     if (this.course)
       return 'Gate ' + (this.course.index + 1) + ' / 5   ·   ' + this.course.time.toFixed(1) + ' s'
     if (this.linedUp && this.armed && (this.astern < 78 || this.matched))
-      return this.matched ? 'Speed matched · Hold steady' : 'Brake to 125 km/h'
+      return this.matched ? 'Speed matched · Hold steady' : 'Brake · Aim for 126 km/h'
     if (this.guide) return 'Return assist · ' + (this.guide === 'out' ? 'Turning astern' : 'Lining up')
     if (this.position.y < -this.altitude + 140) return 'Low altitude · Pull up'
     if (this.position.y > 2240) return 'Ceiling · Dive'
@@ -102,6 +105,7 @@ export class Sortie {
       this.phase = 'flying'
       this.time = this.roll = this.spin = this.yaw = this.bank = this.pitch = this.flash = 0
       this.rpm = 1
+      this.pitchRate = 0
       this.speed = 59
       this.guide = 'in'
       this.armed = true
@@ -180,7 +184,8 @@ export class Sortie {
     }
     this.airtime += dt
     this.flash -= dt
-    let { turn = 0, climb = 0, brake = false, boost = false } = input
+    const { climb = 0, brake = false, boost = false } = input
+    let { turn = 0 } = input
     if (Math.abs(turn) + Math.abs(climb) > 0.08) this.guide = ''
     const d = this.astern
     const height = p.y - this.home.y
@@ -197,13 +202,21 @@ export class Sortie {
       const glide = out ? -30 : -Math.min(16, Math.max(0, d - 7) * 0.09)
       // Stay above the envelope until clear if return was engaged overhead.
       const target = out && p.y > 0 && d < 145 ? 54 - this.home.y : glide
-      climb = clamp((target - height) * 0.068 - this.pitch * 0.66)
+      const correction = clamp((target - height) * 0.068 - this.pitch * 0.66)
+      this.pitch = M.damp(this.pitch, correction * 0.86, 4.2, dt)
+      this.pitchRate = 0
+    } else {
+      // Ease into a bounded rotation, including when reversing the stick.
+      // Near the target, slow down early enough to level without bouncing.
+      const error = climb * maxPitch - this.pitch
+      const rate = M.clamp(error * 3, -maxPitchRate, maxPitchRate)
+      this.pitchRate = M.damp(this.pitchRate, rate, 12, dt)
+      this.pitch += this.pitchRate * dt
     }
     const cruise = brake ? 35 : boost ? 96 : 62
     this.speed = M.damp(this.speed, cruise, brake ? 1.68 : 0.87, dt)
     this.rpm = M.damp(this.rpm, 0.27 + this.speed * 0.008, 2.4, dt)
     this.bank = M.damp(this.bank, turn * 1.12, 4.8, dt)
-    this.pitch = M.damp(this.pitch, climb * 0.86, 4.2, dt)
     this.yaw = wrap(this.yaw + Math.sin(this.bank) * (0.75 + 19 / this.speed) * dt)
     if (this.spin) {
       this.spin = Math.max(0, this.spin - dt / 0.96)

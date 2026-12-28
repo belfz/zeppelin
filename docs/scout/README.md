@@ -6,9 +6,9 @@ This branch prototypes [#44](https://github.com/belfz/zeppelin/issues/44). Keep 
 
 1. Set the ship to **In flight** in Help if it is moored. Walk aft from the hold switch until you see the red scout overhead, or jump to **Scout bay**. Face it and press **E**. The cockpit is accessed by the boarding action.
 2. Watch the floor panels retract, the outer leaves swing down and the trapeze lower. The engine runs up before the hook releases. Wait for the speed dial.
-3. **W/S** climb and dive, **A/D** bank and turn. Arrows, dragging from an initial press and the touch stick also steer. Centre the controls to level off. Hold **Shift** to boost or **Space** to brake. **Q** rolls in the direction of your bank. **M** mutes the mix.
+3. **W** lowers the nose, **S** raises it and **A/D** bank and turn. Tap for a small correction or hold for a steeper angle. The up arrow, upward drag and upward stick still climb. Centre the controls to level off. Hold **Shift** to boost or **Space** to brake. **Q** rolls in the direction of your bank. **M** mutes the mix.
 4. **C** starts or cancels an optional timed course on your current heading. Each of five practice rings is 64 m across. Start clear of the ship. Press **R** at any time to abandon the run and turn for home.
-5. For a manual recovery, get behind the tail and fly toward the bow, below the keel. Follow the diamond. Correct lateral and vertical error, then hold the brake at the amber cue, about 78 m out. The Lark slows to 126 km/h against Aurelia's 108 km/h. Maintain that small closing speed. There is a little centring help in the last 20 m with brake held and stick released.
+5. For a manual recovery, get behind the tail and fly toward the bow, below the keel. Follow the diamond. Correct lateral and vertical error, then hold the brake at the amber cue, about 78 m out. The Lark slows to 126 km/h against Aurelia's 108 km/h. Aim for that small closing speed. Capture works up to about 166 km/h. There is a little centring help in the last 20 m with brake held and stick released.
 6. Alternatively press **R** to fly a return circuit. Steering cancels it. You still need to brake. A clear miss allows another circuit. A strike offers **Retry approach** from 175 m astern. On capture the engine winds down, the trapeze rises, the doors close and you resume walking where you boarded.
 
 **Esc** pauses the sortie. **End sortie** resets directly to the parked plane. Hiding the tab pauses flying. The voyage clock keeps its own rate. Reloading starts with the aircraft parked. There is no mid-flight save yet.
@@ -40,7 +40,7 @@ The [Smithsonian aircraft record](https://www.si.edu/object/curtiss-f9c-2-sparro
 
 ## Simulation and review
 
-The moving reference frame holds Aurelia at the origin and integrates the aircraft's velocity relative to a 30 m/s carrier. The flight dynamics and collision volumes favour short, forgiving arcade turns. Hook capture requires forward alignment, level wings, less than 2.8 m lateral and 2.4 m vertical error, and 31–41 m/s airspeed. The panorama and geographic observer remain those of the voyage. Nearby cloud banks and wind streaks move in the air mass. There is no traversable terrain or global route simulation. The vertical limits use a flat flight floor and a ceiling 2.4 km above the ship.
+The moving reference frame holds Aurelia at the origin and integrates the aircraft's velocity relative to a 30 m/s carrier. The flight dynamics and collision volumes favour short, forgiving arcade turns. Hook capture requires forward alignment, level wings, less than 2.8 m lateral and 2.4 m vertical error, and 31–46 m/s airspeed. The panorama and geographic observer remain those of the voyage. Nearby cloud banks and wind streaks move in the air mass. There is no traversable terrain or global route simulation. The vertical limits use a flat flight floor and a ceiling 2.4 km above the ship.
 
 | Rendezvous at 13:00 UTC | 19:00 UTC |
 | --- | --- |

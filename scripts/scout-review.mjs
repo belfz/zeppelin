@@ -90,4 +90,12 @@ await review('scout', async (page, out, errors) => {
     }, hour)
     await shot(name)
   }
+  // Exercise the real flight bindings away from the hull.
+  for (const [key, sign] of [['w', -1], ['s', 1]]) {
+    await page.keyboard.down(key)
+    await page.waitForFunction((s) => window.lounge.flight.pitch * s > 0.06, sign, { timeout: 1500 })
+    await page.keyboard.up(key)
+    await page.waitForFunction(() => Math.abs(window.lounge.flight.pitch) < 0.002, null, { timeout: 2500 })
+  }
+  console.log('W dives, S climbs and both settle to level flight.')
 })

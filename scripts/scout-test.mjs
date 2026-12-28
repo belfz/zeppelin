@@ -79,6 +79,26 @@ export function verifyScout(nav, gltf, glb) {
   assert.ok(!boardPrompt({ x: 110, y, yaw, pitch, nav }))
   assert.ok(!new Sortie({ ...nav, access: { moored: true } }).launch())
   for (const fps of [20, 60, 144]) {
+    const controls = new Sortie(nav)
+    controls.launch()
+    controls.update(14) // Clear the bow before testing sustained climbs.
+    // A quick tap should allow fine corrections, even at low frame rates.
+    let peak = 0
+    for (let i = 0; i < fps * 1.5; i++) {
+      controls.update(1 / fps, { climb: i / fps < 0.1 ? -1 : 0 })
+      peak = Math.min(peak, controls.pitch)
+    }
+    assert.ok(peak < -0.02 && peak > -0.055, 'Tap should pitch down by 1–3 degrees')
+    assert.ok(Math.abs(controls.pitch) < 0.001)
+    for (const sign of [1, -1]) {
+      for (let i = 0; i < fps * 3; i++) {
+        const previous = controls.pitch
+        controls.update(1 / fps, { climb: sign })
+        assert.ok(Math.abs(controls.pitch - previous) * fps <= 0.56, 'Bounded pitch rate')
+      }
+      assert.equal(controls.phase, "flying")
+      assert.ok(Math.abs(controls.pitch * sign - (32 * Math.PI) / 180) < 0.005)
+    }
     const f = new Sortie(nav)
     f.launch()
     f.update(1.6)
@@ -112,6 +132,19 @@ export function verifyScout(nav, gltf, glb) {
     assert.equal(f.open, 0)
     assert.equal(f.position.y, nav.scout.parked)
     assert.ok(f.launch())
+  }
+  // Cross the bar in one physics step. The HUD and latch must agree
+  // on the extra closing speed allowed for a late braking approach.
+  for (const speed of [41, 45.9, 46, 46.1]) {
+    const inbound = new Sortie(nav)
+    inbound.launch()
+    inbound.update(11)
+    inbound.position.copy(inbound.home)
+    inbound.position.x += 0.01
+    inbound.speed = speed
+    assert.equal(inbound.matched, speed <= 46)
+    inbound.update(0.002, { brake: true })
+    assert.equal(inbound.phase, speed <= 46 ? 'recover' : 'crash')
   }
   const practice = new Sortie(nav)
   practice.launch()
