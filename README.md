@@ -1,6 +1,6 @@
 # Aurelia · LZ 131
 
-A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The ship is stationary beneath a time-dependent sky above the Alps. The propellers turn independently.
+A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The viewer uses the airship as its reference frame beneath a time-dependent sky above the Alps. During a scout sortie, Aurelia cruises at 108 km/h. The propellers turn independently.
 
 ## Explore
 
@@ -11,7 +11,9 @@ Open **dist/Aurelia.html** in a WebGL 2 browser. It contains the ship, textures,
 | 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
 | 3 · Interior | Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
-| All views | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
+| Walking and orbit | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
+
+**Fly the Lark** from **Interior → Scout bay**. Face the hanging biplane and press **E** or tap the prompt. After release, steer with **W/S** to climb and dive and **A/D** to bank. **Shift** boosts, **Space** brakes, **Q** rolls and **C** starts a timed course. **R** flies a return circuit. When the brake cue appears, hold **Space** through capture. See the [flight guide and hangar study](docs/scout/README.md).
 
 Start on the port promenade. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
 

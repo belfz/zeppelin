@@ -8,6 +8,8 @@ Choose **Interior → Cargo hold**, walk past the switch and look right for the 
 | --- | --- | --- |
 | ![Webbing and buckles](optics.jpg) | ![Canvas sacks](sacks.jpg) | ![Trunks](trunks.jpg) |
 
+The [scout installation](../scout/README.md) reserves the four inboard positions at 07 and 08. Three loads now use earlier bays. The images here show the original arrangement.
+
 ## Loading plan
 
 Sixteen bays occupy stations 108–148. P and S denote port and starboard. Each bay has an inboard A and outboard B skid position. The 23 sample consignments use seven linked Blender meshes and one shared sheet of wood, fabric, hardware and printed labels with normal, roughness and metallic maps. The loads, labels and destinations are illustrative.
