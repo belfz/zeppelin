@@ -7,6 +7,8 @@ export const carrierSpeed = 30
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const clamp = (v) => M.clamp(v, -1, 1)
 const ease = M.smoothstep
+const maxBank = M.degToRad(56)
+const maxBankRate = M.degToRad(90)
 const maxPitch = M.degToRad(32)
 const maxPitchRate = M.degToRad(32)
 
@@ -32,7 +34,7 @@ export class Sortie {
   stow() {
     this.course = null
     this.phase = 'parked'
-    this.pitchRate = 0
+    this.bankRate = this.pitchRate = 0
     this.spin = this.roll = 0
     this.position.copy(this.home)
     this.position.y = this.nav.scout.parked
@@ -96,7 +98,7 @@ export class Sortie {
     if (this.guide) return 'Return assist · ' + (this.guide === 'out' ? 'Turning astern' : 'Lining up')
     if (this.position.y < -this.altitude + 140) return 'Low altitude · Pull up'
     if (this.position.y > 2240) return 'Ceiling · Dive'
-    if (this.distance > 1300) return 'Out of sight · Return to Aurelia'
+    if (this.distance > 1300) return 'Long range · Return assist available'
     return ''
   }
   command(key) {
@@ -105,7 +107,7 @@ export class Sortie {
       this.phase = 'flying'
       this.time = this.roll = this.spin = this.yaw = this.bank = this.pitch = this.flash = 0
       this.rpm = 1
-      this.pitchRate = 0
+      this.bankRate = this.pitchRate = 0
       this.speed = 59
       this.guide = 'in'
       this.armed = true
@@ -195,7 +197,8 @@ export class Sortie {
     if (this.guide === 'out' && d > 198 + Math.abs(p.z) * 0.45 && Math.abs(height) < 45) this.guide = 'in'
     if (this.guide === 'in' && d < 0) this.guide = ''
     const final = this.linedUp && d < 20 && brake && this.armed && !turn && !climb
-    if (this.guide || final) {
+    const assisted = this.guide || final
+    if (assisted) {
       const out = this.guide === 'out' && !final
       const course = out ? -this.turnSide * Math.PI * 0.96 : Math.atan2(p.z, Math.max(14, d * 0.53))
       turn = clamp(wrap(course - this.yaw) * 1.8 - this.bank * 0.5)
@@ -216,8 +219,16 @@ export class Sortie {
     const cruise = brake ? 35 : boost ? 96 : 62
     this.speed = M.damp(this.speed, cruise, brake ? 1.68 : 0.87, dt)
     this.rpm = M.damp(this.rpm, 0.27 + this.speed * 0.008, 2.4, dt)
-    this.bank = M.damp(this.bank, turn * 1.12, 4.8, dt)
-    this.yaw = wrap(this.yaw + Math.sin(this.bank) * (0.75 + 19 / this.speed) * dt)
+    // Give the wings inertia, including through neutral and direction changes.
+    // Taps make small corrections. A held key still reaches a steep bank.
+    const rollRate = M.clamp((turn * maxBank - this.bank) * 3.8, -maxBankRate, maxBankRate)
+    this.bankRate = M.damp(this.bankRate, rollRate, 13, dt)
+    this.bank += this.bankRate * dt
+    // Ease steering around level and at approach speed. A steep bank still
+    // has enough authority to fly a tight circuit around the carrier.
+    const authority = 0.62 + 0.46 * ease(Math.abs(this.bank), 0, maxBank)
+    const steering = assisted ? 1 : authority * (0.68 + 0.32 * ease(this.speed, 35, 62))
+    this.yaw = wrap(this.yaw + Math.sin(this.bank) * (0.75 + 19 / this.speed) * steering * dt)
     if (this.spin) {
       this.spin = Math.max(0, this.spin - dt / 0.96)
       this.roll = this.spin ? this.direction * Math.PI * 2 * ease(1 - this.spin, 0, 1) : 0

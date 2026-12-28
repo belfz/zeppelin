@@ -6,7 +6,7 @@ This branch prototypes [#44](https://github.com/belfz/zeppelin/issues/44). Keep 
 
 1. Set the ship to **In flight** in Help if it is moored. Walk aft from the hold switch until you see the red scout overhead, or jump to **Scout bay**. Face it and press **E**. The cockpit is accessed by the boarding action.
 2. Watch the floor panels retract, the outer leaves swing down and the trapeze lower. The engine runs up before the hook releases. Wait for the speed dial.
-3. **↑** lowers the nose, **↓** raises it and **A/D** bank and turn. Tap for a small correction or hold for a steeper angle. Drag upward or push the touch stick up to climb. Centre the controls to level off. Hold **W** to boost or **S** to brake. **Q** rolls in the direction of your bank. **M** mutes the mix.
+3. **↑** lowers the nose, **↓** raises it and **A/D** bank and turn. Tap for a small correction or hold to bank up to 56°. Release a little before your target heading to let the wings roll level. Steering is gentler at approach speed. Drag upward or push the touch stick up to climb. Centre the controls to level off. Hold **W** to boost or **S** to brake. **Q** rolls in the direction of your bank. **M** mutes the mix.
 4. **C** starts or cancels an optional timed course on your current heading. Each of five practice rings is 64 m across. Start clear of the ship. Press **R** at any time to abandon the run and turn for home.
 5. For a manual recovery, get behind the tail and fly toward the bow, below the keel. Follow the diamond. Correct lateral and vertical error, then hold the brake at the amber cue, about 78 m out. The Lark slows to 126 km/h against Aurelia's 108 km/h. Aim for that small closing speed. Capture works up to about 166 km/h. There is a little centring help in the last 20 m with brake held and stick released.
 6. Alternatively press **R** to fly a return circuit. Steering cancels it. You still need to brake. A clear miss allows another circuit. A strike offers **Retry approach** from 175 m astern. On capture the engine winds down, the trapeze rises, the doors close and you resume walking where you boarded.
@@ -46,11 +46,12 @@ The moving reference frame holds Aurelia at the origin and integrates the aircra
 | --- | --- |
 | ![Day](rendezvous.jpg) | ![Evening](dusk.jpg) |
 
-The same review pose at 23:00 UTC on 1 June 1936 uses the voyage sky and navigation lights.
+The same review pose at 23:00 UTC on 1 June 1936 uses the voyage sky and navigation lights. A [long-range view](distant.jpg) checks that the hull remains visible beyond the sky sphere.
 
 ![Night](night.jpg)
 
 - Run `npm run model` for the integrated Blender scene, GLB and [isolated Blender study](../../model/Lark.blend). In the study, use the Plan, Section or Three-quarter camera and scrub frames 1, 40, 136, 182 and 317. The study uses solid materials and shows the supported poses. Free flight, pilot visibility and propeller rotation run in Three.js.
 - Run `npm test` for the swept-volume intersection against the GLB including transformed open doors, the boarding position, assisted and manual recovery, missed approach, impact, abort and practice course. Run `npm run build`, `npm run test:browser` and `node scripts/scout-offline.mjs` for the standalone viewer. The last test uses real time and no network.
 - Run `node scripts/scout-review.mjs` for these views. The review advances the same flight simulation between shots and uses a fixed formation pose for the last three light comparisons. Run `npm run test:working` for the hold walk and visibility comparisons.
+- Run `node scripts/scout-performance.mjs` to measure a straight approach and sustained bank in Chromium. Each sample covers 180 frame intervals at 1512 × 900 CSS pixels, 2× display density and automatic rendering. Compare the median and 95th percentile frame times alongside the drawing buffer scale. The overlay uses separate canvases for each instrument so the browser can reuse unchanged gauges.
 - The aircraft, pilot and propeller add 34,918 triangles. The GLB grew from 69,119,916 to 71,223,516 bytes. The 1280 × 800 hold walk on an M1 Max reached 60 fps with a 16.8 ms 99th percentile interval in Chromium. Mobile flight performance is still unmeasured.

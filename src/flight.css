@@ -5,7 +5,7 @@ body.flying #view {
   cursor: default;
 }
 #sortie,
-#sortie canvas,
+.flight-bands,
 .flight-menu {
   position: fixed;
   inset: 0;
@@ -16,6 +16,25 @@ body.flying #view {
 #sortie {
   color: #fff7e6;
   font-variant-numeric: tabular-nums;
+}
+#sortie canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.flight-bands {
+  --band: min(48px, 6.6vh);
+  box-sizing: border-box;
+  background: linear-gradient(#051321 var(--band), transparent var(--band) calc(100% - var(--band)), #051321 0);
+  display: grid;
+  align-items: end;
+  text-align: center;
+  font-size: 11px;
+  line-height: var(--band);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: #ffce78;
 }
 #sortie button,
 .flight-caption,

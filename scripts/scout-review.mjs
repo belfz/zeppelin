@@ -90,6 +90,13 @@ await review('scout', async (page, out, errors) => {
     }, hour)
     await shot(name)
   }
+  // Check that the sky does not obscure the carrier beyond the dome radius.
+  await page.evaluate(() => {
+    const { voyage, flight } = window.lounge
+    voyage.setTime(Date.UTC(1936, 5, 1, 13))
+    flight.position.set(400, 18, 1400)
+  })
+  await shot('distant')
   // Exercise the real flight bindings away from the hull.
   await page.keyboard.down('w')
   await page.waitForFunction(() => window.lounge.flight.speed > 68, null, { timeout: 2000 })
@@ -104,5 +111,12 @@ await review('scout', async (page, out, errors) => {
     await page.keyboard.up(key)
     await page.waitForFunction(() => Math.abs(window.lounge.flight.pitch) < 0.002, null, { timeout: 2500 })
   }
+  for (const [key, sign] of [['a', -1], ['d', 1]]) {
+    await page.keyboard.down(key)
+    await page.waitForFunction((s) => window.lounge.flight.bank * s > 0.6, sign, { timeout: 3000 })
+    await page.keyboard.up(key)
+  }
+  await page.waitForFunction(() => Math.abs(window.lounge.flight.bank) < 0.002, null, { timeout: 3000 })
+  console.log('A and D reverse the bank and settle back to level.')
   console.log('W boosts, S brakes, ↑ dives and ↓ climbs. Releasing the arrows levels the plane.')
 })

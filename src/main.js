@@ -398,7 +398,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
   renderer.setAnimationLoop((time) => {
-    const scale = resolution.sample(time - last)
+    const scale = resolution.sample(time - last, flight.phase === 'flying')
     if (scale) renderer.setPixelRatio(scale)
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time

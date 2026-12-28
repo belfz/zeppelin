@@ -6,6 +6,7 @@ export class RenderScale {
 
   reset(mode, density, pixels) {
     this.mode = mode
+    this.flying = false
     const limit = Math.min(density, 2)
     this.ceiling =
       mode === 'auto'
@@ -18,10 +19,17 @@ export class RenderScale {
     return this.scale
   }
 
-  sample(ms) {
+  sample(ms, flying = false) {
     // Ignore tab suspension and isolated stalls. Back off after an unsuccessful
     // recovery so a marginal GPU does not continually resize the canvas.
     if (this.mode !== 'auto' || ms <= 0 || ms > 250) return
+    // Launch changes the workload completely. Retest the full budget once
+    // instead of inheriting the hold's scale for the first minute of flight.
+    if (flying !== this.flying) {
+      this.flying = flying
+      this.good = this.slow = this.frames = this.retries = 0
+      if (flying && this.scale < this.ceiling) return (this.scale = this.ceiling)
+    }
     if (ms > 21) this.slow++
     if (++this.frames < 36) return
     const slow = this.slow
@@ -29,9 +37,9 @@ export class RenderScale {
     const old = this.scale
     if (slow >= 6) {
       this.good = 0
-      this.scale = Math.max(this.ceiling * 0.5, old - this.ceiling / 8)
+      this.scale = Math.max(this.ceiling * (flying ? 0.75 : 0.5), old - this.ceiling / 8)
     } else if (slow <= 1 && old < this.ceiling) {
-      if (++this.good >= 50 * 2 ** this.retries) {
+      if (++this.good >= (flying ? 5 : 50) * 2 ** this.retries) {
         this.scale = Math.min(this.ceiling, old + this.ceiling / 8)
         this.good = 0
         this.retries = Math.min(3, this.retries + 1)

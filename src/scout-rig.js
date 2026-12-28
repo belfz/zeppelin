@@ -1,7 +1,7 @@
 import { practiceMarkers } from './practice.js'
 import * as T from 'three'
 import { slipstream } from './slipstream.js'
-const { smoothstep, lerp } = T.MathUtils
+const { smoothstep, lerp, damp } = T.MathUtils
 const V = T.Vector3
 export function scoutRig(world) {
   const parts = Object.fromEntries(
@@ -42,7 +42,10 @@ export function scoutRig(world) {
     up = new V(0, 1, 0)
   const tilt = new T.Quaternion(),
     direction = new V()
+  const angles = new T.Euler(0, 0, 0, 'YZX')
+  const targetTilt = new T.Quaternion()
   let rotor = 0
+  let tracking = false, approach = 0, reach = 1
   pilot.visible = false
   function pose(f, dt) {
     const outside = f.lift > 0.32
@@ -70,7 +73,8 @@ export function scoutRig(world) {
   function view(f, camera, dt, sun) {
     pose(f, dt)
     gates(f.course)
-    if (!f.active) atmosphere(f, camera.position, 0)
+    if (f.phase !== 'flying' && f.phase !== 'crash') tracking = false
+    if (!f.active) atmosphere(f, camera, 0)
     camera.up.copy(up)
     if (!f.active) return
     const p = f.position,
@@ -101,24 +105,44 @@ export function scoutRig(world) {
       fov = 48
     } else {
       const boost = smoothstep(f.speed, 62, 96)
-      const approach = f.linedUp ? smoothstep(220 - f.astern, 0, 180) : 0
-      const back = (12.7 + boost * 1.7 + approach * 2) * portrait
-      tilt.setFromEuler(new T.Euler(-f.bank * 0.17, -f.yaw + f.bank * 0.13, -f.pitch * 0.84, 'YZX'))
+      const landing = f.linedUp ? smoothstep(220 - f.astern, 0, 180) : 0
+      approach = tracking ? damp(approach, landing, 4, dt) : landing
+      // Follow orientation relative to the aircraft, never its world position.
+      // Let the wings lead the horizon and look slightly into sustained turns.
+      // Quaternion interpolation takes the short path across the heading seam.
+      targetTilt.setFromEuler(angles.set(-f.bank * 0.24, -f.yaw - f.bank * 0.16, -f.pitch * 0.89))
+      if (tracking) tilt.slerp(targetTilt, 1 - Math.exp(-7.5 * dt))
+      else tilt.copy(targetTilt)
+      const back = (12.7 + boost * 1.25 + approach * 2) * portrait
       offset.set(back, 3.55 - approach * 1.8, 0).applyQuaternion(tilt)
-      camera.position.copy(p).add(offset)
-      // Keep the chase camera on the near side of the hull on close passes.
-      for (let j = 1; j <= 16; j++) {
-        const u = j / 16,
-          i = Math.round(p.x + offset.x * u + 125)
-        if (Math.hypot(p.y + offset.y * u, p.z + offset.z * u) < (world.nav.hull[i] || 0) + 0.7) {
-          camera.position.copy(p).addScaledVector(offset, (j - 1) / 16)
-          break
-        }
+      // Retract immediately before a hull obstruction, then ease back out.
+      // Refine the contact to avoid metre-sized camera jumps on a low pass.
+      let clear = 1
+      const blocked = (u) => {
+        const station = p.x + offset.x * u + 125
+        if (station < 0 || station >= 250) return false
+        const i = Math.floor(station)
+        const hull = lerp(world.nav.hull[i], world.nav.hull[i + 1], station - i)
+        return Math.hypot(p.y + offset.y * u, p.z + offset.z * u) < hull + 0.7
       }
+      for (let j = 1; j <= 16; j++) {
+        if (!blocked(j / 16)) continue
+        clear = (j - 1) / 16
+        let hit = j / 16
+        for (let k = 0; k < 6; k++) {
+          const mid = (hit + clear) / 2
+          if (blocked(mid)) hit = mid
+          else clear = mid
+        }
+        break
+      }
+      reach = tracking ? Math.min(clear, damp(reach, clear, 5, dt)) : clear
+      tracking = true
+      camera.position.copy(p).addScaledVector(offset, reach)
       aim.copy(p)
       aim.y += 1.26 + approach * 0.55
       camera.up.applyQuaternion(tilt)
-      fov = 54 + boost * 10
+      fov = 54 + boost * 8
       if (f.phase === 'launch') {
         const blend = 1 - smoothstep(t, 7.7, 9.54)
         camera.position.lerp(offset.set(20.2, -35.9, 13.6 * portrait), blend)
@@ -131,12 +155,13 @@ export function scoutRig(world) {
       }
     }
     camera.fov = Math.min(97, fov + Math.max(0, 1 - camera.aspect) * 48)
-    camera.near = 0.12
+    // Give distant panels enough depth precision while keeping close shots intact.
+    camera.near = cinema ? 0.12 : lerp(0.35, 2, smoothstep(f.distance, 100, 300))
     camera.far = 7500
     camera.updateProjectionMatrix()
     camera.lookAt(aim)
     camera.updateMatrixWorld()
-    atmosphere(f, camera.position, T.MathUtils.smoothstep(sun, -8, 18))
+    atmosphere(f, camera, T.MathUtils.smoothstep(sun, -8, 18))
     direction.copy(trapeze.position).project(camera)
     return direction
   }

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { build, preview } from 'vite'
 import { chromium } from 'playwright'
 
-export async function review(folder, inspect) {
+export async function review(folder, inspect, pageOptions = {}) {
   const output = 'artifacts/lounge/' + folder
   mkdirSync(output, { recursive: true })
   const outDir = mkdtempSync(join(tmpdir(), 'aurelia-watch-'))
@@ -17,7 +17,7 @@ export async function review(folder, inspect) {
     browser = await chromium.launch({
       channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome',
     })
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...pageOptions })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {

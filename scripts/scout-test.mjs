@@ -96,8 +96,28 @@ export function verifyScout(nav, gltf, glb) {
         controls.update(1 / fps, { climb: sign })
         assert.ok(Math.abs(controls.pitch - previous) * fps <= 0.56, 'Bounded pitch rate')
       }
-      assert.equal(controls.phase, "flying")
+      assert.equal(controls.phase, 'flying')
       assert.ok(Math.abs(controls.pitch * sign - (32 * Math.PI) / 180) < 0.005)
+    }
+    const wings = new Sortie(nav)
+    wings.launch()
+    wings.update(14)
+    let bank = 0
+    for (let i = 0; i < fps * 1.5; i++) {
+      wings.update(1 / fps, { turn: i / fps < 0.1 ? 1 : 0 })
+      bank = Math.max(bank, wings.bank)
+    }
+    assert.ok(bank > 0.09 && bank < 0.15, 'Small bank on a short tap')
+    assert.ok(wings.yaw > 0.02 && wings.yaw < 0.04, 'Fine heading correction')
+    assert.ok(Math.abs(wings.bank) < 0.001)
+    for (const turn of [-1, 1, 0]) {
+      for (let i = 0; i < fps * 2; i++) {
+        const previous = wings.bank
+        wings.update(1 / fps, { turn })
+        assert.ok(Math.abs(wings.bank - previous) * fps <= Math.PI / 2 + 1e-6, 'Smooth bank reversal')
+      }
+      assert.equal(wings.phase, 'flying')
+      assert.ok(Math.abs(wings.bank - turn * 56 * Math.PI / 180) < 0.002)
     }
     const f = new Sortie(nav)
     f.launch()
@@ -111,7 +131,7 @@ export function verifyScout(nav, gltf, glb) {
     assert.equal(f.phase, 'flying')
     f.command('roll')
     f.update(0.48, { turn: 1, boost: true })
-    assert.ok(f.bank > 0.8 && f.roll > 2.9 && f.speed > 64)
+    assert.ok(f.bank > 0.6 && f.bank < 0.7 && f.roll > 2.9 && f.speed > 64)
     f.update(1)
     assert.equal(f.roll, 0)
     f.command('return')

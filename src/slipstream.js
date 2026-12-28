@@ -74,9 +74,14 @@ export function slipstream(ship) {
   field.add(gust)
   const motes = Array.from({ length: 240 }, () => new T.Vector3(random() * 95, random() * 95, random() * 95))
   const cycle = (x, w) => x - w * Math.round(x / w)
-  return (flight, eye, day) => {
+  return (flight, camera, day) => {
     field.visible = flight.active
     if (!field.visible) return
+    // Camera-facing sprites would otherwise bank with the pilot. Project
+    // world up into the screen so the near clouds follow the distant horizon.
+    const eye = camera.position
+    const basis = camera.matrixWorld.elements
+    const horizon = -Math.atan2(basis[1], basis[5])
     const drift = flight.elapsed * carrierSpeed
     for (const { sprite, origin } of banks) {
       const x = cycle(origin.x + drift - eye.x, 1700),
@@ -84,7 +89,9 @@ export function slipstream(ship) {
         z = cycle(origin.z - eye.z, 1700)
       sprite.position.set(eye.x + x, eye.y + y, eye.z + z)
       const dist = Math.hypot(x, y, z)
-      sprite.visible = dist < 810
+      sprite.visible = dist > 60 && dist < 810 && flight.lift > 0.45
+      if (!sprite.visible) continue
+      sprite.material.rotation = horizon
       sprite.material.opacity =
         0.78 *
         T.MathUtils.smoothstep(dist, 60, 205) *
