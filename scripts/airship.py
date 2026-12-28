@@ -799,6 +799,15 @@ for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
                 )
         M.finish("Rotor " + name, hub, weld=True)
 group("05   •   Skeleton and cells")
+
+
+def promenade_joint(x, side, offset, roof):
+    # The split rings and diagonal stays share the outboard chord ends.
+    if roof:
+        return x + offset, side * (edge(x, -13) - 0.25), -12.77
+    return x + offset, side * (edge(x, floor) - 0.38), -16.2
+
+
 # Circular Warren girders with inner and outer chords.
 stations = [5, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240]
 for x in stations:
@@ -812,11 +821,12 @@ for x in stations:
                 top = hull(x, -s * 12 * pi / 18, -0.5)
                 base = hull(x, -s * 16 * pi / 18, -0.5)
                 for k in (-0.26, 0.26):
-                    corner = (x + k, s * (edge(x, -13) - 0.25), -12.77)
+                    corner = promenade_joint(x, s, k, roof=True)
+                    foot = promenade_joint(x, s, k, roof=False)
                     tube(top, corner, 0.09, frame, 5)
                     tube(corner, (x + k, 0, -12.77), 0.08, frame, 5)
-                    tube(base, (x + k, s * (edge(x, floor) - 0.38), -16.2), 0.09, frame, 5)
-                    tube((x + k, s * (edge(x, floor) - 0.38), -16.2), (x + k, 0, -16.2), 0.08, frame, 5)
+                    tube(base, foot, 0.09, frame, 5)
+                    tube(foot, (x + k, 0, -16.2), 0.08, frame, 5)
             continue
         for offset in [-0.25, -0.77]:
             tube(hull(x, a, offset), hull(x, b, offset), 0.088, frame, 5)
@@ -839,6 +849,14 @@ for x in stations:
                 # Anchor the diagonal wire beside the ladder well.
                 tube(hull(x, a, -0.49), (47, 0.65, -17.6), 0.021, iron, 4)
                 tube((47, 0.65, -17.6), hull(60, b, -0.49), 0.021, iron, 4)
+            elif x == 60 and i in (14, 22):
+                # Break the two incoming diagonals at the forward bulkhead.
+                # Port runs under the floor, starboard above the window heads.
+                roof = i == 22
+                anchor = (64, 14, -12.86) if roof else (64, -10.5, -16.13)
+                joint = promenade_joint(x + 15, 1 if roof else -1, -0.26, roof)
+                tube(hull(x, a, -0.49), anchor, 0.021, iron, 4)
+                tube(anchor, joint, 0.021, iron, 4)
             elif i % 2 == 0 and 30 <= x < 195:
                 tube(hull(x, a, -0.49), hull(x + 15, b, -0.49), 0.021, iron, 4)
     M.finish("Ring %03d" % x)

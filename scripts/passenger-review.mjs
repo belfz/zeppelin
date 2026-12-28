@@ -72,6 +72,8 @@ await review('passenger', async (page, output, errors) => {
   assert.ok(comparisons.some(({draws,full}) => draws < full))
   await view('lounge', stops.Lounge)
   await view('walk', stops.Promenade)
+  await view('port-grilles', [69.6, -10.1, -2.18, -.46])
+  await view('starboard-window-heads', [73, 10.6, -.59, -.02])
   await view('library', [69.4, -9.83, .33, -.22])
   await view('bureau', [86.14, -8.97, 0, -.19])
   await view('writing', [86.04, -7.22, -.71, -.77])
