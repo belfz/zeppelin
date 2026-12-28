@@ -62,6 +62,11 @@ def textiles():
         0.26 * yarn + 0.04 * nap + 0.04 * chevron,
         0.87 - 0.11 * yarn + 0.03 * slub,
     )
+    # Same loom as the saloon seats. Use the existing normal and roughness maps.
+    save("claret", np.array([146, 30, 30]) +
+         (19 * yarn + 6 * nap + 5 * slub + 9 * chevron)[..., None])
+    damask = np.sin(2*np.pi*(x+y)*8) * np.sin(2*np.pi*(x-y)*8)
+    save("damask", np.array([239, 230, 205]) + (5*damask + 3*nap + 4*yarn)[..., None])
     silk = np.sin(2 * np.pi * x * 160) + 0.35 * np.sin(2 * np.pi * y * 128)
     surface(
         "ivory",

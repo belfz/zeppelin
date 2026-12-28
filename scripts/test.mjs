@@ -245,6 +245,24 @@ for (const side of [-1, 1]) {
 assert.ok(!canStand(nav, 48, 0) && !canStand(nav, 174, 0))
 for (let x = 49; x <= 173; x += 0.1) accessible(x, 0)
 
+// All six complete four-place services can be removed without touching navigation.
+const service = gltf.nodes.filter((node) => node.extras?.tableService)
+assert.equal(service.length, 6)
+assert.equal(new Set(service.map((n) => n.mesh)).size, 2)
+for (const [prefix, count] of [['Dining table', 6], ['Dining chair', 24], ['Sideboard', 1]]) {
+  const fittings = nav.furniture.filter((item) => item.name.startsWith(prefix))
+  assert.equal(fittings.length, count)
+  for (const { x, y } of fittings) assert.ok(!canStand(nav, x, y))
+  assert.equal(new Set(gltf.nodes.filter((n) => n.name.startsWith(prefix)).map((n) => n.mesh)).size, 1)
+}
+for (const [i, setting] of service.entries()) {
+  assert.ok(!nav.furniture.some((f) => f.name === setting.name))
+  const x = 68 + (i + .5) * 22 / 6
+  accessible(x, 6.25)
+  accessible(x, 8.75)
+  for (let y = 6.25; y < 9; y += .125) accessible(68 + i * 22 / 6, y)
+}
+
 // Preserve the two port lounge aisles and all three comparison views when furnishing.
 for (const { x, y } of views) accessible(x, y)
 for (const [inner, outer] of [

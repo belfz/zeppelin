@@ -127,7 +127,11 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vec3 worldPoint = (modelMatrix * vec4(position,1.)).xyz;
+        vec4 objectPoint = vec4(position,1.);
+        #ifdef USE_INSTANCING
+          objectPoint = instanceMatrix * objectPoint;
+        #endif
+        vec3 worldPoint = (modelMatrix * objectPoint).xyz;
         shipPosition = transpose(mat3(shipWorld)) * (worldPoint - shipWorld[3].xyz);`,
       )
     shader.fragmentShader =

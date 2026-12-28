@@ -9,7 +9,7 @@ export const stops = {
   'Starboard window': [76.72, 11.93, 0.39, -0.07],
   Lounge: [90.42, -6.92, -1.17, -0.16],
   'Seating bay': [76, -9.14, 0, -0.30],
-  'Dining room': [67.46, 6.93, 2.34, -0.16],
+  'Dining room': [67.46, 6.93, 1.96, -0.16],
   Cabins: [67, 0, 1.56, -0.06],
   'Forward service': [49.6, 0, -Math.PI / 2, -0.55],
   [pilots]: [44.2, 0, -Math.PI / 2, -0.14],

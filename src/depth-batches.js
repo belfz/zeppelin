@@ -33,6 +33,12 @@ export function depthBatches(ship, blockers, opaque) {
         return
       }
       const deck = !!root.userData.passengerDeck
+      if (node.isInstancedMesh) {
+        const proxy = new T.InstancedMesh(g, opaque, node.count)
+        proxy.instanceMatrix = node.instanceMatrix
+        add(proxy, deck, matrix)
+        return
+      }
       if (!g.index || g.index.count > 18000) {
         add(new T.Mesh(g, opaque), deck, matrix)
         return
