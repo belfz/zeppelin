@@ -2,6 +2,10 @@
 
 A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The viewer uses the airship as its reference frame beneath a time-dependent sky above the Alps. During a scout sortie, Aurelia cruises at 108 km/h. The propellers turn independently.
 
+## Fly Aurelia
+
+Choose **Fly Aurelia** in Exterior to cross a 300 km Alpine corridor. Take the wheel, correct for wind and leave the bridge to explore while underway. See [the captain’s guide](docs/passage/README.md) for flight controls and offline checks.
+
 ## Explore
 
 Open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). It contains the ship, textures, sounds, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
@@ -96,6 +100,6 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 
 The hull proportions, ring spacing, four staggered engine cars and cruciform tail follow [the design drawings and engine references at Airships.net](https://www.airships.net/hindenburg/hindenburg-design-technology/). The [historical dimensions](https://www.airships.net/hindenburg/size-speed/) and [Lakehurst photograph](https://commons.wikimedia.org/wiki/File:Hindenburg_at_lakehurst.jpg) informed the profile. The passenger areas take cues from the five supplied cutaways and photographs and [the historical passenger decks](https://www.airships.net/hindenburg/interiors/).
 
-The connection to the keel follows the ladder shown in [David Fowler’s control-car drawing, page 9](https://www.highriskadventures.com/airships/lz129.1-200.pdf#page=9). The simplified stationary wheels, gauges and telegraph take cues from [the historical control room](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/).
+The connection to the keel follows the ladder shown in [David Fowler’s control-car drawing, page 9](https://www.highriskadventures.com/airships/lz129.1-200.pdf#page=9). The articulated wheels, gauges and telegraph take cues from [the historical control room](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/).
 
 Aurelia is fictional. Its dimensions, livery, enlarged passenger section, ladder position, raised gas cells and reserved freight volume are design choices for this walkthrough. The sky combines the original Alpine panorama with [offline astronomical data, star positions and lunar imagery](docs/sky/README.md#sources-and-limits). The reference photographs are not distributed as model textures.

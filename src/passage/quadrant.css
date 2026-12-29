@@ -2,21 +2,25 @@
   position: fixed;
   z-index: 3;
   left: 50%;
-  bottom: max(18px,env(safe-area-inset-bottom));
+  bottom: max(18px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: grid;
-  width: min(840px,96vw);
+  width: min(840px, 96vw);
   gap: 7px;
   grid-template-columns: 1fr 2fr 1fr;
   text-align: center;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px #01070f70;
 }
-#quadrant .dial, #quadrant .bridge-line {
+#quadrant .dial,
+#quadrant .bridge-line {
   background: linear-gradient(172deg, #193341f5, #0d1b25f7);
   border: 1px solid #dfc18899;
   outline: 1px solid #081622b0;
-  box-shadow: inset 0 0 0 3px #12222c, inset 0 0 0 4px #b4a48435, var(--shadow);
+  box-shadow:
+    inset 0 0 0 3px #12222c,
+    inset 0 0 0 4px #b4a48435,
+    var(--shadow);
   border-radius: 17px;
   padding: 11px 12px 10px;
 }
@@ -33,25 +37,43 @@
   border-radius: 25px;
 }
 #quadrant .dial {
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  gap:6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
 }
 #quadrant small {
   display: block;
   line-height: 1.1;
   font-weight: 700;
-  letter-spacing: .09em;
+  letter-spacing: 0.09em;
   font-size: 10px;
   text-transform: uppercase;
   color: #f0cd93;
   white-space: nowrap;
 }
-#quadrant small span { color: #fffcf4; margin-left: 6px; letter-spacing: 0; font-size: 12px }
-#quadrant .lever { display: flex; align-items: center; justify-content: space-between; gap:5px }
-#quadrant .lever b { display:block; font-size:24px; font-weight:650; line-height:1.15; letter-spacing:.01em }
-#quadrant .lever button, #quadrant .detents button, #quadrant .bridge-line button {
+#quadrant small span {
+  color: #fffcf4;
+  margin-left: 6px;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+#quadrant .lever {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+#quadrant .lever b {
+  display: block;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+#quadrant .lever button,
+#quadrant .detents button,
+#quadrant .bridge-line button {
   min-height: 35px;
   background: #05131e66;
   border: 1px solid #aeb8bf55;
@@ -60,7 +82,7 @@
   font-size: 13px;
   font-weight: 700;
   gap: 5px;
-  color:#fff9eb;
+  color: #fff9eb;
 }
 #quadrant .lever button {
   width: 43px;
@@ -68,65 +90,180 @@
   flex-shrink: 0;
   flex-direction: column;
   touch-action: none;
-  -webkit-touch-callout:none;
+  -webkit-touch-callout: none;
   font-size: 24px;
-  line-height:.85;
-  gap:2px;
+  line-height: 0.85;
+  gap: 2px;
 }
 #quadrant kbd {
-  font:700 11px 'Manrope Variable',sans-serif;
-  color:#d5c6a9;
+  font:
+    700 11px 'Manrope Variable',
+    sans-serif;
+  color: #d5c6a9;
 }
-#quadrant .bridge-line button {border-radius: 20px;padding:4px 13px;min-height:33px}
-#quadrant .detents { display:flex; gap:4px }
-#quadrant .detents button {flex:1}
-#quadrant .dial button[aria-pressed=true] {
-  border-color:#6fbbaf9e;
-  color:#a0efe2;
+#quadrant .bridge-line button {
+  border-radius: 20px;
+  padding: 4px 13px;
+  min-height: 33px;
+}
+#quadrant .detents {
+  display: flex;
+  gap: 4px;
+}
+#quadrant .detents button {
+  flex: 1;
+}
+#quadrant .dial button[aria-pressed='true'] {
+  border-color: #6fbbaf9e;
+  color: #a0efe2;
   background: #193e43;
 }
-#quadrant button:hover, #quadrant button:active { background:#485358 }
-#quadrant .wheel { min-width: 0 }
-#quadrant .heading { width:100%; min-width:0 }
-.lubber {display:block;width:100%;height:auto;max-height:37px}
-.lubber .scale path {stroke:#d9bd8999; stroke-width:1}
-.lubber text {text-anchor:middle; font-size:12px; fill: #f9edd3; font-weight:700}
-#quadrant .bearings { display:flex; gap:7px; justify-content:space-evenly; margin:4px 0 }
-#quadrant .bearings small {font-size:9px; color:#e7e2d9}
-#quadrant .bearings b {font-size:16px; margin-top:1px}
-#quadrant .bearings small:nth-child(2) {color:#80dfd7}
-#quadrant .bearings small:last-child {color:#ffd28b}
-@media (pointer:coarse) {
-  #quadrant kbd { display:none }
-  #quadrant .lever button {font-size:28px}
+#quadrant button:hover,
+#quadrant button:active {
+  background: #485358;
 }
-@media (max-width:780px),(max-height:560px) {
-  #quadrant {bottom:max(7px,env(safe-area-inset-bottom)); width:98vw; gap:4px;grid-template-columns: 1fr 1.8fr 1fr}
-  #quadrant .dial {padding:8px;gap:4px;border-radius:12px}
-  #quadrant .lever {gap:3px}
-  #quadrant .lever button {width:37px;height:40px}
-  #quadrant .lever b {font-size:19px}
-  #quadrant .bearings b {font-size:13px}
-  #quadrant small { font-size:8px }
-  #quadrant small span {font-size:10px; margin-left:3px}
-  #quadrant .detents button { padding:3px 4px; font-size:11px; min-height:32px }
-  #quadrant .bridge-line {gap:9px; font-size:11px; padding:3px 5px 3px 12px}
+#quadrant .wheel {
+  min-width: 0;
 }
-@media (max-width:625px) {
-  #quadrant {grid-template-columns: 1fr 1fr; width:min(440px,97vw)}
-  #quadrant .wheel {grid-area:1/1/2/-1}
-  #quadrant .bridge-line {grid-row:3}
-  #quadrant .dial {gap:3px}
-  #quadrant .lever button {height:43px;width:42px}
-  #quadrant .lever b {font-size:17px}
-  #quadrant .bearings {margin:0 0 2px}
-  #quadrant .lubber {max-height:26px}
+#quadrant .heading {
+  width: 100%;
+  min-width: 0;
 }
-@media (max-height:510px) and (min-width:626px) {
-  #quadrant .dial {padding:6px 7px}
-  #quadrant .lubber {height:21px}
-  #quadrant .bearings {margin:0 0 1px}
-  #quadrant .bridge-line {position:fixed;bottom:calc(100% + 6px);right:0}
-  #quadrant .bridge-line span {display:none}
-  #quadrant .bridge-line {padding:2px 3px}
+.lubber {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 37px;
+}
+.lubber .scale path {
+  stroke: #d9bd8999;
+  stroke-width: 1;
+}
+.lubber text {
+  text-anchor: middle;
+  font-size: 12px;
+  fill: #f9edd3;
+  font-weight: 700;
+}
+#quadrant .bearings {
+  display: flex;
+  gap: 7px;
+  justify-content: space-evenly;
+  margin: 4px 0;
+}
+#quadrant .bearings small {
+  font-size: 9px;
+  color: #e7e2d9;
+}
+#quadrant .bearings b {
+  font-size: 16px;
+  margin-top: 1px;
+}
+#quadrant .bearings small:nth-child(2) {
+  color: #80dfd7;
+}
+#quadrant .bearings small:last-child {
+  color: #ffd28b;
+}
+@media (pointer: coarse) {
+  #quadrant kbd {
+    display: none;
+  }
+  #quadrant .lever button {
+    font-size: 28px;
+  }
+}
+@media (max-width: 780px), (max-height: 560px) {
+  #quadrant {
+    bottom: max(7px, env(safe-area-inset-bottom));
+    width: 98vw;
+    gap: 4px;
+    grid-template-columns: 1fr 1.8fr 1fr;
+  }
+  #quadrant .dial {
+    padding: 8px;
+    gap: 4px;
+    border-radius: 12px;
+  }
+  #quadrant .lever {
+    gap: 3px;
+  }
+  #quadrant .lever button {
+    width: 37px;
+    height: 40px;
+  }
+  #quadrant .lever b {
+    font-size: 19px;
+  }
+  #quadrant .bearings b {
+    font-size: 13px;
+  }
+  #quadrant small {
+    font-size: 8px;
+  }
+  #quadrant small span {
+    font-size: 10px;
+    margin-left: 3px;
+  }
+  #quadrant .detents button {
+    padding: 3px 4px;
+    font-size: 11px;
+    min-height: 32px;
+  }
+  #quadrant .bridge-line {
+    gap: 9px;
+    font-size: 11px;
+    padding: 3px 5px 3px 12px;
+  }
+}
+@media (max-width: 625px) {
+  #quadrant {
+    grid-template-columns: 1fr 1fr;
+    width: min(440px, 97vw);
+  }
+  #quadrant .wheel {
+    grid-area: 1/1/2/-1;
+  }
+  #quadrant .bridge-line {
+    grid-row: 3;
+  }
+  #quadrant .dial {
+    gap: 3px;
+  }
+  #quadrant .lever button {
+    height: 43px;
+    width: 42px;
+  }
+  #quadrant .lever b {
+    font-size: 17px;
+  }
+  #quadrant .bearings {
+    margin: 0 0 2px;
+  }
+  #quadrant .lubber {
+    max-height: 26px;
+  }
+}
+@media (max-height: 510px) and (min-width: 626px) {
+  #quadrant .dial {
+    padding: 6px 7px;
+  }
+  #quadrant .lubber {
+    height: 21px;
+  }
+  #quadrant .bearings {
+    margin: 0 0 1px;
+  }
+  #quadrant .bridge-line {
+    position: absolute;
+    grid-area: auto;
+    bottom: calc(100% + 6px);
+    right: 0;
+  }
+  #quadrant .bridge-line span {
+    display: none;
+  }
+  #quadrant .bridge-line {
+    padding: 2px 3px;
+  }
 }

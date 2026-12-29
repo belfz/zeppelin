@@ -1,3 +1,4 @@
+import { passageControl } from './passage/controller.js'
 import { encounters } from './raid-control.js'
 import { flightDeck } from './flight.js'
 import { boardPrompt } from './sortie.js'
@@ -128,7 +129,7 @@ async function start() {
   })
   const { flight } = scout
   function available() {
-    return !encounter.lost && walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
+    return !passage.blocked && !encounter.lost && walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
   }
   function jump() {
     if (available()) walk.jump()
@@ -144,7 +145,7 @@ async function start() {
   }
   function interact() {
     if (!available() || walk.air) return
-    if (scout.board()) {
+    if (!passage.trip && scout.board()) {
       jumpButton.hidden = true
       ladder.hidden = true
       return
@@ -155,6 +156,7 @@ async function start() {
       ambience.click(target.position, walk, !!circuits.level(target.id))
     } else {
       const door = doors.focus(camera, walk)
+      if (!door && passage.prompt()) return passage.helm()
       if (!door) return walk.useLadder()
       door.use()
       ambience.click(door.position, walk, true)
@@ -162,7 +164,7 @@ async function start() {
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
-  let mode, homeDistance
+  let mode, homeDistance, passage
   const resolution = new RenderScale()
   const quality = $('#render-scale')
   function resetDensity() {
@@ -177,7 +179,7 @@ async function start() {
     renderer.setSize(innerWidth, innerHeight, false)
     camera.aspect = innerWidth / innerHeight
     if (flight.active) return
-    camera.far = Math.max(1650, 1200 / camera.aspect)
+    camera.far = passage?.trip ? 75000 : Math.max(1650, 1200 / camera.aspect)
     const halfWidth = Math.min(0.59, 0.87 * camera.aspect)
     const previous = homeDistance
     homeDistance = 134 / halfWidth
@@ -208,7 +210,8 @@ async function start() {
     closeMenus()
     if (walk.active) {
       resetExposure = true
-      walk.go('Scout bay')
+      if (passage.trip?.helm) passage.centre()
+      else walk.go(passage.trip ? pilots : 'Scout bay')
       return
     }
     controls.enableDamping = false
@@ -260,7 +263,8 @@ async function start() {
     const shift = T.MathUtils.clamp(offset * weight * 0.894, -0.235, 0.235)
     camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
   }
-  function setMode(next, stop = 'Scout bay') {
+  function setMode(next, stop = passage?.trip ? pilots : 'Scout bay', look = true) {
+    passage?.standDown()
     resetExposure = true
     mode = next
     walk.land()
@@ -280,7 +284,7 @@ async function start() {
     if (walk.active) {
       if (stop) walk.go(stop)
       $('#location span').textContent = walk.update(camera, 0)
-      if (!touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
+      if (look && !touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
     } else {
       walk.releaseMouse()
       reset()
@@ -319,6 +323,7 @@ async function start() {
     b.textContent = stop
     b.onclick = () => {
       resetExposure = true
+      passage?.standDown()
       walk.go(stop)
       closeMenus()
       if (!touch) walk.lookAround()
@@ -355,6 +360,7 @@ async function start() {
     })
   }
   location.onclick = () => {
+    passage.clearInputs()
     walk.releaseMouse()
     const opening = list.hidden
     closeMenus()
@@ -369,6 +375,7 @@ async function start() {
     else if (e.target.closest('#locations')) panel.close()
   })
   const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
+  passage = passageControl({world,walk,ambience,flight,setMode,closeMenus,touch})
   $('#reset').onclick = reset
   $('#help').onclick = () => {
     ladder.hidden = true
@@ -390,6 +397,7 @@ async function start() {
   window.addEventListener('keydown', (e) => {
     if (encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (flight.active) return scout.keydown(e)
+    if (passage.keydown(e)) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
     if (e.code === 'Space') {
@@ -414,7 +422,7 @@ async function start() {
       if (e.code === 'KeyE') interact()
       if (e.code === 'KeyF') $('#full').click()
     }
-    if (walk.active) walk.keys.add(e.code)
+    if (walk.active && !(passage.trip && e.repeat)) walk.keys.add(e.code)
   })
   window.addEventListener('resize', resize)
   world.prepareInterior(sampleSky(voyage))
@@ -422,7 +430,7 @@ async function start() {
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')
     window.lounge = {
-      walk, camera, renderer, voyage, controls, lighting: world.deckLighting,
+      walk, camera, renderer, voyage, controls, passage, lighting: world.deckLighting,
       flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, switches, T,
     }
   } else setMode('exterior')
@@ -433,9 +441,12 @@ async function start() {
     if (scale) renderer.setPixelRatio(scale)
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
-    if (!document.hidden) voyage.tick(time)
-    const sky = sampleSky(voyage)
-    panel.refresh(sky)
+    const clock = passage.beforeFrame(time)
+    if (clock || document.hidden) voyage.disconnect()
+    else voyage.tick(time)
+    const sky = sampleSky(clock || voyage)
+    if (clock) passage.refresh(sky)
+    else panel.refresh(sky)
     circuits.advance(dt, relay)
     switches.update(dt)
     doors.update(dt, walk)
@@ -445,8 +456,8 @@ async function start() {
       scout.update(dt, sky)
     } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
-      const label = walk.update(camera, dt)
-      ambience.update(walk)
+      const label = walk.update(camera, passage.blocked ? 0 : dt)
+      ambience.update(walk, passage.trip?.ship)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const ready = available()
       if (touch) {
@@ -457,7 +468,7 @@ async function start() {
       const target = canInteract && !circuits.tripped && switches.focus(camera)
       let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
-        : (canInteract && doors.focus(camera, walk)?.label) || boardPrompt(walk) || walk.ladderAction
+        : (canInteract && doors.focus(camera, walk)?.label) || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
       if (target?.id === 'instruments') {
         const power = circuits.level(target.id)
         action = power === 1 ? 'Dim · Instruments' : power ? 'Turn off · Instruments' : 'Brighten · Instruments'
@@ -475,7 +486,7 @@ async function start() {
     encounter.update(dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)
     const view = outside ? 'exterior' : mode
-    world.update(view, camera, dt, sky)
+    world.update(view, camera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship.rpm)
     renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, resetExposure)
     resetExposure = false
     renderer.render(world.scene, camera)

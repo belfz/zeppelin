@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright'
+const out = 'artifacts/lounge/passage/'
+mkdirSync(out, { recursive: true })
+const browser = await chromium.launch({
+  channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome',
+})
+try {
+  for (const mobile of [false, true]) {
+    const page = await browser.newPage({
+      viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+      hasTouch: mobile,
+    })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (e) => {
+      if (e.type() === 'error') errors.push(e.text().slice(-800))
+    })
+    page.on('request', (r) => {
+      if (/^https?:/.test(r.url())) errors.push(r.url())
+    })
+    await page.addInitScript(() => {
+      window.beds = []
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.loop) beds.push(this)
+        return start.apply(this, args)
+      }
+    })
+    await page.context().setOffline(true)
+    await page.goto(pathToFileURL('dist/Aurelia.html').href)
+    await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+    const use = (sel) => (mobile ? page.tap(sel, { timeout: 5000 }) : page.click(sel, { timeout: 5000 }))
+    const shot = (name) =>
+      page.screenshot({ path: out + (mobile ? 'touch-' : 'desktop-') + name + '.jpg', quality: 90 })
+    const read = (field) => page.locator('[data-value=' + field + ']').textContent()
+    await use('#sail')
+    await use('[data-action=crosswind]')
+    if (mobile) await use('[data-action=valdora]')
+    await shot('menu')
+    await use('[data-action=start]')
+    await page.waitForFunction(() => window.beds.length === 2, null, { timeout: 5500 })
+    const rev = () => page.evaluate(() => beds[0].playbackRate.value)
+    const rpm = await rev()
+    const before = await read('heading')
+    await shot('helm')
+    assert.equal(before, mobile ? '302.0°' : '122.0°')
+    if (mobile) {
+      const touch = await page.context().newCDPSession(page)
+      const point = async (key) => {
+        const { x, y, width, height } = await page.locator('[data-axis=' + key + ']').boundingBox()
+        return { x: x + width / 2, y: y + height / 2 }
+      }
+      const touchPoints = await Promise.all(['port', 'rise', 'astern'].map(point))
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
+      await page.waitForTimeout(900)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    } else {
+      for (const key of ['a', 's', 'ArrowUp']) await page.keyboard.down(key)
+      await page.waitForTimeout(900)
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+      for (const key of ['a', 's', 'ArrowUp']) await page.keyboard.up(key)
+    }
+    await page.waitForTimeout(660)
+    assert.ok(parseFloat(await read('heading')) < parseFloat(before))
+    assert.ok(Number(await read('altitude')) > 2050)
+    assert.ok(Number(await read('airspeed')) < 108)
+    assert.ok((await rev()) < rpm)
+    await use('[data-order=cruise]')
+    await use('[data-order=plot]')
+    await use('[data-order=altitude]')
+    const velocity = await read('order')
+    await page.waitForTimeout(300)
+    assert.equal(await read('order'), velocity)
+    await use('#sound')
+    await use('#route-card')
+    await shot('fix')
+    await use('[data-action=close]')
+    await use('[data-order=leave]')
+    await page.keyboard.press('Escape')
+    await use('#location')
+    const lounge = page.locator('#list button').getByText('Lounge', { exact: true })
+    if (mobile) await lounge.tap()
+    else await lounge.click()
+    await page.keyboard.press('Escape')
+    await shot('lounge')
+    await use('#to-helm')
+    assert.equal(await page.locator('#location span').textContent(), 'Pilots’ cabin')
+    if (mobile) {
+      await page.setViewportSize({ width: 844, height: 390 })
+      await shot('landscape')
+    }
+    await use('#halt')
+    await use('[data-action=viewer]')
+    await use('#clock-toggle')
+    assert.ok(await page.locator('#voyage').isVisible())
+    assert.deepEqual(errors, [])
+    console.log(
+      mobile ? 'Touch' : 'Keyboard',
+      '· no network, signed controls, active engine loop, mute, chart, lounge and helm return.',
+    )
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

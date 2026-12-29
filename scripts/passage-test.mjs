@@ -1,5 +1,20 @@
 import assert from 'node:assert/strict'
-import { Passage, angle, bearing, observerAt, ports, relativeToShip, route, vector } from '../src/passage/route.js'
+import {
+  Passage,
+  angle,
+  bearing,
+  observerAt,
+  ports,
+  relativeToShip,
+  route,
+  vector,
+} from '../src/passage/route.js'
+import { equip, fly, hold, motion, steering, winds } from '../src/passage/airship.js'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { readRelief } from '../src/passage/relief.js'
+import { chartEdge, clearance, fix } from '../src/passage/navigation.js'
+import { Crossing } from '../src/passage/crossing.js'
 
 const near = (a, b, tolerance = 1e-6) => assert.ok(Math.abs(a - b) < tolerance, a + ' expected ' + b)
 
@@ -8,13 +23,14 @@ for (const from of Object.keys(ports)) {
     const p = new Passage({ from })
     const v = vector(p.ship.heading, route.cruise)
     const start = p.clock.utcMs
-    let walking = 0, metered = 0
+    let walking = 0,
+      metered = 0
     const step = (dt, voyage) => {
       walking += dt
       metered += voyage
       p.ship.s += voyage * v.s
     }
-    for (let i = 0; i <= 60 * fps; i++) p.frame(i * 1000 / fps, step)
+    for (let i = 0; i <= 60 * fps; i++) p.frame((i * 1000) / fps, step)
     near(Math.abs(p.ship.s - ports[from].s), 36000)
     assert.equal(p.clock.utcMs - start, 1200000)
     near(metered, 1200)
@@ -36,7 +52,9 @@ for (const from of Object.keys(ports)) {
 }
 const blend = new Passage()
 const start = blend.clock.utcMs
-blend.advance(1, () => { blend.rate -= 19 / 60 })
+blend.advance(1, () => {
+  blend.rate -= 19 / 60
+})
 near(blend.elapsed, 10.5 + 19 / 120)
 near(blend.rate, 1)
 near(blend.clock.utcMs - start, blend.elapsed * 1000, 0.501)
@@ -51,9 +69,9 @@ for (const heading of [0, 12, 88, 122, 200, 302, 359]) {
   near(relativeToShip(ship, s, t).x, -123)
   near(relativeToShip(ship, -t, s).z, -123)
 }
-console.log('Verified two-way passage, geographic position, real vs voyage time, rate blend, pause and restore.')
-
-import { equip, fly, hold, motion, steering, winds } from '../src/passage/airship.js'
+console.log(
+  'Verified two-way passage, geographic position, real vs voyage time, rate blend, pause and restore.',
+)
 
 function replay(fps, rate, heading, wind) {
   const p = new Passage()
@@ -107,65 +125,64 @@ assert.equal(hold(ship, 'heading', true), false)
 assert.equal(hold(ship, 'altitude', true), false)
 ship.airspeed = 0
 assert.equal(motion(ship, winds.calm).track, null)
-console.log('Verified wind triangle, inertia, hold takeover, north crossing and response at both scales.')
+console.log(
+  'Verified wind triangle, inertia, hold takeover, north crossing and response at both scales.',
+)
 
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { readRelief } from '../src/passage/relief.js'
-import { chartEdge, clearance, fix } from '../src/passage/navigation.js'
 const terrain = readRelief(gunzipSync(readFileSync('public/relief.bin')))
 assert.throws(() => readRelief(new Uint8Array(10)))
-near(terrain.elevation(0,0),416)
-near(terrain.elevation(300000,0),832)
-assert.ok(terrain.waterline(73000,-1200)<0)
+near(terrain.elevation(0, 0), 416)
+near(terrain.elevation(300000, 0), 832)
+assert.ok(terrain.waterline(73000, -1200) < 0)
 for (const from of Object.keys(ports)) {
-  const p = new Passage({from})
+  const p = new Passage({ from })
   const a = equip(p.ship)
-  const initial = fix(p,winds.calm)
-  near(initial.turn,0)
-  near(initial.range,route.length)
-  near(initial.closing,30)
+  const initial = fix(p, winds.calm)
+  near(initial.turn, 0)
+  near(initial.range, route.length)
+  near(initial.closing, 30)
   const ground = initial.ground
-  for (let i=0;i<10000;i++){
+  for (let i = 0; i < 10000; i++) {
     a.s += ground.s
-    assert.ok(!clearance(a,ground,terrain.elevation,1))
-    assert.ok(chartEdge(a)>20000)
+    assert.ok(!clearance(a, ground, terrain.elevation, 1))
+    assert.ok(chartEdge(a) > 20000)
   }
-  assert.equal(fix(p,winds.calm).course,null)
+  assert.equal(fix(p, winds.calm).course, null)
   a.s += ground.s
-  assert.ok(fix(p,winds.calm).past)
-  assert.ok(fix(p,winds.calm).closing<0)
+  assert.ok(fix(p, winds.calm).past)
+  assert.ok(fix(p, winds.calm).closing < 0)
   a.t = -28000
   a.altitude = 300
-  assert.ok(clearance(a,ground,terrain.elevation,.1))
-  assert.ok(a.altitude > terrain.elevation(a.s,a.t))
-  near(chartEdge(a),1000)
+  assert.ok(clearance(a, ground, terrain.elevation, 0.1))
+  assert.ok(a.altitude > terrain.elevation(a.s, a.t))
+  near(chartEdge(a), 1000)
 }
-console.log('Verified both chart margins, destination fixes, port heights and the full two-way terrain envelope.')
+console.log(
+  'Verified both chart margins, destination fixes, port heights and the full two-way terrain envelope.',
+)
 
-import { Crossing } from '../src/passage/crossing.js'
 for (const from of Object.keys(ports)) {
-  const p = new Crossing({from, weather: 'crosswind'}, terrain.elevation)
+  const p = new Crossing({ from, weather: 'crosswind' }, terrain.elevation)
   assert.ok(p.order('heading'))
   p.helm = true
-  const run = (seconds, input = {}) => p.advance(seconds,(dt,v)=>p.step(dt,v,input))
+  const run = (seconds, input = {}) => p.advance(seconds, (dt, v) => p.step(dt, v, input))
   run(22)
-  assert.ok(Math.abs(p.fix.cross)>1000)
-  assert.equal(p.order('plot'),'')
+  assert.ok(Math.abs(p.fix.cross) > 1000)
+  assert.equal(p.order('plot'), '')
   run(20)
   p.helm = false
   const { setHeading, setAltitude } = p.ship
   const before = p.fix
-  run(80, { steer:1, throttle:-1, lift:1 })
-  assert.equal(p.ship.setAltitude,setAltitude)
-  assert.equal(p.ship.setHeading,setHeading)
+  run(80, { steer: 1, throttle: -1, lift: 1 })
+  assert.equal(p.ship.setAltitude, setAltitude)
+  assert.equal(p.ship.setHeading, setHeading)
   assert.ok(before.range - p.fix.range > 47000)
-  near(p.openDeckSeconds,80)
-  near(p.ship.airspeed,30)
+  near(p.openDeckSeconds, 80)
+  near(p.ship.airspeed, 30)
   run(410)
-  assert.equal(p.phase,'arrived')
+  assert.equal(p.phase, 'arrived')
   assert.ok(p.paused)
-  near(p.realSeconds,500,3)
-  assert.ok(Math.abs(p.ship.t)<275)
+  near(p.realSeconds, 500, 3)
+  assert.ok(Math.abs(p.ship.t) < 275)
 }
 console.log('Verified a two-way corrected crossing with both holds and an off-helm interval.')

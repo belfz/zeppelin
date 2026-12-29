@@ -17,8 +17,8 @@ export class Crossing extends Passage {
     this.distance = 0
     this.assisting = false
     equip(this.ship)
-    hold(this.ship,'heading',true)
-    hold(this.ship,'altitude',true)
+    hold(this.ship, 'heading', true)
+    hold(this.ship, 'altitude', true)
   }
 
   get wind() {
@@ -37,13 +37,13 @@ export class Crossing extends Passage {
     if (!this.helm) return 'Take the helm in the pilots’ cabin.'
     if (action === 'stop') a.order = 0
     else if (action === 'cruise') a.order = route.cruise
-    else if (['plot','heading','altitude'].includes(action)) {
+    else if (['plot', 'heading', 'altitude'].includes(action)) {
       if (!a.gyro) return 'Gyropilot offline. Steer by hand.'
       if (action === 'plot') {
         const { steer } = this.fix
         if (steer == null) return 'Order more airspeed to counter the wind.'
-        hold(a,'heading',true,steer)
-      } else hold(a,action,action === 'heading' ? !a.holdHeading : !a.holdAltitude)
+        hold(a, 'heading', true, steer)
+      } else hold(a, action, action === 'heading' ? !a.holdHeading : !a.holdAltitude)
     } else return 'No such order.'
     return ''
   }
@@ -61,6 +61,6 @@ export class Crossing extends Passage {
   }
 
   update(time, input) {
-    this.frame(time,(dt,voyage)=>this.step(dt,voyage,input))
+    this.frame(time, (dt, voyage) => this.step(dt, voyage, input))
   }
 }

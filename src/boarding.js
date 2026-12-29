@@ -132,6 +132,7 @@ export function inspectionControls(access, walk) {
   const report = document.querySelector('#berth-status')
   const names = ['On platform', 'Through hull', 'Above coaming', 'Over skid position', 'On deck', 'Secured']
   function change() {
+    if (slider.disabled) return
     const moored = select.value === 'moored'
     const plan = walk.nav.access
     const ok = access.apply(moored, Number(slider.value), walk)
@@ -152,7 +153,7 @@ export function inspectionControls(access, walk) {
   select.onchange = slider.oninput = change
   window.addEventListener('keydown', (event) => {
     if (
-      !walk.nav.access.moored ||
+      slider.disabled || !walk.nav.access.moored ||
       event.repeat ||
       document.querySelector('dialog').open ||
       !document.querySelector('#voyage').hidden ||

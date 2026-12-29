@@ -8,8 +8,8 @@ import { limits } from './airship.js'
 export function bridgeRig(ship) {
   function pivot(part) {
     const node = ship.getObjectByName('Helm_' + part)
-    const [x,y,z] = node.userData.controlAxis
-    const axle = new Vector3(x,z,-y)
+    const [x, y, z] = node.userData.controlAxis
+    const axle = new Vector3(x, z, -y)
     const neutral = node.quaternion.clone()
     return (radians) => {
       node.quaternion.copy(neutral)
@@ -17,10 +17,16 @@ export function bridgeRig(ship) {
     }
   }
   const motion = {
-    speed: pivot('airspeed_needle'), height: pivot('altitude_needle'),
-    pitch: pivot('pitch_needle'), lift: pivot('climb_needle'),
-    yaw: pivot('rudder_needle'), rudder: pivot('rudder_wheel'), elevator: pivot('elevator_wheel'),
-    order: pivot('order_needle'), port: pivot('telegraph_lever_port'), starboard: pivot('telegraph_lever_starboard'),
+    speed: pivot('airspeed_needle'),
+    height: pivot('altitude_needle'),
+    pitch: pivot('pitch_needle'),
+    lift: pivot('climb_needle'),
+    yaw: pivot('rudder_needle'),
+    rudder: pivot('rudder_wheel'),
+    elevator: pivot('elevator_wheel'),
+    order: pivot('order_needle'),
+    port: pivot('telegraph_lever_port'),
+    starboard: pivot('telegraph_lever_starboard'),
   }
   return (a) => {
     if (!a) {
@@ -30,24 +36,34 @@ export function bridgeRig(ship) {
     const turn = a.turn / limits.rudder
     const order = a.order / (a.order < 0 ? -limits.astern : limits.ahead)
     motion.rudder(turn * 2.85)
-    motion.elevator(-a.climb / limits.climb * 2.5)
-    motion.speed((Math.abs(a.airspeed)*3.6/160 - .5) * 270 * deg - .83)
-    motion.height((a.altitude/4000 - .5) * 270 * deg - .2)
-    motion.pitch(a.pitch / 20 * 135 * deg)
+    motion.elevator((-a.climb / limits.climb) * 2.5)
+    motion.speed(((Math.abs(a.airspeed) * 3.6) / 160 - 0.5) * 270 * deg - 0.83)
+    motion.height((a.altitude / 4000 - 0.5) * 270 * deg - 0.2)
+    motion.pitch((a.pitch / 20) * 135 * deg)
     motion.yaw(turn * 135 * deg)
-    motion.lift(clamp(a.climb/4,-1,1)*135*deg)
-    motion.order(order*110*deg)
-    motion.port((order*96 + 38)*deg)
-    motion.starboard((order*96 - 38)*deg)
+    motion.lift(clamp(a.climb / 4, -1, 1) * 135 * deg)
+    motion.order(order * 110 * deg)
+    motion.port((order * 96 + 38) * deg)
+    motion.starboard((order * 96 - 38) * deg)
   }
 }
 
 export const axes = {
-  KeyA: 'port', KeyD: 'starboard', ArrowLeft: 'port', ArrowRight: 'starboard',
-  KeyW: 'ahead', KeyS: 'astern', ArrowUp: 'rise', ArrowDown: 'descend',
+  KeyA: 'port',
+  KeyD: 'starboard',
+  ArrowLeft: 'port',
+  ArrowRight: 'starboard',
+  KeyW: 'ahead',
+  KeyS: 'astern',
+  ArrowUp: 'rise',
+  ArrowDown: 'descend',
 }
 export const orders = {
-  KeyC: 'plot', KeyH: 'heading', KeyJ: 'altitude', KeyX: 'stop', KeyV: 'cruise',
+  KeyC: 'plot',
+  KeyH: 'heading',
+  KeyJ: 'altitude',
+  KeyX: 'stop',
+  KeyV: 'cruise',
 }
 
 // Separate held keys and captured fingers. Releasing one of two fingers
@@ -55,21 +71,26 @@ export const orders = {
 export function helmInput(panel) {
   const sources = new Map()
   const clear = () => sources.clear()
-  const held = (name) => Number([...sources.values()].includes(name))
+  function held(name) {
+    for (const axis of sources.values()) if (axis === name) return 1
+    return 0
+  }
   window.addEventListener('blur', clear)
-  window.addEventListener('keyup', e => sources.delete(e.code))
-  panel.addEventListener('pointerdown', e => {
+  window.addEventListener('keyup', (e) => sources.delete(e.code))
+  panel.addEventListener('pointerdown', (e) => {
     const key = e.target.closest('[data-axis]')
     if (!key || e.button !== 0 || key.disabled) return
     e.preventDefault()
     key.setPointerCapture(e.pointerId)
-    sources.set(e.pointerId,key.dataset.axis)
+    sources.set(e.pointerId, key.dataset.axis)
   })
-  for (const event of ['pointerup','pointercancel','lostpointercapture'])
-    panel.addEventListener(event, e => sources.delete(e.pointerId))
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    panel.addEventListener(event, (e) => sources.delete(e.pointerId))
   return {
     clear,
-    down(code) { sources.set(code,axes[code]) },
+    down(code) {
+      sources.set(code, axes[code])
+    },
     read() {
       return {
         throttle: held('ahead') - held('astern'),

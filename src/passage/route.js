@@ -7,7 +7,7 @@ export const ports = {
   seeburg: { id: 'seeburg', name: 'Seeburg', region: 'Lake Constance', s: 0 },
   valdora: { id: 'valdora', name: 'Valdora', region: 'Southern Alps', s: route.length },
 }
-export const otherPort = (id) => id === 'seeburg' ? 'valdora' : 'seeburg'
+export const otherPort = (id) => (id === 'seeburg' ? 'valdora' : 'seeburg')
 export const deg = Math.PI / 180
 export const wrap = (a) => ((a % 360) + 360) % 360
 export const angle = (a) => wrap(a + 180) - 180
@@ -34,7 +34,8 @@ export function observerAt({ s, t, altitude, heading, pitch, roll }) {
   const east = s * Math.sin(course) + t * Math.cos(course)
   const metres = 6371000 * deg
   const latitude = origin.latitude + north / metres
-  const longitude = origin.longitude + east / (metres * Math.cos((latitude + origin.latitude) * deg / 2))
+  const longitude =
+    origin.longitude + east / (metres * Math.cos(((latitude + origin.latitude) * deg) / 2))
   return { latitude, longitude, altitude, heading, pitch, roll }
 }
 
@@ -42,7 +43,8 @@ export function observerAt({ s, t, altitude, heading, pitch, roll }) {
 // same frame in the renderer, leaving the player and machinery ship-local.
 export function relativeToShip(ship, s, t) {
   const forward = vector(ship.heading)
-  const ds = s - ship.s, dt = t - ship.t
+  const ds = s - ship.s,
+    dt = t - ship.t
   return { x: -ds * forward.s - dt * forward.t, z: ds * forward.t - dt * forward.s }
 }
 

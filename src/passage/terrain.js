@@ -11,15 +11,17 @@ import { grid } from './relief.js'
 // onto the next grid, shared even across negative chart coordinates. No
 // per-frame mesh uploads, skirts, tile requests or floating point world drift.
 function rings(half = 64) {
-  const points = [], indices = []
+  const points = [],
+    indices = []
   for (let size = 12; size <= 768; size *= 2) {
     const start = points.length / 3
     for (let j = -half; j <= half; j++) {
       for (let i = -half; i <= half; i++) {
-        const a = points.length / 3, b = a - (half * 2 + 1)
+        const a = points.length / 3,
+          b = a - (half * 2 + 1)
         points.push(i, j, size)
         if (a === start || i === -half || j === -half) continue
-        if (size > 12 && Math.max(Math.abs(i - .5), Math.abs(j - .5)) < half / 2) continue
+        if (size > 12 && Math.max(Math.abs(i - 0.5), Math.abs(j - 0.5)) < half / 2) continue
         indices.push(b - 1, a - 1, b, b, a - 1, a)
       }
     }
@@ -191,9 +193,14 @@ export function countryside(scene, relief) {
     atlas: { value: new T.Vector4(s - step / 2, t - step / 2, 1 / (width * step), 1 / (height * step)) },
     relief: { value: data },
     forward: { value: new T.Vector2() },
-    here: { value: new T.Vector3() }, lamp: { value: new T.Vector3() },
-    time: { value: 0 }, day: { value: 0 },
-    diffuse: { value: 0 }, solar: { value: 0 }, lunar: { value: 0 }, sunset: { value: 0 },
+    here: { value: new T.Vector3() },
+    lamp: { value: new T.Vector3() },
+    time: { value: 0 },
+    day: { value: 0 },
+    diffuse: { value: 0 },
+    solar: { value: 0 },
+    lunar: { value: 0 },
+    sunset: { value: 0 },
   }
   const surface = new T.Mesh(rings(), new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }))
   surface.frustumCulled = false
@@ -206,15 +213,17 @@ export function countryside(scene, relief) {
     settlements(ship)
     const light = naturalLight(sky)
     const { sun } = sky
-    const [x,y,z] = shipDirection(sun.azimuth, sun.elevation, route.course)
+    const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
     uniforms.lamp.value.set(-x, y, -z)
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
     uniforms.here.value.set(ship.s, ship.altitude, ship.t)
     uniforms.time.value = seconds % 65536
     uniforms.day.value = light.daylight
-    for (const key of ['solar','lunar','diffuse','sunset']) uniforms[key].value = light[key]
-    root.quaternion.copy(attitude(ship)).multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
+    for (const key of ['solar', 'lunar', 'diffuse', 'sunset']) uniforms[key].value = light[key]
+    root.quaternion
+      .copy(attitude(ship))
+      .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
   }
   return { root, update }
 }

@@ -20,9 +20,16 @@ export const winds = {
 
 export function equip(ship, speed = route.cruise) {
   Object.assign(ship, {
-    airspeed: speed, order: speed, rpm: Math.abs(speed) / limits.ahead,
-    turn: 0, climb: 0, holdHeading: false, holdAltitude: false,
-    setHeading: ship.heading, setAltitude: ship.altitude, gyro: true,
+    airspeed: speed,
+    order: speed,
+    rpm: Math.abs(speed) / limits.ahead,
+    turn: 0,
+    climb: 0,
+    holdHeading: false,
+    holdAltitude: false,
+    setHeading: ship.heading,
+    setAltitude: ship.altitude,
+    gyro: true,
   })
   return ship
 }
@@ -41,7 +48,8 @@ export function hold(ship, axis, on, target) {
 
 export function motion(ship, wind) {
   const air = vector(ship.heading, ship.airspeed)
-  const s = air.s + wind.s, t = air.t + wind.t
+  const s = air.s + wind.s,
+    t = air.t + wind.t
   const speed = Math.hypot(s, t)
   return { s, t, speed, track: speed < 0.05 ? null : bearing(s, t) }
 }
@@ -74,7 +82,8 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits) {
   ship.airspeed += clamp(change, -tuning.braking * dt, tuning.acceleration * dt)
   ship.rpm = damp(ship.rpm, Math.abs(ship.order) / tuning.ahead, 1.8, dt)
 
-  const steeringRate = tuning.rudder * (0.44 + 0.56 * Math.min(1, Math.abs(ship.airspeed) / route.cruise))
+  const steeringRate =
+    tuning.rudder * (0.44 + 0.56 * Math.min(1, Math.abs(ship.airspeed) / route.cruise))
   const turn = ship.holdHeading
     ? clamp(angle(ship.setHeading - ship.heading) * 0.75, -steeringRate, steeringRate)
     : steer * steeringRate
@@ -83,7 +92,7 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits) {
 
   const rate = voyage / dt
   const vertical = ship.holdAltitude
-    ? clamp((ship.setAltitude - ship.altitude) * 0.65 / rate, -tuning.climb, tuning.climb)
+    ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -tuning.climb, tuning.climb)
     : lift * tuning.climb
   ship.climb = damp(ship.climb, vertical, 1.45, dt)
   ship.altitude = clamp(ship.altitude + ship.climb * voyage, 0, tuning.ceiling)
