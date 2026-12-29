@@ -142,6 +142,10 @@ export class Walk {
       // A delayed unlock from the previous view can arrive while a fresh
       // request is pending. Keep the new intent until that request settles.
       if (!document.pointerLockElement && this.pendingLocks) return
+      // Some browsers consume Escape themselves. A menu, a view change or
+      // blur calls releaseMouse first and has already cleared this intent.
+      if (!document.pointerLockElement && this.active && this.looking && document.hasFocus() && !document.hidden)
+        this.onEscape?.()
       // A menu may have released mouse look while the lock request was in flight.
       if (document.pointerLockElement === canvas && (!this.active || !this.looking)) this.releaseMouse()
       else this.setLooking(document.pointerLockElement === canvas)
@@ -174,6 +178,7 @@ export class Walk {
       if (this.active && pointer === e.pointerId) this.turn(e.movementX * 0.004, e.movementY * 0.004)
     })
     canvas.addEventListener('lostpointercapture', () => (pointer = null))
+    let thumb
     const updateStick = (e) => {
       if (!joystick.hasPointerCapture(e.pointerId)) return
       const { x, y, width } = joystick.getBoundingClientRect()
@@ -185,17 +190,26 @@ export class Walk {
         'translate(' + this.stick.x * 33 + 'px,' + this.stick.y * 33 + 'px)'
     }
     joystick.onpointerdown = (e) => {
+      thumb = e.pointerId
       joystick.setPointerCapture(e.pointerId)
       updateStick(e)
     }
     joystick.onpointermove = updateStick
     joystick.onlostpointercapture = () => {
+      thumb = undefined
       this.stick.set(0, 0)
       joystick.firstChild.style.transform = ''
     }
+    this.clearInput = () => {
+      this.keys.clear()
+      this.stick.set(0, 0)
+      if (thumb != null && joystick.hasPointerCapture(thumb)) joystick.releasePointerCapture(thumb)
+      if (pointer != null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
+      pointer = undefined
+    }
     window.addEventListener('keyup', (e) => this.keys.delete(e.code))
     window.addEventListener('blur', () => {
-      this.keys.clear()
+      this.clearInput()
       this.releaseMouse()
     })
   }

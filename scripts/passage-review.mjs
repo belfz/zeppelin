@@ -27,7 +27,7 @@ await review('passage', async (page, out, errors) => {
   const at = async (stop) => {
     await click('#location')
     await page.locator('#list button').getByText(stop, { exact: true }).click()
-    await press('Escape')
+    await press('Tab')
   }
   const reading = () =>
     page.evaluate(() => {

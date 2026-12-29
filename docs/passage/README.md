@@ -39,8 +39,9 @@ With the chart open, use **C** at the wheel to set the indicated heading, **B** 
 | E | Leave the wheel. Walk aft to the ladder or use the location menu. Press E at the forward controls to take the helm again. |
 | B | Return directly to the helm. |
 | 1 / 2 / 3 | Orbit, cutaway or walk. The engines and gyropilot keep their orders. |
-| T / P | Chart with live position or pause the passage. The pause sheet also provides a way back to the viewer. |
-| R / M | Centre view or mute. Click the glass to look around and Esc for the cursor. |
+| T | Open the live chart. At the mast, open the freight office. |
+| Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the viewer. |
+| R / M | Centre view or mute. Click the glass to look around and use Tab for the cursor without pausing. |
 
 On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and moored inspection live in the independent viewer.
 

@@ -305,7 +305,9 @@ async function start() {
     } else if (touch) {
       tips = [['keyboard', 'Joystick to walk'], ['move', 'Drag to look']]
     } else {
-      tips = walk.looking ? [] : [['mouse', 'Click to look']]
+      tips = walk.looking
+        ? passage?.trip ? [['mouse', 'Tab for cursor'], ['keyboard', 'Esc to pause']] : []
+        : [['mouse', 'Click to look']]
     }
     $('#tips').hidden = !tips.length
     $('#tips').innerHTML = tips

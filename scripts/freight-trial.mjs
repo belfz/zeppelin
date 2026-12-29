@@ -54,7 +54,9 @@ const slot = (name) => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?
 const shot = async (name) => {
   if (quick || name === 'error') await page.screenshot({ path: out + name + '.jpg', quality: 94 })
 }
-const unlock = () => page.evaluate(() => document.exitPointerLock())
+const unlock = async () => {
+  if (await page.evaluate(() => !!document.pointerLockElement)) await press('Tab')
+}
 // For reviewers revisiting a single manoeuvre. These are ordinary exports
 // from a separate run. Never interrupt the measured passages to make them.
 async function bookmark(label, port = false) {

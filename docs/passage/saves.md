@@ -1,6 +1,6 @@
 # Keeping a passage
 
-Press **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. After a reload, open **Fly Aurelia** and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
+Press **Esc**, **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. After a reload, open **Fly Aurelia** and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
 
 The opening page shows the voyage and the last port separately. **Saved** uses your local date and time. **UTC** is the ship’s clock in 1936. A manual save can predate a completed job. Older files without a timestamp say **Save time unavailable**. Exporting an existing slot preserves its date, even if you open it in a different time zone.
 
