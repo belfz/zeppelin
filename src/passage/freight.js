@@ -53,6 +53,7 @@ export class FreightRun extends Crossing {
     this.fuel = balance.fuel
     this.ballast = []
     this.receipts = []
+    this.upgrades = { trim: null }
     this.job = null
     this.freight = []
     this.port = this.from

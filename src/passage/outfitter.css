@@ -1,0 +1,42 @@
+#logbook .instrument-case {
+  background: linear-gradient(145deg, #305554, #132c2c);
+  width: min(423px, 100%);
+  margin: 18px auto;
+  border: 1px solid #071c1b;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 3px #cbd6c225,
+    0 6px 21px #0005;
+}
+.instrument-case svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.trim-arm {
+  transform: rotate(var(--end));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trim-arm {
+    animation: balance-arm 1.4s cubic-bezier(0.15, 1.3, 0.24, 0.99) both;
+  }
+  @keyframes balance-arm {
+    from {
+      transform: rotate(-60deg);
+    }
+  }
+}
+#logbook button[data-action='assist'] {
+  border-color: #a1e9d57d;
+  color: #b9fae7;
+  background: linear-gradient(115deg, #144243, #1b373e);
+}
+#logbook button[data-action='assist']:hover {
+  background-color: #214d51;
+  border-color: #e3c697;
+}
+#logbook .fitted {
+  font-weight: 750;
+  color: #aae9d0;
+  font-size: 13px;
+}

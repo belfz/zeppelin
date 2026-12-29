@@ -1,3 +1,4 @@
+import { advice } from './trim-assist.js'
 import { winchDrive } from './signals.js'
 import { stowageProblem } from './logistics.js'
 import { Handling } from './handling.js'
@@ -19,7 +20,7 @@ const dial = (id, left, right) => `
 function bed(plan, bay) {
   const spot = plan.stations[bay]
   return `<button data-load="${bay}" class="skid-bed ${spot.depth > spot.width ? 'across' : ''}">
-    <span>${bay}</span><i></i>
+    <span>${bay}</span><i></i><b aria-hidden="true"></b>
   </button>`
 }
 function instrument(plan, touch) {
@@ -51,6 +52,11 @@ function instrument(plan, touch) {
         ${dial('fore', 'Bow', 'Stern')}${dial('side', 'Port', 'Stbd')}
         <div class="weight"></div>
       </div>
+    </div>
+    <div class="load-assist" hidden>
+      <div><small>Trim assist &nbsp; · &nbsp; ✓ Fits &nbsp; ↻ Turn &nbsp; ★ Best</small>
+        <span aria-live="polite"></span></div>
+      <button data-load="suggest"><span></span><kbd>F</kbd></button>
     </div>
     <div class="load-action">
       <span role="status"></span>
@@ -94,6 +100,29 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
   let h, lastTime, doneAt, detail
   const label = (word, key) => (touch ? word : word + ' &nbsp; <kbd>' + key + '</kbd>')
 
+  function suggest() {
+    return advice(plan, h.run, h.item.id, h.rotation, walk)
+  }
+  function guidance(tip) {
+    const row = $('.load-assist')
+    row.hidden = !tip || h.moving || h.stage === 'done'
+    if (row.hidden) return
+    const { best, reason } = tip
+    const chosen = best && best.bay === h.bay && best.rotation === h.rotation
+    const pick = button('suggest')
+    pick.hidden = !best
+    pick.disabled = !!chosen
+    const prediction = $('.load-assist div span')
+    if (!best) return print(prediction, reason)
+    print(
+      pick.firstChild,
+      (chosen ? '✓ ' : 'Pick ') + best.bay + ' · ' + (best.rotation ? 'Across' : 'Lengthwise'),
+    )
+    const { fore, side } = best.final
+    const result =
+      pct(fore) + (fore > 0 ? ' stern' : ' bow') + ' · ' + pct(side) + (side > 0 ? ' stbd' : ' port')
+    print(prediction, (best.pair ? 'Then ' + best.pair.bay + ' for ' : 'Predicted ') + result)
+  }
   function render() {
     const { item, rotation, run } = h
     const { error, trim } = h.goal
@@ -101,6 +130,8 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
     const ready = !loadingProblem(run)
     const raised = h.stage === 'raised'
     const complete = h.stage === 'done'
+    const tip = suggest()
+    guidance(tip)
     const origin = item.bay ? ' · ' + item.bay : ' · Quay'
     print($('.piece-id'), item.id + '  ·  ' + units(item.mass) + (complete ? ' · ' + h.bay : origin))
     button('next').hidden = h.attached || complete || run.freight.length < 2
@@ -119,6 +150,18 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
           : plan.stations[bay].width > plan.stations[bay].depth
             ? 'Lengthwise'
             : 'Across')
+      const valid = tip?.valid[bay],
+        best = tip?.best?.bay === bay
+      const rotate = valid && valid.rotation !== rotation
+      key.classList.toggle('recommended', best)
+      key.classList.toggle('possible', !!valid)
+      const symbol = best ? '★' : rotate ? '↻' : valid ? '✓' : tip ? '−' : ''
+      print(key.querySelector('b'), symbol)
+      if (tip)
+        key.title +=
+          ' · ' +
+          (best ? 'Best · ' : '') +
+          (valid ? (rotate ? 'Turn to fit' : 'Fits') : 'No balanced load')
       key.setAttribute('aria-label', key.title)
     }
     needle($('[data-dial=fore]'), current.fore, trim.fore)
@@ -142,6 +185,7 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
     desk.classList.toggle('obstructed', raised && !!error)
     const more = run.freight.filter((f) => !f.bay && f.id !== item.id).length
     const after = imbalance(trim)
+    const paired = tip?.valid[h.bay]?.pair
     const hint = complete
       ? h.bay + ' secure. ' + (ready ? 'Balanced for departure.' : more ? 'Raise the next case.' : after)
       : unchanged
@@ -151,7 +195,9 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
         : error ||
           (after
             ? more
-              ? 'Out of trim. Balance with the next case.'
+              ? paired
+                ? 'Out of trim until you add ' + paired.bay + '.'
+                : 'Out of trim. Balance with the next case.'
               : after
             : raised
               ? 'Clear to secure. Both gauges within limits.'
@@ -208,6 +254,10 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
         if (lifting) gear.start(h)
         audio.sound('lock', 0.68)
       }
+    } else if (code === 'suggest') {
+      const best = suggest()?.best
+      if (!best) return
+      h.aim(best.bay, best.rotation)
     } else if (code === 'next') {
       const items = h.run.freight
       h.choose(items[(items.indexOf(h.item) + 1) % items.length].id)
@@ -234,7 +284,14 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
   }
   function keydown(e) {
     if (!h) return false
-    const keys = { KeyE: 'operate', KeyB: 'bridge', KeyQ: 'next', KeyR: 'rotate', KeyM: 'mute' }
+    const keys = {
+      KeyE: 'operate',
+      KeyB: 'bridge',
+      KeyQ: 'next',
+      KeyF: 'suggest',
+      KeyR: 'rotate',
+      KeyM: 'mute',
+    }
     const code = keys[e.code] || (e.code.startsWith('Arrow') ? e.code : null)
     if (code) {
       e.preventDefault()

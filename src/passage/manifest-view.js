@@ -1,3 +1,4 @@
+import { shop } from './outfitter.js'
 import { estimate, tariff } from './accounts.js'
 import './accounts.css'
 import { passages } from './gyropilot.js'
@@ -55,7 +56,7 @@ export function dispatchPage(trip) {
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
       <p>Each delivered case earns its share of the fee. The complete pair adds 60 ℳ. No penalties. Fuel estimates use the selected wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
-    <div class="foot">${inspect}</div>`
+    <div class="foot">${inspect}${shop(trip)}</div>`
     )
   const problem = stowageProblem(trip)
   const stage =
@@ -137,7 +138,7 @@ export function receiptPage(trip) {
      <div><small>Go-arounds</small><strong>${r.passes}</strong></div>
     </div>
     <p>Hold clear · Tanks full · One spare fuse</p>
-    <div class="foot">${button('close', 'Stay in port')}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
+    <div class="foot">${button('close', 'Stay in port')}${!trip.job ? shop(trip) : ''}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }
 export function abandonPage(trip) {
   return `<div class="overline">Alpine Express · ${trip.job.id}</div>

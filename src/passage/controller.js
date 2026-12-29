@@ -1,3 +1,5 @@
+import { fit } from './trim-assist.js'
+import { workshop } from './outfitter.js'
 import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
 import { changePassage } from './gyropilot.js'
@@ -127,6 +129,7 @@ export function passageControl({
     pauseClock(!['chart', 'receipt', 'dispatch'].includes(next))
     const render = {
       dispatch: dispatchPage,
+      assist: workshop,
       chart: chartPage,
       pause: pausePage,
       receipt: receiptPage,
@@ -291,6 +294,7 @@ export function passageControl({
   }
 
   function cancel() {
+    if (page === 'assist') return show('dispatch')
     if (page === 'refusal') return
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon') return show('pause')
@@ -309,6 +313,15 @@ export function passageControl({
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
     if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
+    if (action === 'assist') return show('assist')
+    if (action === 'buy-trim') {
+      const problem = fit(trip)
+      if (problem) return show('assist')
+      show('dispatch')
+      audio.sound('lock', 0.59)
+      audio.sound('ding', 0.7)
+      return
+    }
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'pause' || action === 'abandon') return show(action)
     if (action === 'recover' && recover(trip)) {
