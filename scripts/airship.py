@@ -9,6 +9,9 @@ root = Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sys.path.insert(0, str(root / "scripts"))
 from freight import build_freight
+from empennage import build_tail
+from control_car import Workshop, X, Y, Z
+import car_lining
 from work_lamps import services
 from inspection import gallery, restraints
 from keel import fit_keel
@@ -477,45 +480,8 @@ def fin_face(points, mat, uv=None, smooth=False):
         M.face(clipped, mat, coords or None, smooth)
 
 
-# Biconvex control surfaces, rounded leading edge and hinged trailing edge.
-for k, title in enumerate(["Upper rudder", "Starboard stabilizer", "Lower rudder", "Port stabilizer"]):
+build_tail(M, fin_face, tube, tail, wing, metal, iron)
 
-    def fin(x, z, w):
-        return [(x, w, z), (x, z, -w), (x, -w, -z), (x, -z, w)][k]
-
-    def outline(x):
-        top = 14.1 + 8.45 * sqrt(max(0, 1 - ((min(x, 214) - 214) / 17) ** 2))
-        if x > 234:
-            top -= min(15, (x - 234) ** 2 * 0.69)
-        bot = 7 - (x - 197) * 0.025
-        return bot, top
-
-    def point(x, u, s):
-        bot, top = outline(x)
-        w = 0.06 + 1.48 * max(0.001, sin(pi * (x - 197) / 42)) ** 0.61 * (1 - 0.82 * u**1.8)
-        return fin(x, bot + u * (top - bot), s * w)
-
-    for a, b in [(197, 230.45), (230.55, 238.7)]:
-        for i in range(56):
-            x = a + (b - a) * i / 56
-            y = a + (b - a) * (i + 1) / 56
-            for sign in (-1, 1):
-                for j in range(10):
-                    ps = [point(m, n * 0.1, sign) for m, n in [(x, j), (x, j + 1), (y, j + 1), (y, j)]]
-                    uv = [((p[0] - 197) / 40, abs(p[2 if k % 2 == 0 else 1]) / 24) for p in ps]
-                    fin_face(ps[::sign], tail if k % 2 == 0 else wing, uv[::sign], True)
-            for u in (0, 1):
-                fin_face([point(x, u, -1), point(x, u, 1), point(y, u, 1), point(y, u, -1)], metal)
-        for x in (a, b):
-            for j in range(10):
-                fin_face([point(x, n / 10, s) for n, s in [(j, -1), (j + 1, -1), (j + 1, 1), (j, 1)]], iron)
-    for j in range(1, 10, 2):
-        for s in [-1, 1]:
-            tube(point(230.1, j / 10, s), point(231, j / 10, s), 0.08, iron)
-    for s in [-1, 1]:
-        for u in [0.36, 0.77]:
-            tube(point(222, u, s), fin(207, 6, s * 11.75), 0.041, iron)
-    M.finish(title, weld=True)
 group("03   •   Flight station")
 
 
@@ -541,8 +507,8 @@ def transparent(name, color):
 
 
 windshield = transparent("Bridge glass", "8cbcc7")
-parchment = material("Flight deck ivory", "ede1cb")
-teak = material("Teak", "835135", 0.05, 0.48)
+car_tools = Workshop(M, surface, material, transparent, bridge_floor, lamp, red, white)
+parchment = car_tools.paint
 instrument = material("Bakelite", "1e2529", 0.18, 0.34)
 dial = material("Gauge markings", "f6edce", emit=0.28)
 sole = car(bridge_floor, bridge["lengthRadius"], bridge["widthRadius"])
@@ -552,25 +518,18 @@ loft(
     caps=False,
 )
 M.face(car(-21, 3.8, 0.72, 0.3)[::-1], white)
-M.face(sole, teak)
+sill = car(-19.88, 5.61, 1.73)
 aa = car(-19.86, 5.74, 1.8)
 bb = car(-18.52, 6, 1.95)
-loft([sole, car(-19.88, 5.61, 1.73)], parchment, caps=False)
+loft([sole, sill], parchment, caps=False)
 loft([car(-20, 5.69, 1.8), aa], red, caps=False)
 loft([bb, car(-18.36, 6.12, 2.01), car(-17, 5.8, 1.88)], metal, caps=False)
 loft([car(-18.55, 6.08, 2), car(-18.39, 6.12, 2.03)], iron, caps=False)
 for i, (a, b) in enumerate(zip(aa, bb)):
-    tube(a, b, 0.047, iron, 10)
-    tube(aa[i - 1], a, 0.063, timber, 10)
-    tube(bb[i - 1], b, 0.057, iron)
+    tube(a,b,.037,iron,8)
+    tube(bb[i - 1], b, 0.056, iron)
+    M.face([sill[i-1],sill[i],aa[i],aa[i-1]], parchment)
     M.face([a, b, bb[i - 1], aa[i - 1]], parchment if i < 3 or i > 22 else windshield)
-    if 3 <= i <= 22:
-        tube(V(a).lerp(V(b), 0.57), V(aa[i - 1]).lerp(V(bb[i - 1]), 0.57), 0.019, iron)
-    tube(sole[i - 1], sole[i], 0.045, timber)
-for n in range(-7, 8):
-    y = n * 0.158
-    length = 4.94 * sqrt(1 - (y / 1.32) ** 2)
-    box((44, y, bridge_floor + 0.002), (2 * length, 0.006, 0.004), timber)
 # Piecewise roof, broken around the square hatch at the aft end.
 roof = -18.51
 sections = sorted(set([round(x, 6) for x, y, z in bb] + [47, 48]))
@@ -588,7 +547,7 @@ for side in [-1, 1]:
         tube((x, side * hatch_half, roof), (x, side * hatch_half, -14.92), 0.046, caution)
     tube((47, side * hatch_half, -14.92), (48, side * hatch_half, -14.92), 0.046, caution)
     tube((47, side * hatch_half, -15.99), (48, side * hatch_half, -15.99), 0.046, caution)
-    tube((47.87, side * 0.4, bridge_floor), (47.87, side * 0.4, -14.92), 0.036, brass, 12)
+    tube((47.87, side * 0.4, bridge_floor), (47.87, side * 0.4, -14.92), 0.036, car_tools.brass, 12)
 for x in [46.965, 48.035]:
     box((x, 0, -17.24), (0.07, 1.3, 2.56), frame)
 for z in [-15.99, -15.46, -14.92]:
@@ -596,138 +555,30 @@ for z in [-15.99, -15.46, -14.92]:
 for i in range(15):
     z = bridge_floor + 0.26 + i * 0.31
     tube((47.87, -0.4, z), (47.87, 0.4, z), 0.032, metal, 12)
-    tube((47.87, -0.3, z), (47.87, 0.3, z), 0.035, iron, 12)
+    tube((47.87, -0.3, z), (47.87, 0.3, z), 0.035, car_tools.sole, 12)
 for x in (41.3, 44, 46.2):
-    tube((x, 0, roof - 0.045), (x, 0, roof), 0.17, brass, 18)
     fixture(f"bridge-{x:g}", "bridge", x, 0, roof - 0.15, 4.2, 3.4)
     bulb((x, 0, roof - 0.05), (0.144, 0.144, 0.069), lamp)
-    for side in (-1, 1):
-        tube(
-            (x, 0, roof - 0.016),
-            (x, side * 1.95 * sqrt(1 - ((x - 44) / 6) ** 2), roof - 0.016),
-            0.021,
-            timber,
-        )
+    M.emitter = None
 M.finish("Control car and keel ladder", weld=True)
+car_lining.deck(car_tools, sole)
+car_lining.glazing(car_tools, sole, sill, aa, bb)
+car_lining.headlining(car_tools, roof, bb)
+car_lining.companionway(car_tools, sole, sill, aa, bb)
 
-
-# Instrument faces share a printed sheet. Moving parts never inherit the
-# pedestal's origin. Exercise the actual Blender pivot before packing.
-from contextlib import contextmanager
-prints = material("Navigation transfers", tex="instruments", rough=.62)
-lens = transparent("Instrument crystal","b4d1cb")
-lens.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value=.045
-
-@contextmanager
-def moving(name, center, axis):
-    global M
-    fixed,M=M,Mesh()
-    yield
-    obj=M.finish("Helm "+name,center,weld=True)
-    obj["controlAxis"]=list(axis)
-    obj.rotation_mode='QUATERNION'
-    obj.rotation_quaternion=Quaternion(axis,.35)
-    bpy.context.view_layer.update()
-    assert (obj.matrix_world.translation - (V(center)-V((125,0,0)))).length < .0001
-    assert (obj.matrix_world.to_3x3()@V(axis)-V(axis)).length < .0001
-    obj.rotation_quaternion=Quaternion()
-    M=fixed
-
-
-def clockface(center,axis,r,index,angle):
-    u=V(axis)
-    v=V((-u.y,u.x,0))
-    def p(depth,t=0,k=0):
-        return V(center)+depth*u+r*k*(v*sin(t)+V((0,0,cos(t))))
-    for start,end,k,mat in [(-.042,0,1.08,iron),(0,.009,1.04,brass),(.009,.013,.966,instrument)]:
-        tube(p(start),p(end),k*r,mat,40)
-    for j in range(8):
-        t=tau*(j+.5)/8
-        tube(p(.007,t,1),p(.012,t,1),r*.033,metal,6)
-    def face():
-        angles=[-tau*j/64 for j in range(64)]
-        M.face([p(.014,t,.933) for t in angles],prints,
-               [((index%4+.5+.49*sin(t))/4,1-(index//4+.5-.49*cos(t))/4) for t in angles])
-    if index==0:
-        with moving("compass card",p(.014),u): face()
-        M.face([p(.018,-.077,.96),p(.018,.077,.96),p(.018,0,.76)],red)
-    else:
-        face()
-        name=["","airspeed","rudder","altitude","climb","pitch","order"][index]
-        with moving(name+" needle",p(.018),u):
-            M.face([p(.018,angle,.82),p(.018,angle+.19,.17),p(.018,angle+pi,.24),p(.018,angle-.19,.17)],red if index not in (1,4) else white)
-            tube(p(.017),p(.022),.081*r,brass,12)
-    M.face([p(.024,-tau*j/48,.935) for j in range(48)],lens)
-
-
-# Fixed flight instruments. Local u is the wheel axle, v runs across its face.
-def station(x, y, axis, side=False):
-    u = V(axis)
-    v = V((-u.y, u.x, 0))
-
-    def p(d, h, z):
-        return V((x, y, bridge_floor + z)) + u * d + v * h
-
-    def cabinet(d, h, z, depth, width, height, mat):
-        box(p(d, h, z), (width, depth, height) if side else (depth, width, height), mat)
-
-    cabinet(0, 0, 0.49, 0.30, 0.39, 0.98, iron)
-    cabinet(0, 0, 1.23, 0.20, 0.43, 0.69, instrument)
-    cabinet(0.01, 0, 1.59, 0.23, 0.47, 0.035, timber)
-    for i,(h,z,r) in enumerate([(0,1.24,.115),(-.103,1.466,.085),(.103,1.466,.085)]):
-        clockface(p(.141,h,z),axis,r,i+(3 if side else 0),[0,.83,0,.2,0,0][i+side*3])
-    for sign in (-1,1):
-        for z in (1.07,1.55):
-            tube(p(.099,.19*sign,z),p(.111,.19*sign,z),.008,brass,6)
-        for z in (.12,.8,1.025):
-            cabinet(0,0,z,.32,.412,.019,brass)
-        tube(p(.03,.166*sign,.14),p(.03,.166*sign,.81),.037,metal,12)
-    for i in range(6):
-        cabinet(.157,0,.33+.047*i,.023,.255,.016,instrument)
-
-    def spoke(t, r, d=0.39):
-        return p(d, r * cos(t), 0.97 + r * sin(t))
-
-    with moving(("elevator" if side else "rudder")+" wheel",p(.39,0,.97),axis):
-        for j in range(48):
-            t = j * tau / 48
-            tube(spoke(t, 0.33), spoke(t + tau / 48, 0.33), 0.028, instrument, 10)
-            if j % 8 == 0:
-                tube(spoke(t, 0.036), spoke(t, 0.39), 0.015, brass, 10)
-                tube(spoke(t, 0.374), spoke(t, 0.456), 0.027, timber, 10)
-                bulb(spoke(t, 0.459), (0.025, 0.025, 0.025), timber)
-        tube(p(0.11, 0, 0.97), p(0.42, 0, 0.97), 0.065, iron, 16)
-        tube(p(0.41, 0, 0.97), p(0.448, 0, 0.97), 0.051, brass, 16)
-        tube(p(0.448, 0, 0.97), p(0.455, 0, 0.97), 0.029, instrument, 12)
-
-
-station(40.03, -0.33, (1, 0, 0))
-station(42.4, -1.45, (0, 1, 0), True)
-# Engine telegraph and a chart shelf facing the side windows.
-tube((42.3, 1.15, bridge_floor), (42.3, 1.15, -19.57), 0.113, brass, 18)
-tube((42.3,1.29,-19.56),(42.3,1.08,-19.56),.239,brass,48)
-clockface((42.3,1.05,-19.56),(0,-1,0),.224,6,0)
-for sign in (-1,1):
-    hub=(42.3,1.01+sign*.012,-19.56)
-    with moving("telegraph lever "+("port" if sign<0 else "starboard"),hub,(0,-1,0)):
-        end=(42.3+sign*.237,hub[1],-19.32)
-        tube(hub,end,.014,brass,12)
-        tube(hub,(42.3,hub[1]-.014,-19.56),.046,iron,24)
-        bulb(end,(.044,.044,.044),red if sign>0 else dark)
-box((45,1.22,-19.71),(1.85,.68,.069),timber)
-box((45,1.22,-19.67),(1.62,.56,.016),parchment)
-for x in (44.25,45.46):
-    tube((x,.96,-19.656),(x,1.47,-19.656),.01,brass,12)
-for i in range(36):
-    box((44.32+i*.03,.899,-19.672),(.002,.026 if i%5==0 else .014,.004),brass)
+# Discrete wheel and needle pivots share the static panel's coordinate system.
+car_tools.steering(40.03, -.33, X, "rudder")
+car_tools.steering(42.4, -1.45, Y, "elevator")
+car_tools.telegraph()
+car_lining.chart_table(car_tools)
+car_lining.speaking_tube(car_tools)
+car_tools.finish("consoles and binnacles", .042)
 # Looking starboard, page right is aft. North points toward the windows.
-M.finish("Helm consoles and binnacles",weld=True)
+prints = car_tools.prints
 M.face([(44.28,.951,-19.66),(45.43,.951,-19.66),(45.43,1.489,-19.66),(44.28,1.489,-19.66)],
        prints,[(0,0),(1,0),(1,.5),(0,.5)])
 sheet=M.finish("Helm navigation chart",(44.855,1.22,-19.66))
 sheet["north"]="+Y starboard"
-for x in (44.24, 45.76):
-    tube((x, 1.12, bridge_floor), (x, 1.12, -19.73), 0.035, iron)
 bridge["walls"] = [
     [39.1, 40.5, -0.83, 0.16],
     [41.93, 42.87, -1.8, -1.02],
@@ -735,7 +586,6 @@ bridge["walls"] = [
     [44.06, 45.94, 0.88, 1.57],
     [47.81, 48, -0.44, 0.44],
 ]
-M.finish("Helm chart shelf supports", weld=True)
 for s in [-1, 1]:
     tube((43, 0, -21.65), (44.8, s * 0.72, -20.71), 0.086, iron)
     tube((43, 0, -21.65), (41.7, s * 0.72, -20.71), 0.086, iron)
@@ -777,19 +627,30 @@ for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
                 tube(at(a, 0, 0.78), foot, 0.108, metal)
                 tube(at(-a, 0, 0.83), foot, 0.037, iron, 6)
                 bulb(at(a, 0, 1.15), (0.22, 0.2, 0.16), iron)
-        pod(
-            c,
-            [
-                (-3, 0.77, 0.82),
-                (-2.65, 0.96, 1.12),
-                (-2, 1.13, 1.38),
-                (-0.6, 1.19, 1.5),
-                (0.85, 1.13, 1.39),
-                (1.72, 0.94, 1.2),
-                (2.18, 0.81, 1.02),
-            ],
-            white,
-        )
+        car_profile = [
+            (-3, 0.77, 0.82), (-2.65, 0.96, 1.12), (-2, 1.13, 1.38),
+            (-0.6, 1.19, 1.5), (0.85, 1.13, 1.39), (1.72, 0.94, 1.2),
+            (2.18, 0.81, 1.02),
+        ]
+        pod(c, car_profile, white, 36)
+        # Riveted joints run around the oval section. The aft bulkhead
+        # supports the projecting pusher shaft and the crossed braces.
+        for j in (1, 2, 4, 5, 6):
+            along, w, h = car_profile[j]
+            pod(c, [(along + da, w + dr, h + dr) for da, dr in
+                    [(-.036, .01), (-.025, .026), (.025, .026), (.036, .01)]], metal, 36)
+        for i in range(16):
+            ang = tau * i / 16
+            b, d = .76 * cos(ang), .96 * sin(ang)
+            tube(at(2.19, b, d), at(2.24, b, d), .031, iron, 6)
+        for b in (-.44, .44):
+            for d in (.33, -.22):
+                tube(at(2.16,b,d),at(2.27,b,d),.198,iron,18,.175)
+                tube(at(2.27,b,d),at(2.29,b,d),.15,dark,18)
+                for k in (-1, 0, 1):
+                    box(at(2.294,b,d+.067*k),(.022,.264,.021),metal)
+        tube(at(2.16,0,-.43),at(2.44,0,-.43),.36,iron,28,.25)
+        tube(at(2.44,0,-.43),at(2.53,0,-.43),.268,metal,28,.24)
         tube(at(-3.13, 0, 0), at(-2.94, 0, 0), 0.82, iron, 24, 0.88)
         tube(at(-3.14, 0, 0), at(-3.13, 0, 0), 0.72, dark, 24)
         for i in range(-4, 5):
@@ -798,18 +659,41 @@ for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
         for a in [-1.35, -0.53, 0.29]:
             for u in [-1, 1]:
                 tube(at(a, u * 0.98, 0.38), at(a, u * 1.2, 0.38), 0.316, iron, 20)
-                tube(at(a, u * 1.2, 0.38), at(a, u * 1.22, 0.38), 0.238, glass, 20)
-        for i in range(5):
-            box(at(0.83 + i * 0.15, 1.1, -0.04), (0.07, 0.1, 0.76), iron)
+                tube(at(a, u * 1.2, 0.38), at(a, u * 1.235, 0.38), 0.27, metal, 24)
+                tube(at(a, u * 1.235, 0.38), at(a, u * 1.246, 0.38), 0.231, glass, 24)
+        for u in (-1, 1):
+            # Follow the taper to keep both banks of louvers seated.
+            for i in range(6):
+                a = .93 + i * .131
+                b = u * (1.128 - .219 * (a - .85))
+                tube(at(a, b - u * .056, -.51), at(a, b, -.06), .056, iron, 6)
+                tube(at(a-.04, b - u * .056, -.51), at(a-.04, b, -.06), .03, metal, 6)
+            for d in [-.61, -.48]:
+                tube(at(-2, u*1.04, d), at(-.6, u*1.115, d), .024, metal)
+                tube(at(-.6, u*1.115, d), at(.8, u*1.06, d), .024, metal)
         tube(at(0.9, 0, 1.02), at(1.7, 0, 1.83), 0.105, iron, 10)
         tube(at(1.7, 0, 1.83), at(2.42, 0, 1.82), 0.11, iron, 10)
         tube(at(2.08, 0, -0.43), at(3.43, 0, -0.43), 0.13, iron, 12)
         for u in [-1, 1]:
             for side in [-1, 1]:
                 tube(at(2.13, 0.53 * side, u * 0.71), at(3.25, 0, -0.43), 0.06, metal)
-        M.finish("Diesel " + name, weld=True)
+        # A rotationally symmetric thrust bearing and boss stay sharp
+        # through the exposure blend. Only the four airfoils are swept.
         hub = at(3.48, 0, -0.43)
-        tube(hub - V((0.22, 0, 0)), hub + V((0.28, 0, 0)), 0.34, brass, 18, 0.24)
+
+        def collar(a, b, r, end, mat):
+            tube(hub + V((a, 0, 0)), hub + V((b, 0, 0)), r, mat, 32, end)
+
+        collar(-0.43, -0.31, 0.16, 0.27, iron)
+        collar(-0.31, -0.22, 0.29, 0.29, metal)
+        collar(-0.22, -0.105, 0.242, 0.27, iron)
+        collar(-0.105, 0.105, 0.346, 0.345, brass)
+        collar(0.105, 0.15, 0.352, 0.338, iron)
+        collar(0.15, 0.225, 0.33, 0.275, brass)
+        collar(0.225, 0.24, 0.243, 0.238, metal)
+        collar(0.24, 0.33, 0.172, 0.138, iron)
+        collar(0.33, 0.36, 0.14, 0.11, brass)
+        M.finish("Diesel " + name, weld=True)
         for j in range(4):
             q = Quaternion((1, 0, 0), j * pi / 2 + 0.63)
             for a, b, w, e, mat in [
@@ -2045,22 +1929,9 @@ switch("cargo", "HOLD + AFT", 106 - 0.16 * sin(pi / 3), -2.1 + 0.08, -120, post=
 M.finish("Cargo and service switch boxes", weld=True)
 # Mount the bridge plate at the aft end of the chart shelf, on the helm
 # side of the ladder. A short brass standard carries the wiring below deck.
-post_x, post_y = 45.72, 1.31
-shelf_top = -19.662
-tube((post_x, post_y, shelf_top), (post_x, post_y, -19.33), 0.031, brass, 20)
-for h, collar_radius, depth in [(0, 0.088, 0.015), (0.015, 0.053, 0.027), (0.245, 0.045, 0.045)]:
-    z = shelf_top + h
-    tube((post_x, post_y, z), (post_x, post_y, z + depth), collar_radius, brass, 24)
-for i in range(4):
-    x = post_x + 0.068 * cos(i * pi / 2)
-    y = post_y + 0.068 * sin(i * pi / 2)
-    tube((x, y, shelf_top + 0.015), (x, y, shelf_top + 0.02), 0.007, iron, 6)
-box((post_x, post_y, bridge_floor + 1.418), (0.218, 0.112, 0.274), instrument)
-switch("bridge", "BRIDGE", post_x, post_y - 0.056, 0, bridge=True)
-# Separate three-position selector at the other end of the chart shelf.
-tube((44.18,1.31,shelf_top),(44.18,1.31,-19.33),.03,brass,16)
-box((44.18,1.31,bridge_floor+1.418),(.218,.112,.274),instrument)
-switch("instruments","DIALS",44.18,1.254,0,bridge=True)
+for x, key, label in [(45.72, "bridge", "BRIDGE"), (44.18, "instruments", "DIALS")]:
+    car_tools.plate((x, 1.31, bridge_floor + 1.418), X, Z, .218, .274, .112, car_tools.black, .02)
+    switch(key, label, x, 1.254, 0, bridge=True)
 M.finish("Control car switch plate", weld=True)
 group("12b   •   Galley switch")
 switch("galley","GALLEY",92.36,1.666,180,height=boarding.B-floor+1.41)
@@ -2087,20 +1958,10 @@ group("17   •   Night watch")
 for key,x,y,z,dx,dy in [
     ("course",40.34,-.33,-18.96,-.24,0),
     ("trim",42.4,-1.14,-18.96,0,-.24),
-    ("orders",42.3,.96,-19.20,0,.26),
-    ("map",44.85,1.21,-19.22,0,.28)
+    ("orders",42.3,.96,-19.11,0,.26),
+    ("map",44.85,1.21,-19.22,0,.322)
 ]:
-    span=.27 if key=="map" else .11
-    tube((x+dx,y+dy,z-.07 if key!="map" else shelf_top),(x+dx,y+dy,z),.015,brass,12)
-    tube((x+dx,y+dy,z),(x,y,z),.014,brass,12)
-    length,width=(.09,span*2) if dx else (span*2,.09)
-    box((x,y,z-.025),(length,width,.04),iron)
-    for side in (-1,1):
-        box((x if not dx else x+side*.046,y if dx else y+side*.046,z-.048),
-            (length if not dx else .008,width if dx else .008,.044),brass)
-    fixture("watch-"+key,"instruments",x,y,z-.056,1.8 if key=="map" else .88,1.2,beam=110)
-    box((x,y,z-.05),(length*.95,width*.95,.012),lamp)
-    M.emitter=None
+    car_lining.reading_light(car_tools, fixture, key, x, y, z, dx, dy)
 M.finish("Helm reading lamps",weld=True)
 
 # Reserve markers are passive emissive inserts outside ordinary power.

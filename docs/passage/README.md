@@ -12,6 +12,8 @@ Start in Seeburg with a beam wind. Over the first minute the bow holds 122° tru
 
 ![Bridge in a crosswind](outbound.jpg)
 
+[See the control car up close and watch the rudders, elevators and propellers in motion](airframe/README.md).
+
 ### Fly from outside
 
 At the wheel use **1** or tap **Exterior**. Drag to orbit and zoom as usual. Fly with the same instruments, controls and docking limits. Press **3** or tap **Bridge** to return to the wheel. **E** or **Walk** steps away on the bridge from either view. Going directly to a room also releases the helm.

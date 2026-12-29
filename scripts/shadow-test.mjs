@@ -43,3 +43,51 @@ for (const berthFirst of [true, false]) {
   draw()
   assert.deepEqual(submissions, [24, 12, 24])
 }
+
+// Only one physical leaf, even after changing freight. It must move the
+// shadow with a fixed sun, and the cache must survive a paused frame.
+{
+  const ship = new Group()
+  const pivot = new Group()
+  pivot.userData.tailSurface = 'rudder'
+  pivot.position.set(105.5, 9.32, 0)
+  const blade = new Mesh(new BoxGeometry())
+  blade.position.x = 6
+  pivot.add(blade)
+  ship.add(pivot)
+  const angles = []
+  const { projections, rebuild } = shipShadows(
+    {
+      capabilities: { maxTextureSize: 1024 },
+      getRenderTarget: () => null,
+      setRenderTarget() {},
+      render(scene) {
+        const positions = []
+        scene.updateMatrixWorld()
+        scene.traverse((node) => {
+          if (!node.isMesh) return
+          node.geometry.computeBoundingBox()
+          positions.push(
+            node.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(node.matrixWorld),
+          )
+        })
+        assert.equal(positions.length, 1)
+        angles.push(Math.round(1000 * positions[0].z))
+      },
+    },
+    ship,
+  )
+  const draw = () => projections.hull.render(new Vector3(0, 1, 0), false)
+  draw()
+  pivot.rotation.y = Math.PI / 6
+  draw()
+  draw()
+  rebuild()
+  draw()
+  pivot.rotation.y = -Math.PI / 6
+  draw()
+  pivot.rotation.y = 0
+  draw()
+  draw()
+  assert.deepEqual(angles, [0, -3000, -3000, 3000, 0])
+}
