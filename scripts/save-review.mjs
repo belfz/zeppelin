@@ -69,9 +69,14 @@ await review('saves', async (page, out, errors) => {
     assert.equal(v.state.gyropilot.action.key, 'replace')
     assert.ok(v.cabin.lights.off.includes('lounge'))
     const next = page.waitForEvent('download')
-    await action('export')
+    await action('copy-voyage')
     const raw = readFileSync(await (await next).path(), 'utf8')
     assert.deepEqual(JSON.parse(raw), v)
+    assert.ok(Number.isInteger(v.savedAt))
+    assert.equal(
+      await page.locator('.save-record time').first().getAttribute('datetime'),
+      new Date(v.savedAt).toISOString(),
+    )
     await file('{"version":')
     await page.waitForFunction(() =>
       document.querySelector('#file-result')?.textContent.includes('Unreadable'),
@@ -99,6 +104,10 @@ await review('saves', async (page, out, errors) => {
         ),
     )
     assert.match(await page.textContent('[data-action=continue-voyage]'), /Turbine bearings/)
+    assert.equal(
+      await page.locator('[data-action=continue-voyage] time').getAttribute('datetime'),
+      new Date(v.savedAt).toISOString(),
+    )
     assert.match(await page.textContent('[data-action=continue-port]'), /Valdora · 62/)
     await action('continue-voyage')
     await shot('replacement')
@@ -166,6 +175,40 @@ await review('saves', async (page, out, errors) => {
     await action('close')
     await press('p')
     await action('viewer')
+    // The same instant is on two different dates in these time zones.
+    // Simulate an old v1 port and a dated manual slot in the same profile.
+    const savedAt = Date.UTC(2026, 11, 29, 23, 45, 37)
+    await page.evaluate(
+      ({ port, voyage, savedAt }) => {
+        const old = JSON.parse(localStorage.getItem(port))
+        delete old.savedAt
+        localStorage.setItem(port, JSON.stringify(old))
+        const newer = JSON.parse(localStorage.getItem(voyage))
+        newer.savedAt = savedAt
+        localStorage.setItem(voyage, JSON.stringify(newer))
+      },
+      { port: storageKey('port'), voyage: storageKey('voyage'), savedAt },
+    )
+    const cdp = await page.context().newCDPSession(page)
+    const times = []
+    for (const timezoneId of ['Europe/Warsaw', 'America/Los_Angeles']) {
+      await cdp.send('Emulation.setTimezoneOverride', { timezoneId })
+      await reopen(false)
+      const when = await page.textContent('[data-action=continue-voyage] time')
+      const local = await page.evaluate(
+        (t) =>
+          new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' }).format(t),
+        savedAt,
+      )
+      assert.ok(when.includes(local))
+      times.push(when)
+      assert.match(await page.textContent('[data-action=continue-port]'), /Save time unavailable/)
+      await action('files')
+      assert.equal(await page.textContent('.save-record time'), when)
+      assert.equal((await record('voyage')).savedAt, savedAt)
+    }
+    assert.notEqual(times[0], times[1])
+    console.log('Same exported instant', times)
     await page.evaluate((k) => localStorage.setItem(k, '{'), storageKey('voyage'))
     await reopen()
     await shot('corrupt')

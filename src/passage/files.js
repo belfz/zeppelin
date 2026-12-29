@@ -6,6 +6,12 @@ import { button } from './book.js'
 import './files.css'
 
 const caption = (slot) => (slot === 'port' ? 'Port checkpoint' : 'Voyage save')
+const local = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
+function stamp(savedAt) {
+  if (savedAt === undefined) return '<span class="save-time">Save time unavailable</span>'
+  const instant = new Date(savedAt).toISOString()
+  return `<time class="save-time" datetime="${instant}">Saved ${local.format(savedAt)} · local</time>`
+}
 function description(r) {
   const loc = r.port
     ? ports[r.port].name + ' · Moored'
@@ -18,13 +24,13 @@ function description(r) {
     <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${fitted}</p>
     <p>${goods}${status}</p>`
 }
-function line({ id, trip, session, invalid, slot }) {
+function line({ id, trip, session, invalid, slot, savedAt }) {
   const title =
     '<small>' + caption(slot) + ' · ' + (session ? 'This tab only' : 'Saved locally') + '</small>'
   if (invalid)
     return `<section class="save-record"><div>${title}<p>Unreadable or incompatible. Try the other slot or import a file.</p></div></section>`
   return `<section class="save-record">
-    <div>${title}${description(trip)}</div>
+    <div>${title}${description(trip)}${stamp(savedAt)}</div>
     <div>${button('read-' + id, slot === 'port' ? 'Return to port' : 'Resume voyage', 'gold')}
     ${button('copy-' + id, 'Export JSON')}</div>
   </section>`
@@ -81,7 +87,7 @@ export function saveDesk({
       .map((slot) => list.find((e) => e.slot === slot && !e.invalid))
       .filter(Boolean)
     if (!available.length) return ''
-    const links = available.map(({ id, trip, slot, session }) => {
+    const links = available.map(({ id, trip, slot, session, savedAt }) => {
       const place = trip.port
         ? ports[trip.port].name
         : ports[trip.to].name + ' · ' + distance(trip.fix.range)
@@ -90,7 +96,7 @@ export function saveDesk({
       const when = date.slice(8, 10) + '/' + date.slice(5, 7) + ' · ' + date.slice(11, 16) + ' UTC'
       return `<button data-action="continue-${id}"><small>${slot === 'port' ? 'Port checkpoint' : 'Resume voyage'}${session ? ' · This tab' : ''}</small>
         <b>${place} · ${trip.balance.toLocaleString('en-GB')} ℳ</b>
-        <span>${task} · ${when}</span></button>`
+        <span>${task} · ${when}</span>${stamp(savedAt)}</button>`
     })
     return `<div class="bookmarks">${links.join('')}</div>`
   }
@@ -137,7 +143,7 @@ export function saveDesk({
     const r = pending.trip
     return `<div class="overline">Captain’s log &nbsp; / &nbsp; ${caption(pending.slot)}</div>
       <h2>Open saved passage?</h2>
-      <section class="save-record"><div>${description(r)}</div></section>
+      <section class="save-record"><div>${description(r)}${stamp(pending.savedAt)}</div></section>
       <p>This replaces the current passage on screen. Unsaved changes will be lost.</p>
       <div class="foot">${button('cancel-read', 'Back')}${button('open-record', 'Open passage', 'gold')}</div>`
   }

@@ -8,8 +8,8 @@ import { settle } from '../src/passage/settlement.js'
 
 function open(name) {
   const raw = readFileSync('docs/passage/bookmarks/' + name + '.json', 'utf8')
-  const { trip, cabin, slot } = decode(raw, { plan, nav, elevation })
-  assert.deepEqual(JSON.parse(encode(trip, cabin, slot)), JSON.parse(raw))
+  const { trip, cabin, slot, savedAt } = decode(raw, { plan, nav, elevation })
+  assert.deepEqual(JSON.parse(encode(trip, cabin, slot, savedAt)), JSON.parse(raw))
   return trip
 }
 

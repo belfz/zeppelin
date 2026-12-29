@@ -93,13 +93,13 @@ const sailing = [
   'phaseTime',
   'passes',
 ]
-export function encode(run, cabin, slot = 'voyage') {
+export function encode(run, cabin, slot = 'voyage', savedAt) {
   const reason = cannotSave(run)
   if (reason) throw Error(reason)
   if (slot === 'port' && (!run.port || run.job)) throw Error('A checkpoint needs a clear berth.')
   const state = { ...fields(run, sailing), miss: run.miss || '', paused: false }
   if (slot === 'port') state.helm = false
-  return JSON.stringify({ format, version, slot, state, cabin })
+  return JSON.stringify({ format, version, slot, savedAt, state, cabin })
 }
 
 function validatePart(run) {
@@ -455,7 +455,10 @@ export function decode(raw, { plan, elevation, nav }) {
   if (packet?.format !== format) throw Error('This is not an Alpine freight save.')
   if (packet.version !== version)
     throw Error('Unsupported save version. Choose another file or a port checkpoint.')
-  const { slot, state: r, cabin } = packet
+  const { slot, state: r, cabin, savedAt } = packet
+  // The player's wall clock belongs to the file, never to the flight.
+  // Original v1 exports carry no timestamp and remain usable.
+  check(savedAt === undefined || whole(savedAt, 0, Date.UTC(9999, 11, 31, 23, 59, 59, 999)), 'save date')
   check(
     ['voyage', 'port'].includes(slot) &&
       isObject(r) &&
@@ -471,5 +474,5 @@ export function decode(raw, { plan, elevation, nav }) {
   // Recreate private terrain and clock bindings, leaving no animation,
   // audio or wall-clock handles in the file.
   const trip = Object.assign(new FreightRun({ from: r.from }, elevation), Passage.restore(r))
-  return { trip, cabin, slot }
+  return { trip, cabin, slot, savedAt }
 }

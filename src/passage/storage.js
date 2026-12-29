@@ -4,10 +4,10 @@ import { decode, encode, format, version } from './snapshot.js'
 // for a new one. On denial or quota failure, the local copy (if readable)
 // and the newer in-memory copy remain separately loadable and exportable.
 export const storageKey = (slot) => format + '.v' + version + '.' + slot
-export function archive(config, storage = () => localStorage) {
+export function archive(config, storage = () => localStorage, now = Date.now) {
   const memory = new Map()
   function prepare(trip, cabin, slot = 'voyage') {
-    const raw = encode(trip, cabin, slot)
+    const raw = encode(trip, cabin, slot, now())
     decode(raw, config)
     return raw
   }
@@ -31,6 +31,7 @@ export function archive(config, storage = () => localStorage) {
         const result = decode(raw, config)
         if (result.slot !== slot) throw Error()
         choice.trip = result.trip
+        choice.savedAt = result.savedAt
       } catch {
         choice.invalid = true
       }
