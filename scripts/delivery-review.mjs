@@ -34,10 +34,18 @@ await review('delivery', async (page, out, errors) => {
       r.advance(s, (dt, v) => r.step(dt, v, {}))
       r.clock.disconnect()
     }, seconds)
+  const asset = async (loaded) => {
+    const status = await page.evaluate(() => [
+      lounge.ship.children.some((n) => n.userData.consignment === 'P01-A'),
+      lounge.walk.nav.furniture.some((i) => i.consignment === 'P01-A'),
+    ])
+    assert.deepEqual(status, [loaded, loaded])
+  }
   await press('1')
   await page.click('#sail')
   await action('freight')
   await shot('offer')
+  await asset(false)
   await action('close')
   await shot('jetty')
   await orbit([-181, 9, 38], [-125, -6, 0])
@@ -45,6 +53,7 @@ await review('delivery', async (page, out, errors) => {
   await press('t')
   await action('accept')
   await shot('moored')
+  await asset(true)
   assert.equal(await page.evaluate(() => lounge.passage.trip.job.manifest.length), 1)
   await press('k')
   await shot('ready')
@@ -86,5 +95,20 @@ await review('delivery', async (page, out, errors) => {
     { timeout: 21000 },
   )
   await shot('val-dora')
+  await page.waitForSelector('[data-action=dispatch]')
+  await page.waitForTimeout(620)
+  await shot('paid')
+  await asset(false)
+  await action('dispatch')
+  await shot('return')
+  await action('receipt')
+  assert.equal(await page.evaluate(() => lounge.passage.trip.balance), 480)
+  await action('dispatch')
+  await action('accept')
+  await asset(true)
+  assert.equal(await page.evaluate(() => lounge.passage.trip.job.id), 'AL-0002')
+  await press('p')
+  await action('viewer')
+  await asset(true)
   assert.equal(errors.length, 0)
 })

@@ -386,3 +386,38 @@
     bottom: 126px;
   }
 }
+
+#logbook .waybill.slip {
+  padding: clamp(18px, 3vw, 32px);
+  row-gap: 18px;
+  background:
+    repeating-linear-gradient(90deg, #71441309 0, transparent 1px 3px),
+    linear-gradient(115deg, #ddc398, #fff0cf 49%, #dfc79e);
+}
+#logbook .stamp {
+  justify-self: end;
+  color: #955136;
+  font: 900 clamp(15px, 2.1vw, 25px)/1 monospace;
+  letter-spacing: 0.12em;
+  border: 3px double;
+  border-radius: 4px;
+  padding: 6px 6px 5px 9px;
+  transform: rotate(-12deg);
+  mix-blend-mode: multiply;
+  animation: frank 0.42s 0.13s backwards cubic-bezier(0.36, 0.02, 0.78, 0.28);
+}
+@keyframes frank {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-23deg);
+  }
+  80% {
+    opacity: 0.82;
+    transform: scale(0.91) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #logbook .stamp {
+    animation: none;
+  }
+}

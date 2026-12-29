@@ -3,7 +3,8 @@ import { hawser } from './hawser.js'
 import { signals } from './signals.js'
 import { approachDisplay, landingKeys } from './beacon.js'
 import { FreightRun, castTime } from './freight.js'
-import { dispatchPage } from './manifest-view.js'
+import { dispatchPage, receiptPage, refusedPage } from './manifest-view.js'
+import { settle, surrender } from './settlement.js'
 import { ports } from './route.js'
 import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
@@ -106,15 +107,15 @@ export function passageControl({
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
     page = next
-    pauseClock(next !== 'chart' && next !== 'dispatch')
-    book.innerHTML =
-      next === 'dispatch'
-        ? dispatchPage(trip)
-        : next === 'chart'
-          ? chartPage(trip)
-          : next === 'pause'
-            ? pausePage(trip)
-            : training(patch)
+    pauseClock(!['chart', 'receipt', 'dispatch'].includes(next))
+    const render = {
+      dispatch: dispatchPage,
+      chart: chartPage,
+      pause: pausePage,
+      receipt: receiptPage,
+      refusal: refusedPage,
+    }
+    book.innerHTML = next === 'practice' ? training(patch) : render[next](trip)
     if (!book.open) {
       document.body.append(book)
       book.showModal()
@@ -166,6 +167,8 @@ export function passageControl({
   }
   function begin(freight = false) {
     if (!relief) return
+    standDown()
+    until = 0
     if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop }
     access.apply(nav.access.moored, 5, {})
     access.apply(false, 5, {})
@@ -254,6 +257,7 @@ export function passageControl({
   }
 
   function cancel() {
+    if (page === 'refusal') return
     if (page === 'pause' && ['arrived', 'outside'].includes(trip.phase)) return
     if (page === 'practice' && trip) return show('pause')
     fold()
@@ -269,6 +273,11 @@ export function passageControl({
     if (action === 'viewer') return exit()
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
+    if (action === 'receipt' || action === 'dispatch') return show(action)
+    if (action === 'surrender' && surrender(trip)) {
+      world.setLoaded('P01-A', false)
+      return show('dispatch')
+    }
     if (action === 'accept') {
       const reason = trip.book('optics', nav)
       if (reason) return report(reason)
@@ -385,9 +394,20 @@ export function passageControl({
       if (!walk.active && !page) helm()
       report('Field ahead · Align the bow and descend by hand')
     }
-    if (phase === 'hauling' && trip.phase === 'secured') {
-      access.apply(true, 5, walk)
-      report('Line secure · Welcome to ' + ports[trip.port].name)
+    if (trip.phase === 'secured' && !trip.paused) {
+      if (!nav.access.moored && !access.apply(true, 5, walk)) {
+        report('Clear the freight hatch to open the boarding doors.')
+      } else if (trip.phaseTime < 2.5) {
+        report('Line secure · Welcome to ' + ports[trip.port].name, 2)
+      } else {
+        const { error } = settle(trip, trip.job.id)
+        if (!error) {
+          world.setLoaded('P01-A', false)
+          audio.sound('ding')
+        }
+        standDown()
+        show(error ? 'refusal' : 'receipt')
+      }
     }
     if (['arrived', 'outside'].includes(trip.phase) && (!page || page === 'chart')) show('pause')
     return trip.clock

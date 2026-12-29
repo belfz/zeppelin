@@ -1,6 +1,6 @@
 # Alpine express · Flying Aurelia
 
-Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Take the helm**. The airborne exercise ends within 1 km of the other mast. There is no time limit.
+Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md).
 
 ![Plotting a passage between the two masts](route.jpg)
 

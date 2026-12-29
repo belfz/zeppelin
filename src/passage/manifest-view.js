@@ -1,3 +1,4 @@
+import { clockTime, distance, duration } from './readings.js'
 import { button, map } from './book.js'
 import { quotation } from './logistics.js'
 import { ports } from './route.js'
@@ -24,5 +25,33 @@ export function dispatchPage(trip) {
      <span>${stage}</span>
     </article>
     <p>Deliver the sealed case to the opposite mast. No deadline. Cross 300 km, reduce speed and catch the mooring line from the bridge.</p>
-    <div class="foot">${button('close', 'Inspect port')}${next}</div>`
+    <div class="foot">${button('close', 'Inspect port')}${trip.receipts.length ? button('receipt', 'Last slip') : ''}${next}</div>`
+}
+
+export function receiptPage(trip) {
+  const r = trip.receipts.at(-1)
+  const destination = ports[r.destination].name
+  return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${clockTime(r.utc)} UTC</div>
+    <h2>Delivery complete</h2>
+    <article class="waybill slip">
+      <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${destination}</small>
+        <strong>${r.title} &nbsp; +${r.fee} ℳ</strong></div>
+      <i class="stamp">PAID</i>
+      <span>Discharged &nbsp; ${r.manifest.join(' &nbsp; · &nbsp; ')}</span>
+      <span>Account balance &nbsp; <b>${r.balance} ℳ</b></span>
+    </article>
+    <div class="numbers">
+     <div><small>Distance</small><strong>${distance(r.metres)}</strong></div>
+     <div><small>Elapsed</small><strong>${duration(r.seconds)}</strong></div>
+     <div><small>Off helm</small><strong>${duration(r.away)}</strong></div>
+    </div>
+    <p>The hold is clear. A consignment for ${ports[r.origin].name} is waiting at the freight office.</p>
+    <div class="foot">${button('close', 'Stay in port')}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
+}
+
+export function refusedPage() {
+  return `<div class="overline">Alpine Express &nbsp; / &nbsp; Receiving office</div>
+    <h2>Order refused</h2>
+    <p>The destination or the sealed case does not match the order. The warehouse can take it back at no charge. No delivery fee will be paid.</p>
+    <div class="foot">${button('surrender', 'Release order & return to port', 'gold')}</div>`
 }
