@@ -431,7 +431,7 @@ async function start() {
     setMode('interior', 'Promenade')
     window.lounge = {
       walk, camera, renderer, voyage, controls, passage, lighting: world.deckLighting,
-      flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, switches, T,
+      flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())

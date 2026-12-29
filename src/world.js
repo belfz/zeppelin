@@ -1,3 +1,4 @@
+import { loadArt } from './passage/load-art.js'
 import { boarding } from './boarding.js'
 import { cabinMirror } from './cabin-mirror.js'
 import * as T from 'three'
@@ -255,6 +256,7 @@ export async function makeWorld(renderer, progress) {
   const skyWhite = new T.Color(0xe1ecff)
   let previousBlackout, previousSky, capturedLight, capturedSky, lastDensity
   const access = boarding(ship, nav, deckLighting)
+  const freightArt = loadArt(ship, nav, freight, deckLighting)
   let nextProbe = 0,
     lastProbe
   const lastDirection = new T.Vector3()
@@ -368,5 +370,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, access, hubs, configure, prepareInterior, update, deckLighting, setLoaded, textureQuality }
+  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, update, deckLighting, setLoaded, textureQuality }
 }
