@@ -1,4 +1,4 @@
-#sail,
+#passage #sail,
 #route-card,
 #to-helm,
 #orders {
@@ -12,7 +12,7 @@
   backdrop-filter: blur(17px);
   border-radius: 24px;
 }
-#sail {
+#passage #sail {
   top: max(34px, env(safe-area-inset-top));
   left: 50%;
   translate: -50% 0;
@@ -21,10 +21,10 @@
   border-color: #fff1cf;
   color: #182f3b;
 }
-#sail:hover {
+#passage #sail:hover {
   background: #fff1cf;
 }
-#sail svg {
+#passage #sail svg {
   width: 21px;
   height: 21px;
 }
@@ -249,7 +249,7 @@
   font-size: 9px;
 }
 @media (max-width: 800px), (max-height: 530px) {
-  #sail {
+  #passage #sail {
     top: max(15px, env(safe-area-inset-top));
     padding: 9px 16px;
     font-size: 13px;
@@ -280,7 +280,7 @@
   }
 }
 @media (max-width: 625px) {
-  #sail {
+  #passage #sail {
     top: 75px;
   }
   .on-passage .tools #reset,
@@ -345,7 +345,7 @@
     font-size: 11px;
     padding: 7px 10px;
   }
-  #sail {
+  #passage #sail {
     top: 72px;
   }
 }
@@ -555,9 +555,9 @@
     display: none;
   }
 }
-body:not(.on-passage) #field-guide,
+body:not(.on-passage, .at-title) #field-guide,
 .on-passage :is(.inspection-only, dt.inspection-only + dd),
-#field-guide:not(.freight) .freight-only {
+.on-passage #field-guide:not(.freight) .freight-only {
   display: none;
 }
 #field-guide details {

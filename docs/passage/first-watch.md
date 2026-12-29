@@ -10,7 +10,7 @@ For an offline session, the standard-library script `python3 scripts/playtest-pa
 
 1. Use a fresh browser profile so nobody's saves are replaced. In the extracted trial pack open `Aurelia.html`. From a checkout, use `dist/Aurelia.html` after `npm run build` or the served build. Keep the game tab visible. Switching tabs pauses the simulation.
 2. Open the [observer’s notebook](first-watch.html) on a second device or use paper. The standalone HTML also works offline. Leave the captain’s guide, timing results and notebook out of the player's view.
-3. Choose **Fly Aurelia → Seeburg → Freight office → Calm**. Leave the survey optics order visible and unsigned. Let the player have the controls.
+3. Choose **New Game → Seeburg → Freight office → Calm**. Leave the survey optics order visible and unsigned. Let the player have the controls.
 
 Give only this goal.
 

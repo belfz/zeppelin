@@ -19,6 +19,7 @@
         </div>
       </div>
       <div class="tools">
+        <button id="to-menu" title="Main Menu" aria-label="Main Menu" hidden><i data-lucide="house"></i><span>Main Menu</span></button>
         <button id="clock-toggle" title="Voyage time (T)" aria-label="Voyage time" aria-expanded="false" aria-controls="voyage">
           <i data-lucide="clock-3"></i>
         </button>
@@ -98,16 +99,17 @@
         <div id="tips"></div>
       </footer>
     </main>
-    <dialog>
+    <dialog id="guide">
       <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
       <div class="eyebrow">LZ 131 &nbsp; / &nbsp; Rigid airship</div>
       <h2>Aurelia</h2>
+      <p id="menu-guide">In <b>New Game</b>, deliver freight or practise flying. Return with <b>Esc → Main Menu</b>. <b>Sandbox Mode</b> lets you explore, fly the Lark and change the sky with T. Use the home button to return. Your saved passages stay separate.</p>
       <p class="inspection-only">
         A 250 m airship inspired by the Hindenburg. Explore the hull, open its side in Cutaway, or walk the
         deck from the forward service bay to the aft gallery.
       </p>
       <section id="field-guide" aria-label="Captain’s pocket guide">
-        <h3>Captain’s pocket guide · Paused</h3>
+        <h3>Captain’s pocket guide<span> · Paused</span></h3>
         <details class="freight-only">
           <summary>Load and cast off</summary>
           <p>At Freight hatch press <b>E</b> to operate the crane. <b>E</b> lifts the case.
@@ -215,7 +217,7 @@
       </dl>
       <h3>Interior</h3>
       <label id="volume-control">
-        Sound
+        Volume
         <input id="volume" type="range" min="0" max="100" step="1" value="70" aria-label="Interior sound volume" />
         <output for="volume">70%</output>
       </label>
@@ -256,6 +258,37 @@
         <dt>Full screen</dt>
         <dd>F</dd>
       </dl>
+    </dialog>
+    <section id="opening" hidden aria-labelledby="main-name">
+      <div class="title-group">
+        <div class="title-logo" aria-hidden="true"><img src="/mark.svg" alt="" /></div>
+        <h1 id="main-name">Aurelia</h1>
+        <p class="title-route">Alpine Express</p>
+        <div id="options" role="group" aria-label="Main Menu">
+          <button data-title="continue" hidden>Continue</button>
+          <button id="sail" data-title="new">New Game</button>
+          <button data-title="load">Load Game</button>
+          <button data-title="sandbox">Sandbox Mode</button>
+          <button data-title="settings">Settings</button>
+          <button data-title="help">Help</button>
+          <button data-title="about">About</button>
+        </div>
+        <p id="menu-status" role="status"></p>
+      </div>
+      <div class="title-byline" aria-hidden="true">LZ 131 <i></i> 1936</div>
+    </section>
+    <dialog id="title-page" aria-labelledby="page-name">
+      <div class="eyebrow">Aurelia &nbsp; / &nbsp; LZ 131</div>
+      <h2 id="page-name"></h2>
+      <div id="preferences">
+        <button id="audio-pref" role="switch" aria-checked="true" aria-label="Sound">Sound <span></span></button>
+        <div id="game-settings"></div>
+      </div>
+      <div id="about-story">
+        <p>It’s 1936. Between the lake at Seeburg and the rooftops of Valdora, the mail, machinery and fragile instruments of two towns ride aboard a 250-metre rigid airship.</p>
+        <p>Fly Aurelia across Silver Pass, or walk the decks in Sandbox Mode. The ship and the two ports are fictional.</p>
+      </div>
+      <button id="menu-back">← Back</button>
     </dialog>
     <div id="loading" role="status">
       <img src="/mark.svg" alt="" /><span>Preparing the airship</span><progress max="1"></progress>

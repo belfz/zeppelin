@@ -345,6 +345,9 @@ export async function makeWorld(renderer, progress) {
       previousSky = sample
       previousBlackout = deckLighting.circuits.tripped
     }
+    // The room reflections must see the same airscrew state as the main
+    // view, including the first warm-up capture before the title sky changes.
+    spin(dt, shipState, nav.access.moored)
     const now = performance.now()
     if (mode !== 'exterior' && now >= nextProbe) {
       const near = station < 55 ? helm : lounge
@@ -361,7 +364,6 @@ export async function makeWorld(renderer, progress) {
     }
     backdrop.position.copy(camera.position)
     reflectCabin(mode, camera)
-    spin(dt, shipState, nav.access.moored)
     if (mode === 'cutaway') {
       for (const node of panels)
         node.visible = node.name.endsWith('Port') ? camera.position.z < 0 : camera.position.z >= 0

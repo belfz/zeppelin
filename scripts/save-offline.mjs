@@ -47,7 +47,9 @@ async function fresh() {
   })
   await page.goto(pathToFileURL('dist/Aurelia.html').href)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
-  await tap('#sound')
+  await tap('[data-title=settings]')
+  await tap('#audio-pref')
+  await tap('#menu-back')
   await tap('#sail')
 }
 const tap = (s) => page.tap(s)

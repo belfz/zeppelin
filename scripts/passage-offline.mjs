@@ -174,6 +174,7 @@ try {
     }
     await use('#halt')
     await use('[data-action=viewer]')
+    await use('[data-title=sandbox]')
     await use('#clock-toggle')
     assert.ok(await page.locator('#voyage').isVisible())
     assert.deepEqual(errors, [])

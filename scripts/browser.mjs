@@ -51,6 +51,7 @@ try {
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 }).catch((e) => {
     throw new Error(errors.join('\n') || e.message)
   })
+  await page.click('[data-title=sandbox]')
   const tips = (viewer) => viewer.locator('#tips span').allTextContents()
   const location = page.locator('#location span')
   assert.deepEqual(await tips(page), ['Drag to orbit', 'Scroll to zoom'])
@@ -261,7 +262,7 @@ try {
   await page.click('#sound')
   await soundState('suspended')
   await page.click('#help')
-  assert.ok(await page.locator('dialog').isVisible())
+  assert.ok(await page.locator('#guide').isVisible())
   await page.selectOption('#berth', 'moored')
   await page.locator('#hoist').press('Home')
   await page.selectOption('#berth', 'flight')
@@ -312,6 +313,7 @@ try {
   }
   await touch.goto(url)
   await touch.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+  await touch.tap('[data-title=sandbox]')
   await touch.tap('[data-mode=interior]')
   assert.deepEqual(await tips(touch), ['Joystick to walk', 'Drag to look'])
   const cdp = await touch.context().newCDPSession(touch)

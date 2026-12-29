@@ -1,6 +1,6 @@
 # Flying close to the ground
 
-Choose **Fly Aurelia → Saved passages → Import JSON**. Pick a file below or open the **Impact exercises** folder in the captain’s pack. These are ordinary freight saves with the ship already in motion. Importing one leaves both of your local save slots alone. Save your current flight before replacing it on screen.
+Choose **Load Game → Import JSON**. Pick a file below or open the **Impact exercises** folder in the captain’s pack. These are ordinary freight saves with the ship already in motion. Importing one leaves both of your local save slots alone. Save your current flight before replacing it on screen.
 
 [![Aurelia throwing spray across Lake Constance](water.jpg)](../films/impact-water.mp4)
 

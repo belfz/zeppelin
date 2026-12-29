@@ -113,7 +113,7 @@ export function saveDesk({
     return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${r.job.id}</div>
       <h2>Leave this passage?</h2>
       <section class="save-record live"><div>${description(r)}</div></section>
-      <p>${why || 'Save and exit replaces your voyage save and leaves the port checkpoint alone. You can resume from Fly Aurelia.'}</p>
+      <p>${why || 'Save and exit replaces your voyage save and leaves the port checkpoint alone. Use Continue on the main menu to resume.'}</p>
       <p class="terms">Leaving without saving discards changes since your last save.</p>
       <div class="foot">
         ${button('close', 'Back')}
@@ -140,6 +140,7 @@ export function saveDesk({
       }
       <p id="file-result" role="status"></p>
       ${choices.map(line).join('')}
+      ${!active && !choices.length ? '<p>No saved passages yet. Choose New Game to start a freight job, or import a JSON file below.</p>' : ''}
       ${help ? '<p class="save-warning">' + help + '</p>' : ''}
       <div class="foot">
         ${button('import', 'Import JSON')}
@@ -177,6 +178,23 @@ export function saveDesk({
     pending = null
     warning = ''
     restore(saved)
+  }
+  function latest() {
+    // Voyage and tab copies come first in archive order. Preserve that order
+    // on a tie, including old undated saves. Never rank by simulated time.
+    let best
+    for (const entry of vault.entries().choices) {
+      if (entry.trip && (!best || (entry.savedAt ?? -1) > (best.savedAt ?? -1))) best = entry
+    }
+    return best
+  }
+  function resume(expected) {
+    // A second tab may have replaced or removed a slot while the menu was open.
+    if (!expected) return false
+    const entry = vault.entries().choices.find((e) => e.id === expected.id && e.raw === expected.raw)
+    if (!entry?.trip || run()) return false
+    read(entry.raw)
+    return !!run()
   }
   // Keep the validated source of an imported file in memory. An impact
   // never writes either slot. Ignore invalid and older checkpoints.
@@ -243,7 +261,7 @@ export function saveDesk({
         // window. Stay aboard and offer an export after a failed write.
         origin = 'leaving'
         show('files')
-        feedback('Kept in this tab only. Export JSON before closing the viewer.')
+        feedback('Kept in this tab only. Export JSON before closing the game.')
       } catch (e) {
         origin = 'leaving'
         show('files')
@@ -281,6 +299,9 @@ export function saveDesk({
   }
   return {
     checkpoint,
+    hasSaves: vault.hasSaves,
+    latest,
+    resume,
     lastSave,
     firstPort,
     routes,

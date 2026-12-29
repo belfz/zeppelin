@@ -36,6 +36,7 @@ try {
     const button = (k) => '[data-flight="' + k + '"]'
     const click = (sel) => (touch ? page.tap(sel) : page.click(sel))
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+    await page.click('[data-title=sandbox]')
     await click('[data-mode=interior]')
     if (!touch) await page.keyboard.press('Escape')
     await click('#help')

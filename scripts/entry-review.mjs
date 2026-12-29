@@ -23,6 +23,7 @@ try {
   })
   await page.goto(pathToFileURL('dist/Aurelia.html').href)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 90000 })
+  await page.click('[data-title=sandbox]')
   await page.click('[data-mode=interior]')
   await page.waitForFunction(() => document.pointerLockElement === document.querySelector('#view'))
   const prompt = page.locator('#ladder')
