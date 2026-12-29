@@ -52,3 +52,59 @@ for (const heading of [0, 12, 88, 122, 200, 302, 359]) {
   near(relativeToShip(ship, -t, s).z, -123)
 }
 console.log('Verified two-way passage, geographic position, real vs voyage time, rate blend, pause and restore.')
+
+import { equip, fly, hold, motion, steering, winds } from '../src/passage/airship.js'
+
+function replay(fps, rate, heading, wind) {
+  const p = new Passage()
+  const a = equip(p.ship)
+  a.heading = heading
+  p.rate = rate
+  hold(a, 'heading', true)
+  hold(a, 'altitude', true, 2110)
+  for (let frame = 0; frame < 60 * fps; frame++)
+    p.advance(1 / fps, (dt, voyage) => fly(a, {}, wind, dt, voyage))
+  return a
+}
+
+const drift = replay(30, 20, route.course, winds.crosswind)
+near(drift.s, 36000)
+near(drift.t, 2880)
+near(drift.heading, route.course)
+near(drift.altitude, 2110)
+assert.ok(motion(drift, winds.crosswind).track > drift.heading)
+for (const fps of [24, 60, 120]) {
+  const a = replay(fps, 20, route.course, winds.crosswind)
+  assert.deepEqual(a, drift)
+  const correction = steering(a.heading, a.airspeed, winds.crosswind)
+  assert.ok(correction < a.heading)
+  const corrected = replay(fps, 20, correction, winds.crosswind)
+  near(corrected.t, 0)
+  const atMast = replay(fps, 1, correction, winds.crosswind)
+  near(atMast.s * 20, corrected.s)
+  near(atMast.altitude, corrected.altitude)
+}
+assert.equal(steering(route.course, 1, winds.crosswind), null)
+assert.equal(steering(route.course, 20, { s: -24, t: 0 }), null)
+
+const ship = equip(new Passage().ship)
+ship.heading = 359
+hold(ship, 'heading', true, 2)
+hold(ship, 'altitude', true)
+const run = (input) => fly(ship, input, winds.calm, 1 / 60, 1 / 60)
+run({ throttle: -1 })
+assert.ok(ship.turn > 0 && ship.turn < 1)
+assert.ok(ship.airspeed < 30 && ship.airspeed > ship.order)
+for (let i = 0; i < 900; i++) run({})
+near(ship.heading, 2, 0.001)
+run({ steer: -1 })
+assert.ok(!ship.holdHeading && ship.holdAltitude && ship.turn < 0)
+const yaw = ship.heading
+run({ lift: 1 })
+assert.ok(!ship.holdAltitude && ship.climb > 0 && ship.heading < yaw)
+ship.gyro = false
+assert.equal(hold(ship, 'heading', true), false)
+assert.equal(hold(ship, 'altitude', true), false)
+ship.airspeed = 0
+assert.equal(motion(ship, winds.calm).track, null)
+console.log('Verified wind triangle, inertia, hold takeover, north crossing and response at both scales.')
