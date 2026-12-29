@@ -815,6 +815,7 @@ export function passageControl({
   return {
     enter,
     latestSave,
+    hasSession: files.hasSession,
     orbitFloor,
     cancelShot: cameraRun.cancel,
     target() {

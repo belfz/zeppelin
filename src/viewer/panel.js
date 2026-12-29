@@ -1,5 +1,6 @@
 import {
   createIcons,
+  FolderDown,
   Layers,
   Package,
   ShipWheel,
@@ -19,6 +20,7 @@ import {
   ArrowUpRight,
 } from 'lucide'
 import layout from './panel.html?raw'
+import { offerTransfers, showTransfer } from './transfer.js'
 import { cutaway } from './tour.js'
 import './panel.css'
 import './tour.css'
@@ -34,6 +36,7 @@ export function panel() {
   document.body.append(root)
   createIcons({
     icons: {
+      FolderDown,
       Layers,
       Package,
       ShipWheel,
@@ -56,6 +59,8 @@ export function panel() {
   })
   const $ = (q) => root.querySelector(q)
   const guide = $('#viewer-guide')
+  offerTransfers($('#viewer-saves'))
+  $('#local-files').onclick = showTransfer
   const dial = $('#sun-dial')
   const toggle = $('#show-time')
   const time = $('#viewer-time')
@@ -104,7 +109,14 @@ export function panel() {
       tour.manual()
     })
     window.addEventListener('keydown', (e) => {
-      if (guide.open || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+      if (
+        document.querySelector('dialog[open]') ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.defaultPrevented
+      )
+        return
       if (e.key === 'Escape' && !dial.hidden) show(false, true)
       else if (e.key.toLowerCase() === 't') show(dial.hidden, true)
       else if (e.target === time) return

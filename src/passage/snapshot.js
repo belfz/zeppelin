@@ -12,10 +12,9 @@ import { assignCargo, preview, marks } from './stowage.js'
 import { balance, weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
 import { validTimes } from './journey.js'
+import { format, version, readPacket } from '../save-file.js'
+export { format, version, fileLimit } from '../save-file.js'
 
-export const format = 'aurelia.alpine'
-export const version = 1
-export const fileLimit = 4 * 1024 * 1024
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
 const number = (x, lo = 0, hi = Number.MAX_SAFE_INTEGER) => Number.isFinite(x) && x >= lo && x <= hi
 const whole = (x, lo, hi) => Number.isSafeInteger(x) && number(x, lo, hi)
@@ -456,28 +455,13 @@ function validateCabin(data, r, nav, checkpoint) {
 }
 
 export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav }) {
-  if (typeof raw !== 'string' || raw.length > fileLimit) throw Error('Save file missing or too large.')
-  let packet
-  try {
-    packet = JSON.parse(raw, (k, v) => {
-      if (['__proto__', 'constructor', 'prototype'].includes(k)) throw Error()
-      return v
-    })
-  } catch {
-    throw Error('Unreadable file. Choose an Aurelia JSON save.')
-  }
-  if (packet?.format !== format) throw Error('This is not an Alpine freight save.')
-  if (packet.version !== version)
-    throw Error('Unsupported save version. Choose another file or a port checkpoint.')
+  const packet = readPacket(raw)
   const { slot, state: r, cabin, savedAt } = packet
   // Original v1 voyages always used automatic compression, even at 1×.
   if (isObject(r)) {
     if (!Object.hasOwn(r, 'compression')) r.compression = true
     if (!Object.hasOwn(r, 'crash')) r.crash = false
   }
-  // The player's wall clock belongs to the file, never to the flight.
-  // Original v1 exports carry no timestamp and remain usable.
-  check(savedAt === undefined || whole(savedAt, 0, Date.UTC(9999, 11, 31, 23, 59, 59, 999)), 'save date')
   check(
     ['voyage', 'port'].includes(slot) &&
       isObject(r) &&

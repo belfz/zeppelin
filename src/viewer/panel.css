@@ -75,6 +75,31 @@ svg.lucide {
   touch-action: none;
   cursor: grab;
 }
+#viewer-saves {
+  color: var(--gold);
+  padding: 0 15px;
+  font-size: 14px;
+}
+#local-files {
+  margin-top: 5px;
+  margin-right: 4px;
+}
+@media (max-width: 920px) {
+  #viewer-saves {
+    padding: 0;
+  }
+  #viewer-saves span {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  header:has(#viewer-saves:not([hidden])) {
+    gap: 6px;
+  }
+  header:has(#viewer-saves:not([hidden])) .brand img {
+    display: none;
+  }
+}
 #view:active {
   cursor: grabbing;
 }

@@ -7,6 +7,7 @@ import { propellers } from '../propellers.js'
 import { viewingModel } from './model.js'
 import { previewSky } from './lighting.js'
 import { orbit } from './orbit.js'
+import { showTransfer } from './transfer.js'
 import { panel } from './panel.js'
 
 export async function start(cover) {
@@ -76,7 +77,9 @@ export async function start(cover) {
     lost = true
     visibility()
     cover.hidden = false
-    cover.innerHTML = '<span>Graphics interrupted</span><button>Reload viewer</button>'
+    cover.innerHTML =
+      '<span>Graphics interrupted</span><button>Reload viewer</button><button>Saved passages</button>'
+    cover.lastElementChild.onclick = showTransfer
     cover.querySelector('button').onclick = () => location.reload()
   })
   if (document.hidden)

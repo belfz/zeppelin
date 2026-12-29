@@ -1,0 +1,124 @@
+#transfer {
+  box-sizing: border-box;
+  width: min(
+    438px,
+    calc(100% - max(28px, env(safe-area-inset-left) + env(safe-area-inset-right) + 24px))
+  );
+  max-height: calc(100% - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 28px);
+  padding: clamp(16px, 5vw, 25px);
+  overscroll-behavior: contain;
+  border-radius: 20px;
+  background: #0e2235;
+  color: #fff9ed;
+  border: 1px solid #fff4;
+  font:
+    500 15px/1.53 'Manrope Variable',
+    system-ui,
+    sans-serif;
+  box-shadow: 0 12px 32px #0717264d;
+}
+#transfer::backdrop {
+  background: #061424aa;
+}
+#transfer h2 {
+  margin: 4px 72px 22px 0;
+  font:
+    500 20px/1.32 Cinzel,
+    Georgia,
+    serif;
+  letter-spacing: 0.04em;
+}
+#transfer p {
+  color: #dae6f1;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+#transfer form {
+  float: right;
+  margin: -6px -6px 0 0;
+}
+#transfer button {
+  min-height: 46px;
+  padding: 7px 12px;
+  font:
+    700 13px/1.4 'Manrope Variable',
+    system-ui,
+    sans-serif;
+  border: 1px solid #fff5;
+  border-radius: 24px;
+  color: inherit;
+  background: #061624;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#transfer button:focus-visible {
+  outline: 3px solid #ffdc96;
+  outline-offset: 3px;
+}
+#local-slots {
+  clear: both;
+  margin: 16px 0;
+}
+#local-slots section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid #fff3;
+}
+#local-slots section:first-child {
+  border-top: 1px solid #fff3;
+}
+#local-slots section div {
+  flex: 1;
+}
+#local-slots section strong {
+  display: block;
+}
+#local-slots time,
+#local-slots span {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+  line-height: 1.55;
+  color: #c7d7e8;
+}
+#transfer [data-export] {
+  background: #ffe0a6;
+  color: #102334;
+}
+#transfer [role='status'] {
+  color: #ffdc95;
+}
+#transfer [role='status']:empty {
+  display: none;
+}
+@media (max-width: 365px) {
+  #local-slots section {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #transfer h2 {
+    font-size: 18px;
+  }
+}
+@media (max-height: 500px) and (min-width: 535px) {
+  #transfer {
+    width: min(640px, calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 26px));
+    padding: 14px 20px;
+  }
+  #transfer h2 {
+    margin-bottom: 10px;
+    font-size: 18px;
+  }
+  #transfer p {
+    margin: 8px 0 0;
+    font-size: 13px;
+  }
+  #local-slots {
+    margin: 10px 0;
+  }
+  #local-slots section {
+    padding: 7px 0;
+  }
+}

@@ -6,6 +6,15 @@
       Aurelia<span>LZ 131 <i></i> 250 M</span>
     </h1>
   </div>
+  <button
+    id="viewer-saves"
+    aria-label="Export saved passages"
+    aria-haspopup="dialog"
+    title="Export saved passages"
+    hidden
+  >
+    <i data-lucide="folder-down"></i><span>Saved passages</span>
+  </button>
   <p id="tour-caption" aria-live="polite" hidden><strong></strong><span></span></p>
   <button id="reset-view" title="Reset view (R)" aria-label="Reset view">
     <i data-lucide="rotate-ccw"></i>
@@ -77,6 +86,8 @@
     Exterior to return to your original angle.
   </p>
   <label for="moving"><input type="checkbox" id="moving" /> Animate propellers and tail</label>
+  <p>The full game needs a keyboard and mouse. You’ll be asked before the larger download.</p>
+  <button id="local-files" aria-haspopup="dialog">Saved passages</button>
   <a id="game-options" href="?experience=choose"
     >Full game options <i data-lucide="arrow-up-right"></i
   ></a>

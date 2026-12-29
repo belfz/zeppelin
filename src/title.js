@@ -1,4 +1,5 @@
 import { PerspectiveCamera, MathUtils } from 'three'
+import { device, preference } from './experience.js'
 import { skySampler } from './astronomy.js'
 import { origin, VoyageClock } from './voyage-clock.js'
 import { meter } from './exposure.js'
@@ -46,6 +47,26 @@ export function titleScreen({ passage, ambience, standby, play, redraw }) {
   const help = $('#guide')
   const feedback = $('#menu-status')
   const resume = $('[data-title=continue]')
+  // The download selector is a served feature. A portable file should
+  // never navigate away to a viewer that it doesn't contain.
+  if (document.body.dataset.experience === 'desktop') {
+    const optedIn = new URL(location.href).searchParams.get('experience') === 'desktop'
+    $('[data-title=model]').hidden = !(device() || optedIn || preference().read() === 'desktop')
+  }
+  function returnToModel() {
+    const url = new URL(location.href)
+    url.searchParams.set('experience', 'viewer')
+    if (passage.hasSession()) {
+      // Keep the game tab open if quota or storage permissions prevented a
+      // save reaching disk. Its in-memory copy stays available in Load Game.
+      window.open(url.href, '_blank', 'noopener')
+      feedback.textContent =
+        'This tab holds a temporary save. Use Load Game → Export JSON before closing it.'
+      return
+    }
+    preference().write('viewer')
+    location.assign(url)
+  }
   const bindings = ['volume-control', 'render-control', 'adapt-control', 'exposure-control'].map(
     (id) => {
       const node = document.getElementById(id)
@@ -175,6 +196,7 @@ export function titleScreen({ passage, ambience, standby, play, redraw }) {
     feedback.textContent = ''
     const which = el.dataset.title
     if (which === 'sandbox') return leave()
+    if (which === 'model') return returnToModel()
     // Native dialogs restore focus before firing close. Keep the menu
     // inert until that event has rechecked saves and restored the controls.
     busy = menu.inert = true

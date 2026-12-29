@@ -1,5 +1,6 @@
 import { device, preference, selectExperience } from './experience.js'
 import './entry.css'
+import { offerTransfers, showTransfer } from './viewer/transfer.js'
 
 // Stay opt-in until both the guided cutaway and save export are available.
 const released = false
@@ -19,12 +20,18 @@ function choose() {
     <p>Full game includes the flight deck, freight voyages and Sandbox Mode.</p>
     <p>Large download · Allow up to 85 MB. Use a keyboard and mouse for the full controls. Tablet play is experimental.</p>
     <button id="start-game">Download full game</button>
-    <button id="start-viewer">Explore the model</button>`
+    <button id="start-viewer">Explore the model</button>
+    <button id="take-saves" hidden>Export saved passages</button>`
   cover.replaceChildren(box)
   const game = box.querySelector('#start-game')
   const viewer = box.querySelector('#start-viewer')
-  game.onclick = () => launch('desktop', true)
-  viewer.onclick = () => launch('viewer', true)
+  const stop = offerTransfers(box.querySelector('#take-saves'))
+  function select(choice) {
+    stop()
+    launch(choice, true)
+  }
+  game.onclick = () => select('desktop')
+  viewer.onclick = () => select('viewer')
   viewer.focus()
 }
 
@@ -51,6 +58,10 @@ async function launch(choice, explicit = false) {
       '<img src="/mark.svg" alt="" /><span>Unable to start Aurelia</span><p>Check your connection and WebGL 2 support.</p><button>Retry</button>'
     cover.querySelector('button').focus()
     cover.querySelector('button').onclick = () => location.reload()
+    const files = document.createElement('button')
+    files.textContent = 'Saved passages'
+    files.onclick = showTransfer
+    cover.append(files)
   }
 }
 

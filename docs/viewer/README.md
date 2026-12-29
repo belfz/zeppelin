@@ -14,6 +14,10 @@ The automatic choice stays on the full game during development. For release, pho
 
 **Offline.** `npm run build` creates the hosted application and a separate, complete `dist/Aurelia.html`. The latter uses one static game entry with embedded assets. It never consults mobile preferences or loads a module over the network. The measurement build also retains its fixed desktop entry.
 
+## Existing saves
+
+Use the gold folder to [copy a voyage or a port checkpoint to a computer](transfer/README.md). The same export is available from the download selector before loading a model. From an opted-in game, return via **Main Menu → Model Viewer**.
+
 ## Before the split
 
 [Cold request and timing log](desktop.json) for the full game at `1a23675`. Chromium 159.0.8154.113 with ANGLE Metal on an Apple M1 Max. Each run uses a clean context, disabled HTTP cache, Vite production preview on loopback, touch emulation and a 3× device scale. The full game caps the initial drawing buffer at 1.5×. These are desktop measurements. They say little about phone thermals or cellular download time.

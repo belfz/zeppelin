@@ -16,6 +16,7 @@ Both slots keep **Collision mode** and **Time compression**. Earlier files start
 
 - **Voyage save** keeps the order, cargo, position, wind, controls, equipment, repair and fuel. It also tracks where you stood, the cabin doors and the electrical circuits. A saved interior position obstructed by a fitting returns you to the pilots’ cabin. Orbit views open at the usual camera angle. A held key or finger is always released.
 - **Port checkpoint** opens a safe moored ship in the freight office. An empty checkpoint slot records the initial port before the first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
+- **Switching devices** works through [a file transfer from the lightweight viewer](../viewer/transfer/README.md). Use the same browser and site address that held the original save.
 - **Export JSON** makes a portable copy of the active game or either save. Use **Import JSON** after moving to another browser, another serving address or the offline file. Loading while already sailing asks before replacing current progress. To keep an imported voyage in your browser, save it after opening.
 - **Storage blocked or full** leaves a session copy in the current tab. Export before closing or reloading. The existing local checkpoint survives a failed write. A damaged slot can be bypassed with the other slot or a file. Invalid files never replace the active game.
 

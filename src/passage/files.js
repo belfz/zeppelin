@@ -1,17 +1,11 @@
 import { cannotSave, fileLimit } from './snapshot.js'
+import { caption, download, stamp } from '../save-file.js'
 import { archive } from './storage.js'
 import { clockTime, distance } from './readings.js'
 import { ports } from './route.js'
 import { button } from './book.js'
 import './files.css'
 
-const caption = (slot) => (slot === 'port' ? 'Port checkpoint' : 'Voyage save')
-const local = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-function stamp(savedAt) {
-  if (savedAt === undefined) return '<span class="save-time">Save time unavailable</span>'
-  const instant = new Date(savedAt).toISOString()
-  return `<time class="save-time" datetime="${instant}">Saved ${local.format(savedAt)} · local</time>`
-}
 function description(r) {
   const loc = r.port
     ? ports[r.port].name + ' · Moored'
@@ -36,13 +30,6 @@ function line({ id, trip, session, invalid, slot, savedAt }) {
   </section>`
 }
 
-function download(raw, r) {
-  const link = document.createElement('a')
-  link.download = 'Aurelia-' + (r.job?.id || r.port) + '-' + r.steps + '.json'
-  link.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }))
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-}
 export function saveDesk({
   plan,
   chartRelief,
@@ -300,6 +287,7 @@ export function saveDesk({
   return {
     checkpoint,
     hasSaves: vault.hasSaves,
+    hasSession: vault.hasSession,
     latest,
     resume,
     lastSave,

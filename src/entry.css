@@ -64,6 +64,9 @@ body {
   cursor: pointer;
   touch-action: manipulation;
 }
+#loading button[hidden] {
+  display: none;
+}
 #loading button + button {
   background: #0a1e3255;
   color: inherit;
