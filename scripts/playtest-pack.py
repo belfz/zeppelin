@@ -43,6 +43,12 @@ Pick a file from Saved passages. Press P to pause when you arrive.
 06  Crosswind     Check the track as the wind eases.
 07  Missed        Request a circuit and try a second approach.
 
+The Impact exercises folder contains five separate flight drills.
+Load these the same way. Leave the controls alone for 7 to 13 seconds.
+Ground, ridge, water and drift lead to contact. Near-miss levels off
+just above the water. Use B to take the helm and hold Up to climb.
+Escape pauses. Space skips the impact. No crash restores reserve lift.
+
 Use a fresh browser profile or export your own saves first. Importing a
 file leaves the previous slots alone. Completing or releasing an order
 or fitting equipment updates the port checkpoint.
@@ -53,6 +59,9 @@ or fitting equipment updates the port checkpoint.
         raise SystemExit("Expected the seven saved passages.")
     for path in samples:
         files["Saved passages/" + path.name] = path.read_bytes()
+    for name in ("ground", "ridge", "water", "drift", "near-miss"):
+        sample = docs / "incidents" / (name + ".json")
+        files["Impact exercises/" + sample.name] = sample.read_bytes()
 else:
     target = output / "Aurelia-Alpine-Express.zip"
     sheet = (docs / "first-watch.html").read_text(encoding="utf-8")

@@ -107,6 +107,7 @@ export function recover(run) {
   run.port = j.origin
   unload(run, j)
   run.ship = equip(alongside(run.from), 0)
+  run.resetContact()
   run.clock.setObserver(observerAt(run.ship))
   run.helm = run.assisting = false
   run.line = run.loop = null

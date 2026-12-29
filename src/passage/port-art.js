@@ -227,8 +227,9 @@ function pavement(root, uniforms) {
         `,
       )
   }
-  const pad = new T.Mesh(new T.BoxGeometry(347, 0.435, 114), material)
-  pad.position.set(122, apron.surface - 0.435 / 2, 0)
+  const { centre, length, width } = apron.concrete
+  const pad = new T.Mesh(new T.BoxGeometry(length, 0.435, width), material)
+  pad.position.set(centre, apron.surface - 0.435 / 2, 0)
   root.add(pad)
   return boarding
 }

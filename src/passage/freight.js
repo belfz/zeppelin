@@ -4,7 +4,7 @@ import { consume } from './accounts.js'
 import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
 import { Crossing } from './crossing.js'
-import { damp, equip, fly, hold, motion, winds } from './airship.js'
+import { damp, equip, hold, winds } from './airship.js'
 import { observerAt, ramp } from './route.js'
 import { chartEdge } from './navigation.js'
 import { alongside, approach, localWind, masts, voyageRate } from './mooring.js'
@@ -14,7 +14,7 @@ import {
   winch,
   haul,
   slowAhead,
-  patternHeight,
+  approachHeight,
   radioRange,
 } from './approach.js'
 import { ready, reserve } from './logistics.js'
@@ -37,10 +37,8 @@ function clearMast(ship, port, time, dt) {
 }
 
 export class FreightRun extends Crossing {
-  #ground
-  constructor(options, elevation) {
-    super(options, elevation)
-    this.#ground = elevation
+  constructor(options, terrain) {
+    super(options, terrain)
     this.kind = 'freight'
     this.serial = 0
     this.balance = 0
@@ -83,6 +81,7 @@ export class FreightRun extends Crossing {
   transition(phase) {
     this.phase = phase
     this.phaseTime = 0
+    this.warning = null
   }
 
   leave(interlocks) {
@@ -104,8 +103,7 @@ export class FreightRun extends Crossing {
     if (action === 'slow') a.order = slowAhead
     else if (action === 'pattern') {
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
-      if (!hold(a, 'altitude', true, masts[this.to].altitude + patternHeight))
-        return 'Gyropilot offline. Descend by hand.'
+      if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
     } else if (action === 'line') {
       const fix = this.approach
       const why = refusal(fix)
@@ -117,7 +115,7 @@ export class FreightRun extends Crossing {
     } else if (action === 'wave') {
       if (this.fix.range > 8000 && !this.fix.past && this.approach.along > 245)
         return 'Enter the mast area first.'
-      this.loop = circuit(a, this.to, this.#ground)
+      this.loop = circuit(a, this.to, this.terrain.elevation)
       this.passes++
       this.miss = ''
       a.holdHeading = a.holdAltitude = false
@@ -130,9 +128,8 @@ export class FreightRun extends Crossing {
     const a = this.ship
     watch(this)
     const pitch = a.pitch
-    fly(a, this.helm ? input : {}, this.wind, dt, voyage, undefined, response(this.trim))
-    const v = motion(a, this.wind)
-    this.assisting = fieldClearance(a, this.#ground, v, voyage)
+    this.pilot(dt, voyage, input, response(this.trim), fieldClearance)
+    if (this.impact) return
     a.pitchRate = (a.pitch - pitch) / dt
     const f = this.approach
     if (f.along < 0 && !this.miss) {
@@ -147,6 +144,7 @@ export class FreightRun extends Crossing {
   }
 
   step(dt, voyage, input) {
+    if (this.impact) return
     record(this, input)
     this.phaseTime += dt
     finishAction(this)
@@ -163,7 +161,7 @@ export class FreightRun extends Crossing {
       }
     } else if (this.phase === 'cruise') this.navigate(dt, voyage, input)
     else if (this.phase === 'circuit') {
-      if (flyCircuit(a, this.loop, this.to, voyage, dt, this.#ground)) {
+      if (flyCircuit(a, this.loop, this.to, voyage, dt, this.terrain.elevation)) {
         this.loop = null
         a.pitchRate = 0
         hold(a, 'heading', true)
@@ -178,8 +176,9 @@ export class FreightRun extends Crossing {
       this.job.captured = this.clock.utcMs
       this.ship.gyro = ['healthy', 'powered'].includes(this.gyropilot.state)
     }
-    if (underway) consume(this, voyage)
     this.distance += Math.hypot(a.s - s, a.t - t)
+    if (this.impact) return
+    if (underway) consume(this, voyage)
     if (this.compression) this.rate = this.automaticRate()
   }
 }

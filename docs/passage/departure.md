@@ -28,7 +28,7 @@ These handovers match across 420 kg optics and 2,600 kg bearings, calm and cross
 | Crosswind to Valdora | 673 | 674 | +1 s |
 | Crosswind to Seeburg | 670 | 673 | +3 s |
 
-The yard assist is 33 seconds shorter. In the scripted run the captain spends those seconds turning under power, mostly near 1×. The destination radio, descent, catch limits and winch are unchanged. Extra manoeuvring can change the rounded fuel charge by a mark.
+The yard assist is 33 seconds shorter. In the scripted run the captain spends those seconds turning under power, mostly near 1×. The destination radio, descent, catch limits and winch are unchanged with the default No crash setting. If you select Crash, use the [staged descent](incidents/README.md#approach) to clear the foothills. Extra manoeuvring can change the rounded fuel charge by a mark.
 
 ## Reproduce the checks
 

@@ -59,6 +59,12 @@ Press **Esc** or tap **Pause** and use **Time compression** before departure or 
 
 The route is always 300 km. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. Each minute of cruise covers 1.8 km at 1× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
 
+### Choose the risk
+
+**Pause → Collision mode** starts at **No crash**. Reserve lift helps clear the ground. **Crash** turns that lift off, even off the bridge. Listen for a two-tone horn and watch for **Terrain** or **Water**. The forecast shows approximate seconds of real playing time. Press **B** to take the helm and hold **↑** to climb. The chart keeps moving.
+
+Try the [impact exercises](incidents/README.md) to compare a water strike with a 2.61 m near miss. A collision ends the attempt. Skip with **Space** or the on-screen button. Practice can restart immediately. A freight captain can reload or recover at the departure port without paying a fee.
+
 | Silver Pass, airborne | From the starboard windows |
 | --- | --- |
 | ![Silver Pass](pass-orbit.jpg) | ![Promenade](pass-window.jpg) |
@@ -85,13 +91,14 @@ For a map of the code, [follow a tick, an order and a restore](development.md).
 
 - The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.
 - Controls, machinery and walking advance in real seconds. The route and UTC integrate a common fractional multiplier in 60 Hz simulation steps. At 20×, 60 real seconds at 30 m/s cover 36 km. Navigation and lighting use the same observer. Pausing, hiding the page or changing between inspection and passage disconnects the previous frame timestamp.
-- The fictional terrain uses a local 128 m elevation and water grid. Rebuild with `.venv/bin/python model/relief.py`. Seven rings share vertices as they recenter. Trees and settlements are instanced by valley. No map tiles, location services or network are needed. The reserve lift protects against terrain, without steering. The edge of the training strip ends the exercise after a warning.
+- The fictional terrain uses a local 128 m elevation and water grid. Rebuild with `.venv/bin/python model/relief.py`. Seven rings share vertices as they recenter. Trees and settlements are instanced by valley. No map tiles, location services or network are needed. In No crash mode, reserve lift protects against terrain without steering. The edge of the training strip ends the exercise after a warning.
 - Engine order, climb and turn rates are tuned for play. The helmsman's needles use the Blender pivots and original scale artwork. The chart and sky are live. Fine terrain, buildings, water and landing areas are scenic approximations.
 
 ### Checks
 
 Run `npm test`, `npm run build` and `npm run test:browser`. Then run the following.
 
+- `node scripts/impact-offline.mjs` covers both shipping builds with active sound, muted touch, reduced motion and disabled storage. [See the collision tests](incidents/README.md#checks).
 - `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
 - `node scripts/helm-review.mjs` and the same command with `--touch` check switching views, resuming at the wheel outside, a rejected fast pass, taking the line and stepping away.
 - `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. On the [recorded walk](runs/walk.json), 5.35 real seconds advanced UTC by 107.00 s. The ship covered 3,193 m along the route, drifted from 102 to 112 m right of course and settled from 2,071 m to 2,063 m as the height hold took effect.

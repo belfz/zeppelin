@@ -12,6 +12,8 @@ When an order is active, **P → Exit to viewer** lets you save before leaving. 
 
 ![The captain's log with a voyage and a port checkpoint](saved.jpg)
 
+Both slots keep **Collision mode** and **Time compression**. Earlier files start with reserve lift and automatic pacing. A collision never writes a slot. **Load last save** reopens the most recent valid saved time, including a file imported in this tab. An undated import is available when there is no newer dated save. **Recover at port** releases the order with no credit or charge and preserves both slots. Save the recovered state manually to keep it.
+
 - **Voyage save** keeps the order, cargo, position, wind, controls, equipment, repair and fuel. It also tracks where you stood, the cabin doors and the electrical circuits. A saved interior position obstructed by a fitting returns you to the pilots’ cabin. Orbit views open at the usual camera angle. A held key or finger is always released.
 - **Port checkpoint** opens a safe moored ship in the freight office. An empty checkpoint slot records the initial port before the first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
 - **Export JSON** makes a portable copy of the active game or either save. Use **Import JSON** after moving to another browser, another serving address or the offline file. Loading while already sailing asks before replacing current progress. To keep an imported voyage in your browser, save it after opening.

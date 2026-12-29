@@ -1,6 +1,9 @@
 import { clamp, mix } from './route.js'
 
 export const grid = { step: 128, width: 3072, height: 640, s: -46080, t: -40960 }
+// Spacing and diagonal of the full-detail ring under the ship. The GPU
+// samples relief at the vertices and draws two flat triangles per square.
+export const groundStep = 12
 
 // Two bytes per post from model/relief.py. Unpack to linear metres before
 // interpolation so the CPU, the chart and the GPU agree at the treeline.
@@ -21,6 +24,7 @@ export function readRelief(bytes) {
     )
   }
   return {
+    airports: true,
     // All possible posts (multiples of 8 or 16 m on land, 6 m at the
     // shore) are lossless in RG16F. Filtering the high and low bytes of
     // a height separately causes terracing on some mobile GPU samplers.
@@ -36,6 +40,18 @@ export function readRelief(bytes) {
     },
     elevation: (s, t) => sample(s, t, elevation, 0),
     waterline: (s, t) => sample(s, t, water, 1),
+    // Every visible vertex is a convex combination of four chart posts.
+    // Their maximum bounds every triangle in the requested rectangle.
+    ceiling(s0, t0, s1, t1) {
+      const i = clamp(Math.floor((s0 - grid.s) / step), 0, width - 2)
+      const j = clamp(Math.floor((t0 - grid.t) / step), 0, height - 2)
+      const u = clamp(Math.ceil((s1 - grid.s) / step), 1, width - 1)
+      const v = clamp(Math.ceil((t1 - grid.t) / step), 1, height - 1)
+      let peak = 0
+      for (let y = j; y <= v; y++)
+        for (let x = i; x <= u; x++) peak = Math.max(peak, bytes[2 * (y * width + x)])
+      return elevation[peak]
+    },
   }
 }
 

@@ -490,6 +490,8 @@ async function start() {
       // The loss sequence owns the camera until retry or exit.
     } else if (flight.active) {
       scout.update(dt, sky)
+    } else if (passage.trip?.impact) {
+      ambience.update(walk, passage.trip.ship, passage.target().position)
     } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, passage.blocked ? 0 : dt)

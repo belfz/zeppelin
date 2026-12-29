@@ -17,6 +17,7 @@ export const winds = {
   calm: { s: 0, t: 0 },
   crosswind: { s: 0, t: 2.4 },
 }
+export const hingeLimits = { yaw: 24 * deg, pitch: 22 * deg }
 
 export function equip(ship, speed = route.cruise) {
   Object.assign(ship, {
@@ -100,8 +101,9 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
     ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -climbLimit, climbLimit)
     : lift * climbLimit
   ship.climb = damp(ship.climb, vertical, 1.45, dt)
-  ship.altitude = clamp(ship.altitude + ship.climb * voyage, 0, tuning.ceiling)
-  if (ship.altitude === 0 || ship.altitude === tuning.ceiling) ship.climb = 0
+  const floor = tuning.floor ?? 0
+  ship.altitude = clamp(ship.altitude + ship.climb * voyage, floor, tuning.ceiling)
+  if (ship.altitude === floor || ship.altitude === tuning.ceiling) ship.climb = 0
   ship.pitch = damp(ship.pitch, ship.climb * 0.85 + (load?.pitch ?? 0), 1.35, dt)
   ship.roll = damp(ship.roll, ship.turn * 0.86 + (load?.list ?? 0), 1.12, dt)
   const ground = motion(ship, wind)

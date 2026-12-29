@@ -46,7 +46,7 @@ export function chartPage(trip) {
       ${button('plot', 'Set heading &nbsp; C', 'gold')}
       ${button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
 }
-export function chartReadings(book, trip, nav = trip.fix) {
+export function chartReadings(book, trip, nav = trip.fix, touch = false) {
   const fix = book.querySelector('#chart-fix')
   const rows = chartFix(trip, nav)
   if (!fix.childElementCount)
@@ -54,8 +54,11 @@ export function chartReadings(book, trip, nav = trip.fix) {
   rows.forEach(([, v], i) => print(fix.children[i].lastChild, v))
   const status = book.querySelector('#chart-watch')
   const [title, detail] = chartWatch(trip, nav)
-  print(status.firstChild, title)
-  print(status.lastChild, detail)
+  const alert = contactTime(trip.warning)
+  print(status.firstChild, alert || title)
+  const climb = touch ? 'Take the helm · Hold + to climb' : 'B to take the helm · ↑ to climb'
+  print(status.lastChild, alert ? climb : detail)
+  status.classList.toggle('danger', !!alert)
   const fault = !trip.ship.gyro && trip.phase === 'cruise'
   status.classList.toggle('fault', fault)
   const manual = ['practice', 'cruise'].includes(trip.phase)
@@ -63,7 +66,7 @@ export function chartReadings(book, trip, nav = trip.fix) {
   plot.hidden = !trip.helm || !manual || fault
   plot.disabled = nav.steer == null
   book.querySelector('[data-action=find-board]').hidden = !fault
-  book.querySelector('[data-action=bridge]').hidden = trip.helm || !manual
+  book.querySelector('[data-action=bridge]').hidden = (trip.helm && !alert) || !manual
 }
 function chartFix(trip, nav) {
   return [
@@ -85,27 +88,57 @@ function chartFix(trip, nav) {
       : []),
   ]
 }
+function contactTime(hazard) {
+  if (!hazard) return ''
+  const subject = hazard.wet ? 'Water' : 'Terrain'
+  const when = hazard.seconds < 1 ? 'now' : 'in ~' + Math.floor(hazard.seconds) + ' s'
+  return subject + ' ' + when
+}
+
+export function terrainWarning(trip, touch = false) {
+  if (!trip.warning) return ''
+  const action = trip.helm ? (touch ? 'Climb +' : 'Climb ↑') : touch ? 'Return to helm' : 'Helm B'
+  return contactTime(trip.warning) + ' · ' + action
+}
+
 const pace = (trip) =>
   trip.compression
     ? ['On · Automatic', 'Up to 20× in open cruise']
     : ['Off · Real time', '1× for the entire passage']
 
+function collision(trip) {
+  if (!trip.crash) return ['No crash', 'Reserve lift keeps you clear']
+  if (['practice', 'cruise'].includes(trip.phase)) {
+    const gap = Math.max(0, Math.floor(trip.clearance))
+    if (gap < 100) return ['Crash', 'Only ' + gap + ' m clear · No rescue lift']
+  }
+  return ['Crash', 'No rescue lift · Contact ends flight']
+}
+
 function voyageOptions(trip) {
   const [state, detail] = pace(trip)
+  const [risk, advice] = collision(trip)
   return `<div class="voyage-options">
     <button type="button" role="switch" data-action="compression" aria-checked="${trip.compression}"
         aria-labelledby="pace-label" aria-describedby="pace-detail">
       <span id="pace-label">Time compression</span><strong>${state}</strong>
       <small id="pace-detail">${detail}</small>
     </button>
+    <button type="button" role="switch" data-action="collision" aria-checked="${trip.crash}"
+        aria-labelledby="risk-label" aria-describedby="risk-detail">
+      <span id="risk-label">Collision mode</span><strong>${risk}</strong>
+      <small id="risk-detail">${advice}</small>
+    </button>
   </div>`
 }
 
 // Keep native Space/Enter handling, focus and scroll position when toggled.
 export function toggleOption(button, trip) {
-  trip.setCompression(!trip.compression)
-  const [state, detail] = pace(trip)
-  button.setAttribute('aria-checked', String(trip.compression))
+  const risk = button.dataset.action === 'collision'
+  if (risk) trip.setCrash(!trip.crash)
+  else trip.setCompression(!trip.compression)
+  const [state, detail] = risk ? collision(trip) : pace(trip)
+  button.setAttribute('aria-checked', String(risk ? trip.crash : trip.compression))
   button.querySelector('strong').textContent = state
   button.querySelector('small').textContent = detail
 }

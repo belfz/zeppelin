@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { clamp, deg } from './route.js'
-import { limits } from './airship.js'
+import { hingeLimits, limits } from './airship.js'
 
 // Blender places both hinges of each pair in the same ship basis. +X
 // points aft, so positive yaw swings the trailing edge to starboard (−Z)
@@ -8,8 +8,8 @@ import { limits } from './airship.js'
 export function tailRig(ship) {
   const surfaces = ship.children.filter((node) => node.userData.tailSurface)
   return (turn, lift) => {
-    const yaw = 24 * deg * clamp(turn, -1, 1)
-    const pitch = 22 * deg * clamp(lift, -1, 1)
+    const yaw = hingeLimits.yaw * clamp(turn, -1, 1)
+    const pitch = hingeLimits.pitch * clamp(lift, -1, 1)
     for (const node of surfaces) {
       if (node.userData.tailSurface === 'rudder') node.rotation.y = yaw
       else node.rotation.z = pitch

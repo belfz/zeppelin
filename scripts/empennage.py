@@ -4,8 +4,7 @@ import itertools
 from math import cos, pi, radians, sin, sqrt
 
 
-def build_tail(mesh, fin_face, tube, tail, wing, metal, iron):
-    hinge = 230.5
+def build_tail(mesh, fin_face, tube, tail, wing, metal, iron, hinge):
     seat = 9.32
     joint = radians(56)
     fittings = (10.15, 12.85, 15.55, 18.25, 20.95)
