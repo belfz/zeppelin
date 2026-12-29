@@ -1,4 +1,5 @@
 import { FreightRun } from './freight.js'
+import { clearApron, outboard } from './apron.js'
 import { Passage, route, ports, otherPort, tick, observerAt } from './route.js'
 import { limits, equip } from './airship.js'
 import { alongside, voyageRate } from './mooring.js'
@@ -402,22 +403,27 @@ function validateCabin(data, r, nav, checkpoint) {
     'view',
   )
   check((data.mode === 'office') === checkpoint && (data.mode === 'helm') === r.helm, 'helm access')
-  if (data.camera !== undefined)
-    check(data.mode === 'helm' && ['exterior', 'cutaway'].includes(data.camera), 'helm camera')
   const w = data.walk
+  if (data.camera !== undefined)
+    check(
+      (data.mode === 'helm' || (data.mode === 'interior' && outboard(w?.level))) &&
+        ['exterior', 'cutaway'].includes(data.camera),
+      'view camera',
+    )
   if (data.mode === 'interior') {
     check(
       isObject(w) &&
-        number(w.x, 0, 250) &&
-        number(w.y, -25, 25) &&
+        (w.level === 'apron'
+          ? Number.isFinite(w.x) && Number.isFinite(w.y) && clearApron(w.x, w.y)
+          : number(w.x, 0, 250) && number(w.y, -25, 25)) &&
         number(w.yaw, -1e8, 1e8) &&
         number(w.pitch, -1.49, 1.49) &&
         flag(w.onBridge) &&
-        [null, 'galley', 'landing', 'boarding', 'stage', 'stair'].includes(w.level),
+        [null, 'galley', 'landing', 'boarding', 'stage', 'stair', 'apron'].includes(w.level),
       'player position',
     )
     check(
-      !w.level || (!w.onBridge && ((r.port && !r.sealed) || !['boarding', 'stage'].includes(w.level))),
+      !w.level || (!w.onBridge && (!outboard(w.level) || (r.phase === 'berth' && r.port && !r.sealed))),
       'deck access',
     )
   } else check(w === null, 'view position')

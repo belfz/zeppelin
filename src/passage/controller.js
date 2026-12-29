@@ -1,4 +1,5 @@
 import { dockCamera } from './camera.js'
+import { fieldName, outboard } from './apron.js'
 import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
 import { fit } from './trim-assist.js'
@@ -115,12 +116,12 @@ export function passageControl({
     clock = $('#route-card span'),
     notice = $('#orders')
   const shortcuts = $('#to-helm')
+  const routeCard = $('#route-card')
   const quay = $('#quay')
   const help = $('dialog')
   let resumeLook = false
   walk.onEscape = () => {
-    if (trip && !book.open && !help.open && !loadingBay.active && $('#list').hidden)
-      show('pause')
+    if (trip && !book.open && !help.open && !loadingBay.active && $('#list').hidden) show('pause')
   }
   help.addEventListener('close', () => {
     if (!page) pauseClock(false)
@@ -253,6 +254,9 @@ export function passageControl({
     access.apply(moored, 5, {})
     displayGame(true)
     if (freight) {
+      // An office or orbit save has no walking position. Don't inherit
+      // a previous captain's place on another airport's boarding steps.
+      walk.go(pilots)
       gearArt.sync(trip.freight)
       if (saved) {
         const valid = cabin.restore(saved.cabin)
@@ -300,7 +304,7 @@ export function passageControl({
   }
   function checkGear() {
     return {
-      aboard: !['boarding', 'stage'].includes(walk.level),
+      aboard: !outboard(walk.level),
       lashings: nav.access.lashed && nav.access.stop === 5,
       hatch: !nav.access.moored,
     }
@@ -418,6 +422,12 @@ export function passageControl({
       if (reason) return report(reason)
       return hatch()
     }
+    if (action === 'apron' && trip?.phase === 'berth' && nav.access.field) {
+      fold()
+      setMode('interior', fieldName)
+      report('Green lamps mark the boarding ramp · Helm takes you back aboard', 5)
+      return
+    }
     if (action === 'hatch') return hatch()
     if (action === 'bridge') return helm()
     if (action === 'find-board') {
@@ -456,7 +466,7 @@ export function passageControl({
       loading = sail.disabled = false
     }
   }
-  $('#route-card').onclick = () => show('chart')
+  routeCard.onclick = () => show('chart')
   shortcuts.onclick = helm
   pause.onclick = () => show('pause')
   document.addEventListener('visibilitychange', () => {
@@ -626,7 +636,10 @@ export function passageControl({
       chartReadings(book, trip, nav)
     }
     if (trip.helm) draw(trip, nav, walk.active)
-    quay.hidden = trip.phase !== 'berth' || (byHoist() && !!loadingProblem(trip))
+    quay.hidden =
+      trip.phase !== 'berth' ||
+      (byHoist() && !!loadingProblem(trip)) ||
+      (!!trip.job && outboard(walk.level))
     if (!quay.hidden) {
       const label = !trip.job
         ? 'Freight office'
@@ -639,6 +652,8 @@ export function passageControl({
               : 'Stow stairs & seal hatch'
       print(quay, label + (touch ? '' : '  ·  K'))
     }
+    const title = trip.phase === 'berth' ? 'Freight office (T)' : 'Chart (T)'
+    if (routeCard.title !== title) routeCard.title = title
     print(
       routeName,
       trip.port

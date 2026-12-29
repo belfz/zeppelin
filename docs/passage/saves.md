@@ -19,6 +19,8 @@ When an order is active, **P → Exit to viewer** lets you save before leaving. 
 
 You can save in flight, during fuse work, during a manual approach and between lifts. Stow or cancel an attached case and leave the hoist first. Finish a jump or ladder climb. Wait for the end of a departure, assisted circuit or mast capture. Once paid, **P → Freight office** returns to the same account. Inspection and airborne practice are separate from freight saves.
 
+At an open berth you can also save on the stairs, on the ramp or anywhere inside the airport ropes. The voyage slot restores your position and viewing direction, even if you switched to an orbit view while ashore. Select **On foot** to return to the same spot. The automatic port checkpoint still opens at the office. Ground positions require the matching moored ship with its stairs down.
+
 ## Checks
 
 The versioned format is plain JSON. The reader validates the forecast, chart, clock, motion, circuit state, signed terms, measured cargo positions, accounts and equipment before restoring the scene. The maximum file size is 4 MiB. This local game has no cloud sync or access to other players’ data.

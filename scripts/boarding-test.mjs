@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector2 } from 'three'
 import { boarding, boardingStep, arrivals, rigPosition } from '../src/boarding.js'
 import { Walk, canStand } from '../src/walk.js'
+import { apron, clearApron, fieldName } from '../src/passage/apron.js'
 
 export function verifyAccess(data, gltf) {
   const nav = structuredClone(data)
@@ -117,7 +118,56 @@ export function verifyAccess(data, gltf) {
   assert.ok(access.apply(false, 5, p))
   assert.ok(canStand(nav, 126, 4.55))
   assert.ok(!access.apply(true, 5, { x: 126, y: 4.55 }))
+  assert.equal(!!plan.field, false)
+  assert.equal(boardingStep(nav, 'apron', 93, -20, canStand), false)
   console.log(
     'Walked A Deck to the stage and back. Verified landing, hoist clearance, hatch interlocks and hold bypass.',
   )
+  // The unmoored viewer has no relief or airport. Even its mooring
+  // preview ends on the planks. Only freight supplies the real apron.
+  assert.ok(access.apply(true, 5, p))
+  assert.equal(boardingStep(nav, 'stage', 93, -13.1, canStand), false)
+  assert.equal(boardingStep(nav, 'apron', 93, -20, canStand), false)
+  access.express(true)
+  assert.ok(access.apply(true, 5, p))
+  p.active = true
+  p.go('Saloon stairs')
+  p.update(camera, 0)
+  function to(axis, target) {
+    const delta = target - p[axis]
+    const keys = axis === 'x' ? ['KeyA', 'KeyD'] : ['KeyS', 'KeyW']
+    pace(keys[Number(delta > 0)], Math.round(Math.abs(delta) / 0.04))
+    assert.ok(Math.abs(target - p[axis]) < 0.021, axis + ' stopped at ' + p[axis] + ' on route to ' + target)
+  }
+  to('y', -0.3)
+  to('x', 93)
+  to('y', -14.4)
+  assert.equal(p.level, 'stage')
+  assert.ok(Math.abs(camera.position.y - 1.66 - plan.ground - apron.surface / 2) < 0.03)
+  to('y', -23)
+  assert.equal(p.level, 'apron')
+  assert.ok(!p.canJump)
+  assert.ok(!access.apply(false, 5, p))
+  assert.ok(Math.abs(camera.position.y - 1.66 - plan.ground - apron.surface) < 0.03)
+  to('x', -27)
+  to('y', 0)
+  assert.equal(p.ladderAction, null)
+  to('y', 42)
+  to('x', 264)
+  to('y', -42)
+  to('x', 93)
+  to('y', -0.3)
+  assert.equal(p.level, 'landing')
+  to('x', 91.05)
+  to('y', -6.77)
+  assert.equal(p.level, null)
+  assert.ok(p.canJump)
+  assert.ok(access.apply(false, 5, p))
+  p.go(fieldName)
+  assert.equal(p.level, null)
+  for (const [x, y] of [
+    [-40, 0], [284, 0], [125, -50], [125, 50], [-8, 0], [93, -11], [93, -6],
+    [126, 4.55], [43, 0], [217, 0], [231, 0], [12, -31], [276, 31], [15, 16], [267, -16],
+  ]) assert.equal(clearApron(x, y), false)
+  console.log('Walked from A Deck around both ends of the ship and back. Verified ramp, perimeter and ground exclusions.')
 }

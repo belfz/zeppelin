@@ -38,6 +38,7 @@ export function dispatchPage(trip) {
     <div class="dispatch-title"><h2>Freight for ${ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong></div>`
   const inspect =
     button('close', 'Inspect port') +
+    (!trip.sealed ? button('apron', 'Walk outside') : '') +
     button('files', 'Save / load') +
     (trip.receipts.length ? button('receipt', 'Last slip') : '')
   if (!request)
@@ -153,7 +154,8 @@ export function receiptPage(trip) {
     </div>
     ${logEntries(r)}
     <p>Hold clear · Tanks full · One spare fuse</p>
-    <div class="foot">${button('close', 'Stay in port')}${!trip.job ? shop(trip) : ''}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
+    <div class="foot">${button('close', 'Stay in port')}${!trip.sealed ? button('apron', 'Walk outside') : ''}
+      ${!trip.job ? shop(trip) : ''}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }
 export function abandonPage(trip) {
   return `<div class="overline">Alpine Express · ${trip.job.id}</div>

@@ -273,14 +273,14 @@ export function countryside(scene, relief, renderer) {
   root.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update({ ship, clock, realSeconds: seconds, elapsed: voyage }, sky) {
+  function update({ ship, clock, realSeconds: seconds, elapsed: voyage, port, sealed }, sky) {
     settlements(ship)
     const locomotive = traffic(ship, voyage)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
     uniforms.lamp.value.set(-x, y, -z)
-    fields(ship, clock.utcMs, seconds)
+    fields(ship, clock.utcMs, seconds, sealed ? null : port)
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))

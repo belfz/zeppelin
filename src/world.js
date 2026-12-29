@@ -256,7 +256,7 @@ export async function makeWorld(renderer, progress) {
   const noon = new T.Color(0xffeed9)
   const cool = new T.Color(0x9ebaea)
   const skyWhite = new T.Color(0xe1ecff)
-  let previousBlackout, previousSky, capturedLight, capturedSky, lastDensity
+  let previousBlackout, previousSky, capturedLight, capturedSky, lastDensity, previousOpenAir
   const access = boarding(ship, nav, deckLighting)
   const freightArt = loadArt(ship, nav, freight, deckLighting)
   let nextProbe = 0,
@@ -268,8 +268,9 @@ export async function makeWorld(renderer, progress) {
   function changed(a, b) {
     return !b || ['diffuse', 'lunar', 'sunset'].some((key) => Math.abs(a[key] - b[key]) > 0.12)
   }
-  function illuminate(sample, mode) {
+  function illuminate(sample, mode, openAir) {
     const walk = mode === 'interior'
+    const shelter = walk ? 1 - openAir : 0
     const light = naturalLight(sample)
     const { daylight, diffuse, solar, lunar } = light
     sky.update(sample, light, renderer.getPixelRatio())
@@ -280,10 +281,10 @@ export async function makeWorld(renderer, progress) {
     sun.intensity = 3.27 * solar
     moonlight.position.fromArray(sample.moon.direction).applyQuaternion(tilt)
     moonlight.intensity = 0.135 * lunar
-    edge.intensity = (walk ? 0.1 : 0.64) * diffuse
+    edge.intensity = T.MathUtils.lerp(0.64, 0.1, shelter) * diffuse
     ambient.color.copy(cool).lerp(skyWhite, diffuse)
-    ambient.intensity = walk ? 0.58 + 0.87 * diffuse : 0.031 + 0.7 * diffuse + 0.054 * lunar
-    scene.environmentIntensity = walk ? 0.28 : 0.65
+    ambient.intensity = T.MathUtils.lerp(0.031 + 0.7 * diffuse + 0.054 * lunar, 0.58 + 0.87 * diffuse, shelter)
+    scene.environmentIntensity = T.MathUtils.lerp(0.65, 0.28, shelter)
     const { settings, circuits } = deckLighting
     if (settings.override && !circuits.tripped) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
@@ -313,7 +314,7 @@ export async function makeWorld(renderer, progress) {
     }
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
-  function update(mode, camera, dt, sample, shipState) {
+  function update(mode, camera, dt, sample, shipState, openAir = 0) {
     const rpm = shipState?.rpm ?? 1
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
     transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
@@ -328,9 +329,11 @@ export async function makeWorld(renderer, progress) {
     // redraw almost every frame even with those rooms outside the view.
     const distant = shipState && mode === 'exterior' && distantExterior(camera.position, distance)
     deckLighting.setView(!distant && (mode !== 'interior' || onDeck), !distant && (mode !== 'interior' || atHelm))
-    if (previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample || lastDensity !== renderer.getPixelRatio()) {
+    if (previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample ||
+        previousOpenAir !== openAir || lastDensity !== renderer.getPixelRatio()) {
       lastDensity = renderer.getPixelRatio()
-      illuminate(sample, mode)
+      illuminate(sample, mode, openAir)
+      previousOpenAir = openAir
       previousSky = sample
       previousBlackout = deckLighting.circuits.tripped
     }

@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three'
+import { outboard } from './apron.js'
 import { decode, loopBuffer } from '../ambience.js'
 import { masts, portRange } from './mooring.js'
 import { clamp, ramp, route } from './route.js'
@@ -6,7 +7,7 @@ import { clamp, ramp, route } from './route.js'
 // Windows admit more of the valley than an enclosed cabin or the hold.
 // Filter and pan only the valley sources, leaving bell and motor cues alone.
 export function aperture(w) {
-  if (!w.active || w.level === 'stage' || w.level === 'boarding') return 1
+  if (!w.active || outboard(w.level)) return 1
   if (w.onBridge) return 0.6
   if (w.x >= 64 && w.x < 94) return 0.12 + 0.72 * ramp(5.5, 12, Math.abs(w.y))
   return 0.16

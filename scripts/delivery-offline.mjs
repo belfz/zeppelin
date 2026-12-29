@@ -124,6 +124,16 @@ try {
   await shot('paid')
   assert.match(await page.locator('#logbook').textContent(), /AL-0001/)
   if (mobile) assert.match(await page.locator('#logbook').textContent(), /AL-0001-2/)
+  await action('apron')
+  await page.locator('#location span').filter({ hasText: 'Airport apron' }).waitFor()
+  await shot('ashore')
+  if (!mobile) await page.keyboard.press('Tab')
+  await use('nav button[data-mode="exterior"]')
+  await use('nav button[data-mode="interior"]')
+  if (!mobile) await page.keyboard.press('Tab')
+  await page.locator('#location span').filter({ hasText: 'Airport apron' }).waitFor()
+  await use('#route-card')
+  await action('receipt')
   await action('dispatch')
   await action('receipt')
   await action('close')
@@ -134,7 +144,7 @@ try {
   console.log(
     'Offline ' +
       (mobile ? 'touch' : 'keyboard') +
-      ' · booking, departure, capture, receipt, return offer and inspection.',
+      ' · booking, departure, capture, receipt, apron, return offer and inspection.',
   )
 } catch (e) {
   await shot('problem')
