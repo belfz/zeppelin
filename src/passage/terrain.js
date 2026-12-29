@@ -6,6 +6,8 @@ import { shipDirection } from '../voyage-clock.js'
 import { deg, route } from './route.js'
 import { portArt } from './port-art.js'
 import { villages } from './villages.js'
+import { cloudbank } from './cloudbank.js'
+import { wayside } from './wayside.js'
 import { grid } from './relief.js'
 
 // Seven nested square grids. The moving outer edge collapses odd vertices
@@ -96,6 +98,8 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   ${common}
   uniform float diffuse, solar, sunset, lunar, day, time;
+  uniform vec4 bridge, packet;
+  uniform vec2 span;
   vec4 noiseAt(vec2 st, float metres) {
     return texture2D(grain, st / (512. * metres));
   }
@@ -125,54 +129,82 @@ const fragmentShader = /* glsl */ `
     vec2 slope = vec2(land(p-dx.xy)-land(p+dx.xy),land(p-dx.yx)-land(p+dx.yx))/172.;
     float grade = length(slope);
     float angle = 1. - smoothstep(.19,.62,grade + mottle * .45);
-    float crag = (1.-angle)*.46 + .08;
-    vec2 rough = (tuft.rg-.5)*.8 + (detail.rg-.5) + (speck.rg-.5)*.32;
+    // Break the uniform grey faces into tilted strata, gullies and scree.
+    // Limit the high frequencies on distant snow so it stays still in motion.
+    float crag = (1.-angle)*.39 + .06;
+    float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
+    vec4 seam = noiseAt(vec2(p.x-p.y*.48+mottle*53.,stratum*6.),98.);
+    vec2 rough = (tuft.rg-.5)*.65 + (seam.gb-.5)*.75 + (detail.rg-.5)*.48;
     vec3 n = normalize(vec3(slope.x + crag*rough.x,1.,slope.y + crag*rough.y));
     float vegetation = 1.-smoothstep(1670.,2030.,height + mottle*730.);
-    float snow = smoothstep(2110.,2310.,height + mottle*1000. + 165.*n.x - 390.*grade);
-    float wood = vegetation * smoothstep(.2,.52,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
+    float snow = smoothstep(2040.,2240.,height + mottle*580. + 115.*n.x - 440.*grade + 132.*seam.g);
+    float wood = vegetation * smoothstep(.24,.52,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
     float field = (1. - smoothstep(.05,.24,grade))*vegetation;
     // The cultivated valley floor follows two oblique cadastral grids.
     vec2 uv = mat2(.88,.47,-.47,.88) * p / vec2(216.,92.) + wide.xy*.35;
+    uv.x += texture2D(grain,vec2(.5,floor(uv.y)+.5)/512.).b * 2.;
     vec4 crop = texture2D(grain,(floor(uv)+.5)/512.);
     vec2 edge = abs(fract(uv)-.5);
-    float verge = smoothstep(.47,.5,max(edge.x,edge.y)) * (1.-smoothstep(2800.,8500.,distanceM));
+    float verge = smoothstep(.474,.5,max(edge.x,edge.y)) * (1.-smoothstep(2800.,8500.,distanceM));
+    float rows = sin(dot(p, crop.g>.58 ? vec2(-.652,.347) : vec2(.37,.697)))*.045;
     vec3 meadow = mix(vec3(.47,.51,.28),vec3(.69,.64,.405),fold.r*.62 + .18);
     vec3 farm = mix(vec3(.33,.435,.235),vec3(.78,.68,.39),crop.x*.73+crop.y*.22);
-    farm *= 1.-.24*verge;
+    farm *= 1.-.29*verge + rows*(1.-smoothstep(700.,2100.,distanceM));
     vec3 ground = mix(meadow, farm, field);
-    ground = mix(ground,vec3(.108,.241,.179) + vec3(.065,.05,.01)*tuft.g, wood);
-    vec3 stone = mix(vec3(.29,.295,.33), vec3(.63,.586,.53), wide.a*.69+fold.g*.3);
+    ground = mix(ground,vec3(.091,.215,.151) + vec3(.093,.084,.032)*tuft.g, wood);
+    vec3 stone = mix(vec3(.21,.245,.31), vec3(.65,.598,.533), wide.a*.53+fold.g*.24+seam.r*.23);
+    stone *= 1. + .14*(seam.b-.5) - .18*smoothstep(.71,.91,seam.r);
     ground = mix(stone,ground,angle * vegetation);
-    ground = mix(ground,vec3(.91,.947,.985),snow);
-    ground *= 1. + mottle*.75 + .17*(detail.b-.5) + .13*(speck.a-.5);
+    ground = mix(ground,mix(vec3(.68,.785,.914),vec3(.975,.992,1.),.24+.76*n.y),snow);
+    float textureGain = mix(.36,1.,vegetation)+.33*wood;
+    ground *= 1. + textureGain*(mottle*.69 + .17*(detail.b-.5) + .10*(speck.a-.5));
     // A narrow railway and a lighter towpath follow the water on both banks.
     float road = abs(water - 116. - (tuft.g-.5)*17.);
     float rail = abs(water - 57.);
     ground = mix(ground,vec3(.82,.745,.58),(1.-smoothstep(1.,11.,road))*angle*.74);
     ground *= 1. - (1.-smoothstep(1.,7.,rail))*angle*.51;
     float sun = max(0., dot(n,lamp)) * vShadow;
+    // High, broken shade drifts along the slopes. Leave the lamps and
+    // checkerboards at the two aerodromes under the same light as the ship.
+    float inland = smoothstep(2200.,9400.,min(abs(p.x),abs(p.x-300000.)));
+    vec4 cover = noiseAt(p+fold.ab*265.+vec2(.23,.18)*time, 2220.);
+    float overcast = smoothstep(.35,.76,cover.g*.62+wide.g*.29+fold.a*.09);
+    sun *= 1. - .62*overcast*inland;
     vec3 colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
     vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
     colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
     float rim = water + (tuft.g-.5)*22. + (detail.r-.5)*5.;
     if (rim < 20.) {
-      vec3 ripple = noiseAt(p + time * vec2(.5,.2), 3.).xyz;
-      vec3 normal = normalize(vec3((ripple.x-.5)*.08,1.,(ripple.y-.5)*.12));
-      vec3 lake = mix(vec3(.03,.24,.335),vec3(.186,.536,.578),smoothstep(-184.,4.,rim));
+      vec3 ripple = noiseAt(p*vec2(.36,1.3) + time * vec2(.27,.46), 3.).xyz;
+      vec3 normal = normalize(vec3((ripple.x-.5)*.11,1.,(ripple.y-.5)*.14));
+      vec3 lake = mix(vec3(.038,.211,.323),vec3(.129,.554,.544),smoothstep(-294.,4.,rim));
+      lake += (vec3(.062,.164,.174)*(fold.b-.5) + .066*(tuft.g-.5)) * (1.-smoothstep(-80.,14.,rim));
       lake *= .15 + .85*diffuse + .28*lunar;
       lake += vec3(.21,.17,.1)*smoothstep(-12.,10.,rim)*diffuse;
       float fresnel = pow(1.-clamp(dot(v,normal),0.,1.),3.);
-      lake = mix(lake,sky,.18 + .72*fresnel);
+      lake = mix(lake,sky,.10 + .83*fresnel);
       lake += vec3(1.,.85,.56) * pow(max(0.,dot(reflect(-lamp,normal),v)),320.) * solar * vShadow;
+      vec2 steamer = p - packet.xy + lamp.xz*5./max(.24,lamp.y);
+      float hull = length(vec2(.2*dot(steamer,packet.zw),dot(steamer,vec2(-packet.w,packet.z))));
+      lake *= 1. - (.2+.46*solar*vShadow)*(1.-smoothstep(5.,11.,hull));
       colour = mix(lake,colour,smoothstep(-3.,9.,rim));
+    }
+    if(abs(p.x-bridge.x)<1770.){
+      vec2 d = p - bridge.xy + lamp.xz*max(0.,bridge.w-height)/max(.2,lamp.y);
+      float under = abs(d.x - d.y*bridge.z);
+      float edge = min(d.y-span.x,span.y-d.y);
+      float contact = smoothstep(-8.,12.,edge)*(1.-smoothstep(4.,11.,under));
+      colour *= 1. - .54*solar*contact*vShadow;
     }
     // Aurelia's moving shadow stretches downslope at first light.
     vec2 shadow = p - here.xz + lamp.xz*(here.y-height)/max(.11,lamp.y);
     float blur = 6.+.018*max(0.,here.y-height);
     float shade = length(vec2(dot(shadow,forward)*.18, dot(shadow,vec2(-forward.y,forward.x))));
     colour *= 1.-(.5*solar*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
-    float air = 1. - exp(-distanceM * (.000052 + .000024*max(0.,1.-height*.0007)));
+    // Moist air pools in the lower valleys, especially around sunrise.
+    float basin = 1. - smoothstep(1170.,1970.,height+fold.a*160.);
+    float veil = basin * (.000023+.000047*sunset)*(.22+wide.a);
+    float air = 1. - exp(-distanceM * (.00005 + veil));
     colour = mix(colour,sky,air);
     colour = mix(colour,sky,smoothstep(23000.,43500.,distanceM));
     gl_FragColor = sRGBTransferEOTF(vec4(clamp(colour,0.,1.),1.));
@@ -197,6 +229,9 @@ export function countryside(scene, relief) {
     here: { value: new T.Vector3() },
     lamp: { value: new T.Vector3() },
     raySun: { value: new T.Vector3() },
+    bridge: { value: new T.Vector4() },
+    span: { value: new T.Vector2() },
+    packet: { value: new T.Vector4() },
     time: { value: 0 },
     day: { value: 0 },
     diffuse: { value: 0 },
@@ -208,13 +243,16 @@ export function countryside(scene, relief) {
   surface.frustumCulled = false
   surface.renderOrder = 20
   root.add(surface)
+  cloudbank(root, uniforms, relief)
   const settlements = villages(root, relief, uniforms)
   const fields = portArt(root, uniforms)
+  const traffic = wayside(root, uniforms)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update(ship, sky, seconds) {
+  function update(ship, sky, seconds, voyage) {
     settlements(ship)
     fields(ship)
+    traffic(ship, voyage)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)

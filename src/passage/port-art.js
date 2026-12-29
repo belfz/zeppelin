@@ -11,7 +11,7 @@ const iron = 0x344c53,
   amber = 0xe6a24c
 const up = new T.Vector3(0, 1, 0)
 
-function kit(parent) {
+export function yardKit(parent) {
   const boxGeo = new T.BoxGeometry()
   const rodGeo = new T.CylinderGeometry(1, 1, 1, 10)
   const ball = new T.SphereGeometry(1, 10, 7)
@@ -63,7 +63,7 @@ function kit(parent) {
 }
 
 function rampTower(frame, paint) {
-  const { box, rod, lamp, finish } = kit(frame)
+  const { box, rod, lamp, finish } = yardKit(frame)
   const height = berthHeight
   const side = (i, y) => {
     const r = 4.2 - y * 0.12
@@ -206,7 +206,7 @@ function pavement(root, uniforms) {
 function portScene(site, uniforms) {
   const root = new T.Group()
   const frame = new T.Group()
-  const { box, rod, lamp, finish } = kit(root)
+  const { box, rod, lamp, finish } = yardKit(root)
   const alpine = site.id === 'valdora'
   const paint = alpine ? tile : 0x1d5265
   const side = alpine ? -1 : 1

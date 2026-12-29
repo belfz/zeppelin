@@ -186,3 +186,22 @@ for (const from of Object.keys(ports)) {
   assert.ok(Math.abs(p.ship.t) < 275)
 }
 console.log('Verified a two-way corrected crossing with both holds and an off-helm interval.')
+
+import { crossings, sailings } from '../src/passage/wayside.js'
+for (const [s, t, k, h, left, right] of crossings) {
+  const floor = (v) => terrain.elevation(s + k * v, t + v)
+  // Tunnel portals conceal the full height of a coach before it recycles.
+  assert.ok(floor(left - 60) > h + 7 && floor(right + 60) > h + 7)
+  assert.ok(terrain.waterline(s, t) < 0)
+  for (let v = left; v <= right; v += 5) assert.ok(h - floor(v) < 52)
+}
+for (const [s, t, x, z, h] of sailings) {
+  for (let i = 0; i < 720; i++) {
+    const a = (i * Math.PI) / 360
+    const u = s + x * Math.cos(a),
+      v = t + z * Math.sin(a)
+    near(terrain.elevation(u, v), h)
+    assert.ok(terrain.waterline(u, v) < -240)
+  }
+}
+console.log('Verified railway abutments and clearance, lake steamer routes and wake margins.')

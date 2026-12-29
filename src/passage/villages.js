@@ -62,14 +62,16 @@ function material(uniforms, trees) {
         attribute float roof;
       #endif
       void main() {
-        vec3 n = normalize(mat3(instanceMatrix)*normal);
+        mat3 basis = mat3(instanceMatrix);
+        vec3 n = normalize(basis * (normal / vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
         float beam = max(0.,dot(n,lamp*vec3(-1.,1.,-1.)));
         vec3 tint = instanceColor.rgb;
         #ifndef FIR
-          tint = mix(vec3(.91,.814,.67),tint,roof);
+          float clay = fract(dot(instanceMatrix[3].xz,vec2(.417,.761)));
+          tint = mix(mix(vec3(.81,.645,.47),vec3(.96,.91,.816),clay),tint,roof);
           vTint.a = (1.-roof) * smoothstep(.1,.45,position.y);
         #else
-          tint *= .72 + .28*position.y;
+          tint *= .74 + .35*position.y;
           vTint.a = 0.;
         #endif
         vTint.rgb = tint * (vec3(.048,.074,.125) + lunar*.27 + diffuse*vec3(.44,.49,.61)
@@ -87,8 +89,8 @@ function material(uniforms, trees) {
         #ifndef FIR
           vec2 uv = vec2((vLocal.x+vLocal.z)*6.,vLocal.y*3.);
           vec2 cell = abs(fract(uv)-.5);
-          float lamp = step(.06,vTint.a) * step(max(cell.x,cell.y),.235);
-          colour = mix(colour,mix(vec3(1.,.65,.27),vec3(.14,.15,.19),diffuse),lamp);
+          float glow = step(.06,vTint.a) * step(max(cell.x,cell.y),.235);
+          colour = mix(colour,mix(vec3(1.,.65,.27),vec3(.14,.15,.19),diffuse),glow*(1.-smoothstep(1000.,3800.,range)));
         #endif
         vec3 mist = mix(vec3(.038,.063,.109),vec3(.63,.746,.86),diffuse)
           + vec3(.16,.18,.23)*lunar + vec3(.13,.04,.015)*sunset;
@@ -98,6 +100,74 @@ function material(uniforms, trees) {
         #include <colorspace_fragment>
       }
     `,
+  })
+}
+
+// Two irregular, overlapping skirts preserve a spruce silhouette when
+// seen against the sky from the low final approach. A dozen triangles.
+function spruce() {
+  const positions = []
+  for (const [level, radius, tip] of [
+    [-0.19, 0.52, 0.71],
+    [0.28, 0.4, 1],
+  ]) {
+    function point(i) {
+      const az = ((i % 6) * Math.PI) / 3 + tip
+      return [Math.sin(az) * radius, level + (i % 2) * 0.12, Math.cos(az) * radius]
+    }
+    for (let i = 0; i < 6; i++) positions.push(...point(i), ...point(i + 1), 0, tip, 0)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.computeVertexNormals()
+  return geo
+}
+
+// Shared, softly edged contact under the trees and rooftops. Sample the
+// relief at each corner so a shadow climbs the same slope as its village.
+function shade(uniforms) {
+  return new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    vertexShader: /* glsl */ `
+      uniform vec3 lamp; uniform float cellStart;
+      uniform vec4 atlas;
+      uniform sampler2D relief;
+      varying vec2 uv0;
+      varying float range;
+      void main(){
+        vec3 p = instanceMatrix[3].xyz;
+        // modelMatrix already contains the ship attitude and heading.
+        // Reconstruct geographic coordinates in the sector before them.
+        float size = length(instanceMatrix[0].xyz);
+        float height = length(instanceMatrix[1].xyz);
+        vec2 shift = lamp.xz * height / max(.45,lamp.y);
+        vec2 axis = normalize(lamp.xz + .00001);
+        vec2 v = position.xy * vec2(size*1.72+length(shift),size*1.64);
+        p.xz += shift*.42 + mat2(axis,vec2(-axis.y,axis.x))*v;
+        vec2 st = vec2(cellStart,0.) - p.xz;
+        vec2 rg = texture2D(relief,(st-atlas.xy)*atlas.zw).rg;
+        p.y = dot(rg,vec2(65280.,255.))+.72;
+        vec4 mv = modelViewMatrix * vec4(p,1.);
+        range = length(mv.xyz);
+        uv0 = position.xy*2.;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float solar;
+      varying vec2 uv0;
+      varying float range;
+      void main(){
+        float alpha = (1.-smoothstep(.19,1.,dot(uv0,uv0))) * (.26+.33*solar);
+        gl_FragColor = vec4(.03,.052,.082,alpha*(1.-smoothstep(3100.,7600.,range)));
+      }
+    `,
+    side: T.BackSide,
   })
 }
 
@@ -111,11 +181,10 @@ export function villages(root, relief, uniforms) {
   const blocks = new T.Group()
   blocks.name = 'Valley settlements'
   root.add(blocks)
-  const fir = new T.ConeGeometry(0.52, 1.36, 5, 1, true).translate(0, 0.32, 0)
-  fir.deleteAttribute('uv')
-  const kit = [house(), house(true), fir]
+  const kit = [house(), house(true), spruce()]
   const walls = material(uniforms, false)
   const leaves = material(uniforms, true)
+  const shadow = new T.PlaneGeometry()
   const brick = [0x904635, 0xab6850, 0x6a4841, 0x734939, 0x47474a, 0x73605a]
   const pine = [0x15382a, 0x263e27, 0x365735, 0x1d3d2c]
   const temp = new T.Object3D()
@@ -126,6 +195,7 @@ export function villages(root, relief, uniforms) {
     const list = [[], [], []]
     function plant(kind, s, t, w, h, d, angle, hex) {
       if (waterline(s, t) < 34 || Math.hypot(s, t) < 390 || Math.hypot(s - 300000, t) < 390) return
+      if (Math.abs(t) < 124 && Math.min(Math.abs(s), Math.abs(s - 300000)) < 900) return
       const y = elevation(s, t)
       if (y > 1930 || Math.abs(y - elevation(s + 12, t + 12)) > 6) return
       temp.position.set(km * 1000 - s, y, -t)
@@ -203,11 +273,23 @@ export function villages(root, relief, uniforms) {
       mesh.computeBoundingSphere()
       group.add(mesh)
     })
+    const trees = list.flat()
+    const mat = shade({ ...uniforms, cellStart: { value: km * 1000 } })
+    const ground = new T.InstancedMesh(shadow, mat, trees.length)
+    trees.forEach(({ matrix }, i) => ground.setMatrixAt(i, matrix))
+    ground.computeBoundingSphere()
+    ground.renderOrder = -5
+    group.add(ground)
+    group.userData.shade = ground
     blocks.add(group)
     sectors.push(group)
   }
   return (ship) => {
     blocks.position.set(ship.s, -ship.altitude, ship.t)
-    for (const sector of sectors) sector.visible = Math.hypot(ship.s + sector.position.x, ship.t) < 19500
+    for (const sector of sectors) {
+      const range = Math.hypot(ship.s + sector.position.x, ship.t)
+      sector.visible = range < 19500
+      sector.userData.shade.visible = range < 14000
+    }
   }
 }

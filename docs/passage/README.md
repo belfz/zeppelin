@@ -30,6 +30,14 @@ On touch screens hold the large pairs of controls and tap the labelled orders. U
 | --- | --- |
 | ![Silver Pass](pass-orbit.jpg) | ![Promenade](pass-window.jpg) |
 
+From the lounge, watch for the lake packet off Seeburg. The trains cross the river near km 37, 105, 184 and 252 measured from Seeburg. Both the trains and ferries use the voyage clock. You can fly the route in either direction and miss a train while it is in a tunnel.
+
+| Railway at the Needles | Lake Constance |
+| --- | --- |
+| ![Express on the stone arches](railway2.jpg) | ![Paddle steamer and wake](packet.jpg) |
+
+These are detail views from the scenery review camera. Run `node scripts/wayside-review.mjs` to see the clearance over the railway, boat wakes and sight lines in both directions. The three packet circuits stay at least 240 m from the nearest shore. Four rail decks sit within the existing clearance margin. All use the same local terrain grid as the chart. The broken cloud banks are decorative and never change wind, visibility limits or flight controls.
+
 ### Simulation notes
 
 - The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.

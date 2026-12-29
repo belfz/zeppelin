@@ -546,7 +546,7 @@ export function passageControl({
     const nav = trip.fix
     const a = trip.ship
     rig(a)
-    terrain.update(a, sky, trip.realSeconds)
+    terrain.update(a, sky, trip.realSeconds, trip.elapsed)
     rope(trip, terrain.root.quaternion)
     audio.update(trip)
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
