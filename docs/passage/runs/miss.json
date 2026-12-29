@@ -1,0 +1,228 @@
+{
+  "trial": "portable-normal-miss",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "chromium": "159.0.8154.113",
+  "started": "2026-12-29T13:59:26.389Z",
+  "offlineFile": "927f13d6e21eae1d235c5bad6135438f50aa2e737e4505d755ced1a882764ba6",
+  "legs": [
+    {
+      "name": "Morning glass",
+      "wallSeconds": 899.852,
+      "receipt": {
+        "id": "AL-0001",
+        "origin": "seeburg",
+        "destination": "valdora",
+        "title": "Survey optics",
+        "manifest": [
+          "AL-0001-1"
+        ],
+        "mass": 420,
+        "key": "optics",
+        "booked": -1059852598900,
+        "departed": -1059852575850,
+        "captured": -1059842268412,
+        "utc": -1059842265896,
+        "timings": {
+          "berth": 1383,
+          "casting": 2581,
+          "cruise": 29095,
+          "approach": 11913,
+          "circuit": 7831,
+          "hauling": 960,
+          "secured": 151,
+          "offHelm": 25471,
+          "onDeck": 8700,
+          "outage": 0
+        },
+        "seconds": 898.5666666666666,
+        "away": 450.0333333332517,
+        "metres": 304301.0075078181,
+        "passes": 1,
+        "rates": {
+          "fuelPer100": 18,
+          "cartridge": 18,
+          "bench": 12
+        },
+        "expected": {
+          "kg": 765,
+          "fuel": 138,
+          "parts": 0,
+          "bonus": 0,
+          "net": 342
+        },
+        "opening": 0,
+        "agreed": 480,
+        "complete": true,
+        "kg": 774,
+        "bunker": 139,
+        "parts": 0,
+        "labour": 0,
+        "fee": 480,
+        "bonus": 0,
+        "net": 341,
+        "relief": 0,
+        "balance": 341,
+        "scenario": "quiet",
+        "fuse": "healthy",
+        "sparesUsed": 0
+      }
+    }
+  ],
+  "frames": [
+    {
+      "name": "Morning glass",
+      "n": 1387,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Departure",
+      "n": 2582,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Handover",
+      "n": 3660,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Ladder to cabins",
+      "n": 668,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Passenger deck",
+      "n": 6132,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Orbit",
+      "n": 3600,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Cutaway",
+      "n": 1523,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Pass windows",
+      "n": 2177,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Through the Alps",
+      "n": 11761,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Radio approach",
+      "n": 3150,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Sheltered field",
+      "n": 2647,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Second circuit",
+      "n": 7831,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Second approach",
+      "n": 3711,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Short final",
+      "n": 2053,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Taking line",
+      "n": 1111,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    }
+  ],
+  "errors": [],
+  "completed": "2026-12-29T14:14:31.311Z"
+}

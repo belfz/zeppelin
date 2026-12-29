@@ -1,6 +1,8 @@
 # Alpine express · Flying Aurelia
 
-Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). A [blown gyropilot fuse](maintenance.md) is optional. [Save a voyage or recover a checkpoint](saves.md) before closing the viewer.
+Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). A [blown gyropilot fuse](maintenance.md) is optional.
+
+You can [save a voyage or recover a checkpoint](saves.md). To try just one manoeuvre, [import a sample passage](bookmarks/README.md) at the mast, on final, or in the lounge a few seconds before the warning bell.
 
 ![Plotting a passage between the two masts](route.jpg)
 
@@ -64,6 +66,8 @@ The yard and steam whistle are original Sound effects, filtered, levelled and en
 
 ### Simulation notes
 
+For a map of the code, [follow a tick, an order and a restore](development.md).
+
 - The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.
 - Controls, machinery and walking advance in real seconds. The route and UTC integrate a common fractional multiplier in 60 Hz simulation steps. At 20×, 60 real seconds at 30 m/s cover 36 km. Navigation and lighting use the same observer. Pausing, hiding the page or changing between inspection and passage disconnects the previous frame timestamp.
 - The fictional terrain uses a local 128 m elevation and water grid. Rebuild with `.venv/bin/python model/relief.py`. Seven rings share vertices as they recenter. Trees and settlements are instanced by valley. No map tiles, location services or network are needed. The reserve lift protects against terrain, without steering. The edge of the training strip ends the exercise after a warning.
@@ -74,6 +78,6 @@ The yard and steam whistle are original Sound effects, filtered, levelled and en
 Run `npm test`, `npm run build` and `npm run test:browser`. Then run the following.
 
 - `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
-- `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. In one measured walk the ship advanced 3,223 m while 5.4 real seconds advanced UTC by 108 s. At departure the ship was 1,944 m along, 119 m right and 2,071 m high. On return those figures were 5,167 m, 128 m and 2,063 m as the height hold settled.
+- `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. On the [recorded walk](runs/walk.json), 5.35 real seconds advanced UTC by 107.00 s. The ship covered 3,193 m along the route, drifted from 102 to 112 m right of course and settled from 2,071 m to 2,063 m as the height hold took effect.
 - `node scripts/pilotage-test.mjs` compares the forecast with actual entry into both radio circles. `node scripts/pilotage-review.mjs` and `node scripts/pilotage-review.mjs --touch` check a blown fuse while reading the chart and returning to the wheel.
-- `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. The latter measured 16.7 / 16.8 / 16.8 / 16.8 ms median, p95, p99 and max after warm-up at 1440 × 900, 1× in Chromium on M1 Max. Median 76 draws included all passes. Browser and hardware affect these readings.
+- `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. `node scripts/mast-profile.mjs` measures departure, the first walk, the pass and both ends of a capture. Add `--density=2` for the high-density display. `node scripts/passage-resources.mjs` checks repeated crossings, hold changes and returns to the viewer in one browser. See [flight trials](trials.md) for timings, frame intervals, draw counts and both sets of receipts.

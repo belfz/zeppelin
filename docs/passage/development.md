@@ -1,0 +1,40 @@
+# How a passage works
+
+The [flight trials](trials.md) reproduce two deliveries. To follow the implementation, start in [controller.js](../../src/passage/controller.js). It connects one trip to the existing ship, cameras, audio mixer and interaction prompts. The simulation also runs in Node with no renderer. [dispatch-fixture.mjs](../../scripts/dispatch-fixture.mjs) shows how to start a loaded ship and operate it through the same orders used by the game.
+
+## Follow a tick
+
+1. [main.js](../../src/main.js) calls `beforeFrame` once for all views. The controller reads the helm axes, records where the player is and updates the current trip. Switching cameras never starts a second ship clock.
+2. [Passage](../../src/passage/route.js) converts the time since the last frame into fixed 1/60 s steps and keeps the remainder. Each step receives both real seconds and voyage seconds. The latter already include compression. Use real seconds for the rudder response and repair work. Use voyage seconds for ground displacement, fuel and UTC. At cruise a real minute is 1,200 voyage seconds and 36 km in calm air.
+3. [Crossing](../../src/passage/crossing.js) handles airborne practice. [FreightRun](../../src/passage/freight.js) adds the two yards, a signed order, supplies and accounts. In cruise, the [gyropilot](../../src/passage/gyropilot.js) can release the holds before [flight integration](../../src/passage/airship.js). Heading hold maintains the bow direction. Only a new order corrects for changed wind.
+4. The ship's new position determines the next rate, wind, navigation fix and sky observer. The controller updates the world and instruments. The live chart samples the fix while it is open. The pause sheet and the pocket guide stop the trip. Hiding or restoring the page disconnects the previous frame time.
+
+### Three positions to distinguish
+
+| Position | Meaning |
+| --- | --- |
+| Chart | `s` grows from Seeburg to Valdora at 122° true. Positive `t` points right of that fixed course, including on the way home. Both use metres. [navigation.js](../../src/passage/navigation.js) signs the displayed cross-track distance for the direction of travel. |
+| Ship | The camera, decks and machinery stay in metres around the centre of the hull. The bow points down −X, starboard down −Z. [terrain.js](../../src/passage/terrain.js) rotates the world around this frame. Blender station 125 is at the origin. [load-art.js](../../src/passage/load-art.js) converts a station and side offset into a visible load. |
+| Bow fitting | The [mast instruments](../../src/passage/mooring.js) evaluate the end of the 125 m arm, including lateral motion from turning and vertical motion from pitch. A chart fix near a tower is insufficient to take the line. |
+
+## Follow an order
+
+| Phase in [freight.js](../../src/passage/freight.js) | What changes |
+| --- | --- |
+| `berth` | [Reserve](../../src/passage/logistics.js) fixes the price, opening funds and case IDs. The [hoist](../../src/passage/handling.js) moves one linked asset. Only a completed transfer commits [placement](../../src/passage/stowage.js). [Trim assist](../../src/passage/trim-assist.js) asks the same validator about projected positions. Check the ship, load and [access gear](../../src/boarding.js) before leaving. |
+| `casting` | The ship clears the tower at 1×. [Camera control](../../src/passage/camera.js) can be interrupted independently of the yard operation. |
+| `cruise` | The same phase covers flight and manual final. The [timer](../../src/passage/journey.js) starts counting approach time on entering the 35 km circle. The [switchboard](../../src/passage/service.js) sends a repair action. Its completion belongs to the trip, even if the player walks away. |
+| `circuit` | An explicit [go-around](../../src/passage/circuit.js) burns fuel and increments the pass count. It returns control in `cruise` before the line can be taken. |
+| `hauling` → `secured` | The player requests the line. [approach.js](../../src/passage/approach.js) checks the coupling at full scale, then interpolates it to the socket. Wait for boarding clearance before unloading. |
+| Back to `berth` | [Settlement](../../src/passage/settlement.js) matches the cargo and receiving mast. It returns an existing receipt on repeat calls. A new [invoice](../../src/passage/accounts.js) consumes the signed terms and measured supplies. The controller syncs the hold and writes a checkpoint. |
+| `outside` or `stranded` | Stop at the chart boundary or on empty tanks. Recovery returns the consignment to its original yard. It keeps the spent order number and pays nothing. |
+
+### Restore without replay
+
+[snapshot.js](../../src/passage/snapshot.js) validates a versioned record and reconstructs the clock and terrain bindings. The original signed terms and every invoice are checked against the current catalogue and tariff. A change to an offer, tariff, equipment price or cargo geometry may therefore need a save migration. Keep the [seven exports](bookmarks/README.md) as compatibility examples. Run `node scripts/bookmark-review.mjs` against a new build before replacing any fixture.
+
+[storage.js](../../src/passage/storage.js) keeps the manual slot separate from the port checkpoint. [resume.js](../../src/passage/resume.js) restores doors and circuits, then checks the player's position in the restored hold. The controller releases held inputs. Web Audio nodes, renderer caches and camera controls live outside the file.
+
+### Check a change
+
+Run `npm test` for the simulation. Rebuild before testing the offline game. The [review harness](../../scripts/review.mjs) uses a separate instrumented build for camera and rendering tests. The [production trial](../../scripts/freight-trial.mjs) drives the normal game with visible controls. Use the latter without time shortcuts to compare pacing.
