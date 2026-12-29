@@ -89,7 +89,8 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
     (0.44 + 0.56 * Math.min(1, Math.abs(ship.airspeed) / route.cruise))
   const turn = ship.holdHeading
     ? clamp(angle(ship.setHeading - ship.heading) * 0.75, -steeringRate, steeringRate)
-    : steer * steeringRate
+    : steer * steeringRate +
+      (!ship.gyro && !steer && load ? (load.list * 0.047 * Math.max(0, ship.airspeed - 10)) / 20 : 0)
   ship.turn = damp(ship.turn, turn, 1.75, dt)
   ship.heading = wrap(ship.heading + ship.turn * dt)
 

@@ -1,3 +1,4 @@
+import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
 import { Crossing } from './crossing.js'
 import { damp, equip, fly, hold, motion, winds } from './airship.js'
@@ -55,6 +56,8 @@ export class FreightRun extends Crossing {
     this.freight = []
     this.port = this.from
     this.phase = 'berth'
+    this.gyropilot = fuse()
+    changePassage(this, options?.scenario || (this.weather === 'crosswind' ? 'wind' : 'quiet'))
     this.ship = equip(alongside(this.from), 0)
     this.clock.setObserver(observerAt(this.ship))
     this.rate = 1
@@ -124,6 +127,7 @@ export class FreightRun extends Crossing {
 
   navigate(dt, voyage, input) {
     const a = this.ship
+    watch(this)
     const pitch = a.pitch
     fly(a, this.helm ? input : {}, this.wind, dt, voyage, undefined, response(this.trim))
     const v = motion(a, this.wind)
@@ -143,6 +147,7 @@ export class FreightRun extends Crossing {
 
   step(dt, voyage, input) {
     this.phaseTime += dt
+    finishAction(this)
     if (!this.helm) this.openDeckSeconds += dt
     const a = this.ship
     const { s, t } = a
@@ -168,6 +173,7 @@ export class FreightRun extends Crossing {
       this.sealed = false
       this.transition('secured')
       this.job.captured = this.clock.utcMs
+      this.ship.gyro = ['healthy', 'powered'].includes(this.gyropilot.state)
     }
     this.distance += Math.hypot(a.s - s, a.t - t)
     this.rate = voyageRate(a)

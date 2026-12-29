@@ -1,3 +1,4 @@
+import { changePassage } from './gyropilot.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
@@ -290,6 +291,7 @@ export function passageControl({
     if (action === 'viewer') return exit()
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
+    if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'surrender' && surrender(trip)) {
       gearArt.sync(trip.freight)
