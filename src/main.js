@@ -9,7 +9,8 @@ import { Eyes, meter } from './exposure.js'
 import { RenderScale } from './render-scale.js'
 import './style.css'
 import * as T from 'three'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { makeRenderer, shipOrbit, horizontalShift } from './airframe-view.js'
+import game from './game.html?raw'
 import {
   createIcons,
   RotateCcw,
@@ -40,6 +41,7 @@ import { VoyageClock } from './voyage-clock.js'
 import { voyagePanel } from './voyage-panel.js'
 import { Walk, pilots, stops } from './walk.js'
 
+document.querySelector('#loading').insertAdjacentHTML('beforebegin', game)
 const $ = (sel) => document.querySelector(sel)
 const icons = {
   RotateCcw,
@@ -73,8 +75,7 @@ const walkLabel = $('nav button[data-mode="interior"] span')
 const modes = buttons.map((b) => b.dataset.mode)
 
 async function start() {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-  renderer.toneMapping = T.LinearToneMapping
+  const renderer = makeRenderer(canvas)
   const eyes = new Eyes()
   const adaptation = $('#adaptation')
   const trim = $('#exposure')
@@ -89,14 +90,7 @@ async function start() {
     $('#exposure-value').textContent = eyes.offset.toFixed(1) + ' EV'
   }
   const camera = new T.PerspectiveCamera(42, 1, 0.04, 1650)
-  const controls = new OrbitControls(camera, canvas)
-  controls.enableDamping = true
-  controls.dampingFactor = 0.1
-  controls.minDistance = 28
-  controls.maxDistance = 650
-  controls.zoomToCursor = true
-  controls.zoomSpeed = 1.2
-  controls.rotateSpeed = 0.64
+  const controls = shipOrbit(camera, canvas)
   const world = await makeWorld(renderer, $('progress'))
   const walk = new Walk(world.nav, canvas, joystick, updateTips)
   inspectionControls(world.access, walk)
@@ -267,16 +261,7 @@ async function start() {
   }
   // Compensate for perspective foreshortening while preserving the pan target.
   function centerShip() {
-    const d = camera.position.distanceTo(controls.target)
-    const dir = camera.position.clone().sub(controls.target).normalize()
-    const offset =
-      (-dir.x * 125 ** 2 * Math.cos(controls.getAzimuthalAngle())) /
-      (Math.max(d * d - 125 ** 2 * dir.x ** 2, 1) *
-        2 *
-        Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) *
-        camera.aspect)
-    const weight = T.MathUtils.smoothstep(d, 132, 215)
-    const shift = T.MathUtils.clamp(offset * weight * 0.894, -0.235, 0.235)
+    const shift = horizontalShift(camera, controls)
     const lift = mode === 'exterior' && passage?.trip?.helm ? Math.min(66, innerHeight * 0.088) : 0
     camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, lift, innerWidth, innerHeight)
   }

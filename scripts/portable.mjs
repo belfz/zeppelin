@@ -2,7 +2,19 @@
 import { gzipSync } from 'node:zlib'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const load = (path) => readFileSync('dist' + path)
+import { build } from 'vite'
+
+// Build the single desktop entry in memory. Serving the split production
+// bundle from file: would need module fetches and an HTTP origin.
+const { output } = await build({
+  mode: 'portable',
+  build: { write: false, copyPublicDir: false },
+  logLevel: 'error',
+})
+const files = new Map(output.map((item) => ['/' + item.fileName, Buffer.from(item.code ?? item.source)]))
+if (output.filter((file) => file.type === 'chunk').length !== 1)
+  throw new Error('The offline game must have exactly one script')
+const load = (path) => files.get(path) ?? readFileSync('dist' + path)
 const embedded = (path, type) => 'data:' + type + ';base64,' + load(path).toString('base64')
 // Keep the large binary out of the JS parser and the data URL loader.
 const model = gzipSync(load('/aurelia.glb')).toString('base64')
@@ -19,6 +31,7 @@ const page = load('/index.html')
   .replace(/<script type="module"[^>]+src="([^"]+)"><\/script>/, (_, path) => {
     const js = load(path)
       .toString()
+      .replaceAll('/mark.svg', embedded('/mark.svg', 'image/svg+xml'))
       .replaceAll('/deck.json', embedded('/deck.json', 'application/json'))
       .replaceAll('/stars.json', embedded('/stars.json', 'application/json'))
       .replaceAll('/relief.bin', embedded('/relief.bin', 'application/octet-stream'))

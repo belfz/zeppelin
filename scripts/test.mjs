@@ -1,3 +1,4 @@
+import './experience-test.mjs'
 import './propeller-test.mjs'
 import { verifyTail } from './tail-test.mjs'
 import './departure-test.mjs'

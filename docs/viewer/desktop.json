@@ -1,0 +1,272 @@
+{
+  "host": [
+    "darwin",
+    "arm64",
+    "Apple M1 Max"
+  ],
+  "chromium": "159.0.8154.113",
+  "runs": [
+    {
+      "name": "desktop",
+      "shape": "portrait",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "pixelRatio": 3,
+      "buffer": [
+        585,
+        1266
+      ],
+      "firstOrbitMs": 2105.2,
+      "bytes": 76146496,
+      "frames": {
+        "seconds": 12.37,
+        "count": 742,
+        "fps": 60,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "requests": [
+        {
+          "path": "/",
+          "start": 0,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 5760,
+          "end": 6.75
+        },
+        {
+          "path": "/assets/index-DxVnPsfy.js",
+          "start": 11.73,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 347961,
+          "end": 49.14
+        },
+        {
+          "path": "/assets/index-11zqL-R_.css",
+          "start": 11.86,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 16794,
+          "end": 18.19
+        },
+        {
+          "path": "/mark.svg",
+          "start": 11.9,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 17.46
+        },
+        {
+          "path": "/assets/manrope-latin-wght-normal-DJf-PKTH.woff2",
+          "start": 20.32,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 23909,
+          "end": 22.7
+        },
+        {
+          "path": "/aurelia.glb",
+          "start": 87.85,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 74419465,
+          "end": 273.47
+        },
+        {
+          "path": "/deck.json",
+          "start": 89.2,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 8563,
+          "end": 94.81
+        },
+        {
+          "path": "/stars.json",
+          "start": 89.32,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 59196,
+          "end": 104.09
+        },
+        {
+          "path": "/alps.jpg",
+          "start": 89.4,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 412365,
+          "end": 103.62
+        },
+        {
+          "path": "/clouds.jpg",
+          "start": 89.44,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 377423,
+          "end": 104.14
+        },
+        {
+          "path": "/moon.jpg",
+          "start": 89.48,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 458265,
+          "end": 104.41
+        },
+        {
+          "path": "/mark.svg",
+          "start": 112.2,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 121.48
+        },
+        {
+          "path": "/assets/cinzel-latin-500-normal-BjHu0leu.woff2",
+          "start": 2035.19,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 15329,
+          "end": 2037.19
+        }
+      ]
+    },
+    {
+      "name": "desktop",
+      "shape": "landscape",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "pixelRatio": 3,
+      "buffer": [
+        1266,
+        585
+      ],
+      "firstOrbitMs": 1982.1,
+      "bytes": 76146496,
+      "frames": {
+        "seconds": 12.18,
+        "count": 731,
+        "fps": 60,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "requests": [
+        {
+          "path": "/",
+          "start": 0,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 5760,
+          "end": 2.39
+        },
+        {
+          "path": "/assets/index-DxVnPsfy.js",
+          "start": 6.15,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 347961,
+          "end": 33.74
+        },
+        {
+          "path": "/assets/index-11zqL-R_.css",
+          "start": 6.28,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 16794,
+          "end": 10.72
+        },
+        {
+          "path": "/mark.svg",
+          "start": 6.31,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 9.79
+        },
+        {
+          "path": "/assets/cinzel-latin-500-normal-BjHu0leu.woff2",
+          "start": 12.35,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 15329,
+          "end": 14.29
+        },
+        {
+          "path": "/assets/manrope-latin-wght-normal-DJf-PKTH.woff2",
+          "start": 12.4,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 23909,
+          "end": 14.33
+        },
+        {
+          "path": "/aurelia.glb",
+          "start": 71.54,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 74419465,
+          "end": 261.57
+        },
+        {
+          "path": "/deck.json",
+          "start": 72.93,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 8563,
+          "end": 79.7
+        },
+        {
+          "path": "/stars.json",
+          "start": 73.04,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 59196,
+          "end": 90.03
+        },
+        {
+          "path": "/alps.jpg",
+          "start": 73.13,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 412365,
+          "end": 89.18
+        },
+        {
+          "path": "/clouds.jpg",
+          "start": 73.17,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 377423,
+          "end": 90.35
+        },
+        {
+          "path": "/moon.jpg",
+          "start": 73.2,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 458265,
+          "end": 90.86
+        },
+        {
+          "path": "/mark.svg",
+          "start": 93.24,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 101.84
+        }
+      ]
+    }
+  ]
+}

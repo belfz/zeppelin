@@ -1,0 +1,282 @@
+    <canvas id="view" aria-label="Interactive three-dimensional model of the Aurelia"></canvas>
+    <div id="shade"></div>
+    <header>
+      <div class="brand">
+        <img src="/mark.svg" alt="" />
+        <div>
+          <h1>Aurelia</h1>
+          <p>LZ 131 <span></span> 250 M</p>
+        </div>
+      </div>
+      <div class="tools">
+        <button id="to-menu" title="Main Menu" aria-label="Main Menu" hidden><i data-lucide="house"></i><span>Main Menu</span></button>
+        <button id="clock-toggle" title="Voyage time (T)" aria-label="Voyage time" aria-expanded="false" aria-controls="voyage">
+          <i data-lucide="clock-3"></i>
+        </button>
+        <button id="sound" title="Mute interior sound (M)" aria-label="Mute interior sound">
+          <i data-lucide="volume-2"></i>
+        </button>
+        <button id="reset" title="Reset view (R)" aria-label="Reset view">
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+        <button id="help" title="Controls, ship details and random events" aria-label="Controls and ship details">
+          <i data-lucide="circle-help"></i>
+        </button>
+        <button id="full" title="Full screen (F)" aria-label="Full screen">
+          <i data-lucide="maximize"></i>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="voyage" hidden aria-label="Voyage time and position">
+        <div class="voyage-row"><strong>Voyage time</strong><button id="departure">Reset voyage</button></div>
+        <time id="utc"></time>
+        <dl id="ephemeris">
+          <dt>Sun altitude</dt><dd id="sun-alt"></dd>
+          <dt>Moon altitude</dt><dd id="moon-alt"></dd>
+          <dt>Moon lit</dt><dd id="moon-phase"></dd>
+        </dl>
+        <div class="voyage-row">
+          <button id="pause">Pause</button>
+          <select id="rate" aria-label="Time speed">
+            <option value="1">Real time</option><option value="60">60×</option>
+            <option value="600">600×</option><option value="3600">3,600×</option>
+          </select>
+        </div>
+        <select id="sky-preset" aria-label="Lake Constance sky presets">
+          <option value="">Lake Constance · 1936</option>
+          <option value="1936-06-01T03:27">Dawn</option>
+          <option value="1936-06-01T11:20">Solar noon</option>
+          <option value="1936-06-01T19:04">Sunset</option>
+          <option value="1936-06-01T20:20">Late twilight</option>
+          <option value="1936-03-22T03:00">Moonless night</option>
+          <option value="1936-03-07T04:00">Moonlit night</option>
+        </select>
+        <form id="scenario">
+          <label>Set date and time (UTC)
+            <input id="instant" type="datetime-local" step="1" min="1700-01-01T00:00" max="2100-12-31T23:59:59" required />
+          </label>
+          <details>
+            <summary>Observer position</summary>
+            <div class="observer">
+              <label>Latitude (° N)<input name="latitude" type="number" step="any" min="-90" max="90" required /></label>
+              <label>Longitude (° E)<input name="longitude" type="number" step="any" min="-180" max="180" required /></label>
+              <label>Altitude (m)<input name="altitude" type="number" step="any" min="0" max="10000" required /></label>
+              <label>Heading (° true)<input name="heading" type="number" step="any" min="0" max="360" required /></label>
+              <label>Pitch (° nose up)<input name="pitch" type="number" step="any" min="-90" max="90" required /></label>
+              <label>Roll (° right down)<input name="roll" type="number" step="any" min="-180" max="180" required /></label>
+            </div>
+          </details>
+          <button>Apply</button>
+        </form>
+      </section>
+      <div id="pins"></div>
+      <div id="locations" hidden>
+        <div id="list" hidden></div>
+        <button id="location" aria-expanded="false">
+          <i data-lucide="map-pin"></i><span>Scout bay</span><i data-lucide="chevron-down"></i>
+        </button>
+      </div>
+      <button id="jump" hidden><i data-lucide="chevrons-up"></i>Jump</button>
+      <div id="joystick" hidden><div></div></div>
+      <footer>
+        <button id="ladder" hidden><kbd>E</kbd><span></span></button>
+        <nav aria-label="Camera mode">
+          <button data-mode="exterior"><i data-lucide="orbit"></i>Exterior</button>
+          <button data-mode="cutaway"><i data-lucide="layers"></i>Cutaway</button>
+          <button data-mode="interior"><i data-lucide="footprints"></i><span>Interior</span></button>
+        </nav>
+        <div id="tips"></div>
+      </footer>
+    </main>
+    <dialog id="guide">
+      <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <div class="eyebrow">LZ 131 &nbsp; / &nbsp; Rigid airship</div>
+      <h2>Aurelia</h2>
+      <p id="menu-guide">In <b>New Game</b>, deliver freight or practise flying. Return with <b>Esc → Main Menu</b>. <b>Sandbox Mode</b> lets you explore, fly the Lark and change the sky with T. Use the home button to return. Your saved passages stay separate.</p>
+      <p class="inspection-only">
+        A 250 m airship inspired by the Hindenburg. Explore the hull, open its side in Cutaway, or walk the
+        deck from the forward service bay to the aft gallery.
+      </p>
+      <section id="field-guide" aria-label="Captain’s pocket guide">
+        <h3>Captain’s pocket guide<span> · Paused</span></h3>
+        <details class="freight-only">
+          <summary>Load and cast off</summary>
+          <p>At Freight hatch press <b>E</b> to operate the crane. <b>E</b> lifts the case.
+            <b>A / D</b> run the bridge along the rails. <b>W / S</b> move the trolley away or toward you.
+            On touch, hold the arrow buttons. <b>R</b> turns a case.
+            When the outline turns green, press <b>E</b> to lower. Try P03 for the optics.</p>
+          <p>The white ticks show current trim. The diamonds show the result of your next move.
+            Keep both axes within 100% once all cases are aboard. Drive back to S04 for the next
+            case or over a parked one to lift it again. <b>P</b> pauses. <b>Esc</b> cancels a lift.</p>
+          <p>Use <b>B</b> for the helm. Press <b>K</b> once to stow the stairs and seal the hatch.
+            Press again to cast off. On touch, use the button above the helm.</p>
+          <p>After ten seconds the yard hands over. You start facing away from your destination.
+            Order cruise with <b>V</b>, climb with <b>↑</b> and turn with <b>A / D</b> toward BRG.
+            At about 2,050 m release <b>↑</b> and press <b>J</b> to hold height.
+            When lined up, use <b>C</b> to correct for wind. Check again beyond the field.</p>
+          <p>Choose <b>Walk outside</b> at the freight office or on a receipt. Walk straight
+            down the passenger stairs and across the ramp to the apron. Green lamps mark the
+            way back. <b>Boarding ramp</b> jumps to the ramp and <b>Airport apron</b> to the mast.</p>
+        </details>
+        <details>
+          <summary>Steer and read the compass</summary>
+          <p><b>W S</b> set power. <b>A D</b> steer. <b>↑ ↓</b> climb and descend. The ship takes
+            time to respond. <b>V</b> orders cruise and <b>X</b> stops the engines.</p>
+          <p>HDG is where the bow points. TRK is your path over the ground. Line up the green track
+            with the hollow gold bearing toward the mast. <b>C</b> or Steer sets a heading for the
+            current wind and engine order. Check again if either changes.</p>
+          <p><b>H</b> and <b>J</b> hold heading and height. Turning or climbing releases that hold.
+            Choose <b>1</b> for Exterior or <b>3</b> for the bridge to steer from either view.
+            <b>E</b> lets you walk away. The ship keeps flying with the chart open.</p>
+          <p>Open Pause to change <b>Time compression</b>. Automatic runs up to 20× in cruise.
+            Real time stays at 1× even in open country. The route is always 300 km.</p>
+        </details>
+        <details>
+          <summary>Choose collision mode</summary>
+          <p>In Pause, choose <b>No crash</b> for reserve lift over terrain, or <b>Crash</b>
+            to manage clearance yourself. These settings also apply when you leave the helm.</p>
+          <p>At the two-tone horn, watch the warning. It estimates seconds of playing time to contact.
+            Use <b>B</b> to take the helm and hold <b>↑</b> to climb. You can pause to change pace.</p>
+          <p><b>Space</b> skips an impact. Load the last save, restart practice or return to port.
+            A lost order pays nothing. You keep your balance, equipment and previous saves.</p>
+        </details>
+        <details class="freight-only">
+          <summary>Bring the bow to the mast</summary>
+          <p>At the 35 km bell, set approach height with <b>G</b>. The field shelters you from wind.
+            Check the heading at 2 km and again at 1.2 km. Watch the bow range, 125 m ahead of your chart position.</p>
+          <p>In Crash mode, press <b>G</b> again at 15 km and 1.5 km to clear the foothills in stages.
+            At 550 m, lower by hand. Release <b>↓</b> as High approaches zero.</p>
+          <p>Use <b>↓</b> to lower the bow on final. At 400 m order slow ahead with <b>Z</b>.
+            Settle within 17 m either side and 7 m high. Approach straight at about 5 m/s.</p>
+          <p>Inside 62 m take the line with <b>L</b>. If you pass the mast, <b>Y</b> requests another
+            circuit. You keep the cargo and fly the last kilometre yourself.</p>
+        </details>
+        <details class="freight-only">
+          <summary>Service and saves</summary>
+          <p>If both holds drop out, steer by hand. <b>N</b> silences the warning. Use the ladder
+            aft of the wheel or <b>I</b> to reach Forward service. Face the switchboard and follow
+            the prompts. Return to the helm to re-engage the holds.</p>
+          <p>Use <b>P</b> or the pause button for Save / load. A separate port checkpoint keeps
+            your last payment and any new equipment.</p>
+        </details>
+        <p><b>T</b> or distance opens the chart. <b>B</b> takes the helm. <b>Esc</b> or <b>P</b>
+          pauses. <b>Tab</b> releases the cursor without pausing.</p>
+      </section>
+      <dl>
+        <dt>Voyage time</dt>
+        <dd><time id="voyage-time"></time></dd>
+      </dl>
+      <div class="raid-entry"><span>Random event</span><button id="attack">Pirate attack</button></div>
+      <label id="berth-control" for="berth">Ship state
+        <select id="berth">
+          <option value="flight">In flight</option>
+          <option value="moored">Moored preview</option>
+        </select>
+      </label>
+      <label id="hoist-control" hidden>Freight hoist
+        <input id="hoist" type="range" min="0" max="5" value="5" step="1" />
+      </label>
+      <div id="berth-status" role="status"></div>
+      <label id="render-control" for="render-scale">Rendering
+        <select id="render-scale">
+          <option value="auto">Automatic</option>
+          <option value="native">Full resolution (up to 2×)</option>
+          <option value="economy">Economy</option>
+        </select>
+      </label>
+      <label id="adapt-control" for="adaptation">Eye adaptation
+        <select id="adaptation">
+          <option value="adaptive">Adaptive</option>
+          <option value="reduced">Reduced</option>
+          <option value="fixed">Fixed</option>
+        </select>
+      </label>
+      <label id="exposure-control">Brightness
+        <input id="exposure" type="range" min="-0.5" max="0.5" step="0.1" value="0" />
+        <output id="exposure-value" for="exposure">0.0 EV</output>
+      </label>
+      <h3>Exterior &amp; cutaway</h3>
+      <dl>
+        <dt>Orbit</dt>
+        <dd>Drag</dd>
+        <dt>Zoom</dt>
+        <dd>Scroll or pinch</dd>
+        <dt>Pan</dt>
+        <dd>Right drag or two fingers</dd>
+      </dl>
+      <h3>Interior</h3>
+      <label id="volume-control">
+        Volume
+        <input id="volume" type="range" min="0" max="100" step="1" value="70" aria-label="Interior sound volume" />
+        <output for="volume">70%</output>
+      </label>
+      <dl>
+        <dt>Walk</dt>
+        <dd>W A S D or joystick</dd>
+        <dt>Look around</dt>
+        <dd>Move mouse, swipe or use arrows</dd>
+        <dt>Release cursor</dt>
+        <dd>Esc · Click scene to resume</dd>
+        <dt>Resume walk</dt>
+        <dd>Shift + 3 from Exterior or Cutaway</dd>
+        <dt>Jump</dt>
+        <dd>Press Space or tap Jump. Release and press again after landing.</dd>
+        <dt>Walk faster</dt>
+        <dd>Hold Shift</dd>
+        <dt>Pilots’ cabin</dt>
+        <dd>E or tap at the forward ladder</dd>
+        <dt>Change rooms</dt>
+        <dd>Location menu</dd>
+        <dt>Room lights</dt>
+        <dd>Face a switch and press E or tap the prompt</dd>
+        <dt class="inspection-only">Scout bay</dt>
+        <dd>Face the suspended plane and press E. W boosts, S brakes, ↑ dives and ↓ climbs. Tap A/D to bank or hold for a full roll. Ease off early to let the nose and wings settle. Q/E turn left/right without banking. Hold ↑ or ↓ to loop and add A/D to barrel roll. Drag to steer or use the stick. C starts a five-gate challenge. R lines up a return. Hold S to brake at the amber cue. Esc pauses.</dd>
+        <dt>Cabin and WC doors</dt>
+        <dd>Face the doorway and press E or tap. Closing inside also locks it.</dd>
+        <dt>Mute or unmute</dt>
+        <dd>M or speaker button</dd>
+      </dl>
+      <h3>Shortcuts</h3>
+      <dl>
+        <dt class="inspection-only">Voyage settings</dt>
+        <dd>T or clock button</dd>
+        <dt>Change view</dt>
+        <dd>1 &nbsp; 2 &nbsp; 3</dd>
+        <dt>Reset view</dt>
+        <dd>R</dd>
+        <dt>Full screen</dt>
+        <dd>F</dd>
+      </dl>
+    </dialog>
+    <section id="opening" hidden aria-labelledby="main-name">
+      <div class="title-group">
+        <div class="title-logo" aria-hidden="true"><img src="/mark.svg" alt="" /></div>
+        <h1 id="main-name">Aurelia</h1>
+        <p class="title-route">Alpine Express</p>
+        <div id="options" role="group" aria-label="Main Menu">
+          <button data-title="continue" hidden>Continue</button>
+          <button id="sail" data-title="new">New Game</button>
+          <button data-title="load">Load Game</button>
+          <button data-title="sandbox">Sandbox Mode</button>
+          <button data-title="settings">Settings</button>
+          <button data-title="help">Help</button>
+          <button data-title="about">About</button>
+        </div>
+        <p id="menu-status" role="status"></p>
+      </div>
+      <div class="title-byline" aria-hidden="true">LZ 131 <i></i> 1936</div>
+    </section>
+    <dialog id="title-page" aria-labelledby="page-name">
+      <div class="eyebrow">Aurelia &nbsp; / &nbsp; LZ 131</div>
+      <h2 id="page-name"></h2>
+      <div id="preferences">
+        <button id="audio-pref" role="switch" aria-checked="true" aria-label="Sound">Sound <span></span></button>
+        <div id="game-settings"></div>
+      </div>
+      <div id="about-story">
+        <p>It’s 1936. Between the lake at Seeburg and the rooftops of Valdora, the mail, machinery and fragile instruments of two towns ride aboard a 250-metre rigid airship.</p>
+        <p>Fly Aurelia across Silver Pass, or walk the decks in Sandbox Mode. The ship and the two ports are fictional.</p>
+      </div>
+      <button id="menu-back">← Back</button>
+    </dialog>
