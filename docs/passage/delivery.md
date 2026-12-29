@@ -4,6 +4,12 @@ Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakes
 
 ![Nose secured at Seeburg](pin.jpg)
 
+Look for the revolving beacon in the lakeside watch room at Seeburg. The clock on the red-roofed tower in Valdora keeps the same UTC as the ship. The service railway and freight sheds face opposite sides of the two masts.
+
+| Seeburg | Valdora |
+| --- | --- |
+| ![The lakeside watch room](seeburg-station.jpg) | ![A quarter past eight at customs](valdora-station.jpg) |
+
 ## Load at S04
 
 ![A choice of work](choice.jpg)
@@ -27,6 +33,10 @@ For a worked heavy run, put the first in P03, then turn the second across in P05
 ## Cast off
 
 Press **K** once to stow the stairs and close the freight hatch. Press it again to release the line. Touch players use the button above the helm. The yard lines ease Aurelia backwards, then differential power swings her clear. At handover, the telegraph orders cruise, the bow points toward the far mast and the gyropilot climbs to 2,050 m.
+
+![Clearing the yard at dawn](aft.jpg)
+
+Drag during either yard manoeuvre to take over the camera. The yard gear keeps working. You can also switch to cutaway or walk on deck. Return to the wheel with **B**.
 
 In a beam wind, check the chart after leaving the sheltered field. Press **C** at 20×, then check green track against amber bearing once the ship has settled. Repeat as needed. The gyropilot keeps a heading. It cannot detect drift on its own. Leave the helm with **E** and walk to the lounge. **B** brings you straight back.
 

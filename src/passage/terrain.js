@@ -5,6 +5,7 @@ import { attitude } from '../ship-shadows.js'
 import { shipDirection } from '../voyage-clock.js'
 import { countrysideLayer, horizonLayer } from '../visibility.js'
 import { deg, route } from './route.js'
+import { serviceYard } from './depot.js'
 import { yardSample } from './yard-shade.js'
 import { portArt } from './port-art.js'
 import { villages } from './villages.js'
@@ -98,6 +99,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   ${common}
   ${yardSample}
+  ${serviceYard}
   uniform float diffuse, solar, sunset, lunar, day, time;
   uniform vec4 bridge, packet;
   uniform vec2 span;
@@ -164,6 +166,8 @@ const fragmentShader = /* glsl */ `
     float rail = abs(water - 57.);
     ground = mix(ground,vec3(.82,.745,.58),(1.-smoothstep(1.,11.,road))*angle*.74);
     ground *= 1. - (1.-smoothstep(1.,7.,rail))*angle*.51;
+    if(abs(p.x-fieldSite.x)<405. && abs(p.y)<505. && fieldSite.y!=0.)
+      ground=serviceRoads(ground,p,detail,speck,distanceM);
     float sun = max(0., dot(n,lamp)) * vShadow;
     // High, broken shade drifts along the slopes. Leave the lamps and
     // checkerboards at the two aerodromes under the same light as the ship.
@@ -269,14 +273,14 @@ export function countryside(scene, relief, renderer) {
   root.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update(ship, sky, seconds, voyage) {
+  function update({ ship, clock, realSeconds: seconds, elapsed: voyage }, sky) {
     settlements(ship)
     traffic(ship, voyage)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
     uniforms.lamp.value.set(-x, y, -z)
-    fields(ship)
+    fields(ship, clock.utcMs, seconds)
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))

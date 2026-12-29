@@ -561,7 +561,7 @@ export function passageControl({
     const a = trip.ship
     rig(a)
     table.update(a)
-    terrain.update(a, sky, trip.realSeconds, trip.elapsed)
+    terrain.update(trip, sky)
     rope(trip, terrain.root.quaternion)
     cameraRun.update(trip)
     audio.update(trip)
