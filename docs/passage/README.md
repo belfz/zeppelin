@@ -16,6 +16,12 @@ Press **E** to leave the wheel. Take a step back and look down to starboard at t
 
 Use **E** or tap **Read the chart** for a closer look. The green line shows where your current ground speed and track would take you in 15 voyage minutes. Check the difference between track and heading when the wind picks up. The ship keeps moving while the chart is open. At the mast, the same shelf opens the freight office.
 
+During a freight crossing at steady cruise, the chart estimates **real playing time** until the 35 km approach bell. It follows the present ground track. A turn, a throttle change or a new drift changes the estimate. A course that misses the beacon or leaves the chart gets a warning instead. The note below it describes the next view from the ship, including which side it should pass on. At first light try the railway arches near Rosenfeld, then look across to the reservoirs.
+
+With the chart open, use **C** at the wheel to set the indicated heading, **B** from elsewhere to return to the wheel, or **P** to pause. If a fuse opens, the chart replaces the heading control with a route to **Forward service**. The fault still needs a visit in person.
+
+![The approach countdown and next landmark on a live chart](clock-fix.jpg)
+
 | The plotting carriage | Return crossing |
 | --- | --- |
 | ![Position, heading and height](shelf.jpg) | ![Track and bearing in a beam wind](home-chart.jpg) |
@@ -61,4 +67,5 @@ Run `npm test`, `npm run build` and `npm run test:browser`. Then run the followi
 
 - `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
 - `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. In one measured walk the ship advanced 3,223 m while 5.4 real seconds advanced UTC by 108 s. At departure the ship was 1,944 m along, 119 m right and 2,071 m high. On return those figures were 5,167 m, 128 m and 2,063 m as the height hold settled.
+- `node scripts/pilotage-test.mjs` compares the forecast with actual entry into both radio circles. `node scripts/pilotage-review.mjs` and `node scripts/pilotage-review.mjs --touch` check a blown fuse while reading the chart and returning to the wheel.
 - `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. The latter measured 16.7 / 16.8 / 16.8 / 16.8 ms median, p95, p99 and max after warm-up at 1440 × 900, 1× in Chromium on M1 Max. Median 76 draws included all passes. Browser and hardware affect these readings.

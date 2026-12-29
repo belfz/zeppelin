@@ -1,5 +1,6 @@
+import { chartWatch } from './pilotage.js'
 import { flow, fuelCharge } from './accounts.js'
-import { clockTime, degrees, distance, duration, kmh, side } from './readings.js'
+import { clockTime, degrees, distance, duration, kmh, print, side } from './readings.js'
 import { otherPort, ports, tick } from './route.js'
 
 export function button(action, label, style = '') {
@@ -36,15 +37,35 @@ export function chartPage(trip) {
     <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind passage'}</div>
     <h2>${ports[trip.from].name} → ${ports[trip.to].name}</h2>
     ${map}
+    <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
     <div class="numbers" id="chart-fix"></div>
     ${trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
-    <p>The arrow points along the bow. The green line projects 15 minutes on this ground track.</p>
-    <p>${trip.ship.gyro ? 'Heading hold keeps the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.' : 'The gyropilot has lost power. Steer by hand toward the suggested heading, or visit Forward service to repair it.'}</p>
+    <p class="chart-key">The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind. Travel continues while the chart is open.</p>
     <div class="foot">${button('close', 'Fold chart')}
-      ${trip.helm ? (trip.ship.gyro ? button('plot', 'Set heading &nbsp; C', 'gold') : button('close', 'Steer by hand', 'gold')) : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
+      ${button('find-board', 'Forward service &nbsp; I')}
+      ${button('plot', 'Set heading &nbsp; C', 'gold')}
+      ${button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
 }
-export function chartFix(trip) {
-  const nav = trip.fix
+export function chartReadings(book, trip, nav = trip.fix) {
+  const fix = book.querySelector('#chart-fix')
+  const rows = chartFix(trip, nav)
+  if (!fix.childElementCount)
+    fix.innerHTML = rows.map(([k]) => '<div><small>' + k + '</small><strong></strong></div>').join('')
+  rows.forEach(([, v], i) => print(fix.children[i].lastChild, v))
+  const status = book.querySelector('#chart-watch')
+  const [title, detail] = chartWatch(trip, nav)
+  print(status.firstChild, title)
+  print(status.lastChild, detail)
+  const fault = !trip.ship.gyro && trip.phase === 'cruise'
+  status.classList.toggle('fault', fault)
+  const manual = ['practice', 'cruise'].includes(trip.phase)
+  const plot = book.querySelector('[data-action=plot]')
+  plot.hidden = !trip.helm || !manual || fault
+  plot.disabled = nav.steer == null
+  book.querySelector('[data-action=find-board]').hidden = !fault
+  book.querySelector('[data-action=bridge]').hidden = trip.helm || !manual
+}
+function chartFix(trip, nav) {
   return [
     ['Distance', distance(nav.range)],
     ['Bearing', degrees(nav.course)],
@@ -63,8 +84,6 @@ export function chartFix(trip) {
         ]
       : []),
   ]
-    .map(([k, v]) => '<div><small>' + k + '</small><strong>' + v + '</strong></div>')
-    .join('')
 }
 export function pausePage(trip) {
   const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)

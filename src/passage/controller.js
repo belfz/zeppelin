@@ -24,7 +24,7 @@ import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
 import { clockTime, distance, print } from './readings.js'
-import { chartFix, chartPage, pausePage, training } from './book.js'
+import { chartReadings, chartPage, pausePage, training } from './book.js'
 import './passage.css'
 
 const $ = (selector) => document.querySelector(selector)
@@ -177,7 +177,7 @@ export function passageControl({
     if (next === 'chart') {
       audio.sound('paper')
       lastChart = trip.steps
-      $('#chart-fix').innerHTML = chartFix(trip)
+      chartReadings(book, trip)
     }
   }
   function standDown() {
@@ -397,6 +397,10 @@ export function passageControl({
     }
     if (action === 'hatch') return hatch()
     if (action === 'bridge') return helm()
+    if (action === 'find-board') {
+      fold()
+      return panel.keydown('KeyI')
+    }
     if (action === 'plot') {
       fold()
       return command('plot')
@@ -445,6 +449,15 @@ export function passageControl({
     if (loadingBay.keydown(event)) return true
     const code = event.code
     if (book.open) {
+      if (!event.repeat && page === 'chart') {
+        const name = { KeyC: 'plot', KeyB: 'bridge', KeyI: 'find-board' }[code]
+        const button = name && book.querySelector('[data-action="' + name + '"]')
+        if (button && !button.hidden && !button.disabled) button.click()
+        if (code === 'KeyP') {
+          show('pause')
+          return true
+        }
+      }
       if (
         !event.repeat &&
         ((code === 'KeyT' && (page === 'chart' || page === 'dispatch')) ||
@@ -569,7 +582,7 @@ export function passageControl({
     if (updateChart) {
       lastChart = trip.steps
       chart(book.querySelector('canvas'), a, nav.ground)
-      $('#chart-fix').innerHTML = chartFix(trip)
+      chartReadings(book, trip, nav)
     }
     if (trip.helm) draw(trip, nav)
     quay.hidden = trip.phase !== 'berth' || (byHoist() && !!loadingProblem(trip))
