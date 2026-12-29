@@ -1,3 +1,4 @@
+import './passage-test.mjs'
 import { verifyRaids } from './raid-test.mjs'
 import { verifyJumps } from './jump-test.mjs'
 import { verifyDirections } from './evening-test.mjs'
