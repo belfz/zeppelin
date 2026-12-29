@@ -22,6 +22,6 @@ The generator writes ship-local positions, IDs and cargo types to `freight` in [
 
 ## Reproduce
 
-Run `npm run model`, `npm test`, `npm run build`, `npm run test:browser` and `npm run test:working`. The latter runs a dedicated measurement build. It removes and reinstalls P01-A using the world's `setLoaded` method and checks its centre becomes walkable and then blocked. There is no player loading interface yet.
+Run `npm run model`, `npm test`, `npm run build`, `npm run test:browser` and `npm run test:working`. The latter runs a dedicated measurement build. It removes and reinstalls P01-A using the world's `setLoaded` method and checks its centre becomes walkable and then blocked. In a paid passage the [working hoist](../passage/delivery.md) uses the linked loads on smaller skids and restores this layout on exit.
 
 The [measurement](results.json) uses Chromium at 1280 × 800 on 1 June 1936 at 00:00 UTC. The controller travels from station 93 through the hold to 170 and back at 5 m/s. Timing and draw arrays show the median, 95th and 99th percentiles. Screenshots here record the initial freight pass before work-lamp shadows.

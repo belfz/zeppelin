@@ -156,7 +156,7 @@ async function start() {
       ambience.click(target.position, walk, !!circuits.level(target.id))
     } else {
       const door = doors.focus(camera, walk)
-      if (!door && passage.prompt()) return passage.helm()
+      if (!door && passage.prompt()) return passage.interact()
       if (!door) return walk.useLadder()
       door.use()
       ambience.click(door.position, walk, true)
@@ -431,7 +431,7 @@ async function start() {
     setMode('interior', 'Promenade')
     window.lounge = {
       walk, camera, renderer, voyage, controls, passage, lighting: world.deckLighting,
-      flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, switches, T,
+      flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())

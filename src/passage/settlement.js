@@ -1,18 +1,13 @@
 import { otherPort } from './route.js'
+import { matches } from './logistics.js'
 import { alongside } from './mooring.js'
 
 // The signed order is separate from the movable inventory. An arrival
 // signal alone, or a box bearing a different order number, is never money.
 export function delivered(run, job) {
-  return job.manifest.filter((id) => {
+  return job.manifest.filter((id, i) => {
     const candidates = run.freight.filter((item) => item.id === id)
-    const item = candidates[0]
-    return (
-      candidates.length === 1 &&
-      item.bay &&
-      item.asset === job.asset &&
-      item.destination === job.destination
-    )
+    return candidates.length === 1 && matches(job, candidates[0], i)
   })
 }
 
@@ -52,6 +47,8 @@ export function settle(run, id) {
     destination: job.destination,
     title: job.title,
     manifest: [...job.manifest],
+    mass: job.mass,
+    key: job.key,
     booked: job.booked,
     departed: job.departed,
     captured: job.captured,

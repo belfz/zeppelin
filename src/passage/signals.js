@@ -82,3 +82,80 @@ export function signals(ambience) {
   }
   return { sound, update }
 }
+
+// A geared electric hoist. Modulate a continuous motor and its narrow
+// gearbox resonance with actual rope or pallet speed, including reversals.
+// Release every source at rest so an idle station makes no sound.
+export function winchDrive(ambience) {
+  let voice
+  function motor(ctx) {
+    const bus = ctx.createGain(),
+      pan = ctx.createStereoPanner()
+    bus.gain.value = 0
+    bus.connect(pan).connect(ambience.master)
+    const sources = []
+    for (const [pitch, gain, type] of [
+      [1, 0.044, 'triangle'],
+      [2.032, 0.018, 'sine'],
+      [6.15, 0.004, 'sine'],
+      [8.3, 0.0025, 'sine'],
+    ]) {
+      const o = ctx.createOscillator(),
+        v = ctx.createGain()
+      o.type = type
+      v.gain.value = gain
+      o.frequency.value = 55 * pitch
+      o.connect(v).connect(bus)
+      o.start()
+      sources.push({ o, pitch })
+    }
+    const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+    const samples = buffer.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) {
+      const teeth = 0.42 + 0.17 * Math.sin((2 * Math.PI * 17 * i) / samples.length)
+      samples[i] = 0.153 * teeth * (Math.random() - 0.5)
+    }
+    const brush = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter()
+    brush.buffer = buffer
+    brush.loop = true
+    filter.type = 'bandpass'
+    filter.frequency.value = 1220
+    filter.Q.value = 1.6
+    brush.connect(filter).connect(bus)
+    brush.start()
+    function volume(v, time) {
+      bus.gain.setTargetAtTime(v, time, 0.064)
+    }
+    function update(p, t) {
+      const onDeck = p.wheels > 0.9
+      const speed = p.travel
+      const rpm = (onDeck ? 42 : 52) + speed * (onDeck ? 21 : 40)
+      for (const { o, pitch } of sources) o.frequency.setTargetAtTime(pitch * rpm, t, 0.087)
+      brush.playbackRate.setTargetAtTime(rpm / 70, t, 0.086)
+      volume((onDeck ? 0.64 : 0.93) * (0.1 + speed), t)
+      pan.pan.setTargetAtTime(
+        Math.max(-0.55, Math.min(0.55, (p.x - 125) * 0.079 - p.y * 0.044)),
+        t,
+        0.15,
+      )
+    }
+    function stop(t) {
+      volume(0, t)
+      brush.stop(t + 0.36)
+      for (const { o } of sources) o.stop(t + 0.36)
+      brush.onended = () => pan.disconnect()
+    }
+    return { update, stop }
+  }
+  return (p) => {
+    const ctx = ambience.context
+    if (!p || !ambience.audible || ctx?.state !== 'running') {
+      voice?.stop(ctx.currentTime)
+      voice = null
+    } else {
+      voice ??= motor(ctx)
+      voice.update(p, ctx.currentTime)
+    }
+  }
+}
