@@ -2,6 +2,8 @@
 
 Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Start in calm air to learn the approaches. Choose **Inspect port** for a walk first and use **K** to return to the freight office.
 
+For a quick reference beside the keyboard, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
+
 ![Nose secured at Seeburg](pin.jpg)
 
 Look for the revolving beacon in the lakeside watch room at Seeburg. The clock on the red-roofed tower in Valdora keeps the same UTC as the ship. The service railway and freight sheds face opposite sides of the two masts.
