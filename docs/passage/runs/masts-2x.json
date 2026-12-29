@@ -1,0 +1,317 @@
+{
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "deviceScaleFactor": 2,
+  "rows": [
+    {
+      "name": "seeburg",
+      "frames": 180,
+      "intervals": [
+        16.7,
+        16.8,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        89,
+        89,
+        89,
+        89
+      ],
+      "triangles": [
+        566481,
+        566481,
+        566481,
+        566481
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "yard",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        661,
+        661,
+        927,
+        927
+      ],
+      "triangles": [
+        2351731,
+        2351731,
+        3838073,
+        3838073
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "river",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        93,
+        94,
+        121,
+        345
+      ],
+      "triangles": [
+        584095,
+        592159,
+        1095898,
+        2054546
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "walkway to cabins",
+      "frames": 352,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        927,
+        979,
+        979,
+        2130
+      ],
+      "triangles": [
+        1497116,
+        1521302,
+        2341310,
+        4926325
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "lounge",
+      "frames": 180,
+      "intervals": [
+        16.7,
+        16.8,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        823,
+        823,
+        1075,
+        1075
+      ],
+      "triangles": [
+        1415034,
+        1415034,
+        2885485,
+        2885485
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "over pass",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        402,
+        403,
+        403,
+        654
+      ],
+      "triangles": [
+        776160,
+        783024,
+        783024,
+        2246611
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "cutaway",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        1276,
+        1277,
+        1528,
+        2427
+      ],
+      "triangles": [
+        1853945,
+        1860857,
+        3324396,
+        5265558
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "approach",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        93,
+        345,
+        371,
+        996
+      ],
+      "triangles": [
+        579513,
+        2049964,
+        2567499,
+        2567499
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "final",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.8,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        93,
+        93,
+        93,
+        93
+      ],
+      "triangles": [
+        579513,
+        579513,
+        579513,
+        579513
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "winch",
+      "frames": 181,
+      "intervals": [
+        16.7,
+        16.7,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        82,
+        85,
+        87,
+        87
+      ],
+      "triangles": [
+        610196,
+        627430,
+        634234,
+        634234
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    },
+    {
+      "name": "coupling",
+      "frames": 151,
+      "intervals": [
+        16.7,
+        16.8,
+        16.8,
+        16.8
+      ],
+      "calls": [
+        218,
+        233,
+        233,
+        233
+      ],
+      "triangles": [
+        733294,
+        754280,
+        754280,
+        754280
+      ],
+      "scale": 1.5,
+      "slow": [],
+      "long": 0
+    }
+  ],
+  "edits": [
+    {
+      "phase": "berth",
+      "ms": 10.3,
+      "workBakes": 3
+    },
+    {
+      "phase": "berth",
+      "ms": 5.8,
+      "workBakes": 4
+    },
+    {
+      "phase": "berth",
+      "ms": 4.9,
+      "workBakes": 5
+    },
+    {
+      "phase": "berth",
+      "ms": 4,
+      "workBakes": 6
+    },
+    {
+      "phase": "secured",
+      "ms": 7.2,
+      "workBakes": 7
+    },
+    {
+      "phase": "berth",
+      "ms": 5.8,
+      "workBakes": 8
+    }
+  ]
+}

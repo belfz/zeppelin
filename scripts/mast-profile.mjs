@@ -6,6 +6,8 @@ import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
 
 const viewport = { width: 1440, height: 900 }
+const deviceScaleFactor = process.argv.includes('--density=2') ? 2 : 1
+const target = deviceScaleFactor === 1 ? 'masts.json' : 'masts-2x.json'
 await review(
   'trials',
   async (page, out, errors) => {
@@ -88,7 +90,7 @@ await review(
       )
       console.log(row.name, ...row.intervals, row.calls[0], row.triangles[0], row.long)
       rows.push(row)
-      writeFileSync(out + '/masts.json', JSON.stringify({ gpu, viewport, rows }, null, 2))
+      writeFileSync(out + '/' + target, JSON.stringify({ gpu, viewport, deviceScaleFactor, rows }, null, 2))
       assert.deepEqual(errors, [])
     }
     await sample('seeburg')
@@ -146,7 +148,10 @@ await review(
     assert.ok(edits.length >= 5)
     assert.ok(edits.every((a, i) => !i || a.workBakes === edits[i - 1].workBakes + 1))
     console.table(edits)
-    writeFileSync(out + '/masts.json', JSON.stringify({ gpu, viewport, rows, edits }, null, 2))
+    writeFileSync(
+      out + '/' + target,
+      JSON.stringify({ gpu, viewport, deviceScaleFactor, rows, edits }, null, 2),
+    )
   },
-  { viewport },
+  { viewport, deviceScaleFactor },
 )

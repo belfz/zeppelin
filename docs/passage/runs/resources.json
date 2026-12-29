@@ -1,0 +1,121 @@
+[
+  {
+    "phase": "viewer",
+    "geometries": 1002,
+    "textures": 65,
+    "programs": 86,
+    "nodes": 1624
+  },
+  {
+    "phase": "after seeburg",
+    "geometries": 1100,
+    "textures": 71,
+    "programs": 106,
+    "nodes": 1634
+  },
+  {
+    "phase": "after valdora",
+    "geometries": 1105,
+    "textures": 71,
+    "programs": 106,
+    "nodes": 1634
+  },
+  {
+    "phase": "loaded",
+    "geometries": 1171,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1670
+  },
+  {
+    "phase": "unloaded",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "after seeburg",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "after valdora",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "loaded",
+    "geometries": 1171,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1670
+  },
+  {
+    "phase": "unloaded",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "after seeburg",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "after valdora",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "loaded",
+    "geometries": 1171,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1670
+  },
+  {
+    "phase": "unloaded",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "after seeburg",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "after valdora",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  },
+  {
+    "phase": "loaded",
+    "geometries": 1171,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1670
+  },
+  {
+    "phase": "unloaded",
+    "geometries": 1169,
+    "textures": 74,
+    "programs": 123,
+    "nodes": 1634
+  }
+]
