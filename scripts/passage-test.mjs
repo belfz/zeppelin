@@ -142,3 +142,30 @@ for (const from of Object.keys(ports)) {
   near(chartEdge(a),1000)
 }
 console.log('Verified both chart margins, destination fixes, port heights and the full two-way terrain envelope.')
+
+import { Crossing } from '../src/passage/crossing.js'
+for (const from of Object.keys(ports)) {
+  const p = new Crossing({from, weather: 'crosswind'}, terrain.elevation)
+  assert.ok(p.order('heading'))
+  p.helm = true
+  const run = (seconds, input = {}) => p.advance(seconds,(dt,v)=>p.step(dt,v,input))
+  run(22)
+  assert.ok(Math.abs(p.fix.cross)>1000)
+  assert.equal(p.order('plot'),'')
+  run(20)
+  p.helm = false
+  const { setHeading, setAltitude } = p.ship
+  const before = p.fix
+  run(80, { steer:1, throttle:-1, lift:1 })
+  assert.equal(p.ship.setAltitude,setAltitude)
+  assert.equal(p.ship.setHeading,setHeading)
+  assert.ok(before.range - p.fix.range > 47000)
+  near(p.openDeckSeconds,80)
+  near(p.ship.airspeed,30)
+  run(410)
+  assert.equal(p.phase,'arrived')
+  assert.ok(p.paused)
+  near(p.realSeconds,500,3)
+  assert.ok(Math.abs(p.ship.t)<275)
+}
+console.log('Verified a two-way corrected crossing with both holds and an off-helm interval.')

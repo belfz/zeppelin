@@ -62,7 +62,7 @@ function bed(context, buffer, overlap, destination) {
   source.loop = true
   source.connect(gain).connect(destination)
   source.start()
-  return gain.gain
+  return { gain: gain.gain, rate: source.playbackRate }
 }
 
 export class Ambience {
@@ -120,8 +120,10 @@ export class Ambience {
     this.filter.Q.value = -3
     this.direction = context.createStereoPanner()
     this.filter.connect(this.direction).connect(this.master)
-    this.engine = bed(context, engine, 1.6, this.filter)
-    this.wind = bed(context, wind, 1.1, this.master)
+    const motor = bed(context, engine, 1.6, this.filter)
+    this.engine = motor.gain
+    this.revs = motor.rate
+    this.wind = bed(context, wind, 1.1, this.master).gain
     this.frame = frame
     this.relayOn = relayOn
     this.relayOff = relayOff
@@ -194,16 +196,18 @@ export class Ambience {
     }
   }
 
-  update(listener) {
+  update(listener, ship) {
     if (!this.audible || !this.frame) return
     const now = this.context.currentTime
     if (now < this.nextUpdate) return
     this.nextUpdate = now + 0.05
     const mix = cabinMix(listener, this.hubs)
-    this.engine.setTargetAtTime(mix.engine, now, 0.28)
+    const load = ship ? ship.rpm : 1
+    this.revs.setTargetAtTime(ship ? 0.51 + load * 0.56 : 1, now, 0.23)
+    this.engine.setTargetAtTime(mix.engine * load, now, 0.28)
     this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)
     this.direction.pan.setTargetAtTime(mix.pan, now, 0.09)
-    this.wind.setTargetAtTime(mix.wind, now, 0.38)
+    this.wind.setTargetAtTime(mix.wind * (ship ? .1 + .9 * Math.abs(ship.airspeed)/30 : 1), now, 0.38)
     if (now >= this.nextCue) {
       this.creak(mix.frame)
       this.nextCue = now + 9 + Math.random() * 14
