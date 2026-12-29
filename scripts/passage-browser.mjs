@@ -21,3 +21,16 @@ export async function passageBrowser() {
   console.log(name, browser.version())
   return { browser, name }
 }
+
+// Exercise the existing touch controls as an explicit full game download.
+// Keep served desktop tests on the default route and the offline file unchanged.
+export async function openGame(page, address, touch) {
+  const url = new URL(address)
+  const optIn = touch && url.protocol !== 'file:'
+  if (optIn) url.searchParams.set('experience', 'desktop')
+  await page.goto(url.href)
+  if (optIn) {
+    await page.waitForSelector('#start-game:visible, #opening:visible', { timeout: 45000 })
+    if (await page.isVisible('#start-game')) await page.tap('#start-game')
+  }
+}

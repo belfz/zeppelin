@@ -22,7 +22,8 @@ output = root / "artifacts/lounge/playtest"
 intro = """AURELIA · LZ 131
 
 Extract the archive. Open Aurelia.html in a desktop browser with WebGL 2
-and gzip decompression support. The game runs offline. Keep the tab visible.
+and gzip decompression support. Use a keyboard and mouse. The game runs
+offline. Keep the tab visible.
 
 """
 files = {"Aurelia.html": data}

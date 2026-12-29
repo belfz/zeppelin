@@ -1,11 +1,11 @@
-// The runtime must be selected before any large transfer or renderer creation.
+// The hosted runtime must be selected before any large transfer or renderer creation.
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
 import { passageBrowser } from './passage-browser.mjs'
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
-const { browser } = await passageBrowser()
+const { browser, name } = await passageBrowser()
 const desktop = { viewport: { width: 520, height: 810 } }
-const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox' }
 const tablet = {
   ...phone,
   viewport: { width: 1024, height: 810 },
@@ -34,6 +34,8 @@ async function exercise({ device, query = '', mode, deny = false, hybrid = false
           },
         })
       if (hybrid) {
+        // Match a touchscreen laptop with a trackpad. Even with the
+        // same trackpad signals, an iPad should wait for consent.
         Object.defineProperty(navigator, 'platform', { get: () => 'Win32' })
         Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 10 })
         const media = window.matchMedia.bind(window)
@@ -106,7 +108,16 @@ async function exercise({ device, query = '', mode, deny = false, hybrid = false
 }
 try {
   await exercise({ device: desktop, mode: 'desktop' })
-  await exercise({ device: phone, mode: 'desktop' })
+  await exercise({ device: phone, mode: 'viewer' })
+  await exercise({
+    device: {
+      ...phone,
+      userAgent: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/135 Mobile Safari/537.36',
+    },
+    mode: 'viewer',
+    hybrid: true,
+  })
+  await exercise({ device: tablet, mode: 'viewer', hybrid: true })
   await exercise({ device: phone, mode: 'desktop', hybrid: true })
   await exercise({
     device: tablet,

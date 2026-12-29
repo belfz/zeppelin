@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { passageBrowser } from './passage-browser.mjs'
+import { openGame, passageBrowser } from './passage-browser.mjs'
 import { preview } from 'vite'
 
 const { browser, name: engine } = await passageBrowser()
@@ -27,7 +27,7 @@ try {
         if (offline && /^http/.test(r.url())) errors.push(r.url())
       })
       if (offline) await page.context().setOffline(true)
-      await page.goto(offline ? pathToFileURL('dist/Aurelia.html').href : server.resolvedUrls.local[0])
+      await openGame(page, offline ? pathToFileURL('dist/Aurelia.html').href : server.resolvedUrls.local[0], touch)
       await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
       const use = (css) => (touch ? page.tap(css) : page.click(css))
       const action = (act) => use('[data-action=' + act + ']')

@@ -10,9 +10,11 @@ The served game decides once at startup, before importing Three.js or touching a
 - `/?experience=desktop` opens the full game. On touch-first devices confirm the download first. The desktop game needs a keyboard and mouse for full control.
 - `/?experience=viewer` goes straight to the viewer entry. [Orbit the ship and try the sky controls](orbit/README.md), then [open the hull and visit four stops](tour/README.md). A direct link overrides the tab's preference for that visit.
 
-The automatic choice stays on the full game during development. For release, phones and tablets will open the viewer. We use mobile browser signals, iPadOS desktop mode and a coarse primary pointer without a fine or hovering alternative. A mouse-equipped Windows laptop or a narrow desktop window remains desktop. Browser signals are imperfect, so the explicit selector is always available.
+Phones and tablets open the viewer. Computers open the complete game. The full game assumes a keyboard and mouse. Some existing touch controls remain available for experimental tablet use. We use mobile browser signals, iPadOS desktop mode and a coarse primary pointer without a fine or hovering alternative. A mouse-equipped Windows laptop or a narrow desktop window remains desktop. Browser signals are imperfect, so the explicit selector is always available.
 
 **Offline.** `npm run build` creates the hosted application and a separate, complete `dist/Aurelia.html`. The latter uses one static game entry with embedded assets. It never consults mobile preferences or loads a module over the network. The measurement build also retains its fixed desktop entry.
+
+[Release comparison, checks, physical device protocol and rollback](release/README.md)
 
 ## Existing saves
 

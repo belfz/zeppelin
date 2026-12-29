@@ -4,6 +4,8 @@ The question behind [the first-player trial](https://github.com/belfz/zeppelin/i
 
 ## Set up
 
+Run this trial on a desktop or laptop with a keyboard and mouse. Phones and tablets normally open the [model viewer](../viewer/README.md). Use its [separate release walk](../viewer/release/README.md) to test orbit, tour and save handoff. Keep experimental tablet results separate from desktop voyages.
+
 Reserve 35–45 minutes with someone who has never flown Aurelia. Explain that they can stop at any point and ask permission to take anonymous notes. Record the build, controls, browser, viewport and whether they could hear the game. Keep names and contact details out of the notes.
 
 For an offline session, the standard-library script `python3 scripts/playtest-pack.py` packages the current build in `artifacts/lounge/playtest/Aurelia-Alpine-Express.zip`. Run `npm run build` first. The script checks the game byte for byte and fills in the build identifier on the observer’s copy. Give the player only `Aurelia.html`.

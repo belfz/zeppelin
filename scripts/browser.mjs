@@ -1,3 +1,4 @@
+import { openGame } from './passage-browser.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
@@ -311,7 +312,7 @@ try {
     // Older engines with gzip streams still need the atob path.
     await touch.addInitScript(() => { delete Uint8Array.fromBase64 })
   }
-  await touch.goto(url)
+  await openGame(touch, url, true)
   await touch.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await touch.tap('[data-title=sandbox]')
   await touch.tap('[data-mode=interior]')

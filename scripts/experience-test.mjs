@@ -25,6 +25,7 @@ for (const mobile of [
   { ...hybrid, platform: 'MacIntel' },
   { ...hybrid, agent: 'Android' },
   { ...phone, agent: 'Linux' },
+  { ...phone, agent: 'Firefox', points: 0 },
   { ...hybrid, mobile: true },
 ])
   assert.equal(mobileDevice(mobile), true)

@@ -1,0 +1,338 @@
+{
+  "host": [
+    "darwin",
+    "arm64",
+    "Apple M1 Max"
+  ],
+  "chromium": "159.0.8154.113",
+  "runs": [
+    {
+      "name": "viewer",
+      "shape": "portrait",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "pixelRatio": 3,
+      "buffer": [
+        643,
+        1392
+      ],
+      "firstOrbitMs": 417.1,
+      "bytes": 5124441,
+      "frames": {
+        "seconds": 12.38,
+        "count": 743,
+        "fps": 60,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "requests": [
+        {
+          "path": "/",
+          "start": 0,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 905,
+          "end": 7.51
+        },
+        {
+          "path": "/assets/index-7MoURgpY.js",
+          "start": 11.99,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 4330,
+          "end": 21.44
+        },
+        {
+          "path": "/assets/index-N-30NqvQ.css",
+          "start": 12.14,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 1583,
+          "end": 21.74
+        },
+        {
+          "path": "/mark.svg",
+          "start": 12.18,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 21.8
+        },
+        {
+          "path": "/assets/start-BmXt42vB.js",
+          "start": 38.2,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 15741,
+          "end": 42.66
+        },
+        {
+          "path": "/assets/linen-BQwdlq8n.js",
+          "start": 38.62,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 206046,
+          "end": 57.98
+        },
+        {
+          "path": "/assets/start-A0cT3PKk.css",
+          "start": 38.67,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 6344,
+          "end": 42.52
+        },
+        {
+          "path": "/exterior.glb",
+          "start": 87.73,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 3541539,
+          "end": 114.88
+        },
+        {
+          "path": "/stars.json",
+          "start": 88.78,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 59196,
+          "end": 105.96
+        },
+        {
+          "path": "/alps.jpg",
+          "start": 88.84,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 412365,
+          "end": 99.35
+        },
+        {
+          "path": "/clouds.jpg",
+          "start": 88.9,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 377423,
+          "end": 100.19
+        },
+        {
+          "path": "/moon.jpg",
+          "start": 88.93,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 458265,
+          "end": 104.31
+        },
+        {
+          "path": "/mark.svg",
+          "start": 90.5,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 97.82
+        },
+        {
+          "path": "/assets/manrope-latin-wght-normal-DJf-PKTH.woff2",
+          "start": 164.83,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 23909,
+          "end": 167.14
+        },
+        {
+          "path": "/assets/cinzel-latin-500-normal-BjHu0leu.woff2",
+          "start": 167.43,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 15329,
+          "end": 169.3
+        }
+      ],
+      "cutaway": {
+        "bytes": 5211643,
+        "openMs": 170.29,
+        "frames": {
+          "seconds": 12.75,
+          "count": 765,
+          "fps": 60,
+          "median": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 16.8
+        }
+      }
+    },
+    {
+      "name": "viewer",
+      "shape": "landscape",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "pixelRatio": 3,
+      "buffer": [
+        1392,
+        643
+      ],
+      "firstOrbitMs": 370.7,
+      "bytes": 5125174,
+      "frames": {
+        "seconds": 12.17,
+        "count": 730,
+        "fps": 60,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "requests": [
+        {
+          "path": "/",
+          "start": 0,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 905,
+          "end": 1.57
+        },
+        {
+          "path": "/assets/index-7MoURgpY.js",
+          "start": 6.67,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 4330,
+          "end": 12.8
+        },
+        {
+          "path": "/assets/index-N-30NqvQ.css",
+          "start": 6.87,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 1583,
+          "end": 12.73
+        },
+        {
+          "path": "/mark.svg",
+          "start": 6.91,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 12.99
+        },
+        {
+          "path": "/assets/start-BmXt42vB.js",
+          "start": 34.01,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 15741,
+          "end": 38.58
+        },
+        {
+          "path": "/assets/linen-BQwdlq8n.js",
+          "start": 34.49,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 206046,
+          "end": 54.26
+        },
+        {
+          "path": "/assets/start-A0cT3PKk.css",
+          "start": 34.55,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 6344,
+          "end": 38.43
+        },
+        {
+          "path": "/mark.svg",
+          "start": 56.61,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 59.28
+        },
+        {
+          "path": "/exterior.glb",
+          "start": 73.43,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 3541539,
+          "end": 99.29
+        },
+        {
+          "path": "/stars.json",
+          "start": 74.4,
+          "code": 200,
+          "encoding": "gzip",
+          "wire": 59196,
+          "end": 88.83
+        },
+        {
+          "path": "/mark.svg",
+          "start": 74.46,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 733,
+          "end": 78.18
+        },
+        {
+          "path": "/alps.jpg",
+          "start": 74.49,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 412365,
+          "end": 85.59
+        },
+        {
+          "path": "/clouds.jpg",
+          "start": 74.54,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 377423,
+          "end": 87.45
+        },
+        {
+          "path": "/moon.jpg",
+          "start": 74.58,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 458265,
+          "end": 89.87
+        },
+        {
+          "path": "/assets/manrope-latin-wght-normal-DJf-PKTH.woff2",
+          "start": 150.3,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 23909,
+          "end": 153.04
+        },
+        {
+          "path": "/assets/cinzel-latin-500-normal-BjHu0leu.woff2",
+          "start": 153.03,
+          "code": 200,
+          "encoding": "identity",
+          "wire": 15329,
+          "end": 154.73
+        }
+      ],
+      "cutaway": {
+        "bytes": 5211643,
+        "openMs": 152.18,
+        "frames": {
+          "seconds": 12.33,
+          "count": 740,
+          "fps": 60,
+          "median": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 16.8
+        }
+      }
+    }
+  ]
+}
