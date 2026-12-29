@@ -37,9 +37,10 @@ Use the five readings at the top. They follow the tip of the nose, 125 m ahead o
 | Cue | Action |
 | --- | --- |
 | Double bell at 35 km | Use **G** to descend to circuit height. Stay on course. |
-| Field in sight, about 2 km | Check bearing again. Crosswind falls away on final. Tap **C** to align in shelter. |
+| Field in sight, about 2 km | Crosswind falls away on final. Use **C** now and again near 1.2 km when the wind has dropped completely. |
+| Inside 1 km | Lower the bow with **↓**. On a second pass the yard hands back control higher than usual. Start down as soon as the bow is aligned. |
 | Bow range about 400 m | Use **Z** for slow ahead. Give the ship room to lose speed. |
-| Closing at 5 m/s | Hold **↓** to lower the bow. Ease off as the high reading approaches zero. |
+| Closing at 5 m/s | Check the bow height and heading. Ease off **↓** as the high reading approaches zero. |
 | Inside 62 m, aligned and steady | Press **L** or tap **Take line**. Watch the cable tighten. |
 | Past the mast | Use **Y** or **Go around** for an assisted circuit. Take over again on final. |
 

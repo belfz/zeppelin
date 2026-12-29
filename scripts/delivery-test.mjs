@@ -233,3 +233,38 @@ for (const weather of ['calm', 'crosswind']) {
     )
   }
 }
+
+// A player following the two printed correction cues should be able
+// to take the line without constantly tapping the course button. Vary
+// reaction times and use the actual crosswind decay on both headings.
+for (const from of Object.keys(masts)) {
+  for (const delay of [0, 0.8, 2.4]) {
+    const r = new FreightRun({ from, scenario: 'wind' }, elevation)
+    const home = from === 'seeburg'
+    assert.equal(r.book(home ? 'optics' : 'machinery', plan), '')
+    r.job.manifest.forEach((id, i) => {
+      assert.equal(commitPlacement(plan, r, id, i ? 'S05' : 'P03', 0), '')
+    })
+    r.helm = r.sealed = true
+    assert.equal(r.leave(checks), '')
+    function order(at, action) {
+      for (let i = 0; i < 8000 && r.approach.along > at; i++) advance(r, 0.1)
+      assert.ok(r.approach.along <= at)
+      advance(r, delay)
+      assert.equal(r.order(action), '')
+    }
+    order(290000, 'plot')
+    order(32000, 'pattern')
+    order(2000, 'plot')
+    order(1200, 'plot')
+    for (let i = 0; i < 500 && r.approach.along > 920; i++) advance(r, 0.1)
+    for (let i = 0; i < 160 && r.approach.vertical > 3; i++) advance(r, 0.1, { lift: -1 })
+    order(400, 'slow')
+    order(52, 'line')
+    assert.ok(Math.abs(r.approach.offset) < 6)
+    advance(r, 18)
+    assert.equal(r.phase, 'secured')
+    assert.equal(r.passes, 0)
+  }
+}
+console.log('Replayed both final approach cues with 0–2.4 s reaction times and either load.')
