@@ -1,3 +1,4 @@
+import { pilots } from './inspection-points.js'
 import { arrivals, boardingStep, floorHeight, passages } from './boarding.js'
 import { fieldStops, outboard, rampName } from './passage/apron.js'
 import * as THREE from 'three'
@@ -6,7 +7,7 @@ import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
 export const WALK_SPEED = 2.4
-export const pilots = 'Pilots’ cabin'
+export { pilots }
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],
   'Starboard window': [76.72, 11.93, 0.39, -0.07],

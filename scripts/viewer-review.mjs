@@ -14,7 +14,7 @@ async function boundary() {
       const local = id.split('/src/').pop()
       assert.match(
         local,
-        /^(viewer\/|entry\.|experience\.|airframe-|voyage-clock\.|astronomy\.|natural-light\.|exposure\.|propellers\.|sky\.|daylight\.|render-scale\.|position-lights\.|linen\.)/,
+        /^(viewer\/|entry\.|experience\.|airframe-|voyage-clock\.|astronomy\.|natural-light\.|exposure\.|propellers\.|sky\.|daylight\.|inspection-points\.|render-scale\.|position-lights\.|linen\.)/,
         local,
       )
     }

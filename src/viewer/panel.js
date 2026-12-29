@@ -1,5 +1,12 @@
 import {
   createIcons,
+  Layers,
+  Package,
+  ShipWheel,
+  Lamp,
+  Binoculars,
+  Orbit,
+  LoaderCircle,
   RotateCcw,
   Info,
   Clock3,
@@ -12,7 +19,9 @@ import {
   ArrowUpRight,
 } from 'lucide'
 import layout from './panel.html?raw'
+import { cutaway } from './tour.js'
 import './panel.css'
+import './tour.css'
 
 const digits = (n) => String(n).padStart(2, '0')
 const stamp = (m) => digits(Math.floor(m / 60)) + ':' + digits(m % 60) + ' UTC'
@@ -24,7 +33,25 @@ export function panel() {
   root.innerHTML = layout
   document.body.append(root)
   createIcons({
-    icons: { RotateCcw, Info, Clock3, ChevronUp, Sun, Sunrise, Sunset, Moon, X, ArrowUpRight },
+    icons: {
+      Layers,
+      Package,
+      ShipWheel,
+      Lamp,
+      Binoculars,
+      Orbit,
+      LoaderCircle,
+      RotateCcw,
+      Info,
+      Clock3,
+      ChevronUp,
+      Sun,
+      Sunrise,
+      Sunset,
+      Moon,
+      X,
+      ArrowUpRight,
+    },
     root,
   })
   const $ = (q) => root.querySelector(q)
@@ -41,7 +68,8 @@ export function panel() {
     toggle.setAttribute('aria-expanded', String(open))
     if (focus) (open ? time : toggle).focus({ preventScroll: true })
   }
-  function bind(orbit, lighting) {
+  function bind(orbit, lighting, ship, aircraft) {
+    const tour = cutaway(root, orbit, ship, aircraft, () => show(false))
     const set = () => {
       const minutes = time.valueAsNumber
       const label = stamp(minutes)
@@ -62,7 +90,7 @@ export function panel() {
     toggle.onclick = (e) => show(dial.hidden, !e.detail)
     $('#reset-view').onclick = () => {
       show(false)
-      orbit.reset()
+      tour.reset()
     }
     $('#viewer-info').onclick = () => guide.showModal()
     guide.onclick = (e) => {
@@ -71,16 +99,24 @@ export function panel() {
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
         guide.close()
     }
-    orbit.controls.addEventListener('start', () => show(false))
+    orbit.controls.addEventListener('start', () => {
+      show(false)
+      tour.manual()
+    })
     window.addEventListener('keydown', (e) => {
       if (guide.open || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
       if (e.key === 'Escape' && !dial.hidden) show(false, true)
       else if (e.key.toLowerCase() === 't') show(dial.hidden, true)
-      else if (e.target !== time && orbit.key(e)) show(false)
-      else return
+      else if (e.target === time) return
+      else if (!tour.key(e)) {
+        if (!orbit.key(e)) return
+        show(false)
+        tour.manual()
+      }
       e.preventDefault()
     })
     root.hidden = false
+    return tour
   }
   const moving = $('#moving')
   moving.checked = !matchMedia('(prefers-reduced-motion: reduce)').matches

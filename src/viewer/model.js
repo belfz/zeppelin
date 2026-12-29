@@ -1,3 +1,4 @@
+import { FileLoader } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { linen } from '../linen.js'
@@ -28,10 +29,15 @@ function interiorLight(shader) {
     float below = smoothstep(-3.,.5,aboard.y);
     float inboard = 1. - smoothstep(13., 18., abs(aboard.z));
     float cabinLamps = .44 + .07*cos((aboard.x-65.)*2.0944);
-    float pools = (.16 + .17*amber + lounge*cabinLamps)*inboard;
+    float keel = smoothstep(97.,103.,aboard.x)*(1.-smoothstep(171.,182.,aboard.x));
+    float pilots = (1.-smoothstep(6.,9.,abs(aboard.x-44.)))*(1.-smoothstep(-2.6,-1.,aboard.y));
+    float pools = (.16 + .17*amber + lounge*cabinLamps + keel*(.15+.22*amber))*inboard;
     vec3 bounced = vec3(1.,.67,.37)*deck*mix(.24,1.,below)*pools;
     vec3 cool = vec3(.12,.19,.26)*deck*smoothstep(7.,14.,abs(aboard.z))*lounge*inboard;
-    outgoingLight = outgoingLight * mix(.05,.17,deck)
+    cool += vec3(.11,.18,.26)*keel*deck*smoothstep(3.,16.,abs(aboard.z));
+    bounced += vec3(.62,.44,.28)*pilots;
+    float rim = mix(.05,.17,deck) + pilots*.28 + keel*deck*.24;
+    outgoingLight = outgoingLight * rim
       + diffuseColor.rgb * (bounced + cool + vec3(.022,.035,.054))
       + .8 * totalEmissiveRadiance;
     #include <opaque_fragment>
@@ -39,10 +45,23 @@ function interiorLight(shader) {
     )
 }
 
-export async function viewingModel(part, progress) {
+export async function viewingModel(part, progress, signal) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const { scene } = await loader.loadAsync(modelFiles[part], progress)
-  if (!scene.children.length) throw Error('Empty ship')
+  const file = new FileLoader().setResponseType('arraybuffer')
+  const abort = () => file.abort()
+  signal?.throwIfAborted()
+  signal?.addEventListener('abort', abort, { once: true })
+  let buffer
+  try {
+    buffer = await file.loadAsync(modelFiles[part], progress)
+  } finally {
+    signal?.removeEventListener('abort', abort)
+  }
+  signal?.throwIfAborted()
+  const { scene } = await loader.parseAsync(buffer, '')
+  if (['Port', 'Starboard'].some((side) => !scene.children.some((n) => n.userData.panel === side))) {
+    throw Error('Incomplete ship panels')
+  }
   const seen = new Set(),
     shadowed = new Map(),
     glass = []

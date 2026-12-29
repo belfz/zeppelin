@@ -6,6 +6,7 @@
       Aurelia<span>LZ 131 <i></i> 250 M</span>
     </h1>
   </div>
+  <p id="tour-caption" aria-live="polite" hidden><strong></strong><span></span></p>
   <button id="reset-view" title="Reset view (R)" aria-label="Reset view">
     <i data-lucide="rotate-ccw"></i>
   </button>
@@ -38,9 +39,20 @@
       <button data-time="1335"><i data-lucide="moon"></i>Night</button>
     </div>
   </section>
+  <p id="tour-message" role="status" hidden></p>
+  <div id="tour-stops" role="group" aria-label="Cutaway stops" hidden>
+    <button><i data-lucide="ship-wheel"></i><span></span></button>
+    <button><i data-lucide="lamp"></i><span></span></button>
+    <button><i data-lucide="package"></i><span></span></button>
+    <button><i data-lucide="binoculars"></i><span></span></button>
+  </div>
   <nav aria-label="Ship view">
     <button id="show-time" aria-expanded="false" aria-controls="sun-dial">
       <i data-lucide="clock-3"></i><span id="time-readout"></span><i data-lucide="chevron-up"></i>
+    </button>
+    <button id="cutaway" aria-controls="tour-stops" aria-expanded="false">
+      <i data-lucide="layers"></i><i data-lucide="orbit"></i><i data-lucide="loader-circle"></i
+      ><span>Cutaway</span>
     </button>
   </nav>
 </footer>
@@ -59,6 +71,10 @@
   <p>
     Use the arrow keys to orbit, <b>+</b> and <b>−</b> to zoom and <b>R</b> to reset the view. Press
     <b>T</b> for the sky controls.
+  </p>
+  <p>
+    Open the hull with <b>C</b> and visit stops with <b>1–4</b>. Drag to interrupt a move. Select
+    Exterior to return to your original angle.
   </p>
   <label for="moving"><input type="checkbox" id="moving" /> Animate propellers and tail</label>
   <a id="game-options" href="?experience=choose"

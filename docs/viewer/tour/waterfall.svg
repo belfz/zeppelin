@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="740" viewBox="0 0 940 740">
+<rect width="100%" height="100%" rx="12" fill="#0b1c2e"/>
+<g fill="#e1eff8" font-family="system-ui,Arial,sans-serif">
+<text x="28" y="36" font-size="21" font-weight="600">Aurelia  ·  First orbit and cutaway</text>
+<text x="911" y="35" font-size="14" text-anchor="end" fill="#b5c5d8">Chromium  ·  cache disabled  ·  loopback</text>
+<text x="28" y="81" font-size="16" fill="#83d0c0" font-weight="600">Exterior  ·  navigation at 0 ms</text>
+<text x="910" y="81" font-size="14" text-anchor="end">Bytes on wire</text>
+<path d="M315 98V566" stroke="#2b465f"/>
+<text x="315" y="81" font-size="12" text-anchor="middle" fill="#abc2d7">0 ms</text>
+<path d="M431 98V566" stroke="#2b465f"/>
+<text x="431" y="81" font-size="12" text-anchor="middle" fill="#abc2d7">50 ms</text>
+<path d="M547 98V566" stroke="#2b465f"/>
+<text x="547" y="81" font-size="12" text-anchor="middle" fill="#abc2d7">100 ms</text>
+<path d="M663 98V566" stroke="#2b465f"/>
+<text x="663" y="81" font-size="12" text-anchor="middle" fill="#abc2d7">150 ms</text>
+<path d="M779 98V566" stroke="#2b465f"/>
+<text x="779" y="81" font-size="12" text-anchor="middle" fill="#abc2d7">200 ms</text>
+<text x="28" y="116" font-size="14" >/</text>
+<text x="910" y="116" font-size="14" text-anchor="end">905</text>
+<rect x="315.0" y="105" width="13.9" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="145" font-size="14" >index.js</text>
+<text x="910" y="145" font-size="14" text-anchor="end">2,642</text>
+<rect x="340.5" y="134" width="20.9" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="174" font-size="14" >index.css</text>
+<text x="910" y="174" font-size="14" text-anchor="end">979</text>
+<rect x="340.5" y="163" width="23.2" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="203" font-size="14" >/mark.svg</text>
+<text x="910" y="203" font-size="14" text-anchor="end">733</text>
+<rect x="340.5" y="192" width="18.6" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="232" font-size="14" >start.js</text>
+<text x="910" y="232" font-size="14" text-anchor="end">15,472</text>
+<rect x="366.0" y="221" width="18.6" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="261" font-size="14" >linen.js</text>
+<text x="910" y="261" font-size="14" text-anchor="end">206,046</text>
+<rect x="368.4" y="250" width="62.6" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="290" font-size="14" >start.css</text>
+<text x="910" y="290" font-size="14" text-anchor="end">6,279</text>
+<rect x="368.4" y="279" width="13.9" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="319" font-size="14" >/mark.svg</text>
+<text x="910" y="319" font-size="14" text-anchor="end">733</text>
+<rect x="417.1" y="308" width="11.6" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="348" font-size="14" >/exterior.glb</text>
+<text x="910" y="348" font-size="14" text-anchor="end">3,541,539</text>
+<rect x="482.0" y="337" width="67.3" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="377" font-size="14" >/stars.json</text>
+<text x="910" y="377" font-size="14" text-anchor="end">59,196</text>
+<rect x="484.4" y="366" width="39.4" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="406" font-size="14" >/mark.svg</text>
+<text x="910" y="406" font-size="14" text-anchor="end">733</text>
+<rect x="484.4" y="395" width="13.9" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="435" font-size="14" >/alps.jpg</text>
+<text x="910" y="435" font-size="14" text-anchor="end">412,365</text>
+<rect x="484.4" y="424" width="37.1" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="464" font-size="14" >/clouds.jpg</text>
+<text x="910" y="464" font-size="14" text-anchor="end">377,423</text>
+<rect x="484.4" y="453" width="37.1" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="493" font-size="14" >/moon.jpg</text>
+<text x="910" y="493" font-size="14" text-anchor="end">458,265</text>
+<rect x="484.4" y="482" width="41.8" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="522" font-size="14" >Manrope.woff2</text>
+<text x="910" y="522" font-size="14" text-anchor="end">23,909</text>
+<rect x="665.3" y="511" width="7.0" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="551" font-size="14" >Cinzel.woff2</text>
+<text x="910" y="551" font-size="14" text-anchor="end">15,329</text>
+<rect x="667.6" y="540" width="4.6" height="13" rx="2" fill="#83d0c0"/>
+<text x="28" y="607" font-size="16" fill="#ffc97f" font-weight="600">Cutaway  ·  requested at 775 ms</text>
+<text x="910" y="607" font-size="14" text-anchor="end">Bytes on wire</text>
+<path d="M315 624V657" stroke="#2b465f"/>
+<text x="315" y="607" font-size="12" text-anchor="middle" fill="#abc2d7">0 ms</text>
+<path d="M431 624V657" stroke="#2b465f"/>
+<text x="431" y="607" font-size="12" text-anchor="middle" fill="#abc2d7">50 ms</text>
+<path d="M547 624V657" stroke="#2b465f"/>
+<text x="547" y="607" font-size="12" text-anchor="middle" fill="#abc2d7">100 ms</text>
+<path d="M663 624V657" stroke="#2b465f"/>
+<text x="663" y="607" font-size="12" text-anchor="middle" fill="#abc2d7">150 ms</text>
+<path d="M779 624V657" stroke="#2b465f"/>
+<text x="779" y="607" font-size="12" text-anchor="middle" fill="#abc2d7">200 ms</text>
+<text x="28" y="642" font-size="14" >/cutaway.glb</text>
+<text x="910" y="642" font-size="14" text-anchor="end">5,211,643</text>
+<rect x="315.0" y="631" width="58.0" height="13" rx="2" fill="#ffc97f"/>
+<text x="28" y="717" font-size="14" fill="#b5c5d8">Rows in each section share the same scale. The ten subsequent openings transferred zero additional bytes.</text>
+</g>
+</svg>

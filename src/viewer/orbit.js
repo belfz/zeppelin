@@ -34,7 +34,56 @@ export function orbit(canvas) {
     controls.rotateSpeed = clamp(0.65 / camera.aspect, 0.24, 2.1)
   }
 
+  let transition
+  const stop = () => {
+    transition = null
+  }
+  controls.addEventListener('start', stop)
+  function pose() {
+    const { radius, phi, theta } = new T.Spherical().setFromVector3(ray.subVectors(eye.position, target))
+    return { point: target.clone(), radius, phi, theta }
+  }
+
+  function place({ point, radius, phi, theta }) {
+    target.copy(point)
+    eye.position.setFromSphericalCoords(radius, phi, theta).add(target)
+    controls.update()
+  }
+
+  function glide(to, duration = 1.15) {
+    const from = pose()
+    // Drain any residual inertia without moving the starting camera.
+    controls.enableDamping = false
+    controls.update()
+    applyMotion()
+    place(from)
+    const delta = to.theta - from.theta
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
+    // Pull back a little during long passages from one room to another.
+    const lift = 0.36 * from.point.distanceTo(to.point)
+    let phase = 0
+    transition = (dt) => {
+      phase += dt / duration
+      if (motion.matches || phase >= 1) {
+        place(to)
+        stop()
+        return
+      }
+      const t = T.MathUtils.smootherstep(phase, 0, 1)
+      place({
+        point: target.lerpVectors(from.point, to.point, t),
+        radius:
+          Math.exp(T.MathUtils.lerp(Math.log(from.radius), Math.log(to.radius), t)) +
+          lift * 4 * t * (1 - t),
+        theta: from.theta + turn * t,
+        phi: T.MathUtils.lerp(from.phi, to.phi, t),
+      })
+    }
+    transition(0)
+  }
+
   function reset() {
+    stop()
     controls.enableDamping = false
     controls.update()
     applyMotion()
@@ -66,19 +115,16 @@ export function orbit(canvas) {
       case '_':
         controls.dollyOut(0.84)
         break
-      case 'Home':
-      case 'R':
-      case 'r':
-        reset()
-        break
       default:
         return false
     }
+    stop()
     return true
   }
 
-  function update() {
-    controls.update()
+  function update(dt) {
+    if (transition) transition(dt)
+    else controls.update()
     ray.subVectors(eye.position, target)
     const distance = ray.length()
     const pan = 1 - smoothstep(distance, 60, home)
@@ -98,11 +144,14 @@ export function orbit(canvas) {
     const radius = Math.max(safe, (distance * 0.6) / (tangent * camera.aspect))
     camera.position.copy(target).addScaledVector(ray, radius)
     camera.lookAt(target)
-    camera.zoom = (radius * tangent * camera.aspect) / (distance * 0.6)
+    const overview = smoothstep(distance, 70, 165)
+    // Keep the landing wheel clear of the controls on wide phones.
+    const extraRoom = T.MathUtils.lerp(Math.max(1, camera.aspect / 2.04), 1, overview)
+    camera.zoom = (radius * tangent * camera.aspect) / (distance * 0.6 * extraRoom)
     camera.fov = 2 * radToDeg(Math.atan(tangent))
     const shift = horizontalShift(camera, controls) * smoothstep(distance, 120, 200)
-    camera.setViewOffset(width, height, -shift * width, -height * 0.024, width, height)
+    camera.setViewOffset(width, height, -shift * width, -height * 0.024 * overview, width, height)
   }
   reset()
-  return { camera, controls, resize, update, key, reset }
+  return { camera, controls, resize, update, key, reset, pose, glide }
 }

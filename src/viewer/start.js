@@ -33,7 +33,7 @@ export async function start(cover) {
   const lighting = previewSky(scene, renderer, sky, ship, aircraft)
   const spin = propellers(ship.children.filter((n) => n.userData.rotor))
   const steer = tailRig(ship)
-  ui.bind(navigation, lighting)
+  const tour = ui.bind(navigation, lighting, ship, aircraft)
   const resolution = new RenderScale({ maxRatio: 1.65, maxPixels: 1200000, slowFrame: 35 })
   function resize() {
     const w = canvas.clientWidth,
@@ -58,7 +58,8 @@ export async function start(cover) {
     if (scale) renderer.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, scale)
     const dt = Math.min(0.09, Math.max(0, elapsed / 1000))
     if (ui.moving.checked) seconds += dt
-    navigation.update()
+    navigation.update(dt)
+    tour.update()
     lighting.update(navigation.camera, now)
     spin(dt, engine, !ui.moving.checked)
     if (ui.moving.checked) steer(0.43 * Math.sin(seconds * 0.69), 0.35 * Math.sin(seconds * 0.53 + 0.81))
