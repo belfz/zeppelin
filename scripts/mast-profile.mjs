@@ -10,6 +10,19 @@ await review(
   'trials',
   async (page, out, errors) => {
     const { begin, use, lift, advance, press, stop, closer, load } = await captain(page, out, errors)
+    await page.evaluate(() => {
+      const change = lounge.lighting.geometryChanged
+      lounge.yardEdits = []
+      lounge.lighting.geometryChanged = () => {
+        const start = performance.now()
+        change()
+        lounge.yardEdits.push({
+          phase: lounge.passage.trip?.phase ?? 'inspection',
+          ms: Math.round((performance.now() - start) * 100) / 100,
+          workBakes: lounge.lighting.stats.workBakes,
+        })
+      }
+    })
     await begin('quiet')
     await use()
     await lift()
@@ -129,6 +142,11 @@ await review(
     await sample('coupling', 2500)
     await advance(6)
     await page.waitForSelector('.invoice')
+    const edits = await page.evaluate(() => lounge.yardEdits)
+    assert.ok(edits.length >= 5)
+    assert.ok(edits.every((a, i) => !i || a.workBakes === edits[i - 1].workBakes + 1))
+    console.table(edits)
+    writeFileSync(out + '/masts.json', JSON.stringify({ gpu, viewport, rows, edits }, null, 2))
   },
   { viewport },
 )

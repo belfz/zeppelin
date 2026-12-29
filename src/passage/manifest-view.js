@@ -5,7 +5,7 @@ import { passages } from './gyropilot.js'
 import { clockTime, distance, duration } from './readings.js'
 import { button, map } from './book.js'
 import { quotation, offers, stowageProblem } from './logistics.js'
-import { ports } from './route.js'
+import { ports, tick } from './route.js'
 import { masts } from './mooring.js'
 import { breakdown } from './journey.js'
 
@@ -117,7 +117,7 @@ function logEntries(r) {
     <dl>${breakdown(r.timings)
       .map(([label, seconds]) => `<dt>${label}</dt><dd>${duration(seconds)}</dd>`)
       .join('')}</dl>
-    <p>Real time in motion, excluding pauses. Approach starts at the 35 km signal. Off helm includes orbit and cutaway.</p>
+    <p>Active time from acceptance to payment. Approach starts at the 35 km signal. Off helm covers time in flight, including orbit and cutaway.</p>
     </details>`
 }
 export function receiptPage(trip) {
@@ -148,7 +148,7 @@ export function receiptPage(trip) {
     <div class="numbers">
      <div><small>Distance</small><strong>${distance(r.metres)}</strong></div>
      <div><small>Elapsed</small><strong>${duration(r.seconds)}</strong></div>
-     <div><small>Off helm</small><strong>${duration(r.away)}</strong></div>
+     <div><small>Off helm</small><strong>${duration(r.timings ? r.timings.offHelm * tick : r.away)}</strong></div>
      <div><small>Go-arounds</small><strong>${r.passes}</strong></div>
     </div>
     ${logEntries(r)}

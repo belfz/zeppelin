@@ -84,10 +84,20 @@ export function shipShadows(renderer, ship) {
   region('deck', 4096, 2048, v(-46, -14.5, 0), v(16, 2, 17), 0.018)
   region('bridge', 1024, 1024, v(-81, -18, 0), v(7, 4, 3), 0.016)
 
+  // Cargo moves and the yard folds the stairs on every trip. Neither
+  // operation changes the framework, kitchens or cabins. Keep their joined
+  // vertex buffers alive. Runtime fittings belong with the changeable set.
+  const fixed = new T.Group(),
+    moving = new T.Group()
+  blockers.add(fixed, moving)
+  const structure = new Set(
+    ship.children.filter(({ userData }) => !userData.consignment && !userData.accessPart),
+  )
+  depthBatches(ship, fixed, opaque, (root) => structure.has(root))
   let generation = 0
   function rebuild() {
     generation++
-    depthBatches(ship, blockers, opaque)
+    depthBatches(ship, moving, opaque, (root) => !structure.has(root))
   }
   rebuild()
   return { projections, rebuild, stats }
