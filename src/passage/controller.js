@@ -1,0 +1,335 @@
+import { pilots } from '../walk.js'
+import { Crossing } from './crossing.js'
+import { fetchRelief } from './relief.js'
+import { countryside } from './terrain.js'
+import { stripChart } from './chart.js'
+import { axes, orders, bridgeRig } from './helm.js'
+import { quadrant } from './quadrant.js'
+import { chartEdge } from './navigation.js'
+import { clockTime, distance, print } from './readings.js'
+import { chartFix, chartPage, pausePage, training } from './book.js'
+import './passage.css'
+
+const $ = (selector) => document.querySelector(selector)
+export function passageControl({ world, walk, ambience, flight, setMode, closeMenus, touch }) {
+  const { access, scene, nav } = world
+  const rig = bridgeRig(world.ship)
+  const ui = document.createElement('section')
+  ui.id = 'passage'
+  ui.innerHTML = `
+    <button id="sail" aria-label="Fly Aurelia">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/>
+        <path d="M17 7 9 10 7 17 14 14z" fill="currentColor"/></svg>
+      Fly Aurelia
+    </button>
+    <div id="underway" hidden>
+      <button id="route-card" title="Chart (T)"><strong></strong><span></span></button>
+      <button id="to-helm" title="Return to the helm (B)">Helm <kbd>B</kbd></button>
+      <div id="orders" role="status" hidden></div>
+      <div id="quadrant" hidden></div>
+    </div>`
+  document.body.append(ui)
+  const sail = $('#sail'),
+    dock = $('#underway'),
+    consolePanel = $('#quadrant')
+  const book = document.createElement('dialog')
+  book.id = 'logbook'
+  book.setAttribute('aria-label', 'Captain’s log')
+  const pause = document.createElement('button')
+  pause.id = 'halt'
+  pause.title = 'Pause passage (P)'
+  pause.setAttribute('aria-label', 'Pause passage')
+  pause.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
+  pause.hidden = true
+  $('.tools').prepend(pause)
+  const { keys, draw } = quadrant(consolePanel, command)
+  let trip, relief, terrain, chart, page, preview, message, until, lastChart, loading
+  const patch = { from: 'seeburg', weather: 'calm' }
+  const routeName = $('#route-card strong'),
+    clock = $('#route-card span'),
+    notice = $('#orders')
+  const shortcuts = $('#to-helm')
+  const help = $('dialog')
+  help.addEventListener('close', () => {
+    if (!page) pauseClock(false)
+  })
+
+  function release() {
+    keys.clear()
+    walk.keys.clear()
+    walk.stick.set(0, 0)
+    walk.releaseMouse()
+    closeMenus()
+  }
+  function report(text, seconds = 4) {
+    message = text
+    until = trip.realSeconds + seconds
+  }
+  function pauseClock(value) {
+    if (!trip) return
+    if (trip.paused !== value) trip.pause(value)
+    if (!!ambience.silenced === value) return
+    ambience.silenced = value
+    ambience.sync()
+  }
+  function fold() {
+    page = null
+    if (book.open) book.close()
+    book.remove()
+    pauseClock(false)
+    trip?.clock.disconnect()
+    release()
+  }
+  function show(next) {
+    release()
+    page = next
+    pauseClock(next !== 'chart')
+    book.innerHTML =
+      next === 'chart' ? chartPage(trip) : next === 'pause' ? pausePage(trip) : training(patch)
+    if (!book.open) {
+      document.body.append(book)
+      book.showModal()
+    }
+    const canvas = book.querySelector('canvas.strip')
+    if (canvas) chart?.(canvas, next === 'practice' ? null : trip?.ship)
+    if (next === 'chart') {
+      lastChart = trip.steps
+      $('#chart-fix').innerHTML = chartFix(trip)
+    }
+  }
+  function standDown() {
+    if (!trip) return
+    trip.helm = false
+    document.body.classList.remove('at-wheel')
+    consolePanel.hidden = true
+    shortcuts.hidden = false
+    keys.clear()
+    $('#joystick').hidden = !walk.active || !touch
+  }
+  function centre() {
+    walk.go(pilots)
+    walk.x = 42.12
+    walk.y = 0.34
+    walk.pitch = -0.052
+  }
+  function helm() {
+    if (!trip) return
+    fold()
+    if (!walk.active || !walk.onBridge) setMode('interior', pilots, false)
+    release()
+    centre()
+    trip.helm = true
+    document.body.classList.add('at-wheel')
+    consolePanel.hidden = false
+    shortcuts.hidden = true
+    $('#joystick').hidden = true
+  }
+  function displayGame(enabled) {
+    document.body.classList.toggle('on-passage', enabled)
+    dock.hidden = pause.hidden = !enabled
+    sail.hidden = $('#clock-toggle').hidden = enabled
+    terrain.root.visible = enabled
+    $('#berth').disabled = $('#hoist').disabled = enabled
+    scene.updateMatrixWorld()
+  }
+  function begin() {
+    if (!relief) return
+    if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop }
+    access.apply(nav.access.moored, 5, {})
+    access.apply(false, 5, {})
+    trip = new Crossing(patch, relief.elevation)
+    displayGame(true)
+    setMode('interior', pilots, false)
+    helm()
+    report(
+      patch.weather === 'calm'
+        ? touch
+          ? 'Course set · Tap Walk to explore or the distance to see the chart'
+          : 'Course set · E to walk · T for chart'
+        : touch
+          ? 'Crosswind · Compare HDG and TRK · Tap Steer to correct'
+          : 'Crosswind · Compare heading and track · C to correct',
+      9,
+    )
+  }
+  function exit() {
+    if (!trip) return fold()
+    standDown()
+    fold()
+    trip = null
+    displayGame(false)
+    rig(null)
+    access.apply(preview.moored, preview.stop, {})
+    setMode('exterior')
+  }
+  function command(action) {
+    if (action === 'leave') {
+      standDown()
+      release()
+      if (!touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
+      return
+    }
+    const reason = trip.order(action)
+    if (reason) return report(reason)
+    ambience.click({ x: walk.x - 125, z: -walk.y }, walk, true)
+    if (action === 'plot') report('Wind correction set · Heading hold engaged')
+  }
+
+  function cancel() {
+    if (page === 'pause' && ['arrived', 'outside'].includes(trip.phase)) return
+    if (page === 'practice' && trip) return show('pause')
+    fold()
+  }
+  book.oncancel = (e) => {
+    e.preventDefault()
+    cancel()
+  }
+  book.onclick = (e) => {
+    const action = e.target.closest('[data-action]')?.dataset.action
+    if (!action) return
+    if (action === 'close') return cancel()
+    if (action === 'viewer') return exit()
+    if (action === 'start') return begin()
+    if (action === 'bridge') return helm()
+    if (action === 'plot') {
+      fold()
+      return command('plot')
+    }
+    if (action === 'seeburg' || action === 'valdora') patch.from = action
+    if (action === 'calm' || action === 'crosswind') patch.weather = action
+    show('practice')
+  }
+  sail.onclick = async () => {
+    if (loading || flight.active || flight.raid || walk.climb) return
+    release()
+    loading = sail.disabled = true
+    const label = sail.lastChild
+    label.textContent = 'Opening chart…'
+    try {
+      if (!relief) {
+        const data = await fetchRelief()
+        terrain = countryside(scene, data)
+        terrain.root.visible = false
+        chart = stripChart(data)
+        relief = data
+      }
+      if (!flight.active && !flight.raid && !help.open) show('practice')
+      label.textContent = 'Fly Aurelia'
+    } catch (error) {
+      console.error(error)
+      label.textContent = 'Retry chart'
+    } finally {
+      loading = sail.disabled = false
+    }
+  }
+  $('#route-card').onclick = () => show('chart')
+  shortcuts.onclick = helm
+  pause.onclick = () => show('pause')
+  document.addEventListener('visibilitychange', () => {
+    if (!trip) return
+    trip.clock.disconnect()
+    if (document.hidden) {
+      keys.clear()
+      walk.keys.clear()
+    }
+  })
+
+  function keydown(event) {
+    const code = event.code
+    if (book.open) {
+      if (
+        !event.repeat &&
+        ((code === 'KeyT' && page === 'chart') || (code === 'KeyP' && page === 'pause'))
+      )
+        cancel()
+      return true
+    }
+    if (!trip) return false
+    if (['KeyT', 'KeyB', 'KeyP'].includes(code)) {
+      if (!event.repeat) {
+        if (code === 'KeyB') helm()
+        else show(code === 'KeyT' ? 'chart' : 'pause')
+      }
+      return true
+    }
+    if (trip.helm && !$('#list').hidden && (axes[code] || orders[code] || code === 'KeyE')) return true
+    if (trip.helm) {
+      if (axes[code]) {
+        event.preventDefault()
+        if (!event.repeat) keys.down(code)
+        return true
+      }
+      if (orders[code] || code === 'KeyE' || code === 'Space') {
+        event.preventDefault()
+        if (!event.repeat && code !== 'Space') command(code === 'KeyE' ? 'leave' : orders[code])
+        return true
+      }
+    }
+    return false
+  }
+  function prompt() {
+    if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
+  }
+  function beforeFrame(time) {
+    if (!trip) {
+      sail.hidden = !!(flight.active || flight.raid || walk.active)
+      return
+    }
+    if (help.open && !trip.paused) {
+      release()
+      pauseClock(true)
+    }
+    if (!document.hidden) trip.update(time, keys.read())
+    if (['arrived', 'outside'].includes(trip.phase) && (!page || page === 'chart')) show('pause')
+    return trip.clock
+  }
+  function refresh(sky) {
+    if (!trip) return
+    const nav = trip.fix
+    const a = trip.ship
+    rig(a)
+    terrain.update(a, sky, trip.realSeconds)
+    const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
+    if (updateChart) {
+      lastChart = trip.steps
+      chart(book.querySelector('canvas'), a)
+      $('#chart-fix').innerHTML = chartFix(trip)
+    }
+    if (trip.helm) draw(trip, nav)
+    print(routeName, nav.destination.name + '  ·  ' + distance(nav.range))
+    print(
+      clock,
+      clockTime(trip.clock.utcMs) + ' UTC   ·   ' + Number(trip.rate.toFixed(1)) + '×   ·   Chart',
+    )
+    const caution =
+      chartEdge(a) < 8500
+        ? 'Edge of chart · Steer back toward ' + nav.destination.name
+        : trip.assisting
+          ? 'Rising ground · Reserve lift assisting'
+          : nav.past
+            ? 'Past the mast · Plot a return bearing'
+            : Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
+              ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
+              : ''
+    const hint = trip.realSeconds < until ? message : caution
+    notice.hidden = !hint
+    if (hint) print(notice, hint)
+  }
+  return {
+    get trip() {
+      return trip
+    },
+    get blocked() {
+      return book.open || trip?.helm
+    },
+    clearInputs: keys.clear,
+    prompt,
+    helm,
+    keydown,
+    centre,
+    beforeFrame,
+    refresh,
+    standDown,
+  }
+}

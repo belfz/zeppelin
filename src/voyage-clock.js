@@ -67,13 +67,17 @@ export class VoyageClock {
     this.#lastFrame = undefined
   }
 
-  tick(frameMs) {
+  frameDelta(frameMs) {
     // Round absolute timestamps, so fractional frame intervals never accumulate drift.
     const now = Math.round(frameMs)
     const elapsed = now - this.#lastFrame
     this.#lastFrame = now
     // Treat a long gap as sleep, even if the browser never hid the tab.
-    if (elapsed > 0 && elapsed <= 2000) this.utcMs += elapsed * this.#rate
+    return elapsed > 0 && elapsed <= 2000 ? elapsed : 0
+  }
+
+  tick(frameMs) {
+    this.utcMs += this.frameDelta(frameMs) * this.#rate
   }
 
   toJSON() {

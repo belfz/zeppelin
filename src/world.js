@@ -309,7 +309,7 @@ export async function makeWorld(renderer, progress) {
     }
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
-  function update(mode, camera, dt, sample) {
+  function update(mode, camera, dt, sample, rpm = 1) {
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
     transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
@@ -340,7 +340,7 @@ export async function makeWorld(renderer, progress) {
     }
     backdrop.position.copy(camera.position)
     reflectCabin(mode, camera)
-    for (const rotor of rotors) rotor.rotation.x += dt * 2.85
+    for (const rotor of rotors) rotor.rotation.x += dt * 2.85 * rpm
     if (mode === 'cutaway') {
       for (const node of panels)
         node.visible = node.name.endsWith('Port') ? camera.position.z < 0 : camera.position.z >= 0

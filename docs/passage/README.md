@@ -1,0 +1,46 @@
+# Alpine express · Flying Aurelia
+
+Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Take the helm**. The airborne exercise ends within 1 km of the other mast. There is no time limit.
+
+![Plotting a passage between the two masts](route.jpg)
+
+### Try the wind
+
+Start in Seeburg with a beam wind. Over the first minute the bow holds 122° true while the ground track reads 126.6°. The wind pushes the ship almost 3 km right of course. Press **C** to set a heading into wind. The amber mark is the destination bearing, the green mark is the ground track. Match the two. Press **T** to unfold the chart at any time.
+
+![Bridge in a crosswind](outbound.jpg)
+
+| Control | At the wheel |
+| --- | --- |
+| W / S | Raise or lower the engine order. At zero continue reducing to go astern. |
+| X / V | Order stop or 108 km/h cruise. Actual speed lags the order. |
+| A / D or ← / → | Turn to port or starboard. Takes over heading only. |
+| ↑ / ↓ | Climb or descend. Takes over altitude only. |
+| H / J | Hold present heading or height. Press again to release. |
+| C | Plot once using the current position, destination, wind and ordered airspeed. Check again after a turn or speed change. |
+| E | Leave the wheel. Walk aft to the ladder or use the location menu. Press E at the forward controls to take the helm again. |
+| B | Return directly to the helm. |
+| 1 / 2 / 3 | Orbit, cutaway or walk. The engines and gyropilot keep their orders. |
+| T / P | Chart with live position or pause the passage. The pause sheet also provides a way back to the viewer. |
+| R / M | Centre view or mute. Click the glass to look around and Esc for the cursor. |
+
+On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and moored inspection live in the independent viewer.
+
+| Silver Pass, airborne | From the starboard windows |
+| --- | --- |
+| ![Silver Pass](pass-orbit.jpg) | ![Promenade](pass-window.jpg) |
+
+### Simulation notes
+
+- The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.
+- Controls, machinery and walking advance in real seconds. The route and UTC integrate a common fractional multiplier in 60 Hz simulation steps. At 20×, 60 real seconds at 30 m/s cover 36 km. Navigation and lighting use the same observer. Pausing, hiding the page or changing between inspection and passage disconnects the previous frame timestamp.
+- The fictional terrain uses a local 128 m elevation and water grid. Rebuild with `.venv/bin/python model/relief.py`. Seven rings share vertices as they recenter. Trees and settlements are instanced by valley. No map tiles, location services or network are needed. The reserve lift protects against terrain, without steering. The edge of the training strip ends the exercise after a warning.
+- Engine order, climb and turn rates are tuned for play. The helmsman's needles use the Blender pivots and original scale artwork. The chart and sky are live. Fine terrain, buildings, water and landing areas are scenic approximations.
+
+### Checks
+
+Run `npm test`, `npm run build` and `npm run test:browser`. Then run the following.
+
+- `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
+- `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. In one measured walk the ship advanced 3,223 m while 5.4 real seconds advanced UTC by 108 s. At departure the ship was 1,944 m along, 119 m right and 2,071 m high. On return those figures were 5,167 m, 128 m and 2,063 m as the height hold settled.
+- `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. The latter measured 16.7 / 16.8 / 16.8 / 16.8 ms median, p95, p99 and max after warm-up at 1440 × 900, 1× in Chromium on M1 Max. Median 76 draws included all passes. Browser and hardware affect these readings.
