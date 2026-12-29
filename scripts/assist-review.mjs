@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { crane } from './crane-fixture.mjs'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
 const touch = process.argv.includes('--touch')
 await review(
   touch ? 'assist-touch' : 'assist',
   async (page, out, errors) => {
-    const { depart, receive, load, action, shot, use, lift, press } = await captain(
+    const { depart, receive, load, action, shot, use, advance, press } = await captain(
       page,
       out,
       errors,
@@ -27,20 +28,28 @@ await review(
       await action('machinery')
       await use()
       await shot('assisted')
-      const suggested = () => page.locator('.skid-bed.recommended').getAttribute('data-load')
+      const { raise, travel, turn, lower } = crane(page, touch, advance)
+      const suggested = () => page.locator('.cargo-pad.advised').getAttribute('data-pad')
       assert.equal(await suggested(), 'P03')
-      await load('rotate')
+      await raise()
+      await turn()
       assert.equal(await suggested(), 'P05')
       await shot('rotate')
       const pick = () => (touch ? load('suggest') : press('f'))
       await pick()
+      assert.notEqual(await suggested(), 'P05')
+      assert.ok(await page.evaluate(() => lounge.passage.handling.atHatch))
       assert.equal(await page.evaluate(() => lounge.passage.trip.freight[0].bay), null)
-      await lift()
+      await travel('P05')
+      await lower()
       await shot('next')
       assert.equal(await suggested(), 'S03')
-      await pick()
+      await travel('S04')
+      await raise()
+      await travel(await suggested())
+      await turn()
       await shot('balanced')
-      await lift()
+      await lower()
       assert.equal(await page.evaluate(() => lounge.passage.trip.trim.safe), true)
       await shot('secured')
       await load('bridge')

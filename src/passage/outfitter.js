@@ -58,7 +58,7 @@ export function workshop(run) {
       )
       .join('')}</g>
   </svg></figure>
-  <p>At the freight hatch, see which beds can take each case and preview the best way to balance the whole load. Select the suggestion or make your own choice. You still raise, turn and secure the cases.</p>
+  <p>At the freight hatch, a star marks a balanced placement. Tap the suggestion or press F to see alternatives. Drive the hook to the bay, turn the case if needed and lower it.</p>
   <div class="numbers">
     <div><small>Available</small><strong>${run.balance} ℳ</strong></div>
     <div><small>Fitted price</small><strong>${price} ℳ</strong></div>

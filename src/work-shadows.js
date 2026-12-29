@@ -82,6 +82,7 @@ export function workShadows(renderer, ship, lamps, stats) {
       loadCentre: { value: centre },
       loadSize: { value: extent },
       loadTurn: { value: spin },
+      craneLamp: { value: new T.Vector4(0,0,0,0) },
     },
   }
 }
@@ -92,6 +93,7 @@ export const workVisibility = /* glsl */ `
   uniform float workCount;
   uniform vec3 loadCentre, loadSize;
   uniform vec2 loadTurn;
+  uniform vec4 craneLamp;
   float loadVisibility(vec3 p, vec3 d) {
     p -= loadCentre;
     mat2 local = mat2(loadTurn.x,loadTurn.y,-loadTurn.y,loadTurn.x);

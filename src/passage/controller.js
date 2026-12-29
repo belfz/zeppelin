@@ -80,7 +80,7 @@ export function passageControl({
     '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
   pause.hidden = true
   $('.tools').prepend(pause)
-  const loadingBay = cargoStation({ world, walk, camera, ambience, audio, touch, helm, release })
+  const loadingBay = cargoStation({ world, walk, ambience, audio, touch, helm, release, pauseClock })
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const beacon = approachDisplay(dock, command, touch)
@@ -693,7 +693,7 @@ export function passageControl({
     orbitFloor,
     cancelShot: cameraRun.cancel,
     target() {
-      loadingBay.look()
+      if (loadingBay.active) return loadingBay.camera
       if (trip) beacon.target(trip, camera, terrain.root)
     },
     get trip() {

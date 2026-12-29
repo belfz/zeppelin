@@ -1,3 +1,4 @@
+import { crane } from './crane-fixture.mjs'
 // A round trip through two fresh file:// contexts with persistent storage
 // denied. Use only visible touch controls and the exported document.
 import assert from 'node:assert/strict'
@@ -70,9 +71,7 @@ try {
   await action('scene-fuse')
   await action('accept')
   await tap('#ladder')
-  await tap('[data-load=operate]')
-  await until('#loading-desk:not(.busy) [data-load=abort]')
-  await tap('[data-load=operate]')
+  await crane(page, true).lift()
   await until('[data-load=bridge]')
   await tap('[data-load=bridge]')
   await tap('#quay')

@@ -1,3 +1,4 @@
+import { crane } from './crane-fixture.mjs'
 // Take two live contracts in the production game. No writes to the
 // simulation, debug controls or reload injection. --quick accelerates
 // only long waits between inputs for repeat runs. Never use it for FPS.
@@ -163,17 +164,13 @@ async function walk() {
   await stop('Starboard window')
 }
 async function lift(assist) {
-  if (assist) {
-    await page.waitForSelector('.skid-bed.recommended')
-    await press('f')
-  }
-  await press('e')
-  await page.waitForSelector('#loading-desk:not(.busy) [data-load=abort]', { timeout: 19000 })
-  await press('e')
-  await page.waitForSelector('#loading-desk.done', { timeout: 26000 })
-  await page.waitForSelector('#loading-desk:not(.done):not(.busy) [data-load=operate]', {
-    timeout: 4000,
-  })
+  const hook = crane(page)
+  await hook.travel('S04')
+  await hook.raise()
+  const bay = assist ? await page.locator('.cargo-pad.advised').getAttribute('data-pad') : 'P03'
+  await hook.travel(bay)
+  if (await page.locator('[data-load=operate]').isDisabled()) await hook.turn()
+  await hook.lower()
 }
 async function repair() {
   await skipUntil('fuse')

@@ -509,7 +509,7 @@ async function start() {
       centerShip()
       if (mode === 'cutaway') updatePins()
     }
-    passage.target()
+    const frameCamera = passage.target() ?? camera
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)
@@ -521,10 +521,10 @@ async function start() {
       world.configure(view)
       preparedBridge = true
     }
-    world.update(view, camera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship)
+    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship)
     renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, resetExposure)
     resetExposure = false
-    renderer.render(world.scene, camera)
+    renderer.render(world.scene, frameCamera)
     if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.(sky)
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {
       performance.mark('first-interior-render')

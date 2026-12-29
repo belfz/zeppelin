@@ -41,7 +41,10 @@ export function holdPlan(nav) {
         ...(across ? pad(1.55, 2.1) : pad(2.1, 1.55)),
       }
     }
-    if ((inboard && marks.includes(load.bay)) || expressAssets.includes(load.id)) warehouse.push(load.id)
+    // P04 faces the receiving well. Its tall crate would foul a sling
+    // crossing the aisle, so it stays in the warehouse for express runs.
+    if ((inboard && marks.includes(load.bay)) || expressAssets.includes(load.id) || load.id === 'P04-A')
+      warehouse.push(load.id)
     else fixed.push({ id: load.id, bounds: corners(x, y, width, depth) })
     if (expressAssets.includes(load.id)) {
       const scale = skidScale
@@ -107,8 +110,6 @@ export function validatePlacement(plan, freight, candidate, player) {
     Math.max(Math.abs(box[2]), Math.abs(box[3])) > 4.65
   )
     return 'Leave room for the cross passage.'
-  if (box[1] - box[0] > spot.width || box[3] - box[2] > spot.depth)
-    return 'Rotate to fit the stops in ' + bay + '.'
   if (
     freight.some(
       (other) =>
@@ -118,6 +119,8 @@ export function validatePlacement(plan, freight, candidate, player) {
     )
   )
     return bay + ' is occupied. Choose another bay.'
+  if (box[1] - box[0] > spot.width || box[3] - box[2] > spot.depth)
+    return 'Rotate to fit the stops in ' + bay + '.'
   if (plan.fixed.some((store) => overlaps(box, store.bounds, railClearance)))
     return 'The ship’s stores are in the way.'
   if (player && !player.level && overlaps(box, corners(player.x, player.y, 0.64, 0.64)))

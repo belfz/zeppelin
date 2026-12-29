@@ -10,7 +10,9 @@ Run `npm ci` and `npm run build` with Node 24, then open **dist/Aurelia.html** i
 
 Choose **Fly Aurelia → Seeburg → Freight office → Calm** in Exterior. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
-At the freight hatch, **E** operates the hoist. **B** takes the helm and **K** handles departure. While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
+At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **B** takes the helm and **K** handles departure.
+
+While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
 
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
 - [Load a case, cast off and catch the line](docs/passage/delivery.md)
