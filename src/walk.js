@@ -237,10 +237,22 @@ export class Walk {
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   go(stop) {
-    if (fieldStops[stop] && !this.nav.access.field) return
+    const exit = stop === passages.boarding
+    if ((exit || fieldStops[stop]) && !this.nav.access.field) return
     this.land()
     this.climb = null
     this.onBridge = stop === pilots
+    if (exit) {
+      // Start partway down the deployed flight with the eye clear of the sill.
+      // Both masts use this ship-local frame, even though their bearings differ.
+      const { threshold, foot } = this.nav.access
+      this.x = threshold[0]
+      this.y = (threshold[1] + foot) / 2
+      this.yaw = Math.PI
+      this.pitch = -0.62
+      this.level = 'boarding'
+      return
+    }
     ;[this.x, this.y, this.yaw, this.pitch, this.level] = stops[stop] || arrivals[stop] || fieldStops[stop]
   }
   get ladderAction() {

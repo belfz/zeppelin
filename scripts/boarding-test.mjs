@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector2 } from 'three'
-import { boarding, boardingStep, arrivals, rigPosition } from '../src/boarding.js'
+import { boarding, boardingStep, arrivals, passages, rigPosition } from '../src/boarding.js'
 import { Walk, canStand } from '../src/walk.js'
 import { apron, clearApron, fieldName } from '../src/passage/apron.js'
 
@@ -131,6 +131,22 @@ export function verifyAccess(data, gltf) {
   access.express(true)
   assert.ok(access.apply(true, 5, p))
   p.active = true
+  p.go(passages.boarding)
+  assert.equal(p.update(camera, 0), passages.boarding)
+  assert.equal(p.x, plan.threshold[0])
+  assert.ok(p.pitch < 0 && p.y < plan.threshold[1] && p.y > plan.foot)
+  assert.ok(!access.apply(false, 5, p))
+  for (const [heading, expected] of [[Math.PI, 'apron'], [0, 'landing']]) {
+    p.yaw = heading
+    let eye = camera.position.y
+    for (let i = 0; i < 460 && p.level !== expected; i++) {
+      pace('KeyW', 1)
+      assert.ok(Math.abs(camera.position.y - eye) < 0.045)
+      eye = camera.position.y
+    }
+    assert.equal(p.level, expected)
+    assert.ok(Math.abs(p.x - plan.threshold[0]) < 0.001)
+  }
   p.go('Saloon stairs')
   p.update(camera, 0)
   function to(axis, target) {
