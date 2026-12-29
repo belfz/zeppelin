@@ -2,19 +2,14 @@
 // manual tick injection, test route, or debug build. Observe the audio nodes
 // a player would hear, including the offset of a resumed recording.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright'
+import { passageBrowser } from './passage-browser.mjs'
 import { preview } from 'vite'
 
-const output = 'artifacts/lounge/impact-offline/'
+const { browser, name: engine } = await passageBrowser()
+const output = 'artifacts/lounge/impact-offline/' + engine + '/'
 mkdirSync(output, { recursive: true })
-const browser = await chromium.launch(
-  process.env.AURELIA_CHROMIUM
-    ? { executablePath: process.env.AURELIA_CHROMIUM }
-    : { channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome' },
-)
-console.log('Impact checks', browser.version())
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
 const selection = process.argv.find((s) => s.startsWith('--only='))?.split('=')[1]
 async function exercise({ id, offline = false, touch = false, reduced = false }) {

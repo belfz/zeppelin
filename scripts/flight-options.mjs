@@ -1,15 +1,13 @@
 // Exercise the real pause sheet on the two shipping builds. No debug hooks.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright'
+import { passageBrowser } from './passage-browser.mjs'
 import { preview } from 'vite'
 
-const output = 'artifacts/lounge/flight-options/'
+const { browser, name: engine } = await passageBrowser()
+const output = 'artifacts/lounge/flight-options/' + engine + '/'
 mkdirSync(output, { recursive: true })
-const browser = await chromium.launch({
-  channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome',
-})
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
 try {
   for (const offline of [false, true])
@@ -36,6 +34,7 @@ try {
       const pause = () => (touch ? use('#halt') : page.keyboard.press('Escape'))
       const resume = () => (touch ? action('close') : page.keyboard.press('p'))
       const pace = page.getByRole('switch', { name: 'Time compression' })
+      const risk = page.getByRole('switch', { name: 'Collision mode' })
       for (const mode of ['start', 'freight']) {
         await use('#sail')
         await action(mode)
@@ -43,6 +42,7 @@ try {
         await pause()
         await pace.waitFor()
         assert.equal(await pace.isChecked(), true)
+        assert.equal(await risk.isChecked(), false)
         const position = await page.textContent('#logbook .overline')
         if (!touch) {
           await pace.focus()
@@ -54,6 +54,10 @@ try {
         await action('compression')
         assert.equal(await pace.isChecked(), false)
         assert.match(await pace.innerText(), /Real time/)
+        await action('collision')
+        assert.equal(await risk.isChecked(), true)
+        assert.match(await risk.innerText(), /No rescue lift/)
+        assert.equal(await pace.isChecked(), false)
         await page.waitForTimeout(330)
         assert.equal(await page.textContent('#logbook .overline'), position)
         assert.ok(await page.locator('#logbook').evaluate((b) => b.scrollWidth <= b.clientWidth))
@@ -66,6 +70,10 @@ try {
         await pace.waitFor()
         assert.equal(await pace.isChecked(), false)
         await action('compression')
+        assert.equal(await risk.isChecked(), true)
+        await action('collision')
+        assert.equal(await risk.isChecked(), false)
+        assert.equal(await pace.isChecked(), true)
         await resume()
         await page.waitForFunction(
           (x) => document.querySelector('#route-card').textContent.includes(x),

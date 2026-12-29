@@ -1,0 +1,416 @@
+{
+  "trial": "served-normal-routine-crash",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "chromium": "159.0.8154.113",
+  "started": "2026-12-29T21:11:26.381Z",
+  "offlineFile": "a174b9ec8d9df2038afe125f027ae3f546cee98cc812dfdb1b26de53a4c954d9",
+  "legs": [
+    {
+      "name": "Morning glass",
+      "wallSeconds": 676.032,
+      "receipt": {
+        "id": "AL-0001",
+        "origin": "seeburg",
+        "destination": "valdora",
+        "title": "Survey optics",
+        "manifest": [
+          "AL-0001-1"
+        ],
+        "mass": 420,
+        "key": "optics",
+        "booked": -1059852598700,
+        "departed": -1059852589683,
+        "captured": -1059842516353,
+        "utc": -1059842513837,
+        "timings": {
+          "berth": 541,
+          "casting": 600,
+          "cruise": 31196,
+          "approach": 7012,
+          "circuit": 0,
+          "hauling": 960,
+          "secured": 151,
+          "offHelm": 15058,
+          "onDeck": 8698,
+          "outage": 0
+        },
+        "seconds": 674.3333333333334,
+        "away": 262.50000000008873,
+        "metres": 300751.9736384394,
+        "passes": 0,
+        "rates": {
+          "fuelPer100": 18,
+          "cartridge": 18,
+          "bench": 12
+        },
+        "expected": {
+          "kg": 765,
+          "fuel": 138,
+          "parts": 0,
+          "bonus": 0,
+          "net": 342
+        },
+        "opening": 0,
+        "agreed": 480,
+        "complete": true,
+        "kg": 767,
+        "bunker": 138,
+        "parts": 0,
+        "labour": 0,
+        "fee": 480,
+        "bonus": 0,
+        "net": 342,
+        "relief": 0,
+        "balance": 342,
+        "scenario": "quiet",
+        "fuse": "healthy",
+        "sparesUsed": 0
+      }
+    },
+    {
+      "name": "Return current",
+      "wallSeconds": 708.01,
+      "receipt": {
+        "id": "AL-0002",
+        "origin": "valdora",
+        "destination": "seeburg",
+        "title": "Turbine bearings",
+        "manifest": [
+          "AL-0002-1",
+          "AL-0002-2"
+        ],
+        "mass": 2600,
+        "key": "machinery",
+        "booked": -1059842512937,
+        "departed": -1059842493087,
+        "captured": -1059832366710,
+        "utc": -1059832364193,
+        "timings": {
+          "berth": 1191,
+          "casting": 600,
+          "cruise": 31389,
+          "approach": 7959,
+          "circuit": 0,
+          "hauling": 960,
+          "secured": 151,
+          "offHelm": 4234,
+          "onDeck": 3269,
+          "outage": 244
+        },
+        "seconds": 704.1666666666666,
+        "away": 92.93333333324881,
+        "metres": 300841.1544486349,
+        "passes": 0,
+        "rates": {
+          "fuelPer100": 18,
+          "cartridge": 18,
+          "bench": 12
+        },
+        "expected": {
+          "kg": 823,
+          "fuel": 148,
+          "parts": 18,
+          "bonus": 60,
+          "net": 734
+        },
+        "opening": 62,
+        "agreed": 840,
+        "complete": true,
+        "kg": 825,
+        "bunker": 149,
+        "parts": 18,
+        "labour": 0,
+        "fee": 840,
+        "bonus": 60,
+        "net": 733,
+        "relief": 0,
+        "balance": 795,
+        "scenario": "fuse",
+        "fuse": "powered",
+        "sparesUsed": 1
+      }
+    }
+  ],
+  "frames": [
+    {
+      "name": "Morning glass",
+      "n": 571,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Departure",
+      "n": 600,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Handover",
+      "n": 5636,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Established in cruise",
+      "n": 125,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Ladder to cabins",
+      "n": 668,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Passenger deck",
+      "n": 6131,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Orbit",
+      "n": 3600,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Cutaway",
+      "n": 1525,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Pass windows",
+      "n": 2175,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Through the Alps",
+      "n": 11762,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Radio approach",
+      "n": 3152,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Sheltered field",
+      "n": 2213,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Short final",
+      "n": 1292,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Taking line",
+      "n": 1111,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Payment",
+      "n": 42,
+      "median": 16.7,
+      "p95": 33.4,
+      "p99": 66.8,
+      "max": 66.8,
+      "over50": 1,
+      "slow": [
+        {
+          "frame": 42,
+          "ms": 67
+        }
+      ]
+    },
+    {
+      "name": "Return current",
+      "n": 1197,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 33.3,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Departure",
+      "n": 600,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Handover",
+      "n": 5546,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Established in cruise",
+      "n": 6925,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Lounge watch",
+      "n": 3005,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Bell in lounge",
+      "n": 70,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Recommission",
+      "n": 178,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Through the Alps",
+      "n": 16054,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Radio approach",
+      "n": 3160,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Sheltered field",
+      "n": 2437,
+      "median": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Short final",
+      "n": 2005,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    },
+    {
+      "name": "Taking line",
+      "n": 1111,
+      "median": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "over50": 0,
+      "slow": []
+    }
+  ],
+  "errors": [],
+  "completed": "2026-12-29T21:34:37.050Z"
+}

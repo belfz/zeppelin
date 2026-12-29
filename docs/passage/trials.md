@@ -2,6 +2,8 @@
 
 29 December 2026 · [Verification for #104](https://github.com/belfz/zeppelin/issues/104) · [Game source](https://github.com/belfz/zeppelin/tree/92f9a13876d7d6a6f11d10cccdc54a001c864ba4)
 
+For the ten-second handover, refitted bridge and optional terrain collisions, see the [two newer freight runs](incidents/README.md#two-complete-freight-runs).
+
 **Scripted runs.** These trips test the controls, pacing and accounts. They cannot tell us whether someone enjoyed the quiet stretches or freely chose to take the second job. Keep [first-player observations](first-watch.md) separate.
 
 | Leaving Seeburg | Catching the line at Valdora |

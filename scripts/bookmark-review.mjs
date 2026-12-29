@@ -1,9 +1,9 @@
 // Open the ordinary exports in the offline production build. These save
 // files are also useful fixtures for checking backwards compatibility.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { chromium, firefox, webkit } from 'playwright'
+import { passageBrowser } from './passage-browser.mjs'
 import { decode } from '../src/passage/snapshot.js'
 import { storageKey } from '../src/passage/storage.js'
 import { plan, nav, elevation } from './dispatch-fixture.mjs'
@@ -18,24 +18,10 @@ const stops = [
   ['07-missed', '.beacon-action', /Missed/],
 ]
 const touch = process.argv.includes('--touch')
-const engine = process.argv.includes('--webkit')
-  ? webkit
-  : process.argv.includes('--firefox')
-    ? firefox
-    : chromium
-const out =
-  'artifacts/lounge/trials/open-bookmarks/' +
-  (process.env.AURELIA_CHROMIUM && engine === chromium ? 'other-chromium' : engine.name()) +
-  '/'
+const { browser, name } = await passageBrowser()
+const out = 'artifacts/lounge/trials/open-bookmarks/' + name + '/'
 mkdirSync(out, { recursive: true })
-const browser = await engine.launch(
-  engine !== chromium
-    ? {}
-    : process.env.AURELIA_CHROMIUM
-      ? { executablePath: process.env.AURELIA_CHROMIUM }
-      : { channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome' },
-)
-console.log(engine.name(), browser.version(), touch ? 'touch' : 'keyboard and mouse')
+console.log(touch ? 'touch' : 'keyboard and mouse')
 try {
   const page = await browser.newPage({
     viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
