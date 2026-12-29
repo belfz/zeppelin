@@ -1,14 +1,19 @@
 # Aurelia · LZ 131
 
-A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The viewer uses the airship as its reference frame beneath a time-dependent sky above the Alps. During a scout sortie, Aurelia cruises at 108 km/h. The propellers turn independently.
+Fly a 250 m rigid airship across the Alps in 1936. Take a freight order, trim the load and cast off at dawn. The landscape keeps moving when you leave the wheel to walk the passenger decks. Built in Blender and Three.js, playable offline.
 
 ## Fly Aurelia
 
-Choose **Fly Aurelia** in Exterior to cross a 300 km Alpine corridor. Take the wheel, correct for wind and leave the bridge to explore while underway. See [the captain’s guide](docs/passage/README.md) for flight controls or [carry freight to the far mast](docs/passage/delivery.md) and take a return job.
+Choose **Fly Aurelia → Seeburg → Freight office → Calm** in Exterior. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
+
+- [Load a case, cast off and catch the line](docs/passage/delivery.md)
+- [Learn to fly in airborne practice](docs/passage/README.md)
+- [Repair the gyropilot](docs/passage/maintenance.md) and [save or resume a crossing](docs/passage/saves.md)
+- [Run a first-player test](docs/passage/first-watch.md)
 
 ## Explore
 
-Open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). It contains the ship, textures, sounds, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
+Run `npm ci` and `npm run build` with Node 24, then open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). It contains the ship, textures, sounds, fonts and alpine background and works offline. For live development, run `npm run dev` and open the local address it prints.
 
 | View | Controls |
 | --- | --- |
@@ -43,7 +48,7 @@ Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained
 
 ## Voyage clock
 
-Press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
+In inspection mode press **T** or the clock button in any view. During a crossing **T** opens the chart or freight office and the voyage sets the clock rate. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
 
 The fictional starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. The clock accepts updated observer positions and serializes both position and time for a later voyage save.
 
