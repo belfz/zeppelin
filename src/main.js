@@ -156,7 +156,7 @@ async function start() {
       ambience.click(target.position, walk, !!circuits.level(target.id))
     } else {
       const door = doors.focus(camera, walk)
-      if (!door && passage.prompt()) return passage.helm()
+      if (!door && passage.prompt()) return passage.interact()
       if (!door) return walk.useLadder()
       door.use()
       ambience.click(door.position, walk, true)

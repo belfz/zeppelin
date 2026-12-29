@@ -61,15 +61,51 @@ export function workShadows(renderer, ship, lamps, stats) {
       renderer.autoClear = clear
     }
   }
+  // Only one case can move. A light segment against its oriented box is
+  // much cheaper than baking all the hold's depth tiles on every frame.
+  const centre = new T.Vector3(),
+    extent = new T.Vector3(),
+    spin = new T.Vector2()
+  function moving(item, pose) {
+    if (!item) return extent.setScalar(0)
+    centre.set(pose.x - 125, pose.z + item.height * 0.49, -pose.y)
+    extent.set(item.width * 0.47, item.height * 0.47, item.depth * 0.46)
+    spin.set(Math.cos((pose.turn * Math.PI) / 2), Math.sin((pose.turn * Math.PI) / 2))
+  }
   bake()
-  return { bake, uniforms: { workDepth: { value: depth }, workCount: { value: count } } }
+  return {
+    bake,
+    moving,
+    uniforms: {
+      workDepth: { value: depth },
+      workCount: { value: count },
+      loadCentre: { value: centre },
+      loadSize: { value: extent },
+      loadTurn: { value: spin },
+    },
+  }
 }
 
 export const workVisibility = /* glsl */ `
 #ifdef ENCLOSED
   uniform highp sampler2DShadow workDepth;
   uniform float workCount;
-  float workShadow(float slot, vec3 ray) {
+  uniform vec3 loadCentre, loadSize;
+  uniform vec2 loadTurn;
+  float loadVisibility(vec3 p, vec3 d) {
+    p -= loadCentre;
+    mat2 local = mat2(loadTurn.x,loadTurn.y,-loadTurn.y,loadTurn.x);
+    p.xz=local*p.xz;
+    d.xz=local*d.xz;
+    vec3 inv = mix(vec3(-1.),vec3(1.),step(vec3(0.),d))/max(vec3(.00001),abs(d));
+    vec3 u=(-loadSize-p)*inv, v=(loadSize-p)*inv;
+    vec3 nearT=min(u,v),farT=max(u,v);
+    float enter=max(max(nearT.x,nearT.y),nearT.z);
+    float leave=min(min(farT.x,farT.y),farT.z);
+    if (enter<=0. || enter>=1.) return 1.;
+    return 1.-smoothstep(-.004,.012,leave-enter);
+  }
+  float workShadow(float slot, vec3 ray, vec3 p) {
     // ray points from a normal-offset receiver towards the lamp.
     if(slot < .5 || ray.y < ${near}) return 1.;
     vec2 uv = vec2(-ray.x,ray.z) / (ray.y * ${2 * slope}) + .5;
@@ -82,7 +118,7 @@ export const workVisibility = /* glsl */ `
     for(int i=-1;i<=1;i+=2)
       for(int j=-1;j<=1;j+=2)
         v += texture(workDepth,vec3(sampleUV+vec2(float(i),float(j))*pixel,reference));
-    return v*.25;
+    return loadSize.x>0. ? v*.25*loadVisibility(p,ray) : v*.25;
   }
 #endif
 `

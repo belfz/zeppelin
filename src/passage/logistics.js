@@ -1,3 +1,4 @@
+import { assignCargo } from './stowage.js'
 import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
 
@@ -8,6 +9,7 @@ export const offers = {
     client: 'Alpine Survey Office',
     fee: 480,
     asset: 'P01-A',
+    mass: 420,
   },
 }
 
@@ -17,14 +19,12 @@ export function quotation(key, origin) {
   return { ...offer, origin, destination: otherPort(origin) }
 }
 
-export function reserve(run, key, nav) {
+export function reserve(run, key, plan) {
   if (run.job) return 'One consignment is already booked.'
   if (run.phase !== 'berth' || !run.port) return 'Contracts are issued at the mast.'
   const offer = quotation(key, run.port)
-  const template = nav.freight.loads.find((item) => item.id === offer.asset)
-  if (!template || template.bay === nav.access.bay) return 'The receiving bay is unavailable.'
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
-  const item = { id: id + '-1', asset: offer.asset, bay: template.bay, destination: offer.destination }
+  const item = assignCargo(plan, id + '-1', offer.destination, offer.asset, offer.mass)
   run.serial++
   run.job = {
     ...offer,
@@ -51,7 +51,11 @@ export function ready(run, { aboard, lashings, hatch }) {
   if (
     run.freight.length !== run.job.manifest.length ||
     run.job.manifest.some(
-      (id) => !run.freight.some((item) => item.id === id && item.bay && item.destination === run.to),
+      (id) =>
+        !run.freight.some(
+          (item) =>
+            item.id === id && item.location === 'secured' && item.bay && item.destination === run.to,
+        ),
     )
   )
     return 'Secure every item on the manifest.'

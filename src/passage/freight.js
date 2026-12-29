@@ -73,8 +73,8 @@ export class FreightRun extends Crossing {
     return approach(this.ship, this.to, this.wind, this.rate)
   }
 
-  book(key, nav) {
-    return reserve(this, key, nav)
+  book(key, plan) {
+    return reserve(this, key, plan)
   }
 
   transition(phase) {

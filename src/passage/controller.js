@@ -1,3 +1,4 @@
+import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
 import { signals } from './signals.js'
@@ -63,6 +64,8 @@ export function passageControl({
     '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
   pause.hidden = true
   $('.tools').prepend(pause)
+  const loadingBay = cargoStation({ world, walk, camera, ambience, audio, touch, helm, release })
+  const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const beacon = approachDisplay(dock, command, touch)
   let trip, relief, terrain, chart, page, preview, message, until, lastChart, loading
@@ -170,14 +173,15 @@ export function passageControl({
     standDown()
     until = 0
     if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop }
-    access.apply(nav.access.moored, 5, {})
-    access.apply(false, 5, {})
-    if (trip?.kind === 'freight') world.setLoaded('P01-A', true)
+    if(nav.access.stop!==5)access.apply(nav.access.moored,5,{})
+    if (trip?.kind === 'freight') gearArt.sync(null)
+    gearArt.dock(freight)
+    access.express(freight)
+    access.apply(freight, 5, {})
     trip = freight ? new FreightRun(patch, relief.elevation) : new Crossing(patch, relief.elevation)
     displayGame(true)
     if (freight) {
-      access.apply(true, 5, {})
-      world.setLoaded('P01-A', false)
+      gearArt.sync(trip.freight)
       setMode('exterior')
       show('dispatch')
       return
@@ -199,7 +203,9 @@ export function passageControl({
     if (!trip) return fold()
     standDown()
     fold()
-    if (trip.kind === 'freight') world.setLoaded('P01-A', true)
+    if (trip.kind === 'freight') gearArt.sync(null)
+    gearArt.dock(false)
+    access.express(false)
     trip = null
     displayGame(false)
     rig(null)
@@ -213,15 +219,26 @@ export function passageControl({
       hatch: !nav.access.moored,
     }
   }
+  function hatch() {
+    fold()
+    setMode('interior', 'Freight hatch', false)
+    report(touch ? 'Tap Operate hoist to load the freight.' : 'Press E to operate the freight hoist.', 6)
+  }
   function atMast() {
     if (trip?.phase !== 'berth') return
     if (!trip.job) return show('dispatch')
     const gear = checkGear()
     if (!gear.aboard) return report('Step back aboard or use Helm before folding the stairs.')
+    const pending = loadingProblem(trip)
+    if (pending) {
+      hatch()
+      return report(pending + (touch ? ' Tap Operate hoist.' : ' E to operate.'), 6)
+    }
     if (!trip.helm) return helm()
     if (!trip.sealed) {
       if (!gear.lashings) return report('Stow the S04 tackle first.')
       if (!access.apply(false, 5, walk)) return report('Move inside before folding the stairs.')
+      gearArt.dock(false)
       trip.sealed = true
       audio.sound('lock')
       report('Stairs stowed · Freight doors dogged', 3)
@@ -275,17 +292,15 @@ export function passageControl({
     if (action === 'freight') return begin(true)
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'surrender' && surrender(trip)) {
-      world.setLoaded('P01-A', false)
+      gearArt.sync(trip.freight)
       return show('dispatch')
     }
     if (action === 'accept') {
-      const reason = trip.book('optics', nav)
+      const reason = trip.book('optics', world.freightArt.plan)
       if (reason) return report(reason)
-      world.setLoaded('P01-A', true)
-      helm()
-      report('P01 · Optics stowed · Flight deck has the watch')
-      return
+      return hatch()
     }
+    if (action === 'hatch') return hatch()
     if (action === 'bridge') return helm()
     if (action === 'plot') {
       fold()
@@ -331,6 +346,7 @@ export function passageControl({
   })
 
   function keydown(event) {
+    if (loadingBay.keydown(event)) return true
     const code = event.code
     if (book.open) {
       if (
@@ -372,7 +388,23 @@ export function passageControl({
     }
     return false
   }
+  function byHoist() {
+    return (
+      trip?.phase === 'berth' &&
+      trip.job &&
+      !trip.sealed &&
+      walk.active &&
+      !walk.onBridge &&
+      !walk.level &&
+      Math.hypot(walk.x - 124.74, walk.y - 3.65) < 2.05
+    )
+  }
+  function interact() {
+    if (byHoist()) return loadingBay.open(trip)
+    return helm()
+  }
   function prompt() {
+    if (byHoist()) return 'Operate hoist'
     if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
   }
   function beforeFrame(time) {
@@ -386,6 +418,7 @@ export function passageControl({
     }
     const phase = trip.phase
     if (!document.hidden) trip.update(time, keys.read())
+    loadingBay.advance()
     if (phase === 'casting' && trip.phase === 'cruise') {
       if (!walk.active && !page) helm()
       report('Clear of the field · Cruise ordered · Climbing to 2,050 m', 6)
@@ -400,9 +433,10 @@ export function passageControl({
       } else if (trip.phaseTime < 2.5) {
         report('Line secure · Welcome to ' + ports[trip.port].name, 2)
       } else {
+        gearArt.dock(true)
         const { error } = settle(trip, trip.job.id)
         if (!error) {
-          world.setLoaded('P01-A', false)
+          gearArt.sync(trip.freight)
           audio.sound('ding')
         }
         standDown()
@@ -427,15 +461,17 @@ export function passageControl({
       $('#chart-fix').innerHTML = chartFix(trip)
     }
     if (trip.helm) draw(trip, nav)
-    quay.hidden = trip.phase !== 'berth'
+    quay.hidden = trip.phase !== 'berth' || (byHoist() && !!loadingProblem(trip))
     if (!quay.hidden) {
       const label = !trip.job
         ? 'Freight office'
-        : !trip.helm
-          ? 'Return to helm'
-          : trip.sealed
-            ? 'Cast off'
-            : 'Stow stairs & seal hatch'
+        : loadingProblem(trip)
+          ? 'Freight hatch'
+          : !trip.helm
+            ? 'Return to helm'
+            : trip.sealed
+              ? 'Cast off'
+              : 'Stow stairs & seal hatch'
       print(quay, label + (touch ? '' : '  ·  K'))
     }
     print(
@@ -488,16 +524,21 @@ export function passageControl({
   return {
     orbitFloor,
     target() {
+      loadingBay.look()
       if (trip) beacon.target(trip, camera, terrain.root)
     },
     get trip() {
       return trip
     },
     get blocked() {
-      return book.open || trip?.helm
+      return book.open || trip?.helm || loadingBay.active
     },
     clearInputs: keys.clear,
     prompt,
+    interact,
+    get handling() {
+      return loadingBay.handling
+    },
     helm,
     keydown,
     centre,

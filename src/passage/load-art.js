@@ -22,6 +22,7 @@ export function loadArt(ship, nav, registry, lighting) {
     node.userData.orderId = item.id
   }
   function sync(items = null) {
+    lighting.movingLoad(null)
     // Replacing the list invalidates the walking spatial bins once.
     const furniture = nav.furniture.filter((f) => !belongs.has(f) && !f.orderId)
     for (const entry of home) {
@@ -57,5 +58,15 @@ export function loadArt(ship, nav, registry, lighting) {
     nav.furniture = furniture
     lighting.geometryChanged()
   }
-  return { plan, sync }
+  function move(item, pose) {
+    const node = registry.get(item.asset).node
+    if (!node.parent) ship.add(node)
+    node.visible = true
+    node.position.set(pose.x - 125, pose.z, -pose.y)
+    node.rotation.set(0, (pose.turn * Math.PI) / 2, 0)
+    node.scale.setScalar(item.scale)
+    node.userData.orderId = item.id
+    lighting.movingLoad(item, pose)
+  }
+  return { plan, sync, move }
 }

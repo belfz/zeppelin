@@ -254,6 +254,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     burnAge: uniforms.burnAge,
     circuits,
     geometryChanged,
+    movingLoad: work.moving,
     prepare,
     stats,
   }

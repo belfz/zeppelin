@@ -10,10 +10,14 @@ export function dispatchPage(trip) {
   const stage = trip.job
     ? trip.sealed
       ? 'Doors sealed · Ready for release'
-      : 'Freight aboard · Stow the stairs and close the freight hatch'
-    : 'Bay P01 · One case loaded by the bonded warehouse'
+      : trip.freight[0].bay
+        ? 'Freight aboard · Stow the stairs and close the freight hatch'
+        : 'Lift the case at S04 · Freight hatch'
+    : 'One 420 kg case · Collect from S04 with the hoist'
   const next = trip.job
-    ? button('bridge', 'Take the helm', 'gold')
+    ? trip.freight[0].bay
+      ? button('bridge', 'Take the helm', 'gold')
+      : button('hatch', 'Freight hatch', 'gold')
     : button('accept', 'Accept freight', 'gold')
   return `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
     <h2>Air freight</h2>

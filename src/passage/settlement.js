@@ -10,6 +10,7 @@ export function delivered(run, job) {
     return (
       candidates.length === 1 &&
       item.bay &&
+      item.location === 'secured' &&
       item.asset === job.asset &&
       item.destination === job.destination
     )

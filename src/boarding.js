@@ -85,6 +85,7 @@ export function boarding(ship, nav, lighting) {
     if (key) nodes.set(key, root)
   }
   const plan = nav.access
+  let express = false
   const fixed = nav.walls
   const [a, b, c, d] = plan.well
   const [x, y] = plan.secured
@@ -104,25 +105,55 @@ export function boarding(ship, nav, lighting) {
     if (moored && !plan.moored && occupied(guard, player)) return false
     const pose = rigPosition(plan, stop)
     Object.assign(plan, { moored, stop, lashed: pose.secured })
-    nav.walls = fixed.concat(moored ? [guard, skid] : [skid])
+    nav.walls = fixed.concat(
+      moored ? [guard] : [],
+      express ? (moored ? [[124.61, 124.87, 3.55, 3.85]] : []) : [skid],
+    )
     for (const [id, root] of nodes) {
       const state = root.userData.berthState
       let visible = state === 'fixed' || state === (moored ? 'moored' : 'flight')
       if (id === 'S04 lashings') visible = pose.secured
       if (id === 'S04 sling') visible = !pose.secured
+      if (express && (id === 'S04 test skid' || id === 'S04 lashings')) visible = false
       if (visible && !root.parent) ship.add(root)
       if (!visible && root.parent) ship.remove(root)
     }
     const get = (name) => nodes.get('S04 ' + name)
-    for (const part of ['sling', 'test skid', 'block', 'trolley', 'falls']) get(part).position.z = -pose.y
+    for (const part of ['sling', 'test skid', 'block', 'trolley', 'falls'])
+      get(part).position.z = -pose.y
     get('sling').position.y = get('test skid').position.y = pose.z
     get('block').position.y = pose.hook
     get('falls').scale.y = -10.2 - pose.hook
     lighting.geometryChanged()
     return true
   }
+  function tackle(pose, item) {
+    const get = (name) => nodes.get('S04 ' + name)
+    const sling = get('sling')
+    plan.lashed = !pose
+    const y = pose?.trolley ?? plan.secured[1],
+      hook = pose?.hook ?? -11.2
+    for (const id of ['sling', 'block', 'trolley', 'falls']) get(id).position.z = -y
+    get('block').position.y = hook
+    get('falls').scale.y = -10.2 - hook
+    if (pose?.sling > 0) {
+      if (!sling.parent) ship.add(sling)
+      const length = (1.955 - item.height) / 0.935
+      sling.scale.y = length * pose.sling
+      sling.position.y = hook - 0.445 - 1.955 * sling.scale.y
+    } else {
+      sling.removeFromParent()
+      sling.scale.y = 1
+    }
+  }
   apply(false, 5, {})
-  return { apply }
+  return {
+    apply,
+    tackle,
+    express(active) {
+      express = active
+    },
+  }
 }
 
 export function inspectionControls(access, walk) {
@@ -130,7 +161,14 @@ export function inspectionControls(access, walk) {
   const box = document.querySelector('#hoist-control')
   const slider = document.querySelector('#hoist')
   const report = document.querySelector('#berth-status')
-  const names = ['On platform', 'Through hull', 'Above coaming', 'Over skid position', 'On deck', 'Secured']
+  const names = [
+    'On platform',
+    'Through hull',
+    'Above coaming',
+    'Over skid position',
+    'On deck',
+    'Secured',
+  ]
   function change() {
     if (slider.disabled) return
     const moored = select.value === 'moored'
@@ -153,7 +191,8 @@ export function inspectionControls(access, walk) {
   select.onchange = slider.oninput = change
   window.addEventListener('keydown', (event) => {
     if (
-      slider.disabled || !walk.nav.access.moored ||
+      slider.disabled ||
+      !walk.nav.access.moored ||
       event.repeat ||
       document.querySelector('dialog').open ||
       !document.querySelector('#voyage').hidden ||

@@ -118,7 +118,7 @@ export const electric = /* glsl */ `
       float pool = exp(-6.*radial*radial);
       #ifdef ENCLOSED
         if (powerSlot.y > .5) {
-          float visible = workShadow(powerSlot.y,bulb.xyz-surface);
+          float visible = workShadow(powerSlot.y,bulb.xyz-surface,surface);
           bounce += warm * .064 * exp(-2.8*radial*radial);
           warm *= visible;
           pool = exp(-4.9*radial*radial);
