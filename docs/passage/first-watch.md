@@ -6,7 +6,9 @@ The question behind [the first-player trial](https://github.com/belfz/zeppelin/i
 
 Reserve 35–45 minutes with someone who has never flown Aurelia. Explain that they can stop at any point and ask permission to take anonymous notes. Record the build, controls, browser, viewport and whether they could hear the game. Keep names and contact details out of the notes.
 
-1. Use a fresh browser profile so nobody's saves are replaced. Open `dist/Aurelia.html` after `npm run build`, or use the served build. Keep the game tab visible. Switching tabs pauses the simulation.
+For an offline session, the standard-library script `python3 scripts/playtest-pack.py` packages the current build in `artifacts/lounge/playtest/Aurelia-Alpine-Express.zip`. Run `npm run build` first. The script checks the game byte for byte and fills in the build identifier on the observer’s copy. Give the player only `Aurelia.html`.
+
+1. Use a fresh browser profile so nobody's saves are replaced. In the extracted trial pack open `Aurelia.html`. From a checkout, use `dist/Aurelia.html` after `npm run build` or the served build. Keep the game tab visible. Switching tabs pauses the simulation.
 2. Open the [observer’s notebook](first-watch.html) on a second device or use paper. The standalone HTML also works offline. Leave the captain’s guide, timing results and notebook out of the player's view.
 3. Choose **Fly Aurelia → Seeburg → Freight office → Calm**. Leave the survey optics order visible and unsigned. Let the player have the controls.
 
