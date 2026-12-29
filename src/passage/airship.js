@@ -48,8 +48,8 @@ export function hold(ship, axis, on, target) {
 
 export function motion(ship, wind) {
   const air = vector(ship.heading, ship.airspeed)
-  const s = air.s + wind.s,
-    t = air.t + wind.t
+  const s = ship.tow?.s ?? air.s + wind.s,
+    t = ship.tow?.t ?? air.t + wind.t
   const speed = Math.hypot(s, t)
   return { s, t, speed, track: speed < 0.05 ? null : bearing(s, t) }
 }

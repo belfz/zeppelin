@@ -55,5 +55,36 @@ await review('delivery', async (page, out, errors) => {
   await advance(21)
   await page.waitForFunction(() => lounge.passage.trip.phase === 'cruise', null, { timeout: 5000 })
   await shot('clear')
+  const closer = async (target) =>
+    page.evaluate((range) => {
+      const r = lounge.passage.trip
+      for (let i = 0; i < 6000 && r.approach.along > range; i++)
+        r.advance(0.1, (dt, v) => r.step(dt, v, {}))
+      r.clock.disconnect()
+      if (r.approach.along > range) throw Error('Approach stalled')
+    }, target)
+  await press('b')
+  await closer(28000)
+  await shot('arrival-radio')
+  await press('g')
+  await closer(700)
+  await shot('alignment')
+  await closer(396)
+  await press('z')
+  await page.keyboard.down('ArrowDown')
+  await page.waitForFunction(() => lounge.passage.trip.approach.vertical < 3)
+  await page.keyboard.up('ArrowDown')
+  await shot('final')
+  await closer(57)
+  await shot('line')
+  await press('l')
+  await page.waitForTimeout(3600)
+  await shot('winch')
+  await page.waitForFunction(
+    () => lounge.passage.trip.phase === 'secured' || lounge.passage.trip.port === 'valdora',
+    null,
+    { timeout: 21000 },
+  )
+  await shot('val-dora')
   assert.equal(errors.length, 0)
 })

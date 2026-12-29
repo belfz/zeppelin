@@ -480,9 +480,11 @@ async function start() {
       controls.update()
       if (mode === 'exterior') avoidHull()
       passage.orbitFloor()
+      if (passage.trip) ambience.update(walk, passage.trip.ship, camera.position)
       centerShip()
       if (mode === 'cutaway') updatePins()
     }
+    passage.target()
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)

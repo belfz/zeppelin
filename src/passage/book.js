@@ -30,22 +30,12 @@ export function training({ from, weather }) {
       ${button('freight', 'Freight office &nbsp; →', 'gold')}</div>`
 }
 export function chartPage(trip) {
-  const nav = trip.fix,
-    a = trip.ship
-  const advice =
-    nav.steer == null
-      ? 'Increase the engine order to plot a course.'
-      : 'Steer <b>' +
-        degrees(nav.steer) +
-        '</b> at ' +
-        kmh(a.order) +
-        ' km/h to aim the ground track at the mast.'
   return `
-    <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind · 8.6 km/h'}</div>
-    <h2>${ports[trip.from].name} → ${nav.destination.name}</h2>
+    <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind passage'}</div>
+    <h2>${ports[trip.from].name} → ${ports[trip.to].name}</h2>
     ${map}
     <div class="numbers" id="chart-fix"></div>
-    <p>${advice} The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.</p>
+    <p>The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.</p>
     <div class="foot">${button('close', 'Fold chart')}
       ${trip.helm ? button('plot', 'Set heading &nbsp; C', 'gold') : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
 }
@@ -57,6 +47,9 @@ export function chartFix(trip) {
     ['Heading', degrees(trip.ship.heading)],
     ['Track', degrees(nav.ground.track)],
     ['Offset', side(nav.cross)],
+    ['Local wind', (Math.hypot(trip.wind.s, trip.wind.t) * 3.6).toFixed(1) + ' km/h'],
+    ['Steer', degrees(nav.steer)],
+    ['Order', kmh(trip.ship.order) + ' km/h'],
     ['UTC', clockTime(trip.clock.utcMs)],
   ]
     .map(([k, v]) => '<div><small>' + k + '</small><strong>' + v + '</strong></div>')
@@ -76,7 +69,8 @@ export function pausePage(trip) {
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction</p>
       <p><b>E</b> Leave or take helm · <b>B</b> Bridge<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, walk<br>
-      <b>T</b> Chart · <b>P</b> Pause · <b>Esc</b> Cursor</p></div>`
+      <b>T</b> Chart · <b>P</b> Pause · <b>Esc</b> Cursor</p></div>
+      ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
     <div class="foot">${button('viewer', 'Exit to viewer')}${button('practice', 'New passage')}
       ${!end ? button('close', 'Resume', 'gold') : button('start', 'Fly again', 'gold')}</div>`

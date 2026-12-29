@@ -48,3 +48,63 @@ for (const from of Object.keys(masts)) {
   assert.equal(r.balance, 0)
 }
 console.log('Verified unique freight IDs, cast-off interlocks and departure geometry from both masts.')
+
+for (const from of Object.keys(masts))
+  for (const fps of [20, 60, 144]) {
+    const r = new FreightRun({ from, weather: 'crosswind' }, elevation)
+    r.book('optics', nav)
+    r.helm = r.sealed = true
+    r.leave(checks)
+    advance(r, 44)
+    const m = masts[r.to],
+      a = r.ship
+    const to = (s, speed = 5) =>
+      Object.assign(a, {
+        heading: m.heading,
+        t: 0,
+        s: m.s - m.dir * (125 + s),
+        holdAltitude: false,
+        holdHeading: false,
+        climb: 0,
+        pitchRate: 0,
+        pitch: 0,
+        turn: 0,
+        altitude: m.altitude + 2,
+        airspeed: speed,
+        order: speed,
+      })
+    to(32, 27)
+    assert.ok(r.order('line'))
+    advance(r, 2)
+    assert.ok(r.miss)
+    assert.ok(r.order('line'))
+    assert.equal(r.port, null)
+    assert.ok(r.job && r.freight.length === 1 && !r.balance)
+    if (fps === 60) {
+      assert.equal(r.order('wave'), '')
+      for (let i = 0; i < 60 * 220 && r.phase === 'circuit'; i++) {
+        const before = { ...a }
+        advance(r, 1 / fps)
+        assert.ok(Math.hypot(a.s - before.s, a.t - before.t) < 10)
+        assert.ok(Math.abs(angle(a.heading - before.heading)) < 0.2)
+      }
+      assert.equal(r.phase, 'cruise')
+      assert.ok(r.approach.along > 900 && r.approach.along < 1450)
+      assert.ok(r.freight.length && !r.balance)
+    }
+    to(39)
+    r.rate = 1
+    assert.equal(r.order('line'), '')
+    assert.ok(r.order('line'))
+    for (let i = 0; i < fps * 17; i++) advance(r, 1 / fps)
+    assert.equal(r.phase, 'secured')
+    assert.equal(r.port, m.id)
+    assert.equal(r.balance, 0)
+    assert.ok(r.job.captured)
+    assert.ok(r.approach.range < 0.00001)
+    assert.ok(r.order('line'))
+    assert.equal(r.ship.airspeed, 0)
+  }
+console.log(
+  'Verified overshoot, an assisted second circuit, winching and unique capture at 20, 60 and 144 fps.',
+)

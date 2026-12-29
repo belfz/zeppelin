@@ -68,3 +68,36 @@ for (const [id, m] of Object.entries(masts)) {
 console.log(
   'Verified both bow sockets, access datum, approach blend, wind and reversal through both boundaries.',
 )
+
+import { refusal, catchLimits } from '../src/passage/approach.js'
+const valid = {
+  along: 31,
+  offset: 0,
+  vertical: 1,
+  heading: 1,
+  range: 31,
+  closing: 5,
+  rate: 1,
+  lateral: 0.1,
+  climb: -0.3,
+}
+assert.equal(refusal(valid), '')
+for (const [field, bound, sign] of [
+  ['range', 'reach'],
+  ['vertical', 'height', true],
+  ['offset', 'offset', true],
+  ['heading', 'heading', true],
+  ['closing', 'closing'],
+  ['lateral', 'lateral', true],
+  ['climb', 'vertical', true],
+])
+  for (const dir of sign ? [-1, 1] : [1]) {
+    const max = catchLimits[bound]
+    assert.equal(refusal({ ...valid, [field]: dir * (max - 0.001) }), '')
+    assert.ok(refusal({ ...valid, [field]: dir * (max + 0.001) }))
+  }
+for (const bad of [{ closing: 0 }, { closing: -2 }, { rate: 1.01 }, { along: -0.01 }, { heading: 179 }])
+  assert.ok(refusal({ ...valid, ...bad }))
+console.log(
+  'Verified the near and far sides of every capture limit, astern, stationary and opposite approach.',
+)

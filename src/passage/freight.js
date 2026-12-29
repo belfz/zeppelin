@@ -1,8 +1,19 @@
 import { Crossing } from './crossing.js'
 import { damp, equip, fly, hold, motion, winds } from './airship.js'
 import { observerAt, ramp, route, wrap } from './route.js'
-import { chartEdge, clearance } from './navigation.js'
+import { chartEdge } from './navigation.js'
 import { alongside, approach, localWind, masts, voyageRate } from './mooring.js'
+import {
+  fieldClearance,
+  refusal,
+  winch,
+  haul,
+  slowAhead,
+  patternHeight,
+  circuit,
+  flyCircuit,
+  radioRange,
+} from './approach.js'
 import { ready, reserve } from './logistics.js'
 
 export const castTime = 43
@@ -79,7 +90,30 @@ export class FreightRun extends Crossing {
   order(action) {
     if (this.phase !== 'cruise')
       return this.phase === 'berth' ? 'Release the mast first.' : 'The winches have control.'
-    return super.order(action)
+    if (!this.helm) return 'Take the helm in the pilots’ cabin.'
+    const a = this.ship
+    if (action === 'slow') a.order = slowAhead
+    else if (action === 'pattern') {
+      if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
+      if (!hold(a, 'altitude', true, masts[this.to].altitude + patternHeight))
+        return 'Gyropilot offline. Descend by hand.'
+    } else if (action === 'line') {
+      const fix = this.approach
+      const why = refusal(fix)
+      if (why) return why
+      this.line = winch(a, this.to, this.wind, fix)
+      this.transition('hauling')
+      a.order = 0
+      a.holdHeading = a.holdAltitude = false
+    } else if (action === 'wave') {
+      if (this.fix.range > 8000 && !this.fix.past) return 'Enter the mast area first.'
+      this.loop = circuit(a, this.to)
+      this.passes++
+      this.miss = ''
+      a.holdHeading = a.holdAltitude = false
+      this.transition('circuit')
+    } else return super.order(action)
+    return ''
   }
 
   navigate(dt, voyage, input) {
@@ -87,8 +121,14 @@ export class FreightRun extends Crossing {
     const pitch = a.pitch
     fly(a, this.helm ? input : {}, this.wind, dt, voyage)
     const v = motion(a, this.wind)
-    this.assisting = clearance(a, v, this.#ground, voyage)
+    this.assisting = fieldClearance(a, this.#ground, v, voyage)
     a.pitchRate = (a.pitch - pitch) / dt
+    const f = this.approach
+    if (f.along < 0 && !this.miss) {
+      this.miss =
+        refusal({ ...f, along: 0.01, range: Math.hypot(f.offset, f.vertical) }) ||
+        'The line was not taken.'
+    } else if (f.along > 200) this.miss = ''
     if (chartEdge(a) <= 0) {
       this.transition('outside')
       this.pause(true)
@@ -108,6 +148,21 @@ export class FreightRun extends Crossing {
         this.transition('cruise')
       }
     } else if (this.phase === 'cruise') this.navigate(dt, voyage, input)
+    else if (this.phase === 'circuit') {
+      if (flyCircuit(a, this.loop, this.to, voyage, dt, this.#ground)) {
+        this.loop = null
+        a.pitchRate = 0
+        hold(a, 'heading', true)
+        hold(a, 'altitude', true)
+        this.transition('cruise')
+      }
+    } else if (this.phase === 'hauling' && haul(a, this.line, this.phaseTime, dt)) {
+      this.line = null
+      this.port = this.to
+      this.sealed = false
+      this.transition('secured')
+      this.job.captured = this.clock.utcMs
+    }
     this.distance += Math.hypot(a.s - s, a.t - t)
     this.rate = voyageRate(a)
   }

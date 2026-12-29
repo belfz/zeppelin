@@ -1,4 +1,7 @@
 import { pilots } from '../walk.js'
+import { hawser } from './hawser.js'
+import { signals } from './signals.js'
+import { approachDisplay, landingKeys } from './beacon.js'
 import { FreightRun, castTime } from './freight.js'
 import { dispatchPage } from './manifest-view.js'
 import { ports } from './route.js'
@@ -27,6 +30,8 @@ export function passageControl({
 }) {
   const { access, scene, nav } = world
   const rig = bridgeRig(world.ship)
+  const rope = hawser(scene)
+  const audio = signals(ambience)
   const ui = document.createElement('section')
   ui.id = 'passage'
   ui.innerHTML = `
@@ -58,6 +63,7 @@ export function passageControl({
   pause.hidden = true
   $('.tools').prepend(pause)
   const { keys, draw } = quadrant(consolePanel, command)
+  const beacon = approachDisplay(dock, command, touch)
   let trip, relief, terrain, chart, page, preview, message, until, lastChart, loading
   const patch = { from: 'seeburg', weather: 'calm' }
   const routeName = $('#route-card strong'),
@@ -149,6 +155,9 @@ export function passageControl({
   }
   function displayGame(enabled) {
     document.body.classList.toggle('on-passage', enabled)
+    ambience.passage = enabled
+    ambience.sync()
+    if (!enabled) rope(null)
     dock.hidden = pause.hidden = !enabled
     sail.hidden = $('#clock-toggle').hidden = enabled
     terrain.root.visible = enabled
@@ -211,6 +220,7 @@ export function passageControl({
       if (!gear.lashings) return report('Stow the S04 tackle first.')
       if (!access.apply(false, 5, walk)) return report('Move inside before folding the stairs.')
       trip.sealed = true
+      audio.sound('lock')
       report('Stairs stowed · Freight doors dogged', 3)
     } else {
       const reason = trip.leave(gear)
@@ -230,6 +240,16 @@ export function passageControl({
     const reason = trip.order(action)
     if (reason) return report(reason)
     ambience.click({ x: walk.x - 125, z: -walk.y }, walk, true)
+    if (action === 'wave' || action === 'line') {
+      setMode('exterior')
+      if (action === 'line') {
+        const x = -125 - trip.approach.along * 0.49
+        controls.target.set(x, -5, 0)
+        camera.position.set(x - 34, 12, 95)
+        controls.update()
+      }
+      until = 0
+    }
     if (action === 'plot') report('Wind correction set · Heading hold engaged')
   }
 
@@ -326,6 +346,10 @@ export function passageControl({
     }
     if (trip.helm && !$('#list').hidden && (axes[code] || orders[code] || code === 'KeyE')) return true
     if (trip.helm) {
+      if (trip.kind === 'freight' && landingKeys[code]) {
+        if (!event.repeat) command(landingKeys[code])
+        return true
+      }
       if (axes[code]) {
         event.preventDefault()
         if (!event.repeat) keys.down(code)
@@ -357,6 +381,14 @@ export function passageControl({
       if (!walk.active && !page) helm()
       report('Clear of the field · Cruise ordered · Climbing to 2,050 m', 6)
     }
+    if (phase === 'circuit' && trip.phase === 'cruise') {
+      if (!walk.active && !page) helm()
+      report('Field ahead · Align the bow and descend by hand')
+    }
+    if (phase === 'hauling' && trip.phase === 'secured') {
+      access.apply(true, 5, walk)
+      report('Line secure · Welcome to ' + ports[trip.port].name)
+    }
     if (['arrived', 'outside'].includes(trip.phase) && (!page || page === 'chart')) show('pause')
     return trip.clock
   }
@@ -366,6 +398,8 @@ export function passageControl({
     const a = trip.ship
     rig(a)
     terrain.update(a, sky, trip.realSeconds)
+    rope(trip, terrain.root.quaternion)
+    audio.update(trip)
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
@@ -408,11 +442,14 @@ export function passageControl({
               ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
               : ''
     const casting =
-      trip.phase === 'casting'
-        ? 'Under tow · ' + Math.ceil(castTime - trip.phaseTime) + ' s to handover'
-        : null
+      trip.phase === 'circuit'
+        ? 'Going around · Return to the approach'
+        : trip.phase === 'casting'
+          ? 'Under tow · ' + Math.ceil(castTime - trip.phaseTime) + ' s to handover'
+          : null
     const hint = trip.realSeconds < until ? message : casting || (trip.port ? '' : caution)
-    notice.hidden = !hint
+    const final = beacon.draw(trip, nav, trip.realSeconds < until ? message : '')
+    notice.hidden = !hint || final
     if (hint) print(notice, hint)
   }
   function orbitFloor() {
@@ -430,6 +467,9 @@ export function passageControl({
   }
   return {
     orbitFloor,
+    target() {
+      if (trip) beacon.target(trip, camera, terrain.root)
+    },
     get trip() {
       return trip
     },

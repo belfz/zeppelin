@@ -1,0 +1,84 @@
+// Mechanical transients on the cabin's existing master bus. The bell uses
+// short inharmonic modes of a struck casting. The chain uses the onboard
+// contactor recording and a damped bass resonance. All delays are real time.
+export function signals(ambience) {
+  function sound(name, level = 1) {
+    const { context: ctx, master } = ambience
+    if (!ctx || !ambience.audible || ctx.state !== 'running') return
+    const now = ctx.currentTime
+    function ring(freq, gain, decay, delay = 0, attack = 0.003, bend = 0) {
+      const o = ctx.createOscillator(),
+        v = ctx.createGain(),
+        t = now + delay
+      o.frequency.setValueAtTime(freq, t)
+      o.frequency.exponentialRampToValueAtTime(freq + bend, t + decay)
+      v.gain.setValueAtTime(0, t)
+      v.gain.linearRampToValueAtTime(gain * level, t + attack)
+      v.gain.exponentialRampToValueAtTime(0.00001, t + decay)
+      o.connect(v).connect(master)
+      o.start(t)
+      o.stop(t + decay + 0.01)
+    }
+    function knock(pitch, gain, delay) {
+      if (!ambience.relayOn) return
+      const o = ctx.createBufferSource(),
+        v = ctx.createGain()
+      o.buffer = ambience.relayOn
+      o.playbackRate.value = pitch
+      v.gain.value = gain * level
+      o.connect(v).connect(master)
+      o.start(now + delay)
+    }
+    if (name === 'lock') {
+      knock(0.48, 0.43, 0)
+      knock(0.77, 0.39, 0.24)
+      ring(73, 0.24, 0.86, 0.04, 0.027, -33)
+      ring(188, 0.061, 0.55, 0.23, 0.004, -19)
+    } else if (name === 'ratchet') {
+      knock(1.43, 0.092, 0)
+      ring(118, 0.046, 0.2, 0.01, 0.004, -37)
+    } else if (name === 'horn') {
+      for (const f of [103, 107.2, 156.3, 207.8, 311, 416.1]) {
+        ring(f, (0.063 * 130) / f, 3.65, 0, 0.49, -f * 0.034)
+      }
+    } else {
+      const bell = name === 'bell'
+      for (const delay of bell ? [0, 0.38] : [0]) {
+        knock(1.89, 0.072, delay)
+        const fundamental = bell ? 645 : 858
+        for (const [ratio, strength, length] of [
+          [1, 0.063, 2.1],
+          [1.007, 0.038, 1.8],
+          [2.46, 0.027, 1.83],
+          [3.73, 0.019, 0.78],
+          [5.3, 0.011, 0.26],
+        ])
+          ring(fundamental * ratio, strength, length, delay)
+      }
+    }
+  }
+  let stage,
+    lastLink = -1
+  function update(trip) {
+    const phase = trip.phase
+    let next = phase
+    if (phase === 'cruise') {
+      const d = trip.fix.range
+      next = d < 550 ? 'brake' : d < 2200 ? 'field' : d < 35000 ? 'arrival' : 'cruise'
+    }
+    if (next !== stage) {
+      stage = next
+      if (next === 'casting' || next === 'circuit') sound('horn')
+      if (next === 'hauling' || next === 'secured') sound('lock')
+      if (next === 'arrival' || next === 'field' || next === 'brake')
+        sound('bell', next === 'arrival' ? 1 : 0.71)
+      if (next === 'cruise') sound('ding', 0.67)
+    }
+    if (phase === 'hauling' && trip.phaseTime > 1.3 && !trip.paused) {
+      const link = Math.floor(trip.approach.range * 1.35)
+      if (link !== lastLink) sound('ratchet')
+      lastLink = link
+    }
+  }
+  return { sound, update }
+}

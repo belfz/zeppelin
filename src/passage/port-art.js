@@ -155,7 +155,55 @@ function depotSign(root, port, x, y, z) {
   root.add(s)
 }
 
-function portScene(site) {
+// A single apron receives the analytical hull shadow, including the long
+// low-sun shadow at departure. No second 250 m shadow map is needed.
+function pavement(root, uniforms) {
+  const material = new T.MeshStandardMaterial({ color: 0xad9d84, roughness: 0.88 })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.aggregate = uniforms.grain
+    shader.uniforms.raySun = uniforms.raySun
+    shader.uniforms.powerSun = uniforms.solar
+    shader.vertexShader =
+      'varying vec3 yard, inShip;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+      yard=position;
+      inShip=(modelMatrix*vec4(position,1.)).xyz;
+      #include <project_vertex>`,
+      )
+    shader.fragmentShader =
+      'varying vec3 yard, inShip; uniform sampler2D aggregate; uniform vec3 raySun; uniform float powerSun;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        vec2 st = yard.xz;
+        vec2 slab=st/vec2(12.,9.);
+        float block = texture2D(aggregate,(floor(slab)+.5)/512.).b-.5;
+        vec2 edge = abs(fract(slab-.5)-.5);
+        vec2 coverage = smoothstep(vec2(0.),max(fwidth(slab),vec2(.004)),edge);
+        float joint = mix(.55,1.,min(coverage.x,coverage.y));
+        float fleck = texture2D(aggregate,st/16.).r-.5;
+        float stain = texture2D(aggregate,st/730.).a-.5;
+        float tyre = 1.-smoothstep(.2,1.3,abs(abs(st.y)-2.4));
+        diffuseColor.rgb *= joint*(1.+.23*block+.27*fleck+.16*stain-.15*tyre);
+        vec3 p=inShip/vec3(125.,21.,21.);
+        vec3 d=normalize(raySun/vec3(125.,21.,21.));
+        float separation=length(p+max(0.,dot(-p,d))*d);
+        float occlusion=1.-smoothstep(.87,1.08,separation);
+        float tower=length(st-vec2(-130.,0.));
+        float contact=(1.-smoothstep(0.,12.,tower))*.34 + .29*(1.-smoothstep(1.,2.,length(p)));
+        diffuseColor.rgb *= max(.19,1.-contact-.57*occlusion*powerSun);
+        `,
+      )
+  }
+  const pad = new T.Mesh(new T.BoxGeometry(347, 0.435, 114), material)
+  pad.position.set(122, -0.49, 0)
+  root.add(pad)
+}
+
+function portScene(site, uniforms) {
   const root = new T.Group()
   const frame = new T.Group()
   const { box, rod, lamp, finish } = kit(root)
@@ -167,9 +215,7 @@ function portScene(site) {
   rampTower(frame, paint)
   // A low raised apron, concrete expansion joints and the concentric
   // capstan rails. The two timber stages rest on this surface.
-  box(122, -0.49, 0, 347, 0.435, 114, 0x958974)
-  for (let i = 0; i < 25; i++) box(-46 + i * 14, -0.262, 0, 0.034, 0.02, 114, 0x615e52)
-  for (let i = -5; i <= 5; i++) box(122, -0.262, 10 * i, 346, 0.02, 0.048, 0x615e52)
+  pavement(root, uniforms)
   for (let r = 0; r < 3; r++) {
     for (let i = 0; i < 72; i++) {
       const p = (n) => [
@@ -289,9 +335,9 @@ function portScene(site) {
   return { root, frame }
 }
 
-export function portArt(parent) {
+export function portArt(parent, uniforms) {
   const fields = Object.values(masts).map((m) => {
-    const { root, frame } = portScene(m)
+    const { root, frame } = portScene(m, uniforms)
     parent.add(root)
     root.rotation.y = m.dir === 1 ? 0 : Math.PI
     return { m, root, frame }
@@ -299,7 +345,7 @@ export function portArt(parent) {
   return (a) => {
     for (const { m, root, frame } of fields) {
       const range = Math.hypot(a.s - m.s, a.t)
-      root.visible = range < 15000
+      root.visible = range < 18000
       if (!root.visible) continue
       root.position.set(a.s - m.s, m.ground - a.altitude, a.t)
       // Collapse the telescoping head into the pit on a low overrun. It
