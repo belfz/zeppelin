@@ -421,3 +421,84 @@
     animation: none;
   }
 }
+#logbook .bids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+#logbook .bid {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(120deg, #f6e7c8, #ead6af);
+  color: #182d39;
+  box-shadow:
+    inset 0 0 0 4px #f4e3bf,
+    inset 0 0 0 5px #59482d5e,
+    0 6px 12px #080f1859;
+  padding: 17px;
+  border-radius: 5px;
+}
+#logbook .bid small {
+  color: #67543e;
+}
+#logbook .bid strong {
+  font:
+    bold 23px/1.1 Georgia,
+    serif;
+  margin: 5px 0 10px;
+}
+#logbook .bid > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-block: 1px dashed #50432887;
+}
+#logbook .bid b {
+  font-size: 18px;
+  color: #754325;
+}
+#logbook .bid span {
+  font-size: 14px;
+  font-weight: 700;
+}
+#logbook .bid p {
+  color: #293a3e;
+  font-weight: 610;
+  font-size: 13px;
+  flex-grow: 1;
+  margin: 10px 0;
+}
+#logbook .bid button {
+  border-radius: 8px;
+  background: #1a3e4a;
+  color: #fff4d7;
+}
+#logbook .bid button:hover {
+  background: #315c62;
+}
+#logbook .bid button.gold {
+  background: #176159;
+}
+#logbook .bid button.gold:hover {
+  background: #2b7463;
+}
+@media (max-width: 560px) {
+  #logbook .bids {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #logbook .bid {
+    padding: 13px 15px;
+  }
+  #logbook .bid strong {
+    margin: 2px 0 7px;
+    font-size: 20px;
+  }
+  #logbook .bid > div {
+    padding-block: 3px;
+  }
+  #logbook .bid p {
+    margin-block: 5px;
+  }
+}

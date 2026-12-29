@@ -8,37 +8,80 @@ export const offers = {
     title: 'Survey optics',
     client: 'Alpine Survey Office',
     fee: 480,
-    asset: 'P01-A',
-    mass: 420,
+    lots: [{ asset: 'P01-A', mass: 420 }],
+    instructions: 'Light. One lift. Any marked bed with the right orientation.',
+  },
+  machinery: {
+    key: 'machinery',
+    title: 'Turbine bearings',
+    client: 'Rheinwerke Electric',
+    fee: 840,
+    lots: [
+      { asset: 'P03-A', mass: 1400 },
+      { asset: 'S02-A', mass: 1200 },
+    ],
+    instructions: 'Heavy. Two lifts. Balance across both sides and fore and aft.',
   },
 }
 
 export function quotation(key, origin) {
   const offer = offers[key]
   if (!offer || !ports[origin]) throw Error('Order unavailable')
-  return { ...offer, origin, destination: otherPort(origin) }
+  const lots = offer.lots.map((item) => ({ ...item }))
+  const mass = lots.reduce((m, l) => m + l.mass, 0)
+  return { ...offer, lots, mass, origin, destination: otherPort(origin) }
 }
 
 export function reserve(run, key, plan) {
   if (run.job) return 'One consignment is already booked.'
   if (run.phase !== 'berth' || !run.port) return 'Contracts are issued at the mast.'
+  if (!Object.hasOwn(offers, key)) return 'Order unavailable.'
   const offer = quotation(key, run.port)
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
-  const item = assignCargo(plan, id + '-1', offer.destination, offer.asset, offer.mass)
+  const freight = offer.lots.map(({ asset, mass }, i) =>
+    assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass),
+  )
   run.serial++
   run.job = {
     ...offer,
     id,
-    manifest: [item.id],
+    manifest: freight.map((item) => item.id),
     booked: run.clock.utcMs,
     step: run.steps,
     away: run.openDeckSeconds,
   }
-  run.freight = [item]
+  run.freight = freight
   run.from = offer.origin
   run.to = offer.destination
   run.distance = 0
   return ''
+}
+
+export function matches(job, item, index) {
+  const lot = job.lots[index]
+  return (
+    !!lot &&
+    item.id === job.manifest[index] &&
+    item.bay &&
+    item.location === 'secured' &&
+    item.destination === job.destination &&
+    item.asset === lot.asset &&
+    item.mass === lot.mass
+  )
+}
+export function stowageProblem(run) {
+  const { job, freight } = run
+  if (
+    !job ||
+    job.manifest.length !== freight.length ||
+    job.manifest.length !== job.lots.length ||
+    job.destination !== run.to ||
+    job.manifest.some((id, i) => !freight.some((item) => matches(job, item, i)))
+  )
+    return 'Secure every item on the manifest at the freight hatch.'
+  if (new Set(freight.map((item) => item.bay)).size !== freight.length)
+    return 'Separate overlapping cases.'
+  return imbalance(run.trim)
 }
 
 export function ready(run, { aboard, lashings, hatch }) {
@@ -48,16 +91,5 @@ export function ready(run, { aboard, lashings, hatch }) {
   if (!lashings) return 'Raise the S04 hook and secure the tackle.'
   if (!hatch) return 'Stow the boarding stairs and seal the hatch.'
   if (!run.helm) return 'Take the helm before casting off.'
-  if (
-    run.freight.length !== run.job.manifest.length ||
-    run.job.manifest.some(
-      (id) =>
-        !run.freight.some(
-          (item) =>
-            item.id === id && item.location === 'secured' && item.bay && item.destination === run.to,
-        ),
-    )
-  )
-    return 'Secure every item on the manifest.'
-  return imbalance(run.trim)
+  return stowageProblem(run)
 }

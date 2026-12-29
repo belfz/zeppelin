@@ -4,9 +4,29 @@ Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakes
 
 ![Nose secured at Seeburg](pin.jpg)
 
+## Load at S04
+
+![A choice of work](choice.jpg)
+
+Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 840 ℳ together. Both ports offer the same terms. Use **T** at the mast to review the order and match IDs, destinations and positions.
+
+You start in front of the green control box beside the freight hatch. Press **E** or tap **Operate hoist**. Press **E** again to pay out the tackle and raise a case. While it's hanging, use the arrows or tap a marked bay. The bow is on the left of the plan. P is port and S is starboard. Use **R** to rotate a quarter turn if necessary. A striped rectangle means the spot is occupied.
+
+![A case on the hook, ready to go to P03](sling.jpg)
+
+The two gauges show the current moment as a white tick and the proposed one as a diamond. Read the percentages as a fraction of the allowed imbalance toward each end or side. Both must finish at 100% or less. See [the worked example](trim.md) for units, fuel and how trim affects handling.
+
+Press **E** to confirm. The trolley runs outboard and releases the load. Powered rollers take it to the new bay. The next outstanding case is selected automatically. Use **Q** or **Next case** to choose a different one. To change a placement, choose an already secured case and lift it onto its rollers. **Esc** returns a moving case on the same path or leaves an idle station. Use **B** for the helm when ready.
+
+| Port heavy | Previewing a move |
+| --- | --- |
+| ![Both bearings on the port side](heavy.jpg) | ![Second crate moved across](correct.jpg) |
+
+For a worked heavy run, put the first in P03, then turn the second across in P05. Try to depart. The ship is 250% of the port limit. Change the second to S05 lengthwise and the port reading drops to 19%. The actual bearings remain in P03 and P05 until you complete the move.
+
 ## Cast off
 
-The preloaded exercise uses one case of survey optics. **Accept freight** puts it in P01 and takes you to the helm. Press **K** once to stow the stairs and close the freight hatch. Press it again to release the line. Touch players use the button above the helm. The yard lines ease Aurelia backwards, then differential power swings her clear. At handover, the telegraph orders cruise, the bow points toward the far mast and the gyropilot climbs to 2,050 m.
+Press **K** once to stow the stairs and close the freight hatch. Press it again to release the line. Touch players use the button above the helm. The yard lines ease Aurelia backwards, then differential power swings her clear. At handover, the telegraph orders cruise, the bow points toward the far mast and the gyropilot climbs to 2,050 m.
 
 In a beam wind, check the chart after leaving the sheltered field. Press **C** at 20×, then check green track against amber bearing once the ship has settled. Repeat as needed. The gyropilot keeps a heading. It cannot detect drift on its own. Leave the helm with **E** and walk to the lounge. **B** brings you straight back.
 
@@ -36,5 +56,6 @@ The warehouse checks the order against the hold after the ship is secured. A suc
 
 - `npm test` exercises both mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.
-- After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
-- The preloaded exercise is the first delivery milestone. Operating expenses, loading by hand and disk saves are separate layers. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.
+- `node scripts/stowage-review.mjs` checks the linked meshes against the measured bounds, collision and work-shadow updates. `node scripts/hoist-review.mjs` checks a cancelled lift, re-entering, an invalid orientation, a complete lift, restow and release. `npm run test:working` checks the inspection hold.
+- After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. The touch run also tries an unsafe cast-off and then restows the heavy load. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
+- The preloaded optics order remains a deterministic fixture in `scripts/delivery-test.mjs`. The normal game uses the hatch. The slider and the test skid belong only to inspection. Operating expenses and disk saves come in a later layer. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.

@@ -123,7 +123,28 @@ const copy = (r) =>
 for (const weather of ['calm', 'crosswind']) {
   const r = new FreightRun({ weather }, elevation)
   for (let leg = 0; leg < 2; leg++) {
-    assert.equal(preload(r), '')
+    if (!leg) assert.equal(preload(r), '')
+    else {
+      assert.equal(r.book('machinery', plan), '')
+      assert.equal(r.job.mass, 2600)
+      assert.ok(r.book('optics', plan))
+      const [a, b] = r.job.manifest
+      const stow = (id, bay, rotation = 0) => commitPlacement(plan, r, id, bay, rotation)
+      assert.equal(stow(a, 'P03'), '')
+      const blocked = (message) => {
+        r.helm = r.sealed = true
+        assert.match(r.leave(checks), message)
+        r.sealed = false
+      }
+      blocked(/manifest/)
+      assert.equal(stow(b, 'P05', 1), '')
+      blocked(/Port heavy/)
+      assert.equal(stow(b, 'S02', 0), '')
+      blocked(/Bow heavy/)
+      assert.equal(stow(b, 'S05'), '')
+      assert.ok(r.trim.safe)
+      assert.equal(r.trim.margin, 400)
+    }
     const id = r.job.id
     assert.equal(id, 'AL-000' + (leg + 1))
     assert.ok(settle(r, id).error)
@@ -179,7 +200,12 @@ for (const weather of ['calm', 'crosswind']) {
     spare.freight.push({ id: 'ship-stores' })
     assert.ok(settle(spare, id).receipt)
     assert.deepEqual(spare.freight, [{ id: 'ship-stores' }])
+    const manifest = r.job.manifest
     const { receipt } = settle(r, id)
+    assert.deepEqual(receipt.manifest, manifest)
+    assert.equal(receipt.mass, leg ? 2600 : 420)
+    assert.equal(r.trim.payload, 0)
+    assert.ok(r.trim.safe)
     assert.equal(r.job, null)
     assert.equal(r.freight.length, 0)
     assert.equal(r.phase, 'berth')
@@ -188,7 +214,7 @@ for (const weather of ['calm', 'crosswind']) {
     for (const q of [r, copy(r)]) {
       assert.deepEqual(settle(q, id).receipt, receipt)
       assert.ok(settle(q, 'AL-0001').receipt)
-      assert.equal(q.balance, (leg + 1) * 480)
+      assert.equal(q.balance, 480 + leg * 840)
     }
     console.log(
       weather,

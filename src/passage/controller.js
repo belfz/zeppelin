@@ -173,7 +173,7 @@ export function passageControl({
     standDown()
     until = 0
     if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop }
-    if(nav.access.stop!==5)access.apply(nav.access.moored,5,{})
+    if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
     gearArt.dock(freight)
     access.express(freight)
@@ -295,8 +295,8 @@ export function passageControl({
       gearArt.sync(trip.freight)
       return show('dispatch')
     }
-    if (action === 'accept') {
-      const reason = trip.book('optics', world.freightArt.plan)
+    if (action === 'accept' || action === 'machinery') {
+      const reason = trip.book(action === 'accept' ? 'optics' : 'machinery', world.freightArt.plan)
       if (reason) return report(reason)
       return hatch()
     }

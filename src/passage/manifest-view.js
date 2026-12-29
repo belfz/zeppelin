@@ -1,35 +1,61 @@
 import { clockTime, distance, duration } from './readings.js'
 import { button, map } from './book.js'
-import { quotation } from './logistics.js'
+import { quotation, offers, stowageProblem } from './logistics.js'
 import { ports } from './route.js'
 import { masts } from './mooring.js'
 
+const kg = (n) => n.toLocaleString('en-GB') + ' kg'
+
+function bid(trip, key) {
+  const q = quotation(key, trip.port)
+  const light = key === 'optics'
+  return `<article class="bid">
+     <small>${q.client}</small>
+     <strong>${q.title}</strong>
+     <div><b>${q.fee} ℳ</b><span>${kg(q.mass)}</span></div>
+     <p>${q.instructions}</p>
+     ${button(light ? 'accept' : 'machinery', light ? 'Take optics' : 'Take bearings', light ? 'gold' : '')}
+  </article>`
+}
+
 export function dispatchPage(trip) {
-  const request = trip.job || quotation('optics', trip.port)
+  const request = trip.job
   const port = masts[trip.port]
-  const stage = trip.job
-    ? trip.sealed
+  const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
+    <h2>Freight for ${ports[trip.to].name}</h2>`
+  const inspect =
+    button('close', 'Inspect port') + (trip.receipts.length ? button('receipt', 'Last slip') : '')
+  if (!request)
+    return (
+      header +
+      map +
+      `
+    <p>300 km via Silver Pass · Load at S04 · Paid on capture · No deadline</p>
+    <div class="bids">${Object.keys(offers)
+      .map((k) => bid(trip, k))
+      .join('')}</div>
+    <div class="foot">${inspect}</div>`
+    )
+  const problem = stowageProblem(trip)
+  const stage =
+    problem ||
+    (trip.sealed
       ? 'Doors sealed · Ready for release'
-      : trip.freight[0].bay
-        ? 'Freight aboard · Stow the stairs and close the freight hatch'
-        : 'Lift the case at S04 · Freight hatch'
-    : 'One 420 kg case · Collect from S04 with the hoist'
-  const next = trip.job
-    ? trip.freight[0].bay
-      ? button('bridge', 'Take the helm', 'gold')
-      : button('hatch', 'Freight hatch', 'gold')
-    : button('accept', 'Accept freight', 'gold')
-  return `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
-    <h2>Air freight</h2>
-    ${map}
+      : 'Freight aboard · Stow the stairs and close the freight hatch')
+  return (
+    header +
+    map +
+    `
     <article class="waybill">
-     <div><small>${request.client} &nbsp; · &nbsp; ${request.id || 'Open order'}</small>
-       <strong>${request.title} to ${ports[request.destination].name}</strong></div>
+     <div><small>${request.client} &nbsp; · &nbsp; ${request.id}</small>
+       <strong>${request.title} · ${kg(request.mass)}</strong></div>
      <b>${request.fee} ℳ</b>
-     <span>${stage}</span>
+     ${trip.freight.map((f) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + '</span>').join('')}
     </article>
-    <p>Deliver the sealed case to the opposite mast. No deadline. Cross 300 km, reduce speed and catch the mooring line from the bridge.</p>
-    <div class="foot">${button('close', 'Inspect port')}${trip.receipts.length ? button('receipt', 'Last slip') : ''}${next}</div>`
+    <p>${stage}</p>
+    <div class="foot">${inspect}${!trip.sealed ? button('hatch', 'Freight hatch', problem ? 'gold' : '') : ''}
+    ${!problem ? button('bridge', 'Take the helm', 'gold') : ''}</div>`
+  )
 }
 
 export function receiptPage(trip) {
@@ -41,7 +67,7 @@ export function receiptPage(trip) {
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${destination}</small>
         <strong>${r.title} &nbsp; +${r.fee} ℳ</strong></div>
       <i class="stamp">PAID</i>
-      <span>Discharged &nbsp; ${r.manifest.join(' &nbsp; · &nbsp; ')}</span>
+      <span>Discharged ${kg(r.mass)} &nbsp; · &nbsp; ${r.manifest.join(' &nbsp; · &nbsp; ')}</span>
       <span>Account balance &nbsp; <b>${r.balance} ℳ</b></span>
     </article>
     <div class="numbers">

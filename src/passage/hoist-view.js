@@ -1,4 +1,5 @@
 import { winchDrive } from './signals.js'
+import { stowageProblem } from './logistics.js'
 import { Handling } from './handling.js'
 import { cargoGear, hoistCamera } from './hoist-art.js'
 import { marks } from './stowage.js'
@@ -74,8 +75,7 @@ function needle(el, now, after) {
 }
 export function loadingProblem(trip) {
   if (trip?.phase !== 'berth' || !trip.job || trip.sealed) return ''
-  if (trip.freight.some((f) => !f.bay)) return 'Load every case at the freight hatch.'
-  return imbalance(trip.trim)
+  return stowageProblem(trip)
 }
 
 export function cargoStation({ world, walk, camera, ambience, audio, touch, helm, release }) {
@@ -103,7 +103,7 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
     const complete = h.stage === 'done'
     const origin = item.bay ? ' · ' + item.bay : ' · Quay'
     print($('.piece-id'), item.id + '  ·  ' + units(item.mass) + (complete ? ' · ' + h.bay : origin))
-    button('next').hidden = h.attached || run.freight.length < 2
+    button('next').hidden = h.attached || complete || run.freight.length < 2
     print(button('mute'), ambience.muted ? 'Unmute' : 'Mute')
     button('close').hidden = h.attached
     for (const bay of marks) {
@@ -145,7 +145,9 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
     const hint = complete
       ? h.bay + ' secure. ' + (ready ? 'Balanced for departure.' : more ? 'Raise the next case.' : after)
       : unchanged
-        ? 'Choose a new bed for this case.'
+        ? ready
+          ? 'Ready for departure. Choose a new bay to restow.'
+          : after || 'Choose a new bay to restow.'
         : error ||
           (after
             ? more
