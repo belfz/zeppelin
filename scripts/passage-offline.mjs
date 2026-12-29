@@ -70,6 +70,21 @@ try {
     const before = await read('heading')
     await shot('helm')
     assert.equal(before, mobile ? '302.0°' : '122.0°')
+    const change = () => use('[data-order=camera]')
+    await change()
+    await page.waitForSelector('nav [data-mode=exterior][aria-pressed=true]', { state: 'attached' })
+    await shot('outside')
+    assert.ok(await page.locator('#quadrant').isVisible())
+    assert.ok(await page.locator('#joystick').isHidden())
+    if (!mobile) {
+      await page.mouse.move(530, 360)
+      await page.mouse.down()
+      await page.mouse.move(700, 400, { steps: 9 })
+      await page.mouse.up()
+      await press('Escape')
+      await frozen()
+      await press('Escape')
+    }
     if (mobile) {
       const touch = await page.context().newCDPSession(page)
       const point = async (key) => {
@@ -97,6 +112,26 @@ try {
     const velocity = await read('order')
     await page.waitForTimeout(300)
     assert.equal(await read('order'), velocity)
+    if (mobile) await change()
+    else {
+      // The throttle release can arrive after a camera switch.
+      await page.keyboard.down('s')
+      await press('3')
+      await page.waitForTimeout(50)
+      const afterSwitch = await read('order')
+      await page.waitForTimeout(300)
+      assert.equal(await read('order'), afterSwitch)
+      await page.keyboard.up('s')
+    }
+    assert.ok(await page.locator('#quadrant').isVisible())
+    assert.ok(await page.locator('#location').isVisible())
+    assert.equal(await page.textContent('#location span'), 'Pilots’ cabin')
+    if (!mobile) {
+      for (const key of ['1', '2', '3', '1', '3']) {
+        await press(key)
+        assert.ok(await page.locator('#quadrant').isVisible())
+      }
+    }
     await use('#sound')
     await use('#route-card')
     await shot('fix')

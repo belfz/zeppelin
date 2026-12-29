@@ -158,6 +158,7 @@ for (const alter of [
   (a) => (a.helm = false),
   (a, p) => p.cabin.lights.off.push('unknown'),
   (a, p) => (p.cabin.doors[0].phase = 2),
+  (a, p) => (p.cabin.camera = 'office'),
   (a, p) => (p.version = 777),
   (a, p) => (p.savedAt = 'invalid'),
   (a, p) => (p.savedAt = 1e17),

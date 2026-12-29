@@ -12,6 +12,12 @@ Start in Seeburg with a beam wind. Over the first minute the bow holds 122° tru
 
 ![Bridge in a crosswind](outbound.jpg)
 
+### Fly from outside
+
+At the wheel use **1** or tap **Exterior**. Drag to orbit and zoom as usual. Fly with the same instruments, controls and docking limits. Press **3** or tap **Bridge** to return to the wheel. **E** or **Walk** steps away on the bridge from either view. Going directly to a room also releases the helm.
+
+![Piloting Aurelia from outside on final at Valdora](exterior-helm.jpg)
+
 ### Read the chart table
 
 Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index below it tracks your altitude against the terrain along the centre of the corridor. Mountains off that line can be higher.
@@ -38,7 +44,7 @@ With the chart open, use **C** at the wheel to set the indicated heading, **B** 
 | C | Plot once using the current position, destination, wind and ordered airspeed. Check again after a turn or speed change. |
 | E | Leave the wheel. Walk aft to the ladder or use the location menu. Press E at the forward controls to take the helm again. |
 | B | Return directly to the helm. |
-| 1 / 2 / 3 | Orbit, cutaway or walk. The engines and gyropilot keep their orders. |
+| 1 / 2 / 3 | Orbit, cutaway or first person. Switching cameras keeps you at the wheel if you were steering. |
 | T | Open the live chart. At the mast, open the freight office. |
 | Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the viewer. |
 | R / M | Centre view or mute. Click the glass to look around and use Tab for the cursor without pausing. |
@@ -79,6 +85,7 @@ For a map of the code, [follow a tick, an order and a restore](development.md).
 Run `npm test`, `npm run build` and `npm run test:browser`. Then run the following.
 
 - `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
+- `node scripts/helm-review.mjs` and the same command with `--touch` check switching views, resuming at the wheel outside, a rejected fast pass, taking the line and stepping away.
 - `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. On the [recorded walk](runs/walk.json), 5.35 real seconds advanced UTC by 107.00 s. The ship covered 3,193 m along the route, drifted from 102 to 112 m right of course and settled from 2,071 m to 2,063 m as the height hold took effect.
 - `node scripts/pilotage-test.mjs` compares the forecast with actual entry into both radio circles. `node scripts/pilotage-review.mjs` and `node scripts/pilotage-review.mjs --touch` check a blown fuse while reading the chart and returning to the wheel.
 - `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. `node scripts/mast-profile.mjs` measures departure, the first walk, the pass and both ends of a capture. Add `--density=2` for the high-density display. `node scripts/passage-resources.mjs` checks repeated crossings, hold changes and returns to the viewer in one browser. See [flight trials](trials.md) for timings, frame intervals, draw counts and both sets of receipts.

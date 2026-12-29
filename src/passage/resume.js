@@ -28,6 +28,7 @@ export function cabinState({ world, doors, walk, view, setMode }) {
     const { x, y, pitch, yaw, onBridge, level } = walk
     return {
       mode,
+      ...(mode === 'helm' && view() !== 'interior' ? { camera: view() } : {}),
       ...fittings(),
       walk: mode === 'interior' ? { x, y, pitch, yaw, onBridge, level: level || null } : null,
     }

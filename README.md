@@ -10,7 +10,7 @@ Run `npm ci` and `npm run build` with Node 24, then open **dist/Aurelia.html** i
 
 Choose **Fly Aurelia → Seeburg → Freight office → Calm** in Exterior. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
-At the freight hatch, **E** operates the hoist. **B** takes the helm and **K** handles departure. During flight **E** leaves the wheel, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **P** to pause, save or return to the viewer. Touch controls follow the same steps.
+At the freight hatch, **E** operates the hoist. **B** takes the helm and **K** handles departure. While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
 
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
 - [Load a case, cast off and catch the line](docs/passage/delivery.md)
@@ -23,7 +23,7 @@ After building the game, `python3 scripts/playtest-pack.py --captain` packs the 
 
 ## Explore
 
-The starting viewer keeps the ship available for inspection, Lark flights and independent pirate raids. During freight passages, **3** takes you to the pilots’ cabin. Return to the viewer for the following controls.
+The starting viewer keeps the ship available for inspection, Lark flights and independent pirate raids. Return to the viewer for the following controls.
 
 | View | Controls |
 | --- | --- |

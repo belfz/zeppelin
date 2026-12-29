@@ -36,6 +36,7 @@ export function passageControl({
   ambience,
   flight,
   setMode,
+  setView,
   closeMenus,
   touch,
   camera,
@@ -256,7 +257,10 @@ export function passageControl({
       if (saved) {
         const valid = cabin.restore(saved.cabin)
         if (saved.cabin.mode === 'office') return show('dispatch')
-        if (saved.cabin.mode === 'helm') helm()
+        if (saved.cabin.mode === 'helm') {
+          helm()
+          if (saved.cabin.camera) setView(saved.cabin.camera)
+        }
         trip.clock.disconnect()
         if (!valid) report('Position obstructed · Returned to pilots’ cabin')
         else report('Voyage resumed · ' + (trip.job?.id || ports[trip.port].name), 2.3)
@@ -334,7 +338,12 @@ export function passageControl({
   }
   quay.onclick = atMast
   function command(action) {
+    if (action === 'camera') {
+      if (trip.helm) setView(walk.active ? 'exterior' : 'interior')
+      return
+    }
     if (action === 'leave') {
+      if (!walk.active) setView('interior')
       standDown()
       release()
       if (!touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
@@ -616,7 +625,7 @@ export function passageControl({
       chart(book.querySelector('canvas'), a, nav.ground)
       chartReadings(book, trip, nav)
     }
-    if (trip.helm) draw(trip, nav)
+    if (trip.helm) draw(trip, nav, walk.active)
     quay.hidden = trip.phase !== 'berth' || (byHoist() && !!loadingProblem(trip))
     if (!quay.hidden) {
       const label = !trip.job

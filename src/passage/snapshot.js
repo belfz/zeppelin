@@ -402,6 +402,8 @@ function validateCabin(data, r, nav, checkpoint) {
     'view',
   )
   check((data.mode === 'office') === checkpoint && (data.mode === 'helm') === r.helm, 'helm access')
+  if (data.camera !== undefined)
+    check(data.mode === 'helm' && ['exterior', 'cutaway'].includes(data.camera), 'helm camera')
   const w = data.walk
   if (data.mode === 'interior') {
     check(

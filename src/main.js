@@ -183,6 +183,13 @@ async function start() {
     const halfWidth = Math.min(0.59, 0.87 * camera.aspect)
     const previous = homeDistance
     homeDistance = 134 / halfWidth
+    // At the wheel the lower part of the frame belongs to the controls.
+    // Leave room for the near tail fin in the aft-quarter default view.
+    if (passage?.trip?.helm && mode === 'exterior') {
+      const reserved = innerHeight <= 510 ? 190 : innerWidth <= 625 ? 385 : 310
+      const height = Math.max(0.45, 1 - reserved / innerHeight)
+      homeDistance = Math.max(homeDistance, 87 + (45 * camera.aspect) / (height * halfWidth))
+    }
     if (previous && !walk.active)
       camera.position
         .sub(controls.target)
@@ -223,7 +230,7 @@ async function start() {
     camera.position.setFromSphericalCoords(
       homeDistance,
       Math.PI / 2 + (passage?.trip ? (cut ? -.09 : -.24) : cut ? 0.058 : 0.151),
-      cut ? -0.21 : -0.75,
+      cut ? -0.21 : passage?.trip?.helm ? 2.18 : -0.75,
     )
     controls.update()
   }
@@ -262,15 +269,24 @@ async function start() {
         camera.aspect)
     const weight = T.MathUtils.smoothstep(d, 132, 215)
     const shift = T.MathUtils.clamp(offset * weight * 0.894, -0.235, 0.235)
-    camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight)
+    const lift = mode === 'exterior' && passage?.trip?.helm ? Math.min(66, innerHeight * 0.088) : 0
+    camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, lift, innerWidth, innerHeight)
   }
-  function setMode(next, stop = passage?.trip ? pilots : 'Scout bay', look = true) {
+  // Going to a station or handing control to the yard releases the wheel.
+  // A camera selection alone keeps the current operator and flight orders.
+  function setMode(next, stop, look) {
     passage?.standDown()
+    setView(next, stop, look)
+  }
+  function setView(next, stop = passage?.trip ? pilots : 'Scout bay', look = true) {
+    passage?.cancelShot()
+    passage?.clearInputs()
+    const driving = passage?.trip?.helm
     resetExposure = true
     mode = next
     walk.land()
     jumpButton.hidden = true
-    walk.keys.clear()
+    walk.clearInput()
     walk.active = mode === 'interior'
     if (import.meta.env.MODE !== 'baseline') {
       ambience.interior = walk.active
@@ -283,16 +299,17 @@ async function start() {
     resize()
     closeMenus()
     if (walk.active) {
-      if (stop) walk.go(stop)
+      if (driving) passage.centre()
+      else if (stop) walk.go(stop)
       $('#location span').textContent = walk.update(camera, 0)
-      if (look && !touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
+      if (look && !driving && !touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
     } else {
       walk.releaseMouse()
       reset()
     }
     $('#locations').hidden = !walk.active
     ladder.hidden = true
-    joystick.hidden = !walk.active || !touch
+    joystick.hidden = !walk.active || driving || !touch
     $('#pins').hidden = mode !== 'cutaway'
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
     updateTips()
@@ -318,7 +335,7 @@ async function start() {
   buttons.forEach(
     (b) =>
       (b.onclick = () => {
-        if (mode !== b.dataset.mode || mode === 'interior') setMode(b.dataset.mode)
+        if (mode !== b.dataset.mode || mode === 'interior') setView(b.dataset.mode)
       }),
   )
   for (const stop of Object.keys({ ...stops, ...arrivals })) {
@@ -379,7 +396,7 @@ async function start() {
   })
   const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
   passage = passageControl({
-    world, walk, ambience, flight, setMode, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
+    world, walk, ambience, flight, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
@@ -420,8 +437,8 @@ async function start() {
       }
       // A regular Interior selection still starts beside the Lark. Leave the
       // walker untouched when explicitly returning from an orbit inspection.
-      if (e.shiftKey && e.code === 'Digit3' && !walk.active) setMode('interior', null)
-      else if (['1', '2', '3'].includes(e.key)) setMode(modes[Number(e.key) - 1])
+      if (e.shiftKey && e.code === 'Digit3' && !walk.active) setView('interior', null)
+      else if (['1', '2', '3'].includes(e.key)) setView(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
       if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
       if (e.code === 'KeyE') interact()

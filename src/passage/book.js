@@ -115,7 +115,7 @@ export function pausePage(trip) {
       <b>H</b> Heading hold · <b>J</b> Altitude hold<br>
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction</p>
       <p><b>E</b> Leave or take helm · <b>B</b> Bridge<br>
-      <b>1 / 2 / 3</b> Orbit, cutaway, walk<br>
+      <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
       <b>T</b> Chart · <b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
