@@ -375,7 +375,9 @@ async function start() {
     else if (e.target.closest('#locations')) panel.close()
   })
   const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
-  passage = passageControl({world,walk,ambience,flight,setMode,closeMenus,touch,camera,controls})
+  passage = passageControl({
+    world, walk, ambience, flight, setMode, closeMenus, touch, camera, controls, doors, view: () => mode,
+  })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
     ladder.hidden = true
@@ -447,9 +449,11 @@ async function start() {
     const sky = sampleSky(clock || voyage)
     if (clock) passage.refresh(sky)
     else panel.refresh(sky)
-    circuits.advance(dt, relay)
-    switches.update(dt)
-    doors.update(dt, walk)
+    if (!passage.trip?.paused) {
+      circuits.advance(dt, relay)
+      switches.update(dt)
+      doors.update(dt, walk)
+    }
     if (encounter.lost) {
       // The loss sequence owns the camera until retry or exit.
     } else if (flight.active) {

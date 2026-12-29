@@ -284,6 +284,10 @@ export function cargoStation({ world, walk, camera, ambience, audio, touch, helm
   }
   function keydown(e) {
     if (!h) return false
+    if (e.code === 'KeyP') {
+      print(message, 'Secure or cancel the case, then leave the hatch to save.')
+      return true
+    }
     const keys = {
       KeyE: 'operate',
       KeyB: 'bridge',

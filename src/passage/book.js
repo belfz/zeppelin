@@ -26,7 +26,7 @@ export function training({ from, weather }) {
         ${button('crosswind', 'Crosswind', weather === 'crosswind' ? 'chosen' : '')}</div>
       <p>${weather === 'calm' ? 'A quiet passage at first light.' : 'Wind shifts the track. Use C to correct it.'}</p>
     </div></div>
-    <div class="foot">${button('close', 'Back to viewer')}
+    <div class="foot">${button('close', 'Back to viewer')}${button('files', 'Saved passages')}
       ${button('start', 'Airborne practice')}
       ${button('freight', 'Freight office &nbsp; →', 'gold')}</div>`
 }
@@ -87,6 +87,6 @@ export function pausePage(trip) {
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
-    <div class="foot">${button('viewer', 'Exit to viewer')}${retry ? button('abandon', end ? 'Recover at port' : 'Release order', end ? 'gold' : '') : button('practice', 'New passage')}
+    <div class="foot">${button('viewer', 'Exit to viewer')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${retry ? button('abandon', end ? 'Recover at port' : 'Release order', end ? 'gold' : '') : button('practice', 'New passage')}
       ${!end ? button('close', 'Resume', 'gold') : retry ? '' : button('start', 'Fly again', 'gold')}</div>`
 }

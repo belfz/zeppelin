@@ -36,7 +36,9 @@ export function dispatchPage(trip) {
   const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
     <div class="dispatch-title"><h2>Freight for ${ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong></div>`
   const inspect =
-    button('close', 'Inspect port') + (trip.receipts.length ? button('receipt', 'Last slip') : '')
+    button('close', 'Inspect port') +
+    button('files', 'Save / load') +
+    (trip.receipts.length ? button('receipt', 'Last slip') : '')
   if (!request)
     return (
       header +

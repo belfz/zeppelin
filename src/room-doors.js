@@ -22,7 +22,7 @@ export function roomDoors(ship, nav) {
   })
   function update(dt, walk) {
     for (const entry of entries) {
-      const { d, leaf, bolt, offset } = entry
+      const { d } = entry
       // A room jump must never leave a locked, vacant room behind.
       if (
         entry.goal < 0 &&
@@ -41,12 +41,26 @@ export function roomDoors(ship, nav) {
         if (open < d.open) entry.goal = 1
         continue
       }
-      entry.phase = next
-      d.open = open
-      leaf.position.x = d.station - 125 + d.travel * open
-      bolt.position.x = leaf.position.x + offset - 0.219 * MathUtils.smoothstep(-next, 0, 0.24)
-      leaf.updateMatrixWorld(true)
-      bolt.updateMatrixWorld(true)
+      setTravel(entry, next)
+    }
+  }
+
+  function setTravel(entry, phase) {
+    const { d, leaf, bolt, offset } = entry
+    entry.phase = phase
+    d.open = MathUtils.smoothstep(phase, 0, 1)
+    leaf.position.x = d.station - 125 + d.travel * d.open
+    bolt.position.x = leaf.position.x + offset - 0.219 * MathUtils.smoothstep(-phase, 0, 0.24)
+    leaf.updateMatrixWorld(true)
+    bolt.updateMatrixWorld(true)
+  }
+  function snapshot() {
+    return entries.map(({d, phase, goal}) => ({ number: d.number, phase, goal }))
+  }
+  function restore(states) {
+    for (const [i, entry] of entries.entries()) {
+      entry.goal = states[i].goal
+      setTravel(entry, states[i].phase)
     }
   }
 
@@ -85,5 +99,5 @@ export function roomDoors(ship, nav) {
       }
     }
   }
-  return { focus, update }
+  return { focus, update, snapshot, restore }
 }

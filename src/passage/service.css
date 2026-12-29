@@ -94,7 +94,7 @@
     top: 167px;
   }
   .at-wheel #gyro-alert:not(.on-final) {
-    top: 70px;
+    top: 167px;
   }
 }
 @media (max-width: 940px), (max-height: 610px) {
@@ -117,5 +117,30 @@
     left: auto;
     right: 12px;
     top: 65px;
+  }
+}
+
+@media (max-width: 625px) and (min-height: 531px) {
+  #gyro-alert.on-final {
+    top: 242px;
+    bottom: auto;
+  }
+  #gyro-alert:not(.noted) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    max-width: calc(100vw - 24px);
+    column-gap: 9px;
+  }
+  #gyro-alert:not(.noted) #find-fuse {
+    grid-area: 1/2/2/3;
+    margin-top: 0;
+  }
+  #gyro-alert:not(.noted) #silence-fuse {
+    grid-area: 2/2/3/3;
+  }
+  #gyro-alert.at-panel:not(.noted) #silence-fuse {
+    grid-area: 1/2/2/3;
+    margin-top: 0;
   }
 }

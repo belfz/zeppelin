@@ -1,0 +1,20 @@
+# Keeping a passage
+
+Press **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. Open **Fly Aurelia → Saved passages** after a reload and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
+
+![The captain's log with a voyage and a port checkpoint](saved.jpg)
+
+- **Voyage save** keeps the order, cargo, position, wind, controls, equipment, repair and fuel. It also tracks where you stood, the cabin doors and the electrical circuits. A saved interior position obstructed by a fitting returns you to the pilots’ cabin. Orbit views open at the usual camera angle. A held key or finger is always released.
+- **Port checkpoint** opens a safe moored ship in the freight office. A new log gets a checkpoint before its first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
+- **Export JSON** makes a portable copy of the active game or either save. Use **Import JSON** after moving to another browser, another serving address or the offline file. Loading while already sailing asks before replacing current progress. To keep an imported voyage in your browser, save it after opening.
+- **Storage blocked or full** leaves a session copy in the current tab. Export before closing or reloading. The existing local checkpoint survives a failed write. A damaged slot can be bypassed with the other slot or a file. Invalid files never replace the active game.
+
+You can save in flight, during fuse work, during a manual approach and between lifts. Stow or cancel an attached case and leave the hoist first. Finish a jump or ladder climb. Wait for the end of a departure, assisted circuit or mast capture. Inspection and airborne practice are separate from freight saves.
+
+## Checks
+
+The versioned format is plain JSON. The reader validates the forecast, chart, clock, motion, circuit state, signed terms, measured cargo positions, accounts and equipment before restoring the scene. The maximum file size is 4 MiB. This local game has no cloud sync or access to other players’ data.
+
+- `node scripts/save-test.mjs` compares identical trips with and without serialization, including the trigger, interrupted repairs, approach, settlement and purchase. It also tries corrupted records and storage failures.
+- `node scripts/save-review.mjs` reloads the rendered ship while partly loaded and during a repair, checks moving parts and collision footprints, reopens two checkpoints and tests broken imports.
+- After `npm run build`, `node scripts/save-offline.mjs` starts two separate offline browser contexts, denies local storage, exports and imports a fuse repair, then restores power and sets both holds using touch.
