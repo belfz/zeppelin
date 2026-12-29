@@ -69,6 +69,7 @@ const sailing = [
   'clock',
   'rate',
   'compression',
+  'crash',
   'fractionMs',
   'elapsed',
   'remainder',
@@ -211,6 +212,7 @@ function validateFlight(r, elevation) {
       number(a.setAltitude, 0, limits.ceiling),
     'holds',
   )
+  check(flag(r.crash), 'collision mode')
   check(
     flag(r.compression) && chartEdge(a) > 0 && close(r.rate, r.compression ? voyageRate(a) : 1),
     'chart scale',
@@ -453,7 +455,7 @@ function validateCabin(data, r, nav, checkpoint) {
   check(whole(data.rows, 0, lights.cargoRows.length) && number(data.delay, -2, 2), 'hold relays')
 }
 
-export function decode(raw, { plan, elevation, nav }) {
+export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav }) {
   if (typeof raw !== 'string' || raw.length > fileLimit) throw Error('Save file missing or too large.')
   let packet
   try {
@@ -469,7 +471,10 @@ export function decode(raw, { plan, elevation, nav }) {
     throw Error('Unsupported save version. Choose another file or a port checkpoint.')
   const { slot, state: r, cabin, savedAt } = packet
   // Original v1 voyages always used automatic compression, even at 1×.
-  if (isObject(r) && !Object.hasOwn(r, 'compression')) r.compression = true
+  if (isObject(r)) {
+    if (!Object.hasOwn(r, 'compression')) r.compression = true
+    if (!Object.hasOwn(r, 'crash')) r.crash = false
+  }
   // The player's wall clock belongs to the file, never to the flight.
   // Original v1 exports carry no timestamp and remain usable.
   check(savedAt === undefined || whole(savedAt, 0, Date.UTC(9999, 11, 31, 23, 59, 59, 999)), 'save date')
@@ -487,6 +492,6 @@ export function decode(raw, { plan, elevation, nav }) {
   validateCabin(cabin, r, nav, slot === 'port')
   // Recreate private terrain and clock bindings, leaving no animation,
   // audio or wall-clock handles in the file.
-  const trip = Object.assign(new FreightRun({ from: r.from }, elevation), Passage.restore(r))
+  const trip = Object.assign(new FreightRun({ from: r.from }, terrain ?? elevation), Passage.restore(r))
   return { trip, cabin, slot, savedAt }
 }

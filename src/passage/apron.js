@@ -2,6 +2,7 @@
 // so these same coordinates work at both ends of a passage. The yard
 // mesh uses +z to port, while the walk uses +y to starboard.
 export const apron = {
+  concrete: { centre: 122, length: 347, width: 114 },
   bounds: [-40, 284, -50, 50],
   surface: -0.2725, // top of the concrete relative to the timber platforms
   ramp: [91.7, 94.3, -15.6, -13.2],

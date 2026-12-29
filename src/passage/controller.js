@@ -12,6 +12,8 @@ import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
 import { valleyAudio } from './valley-audio.js'
 import { signals } from './signals.js'
+import { incident, impactSheet } from './incident.js'
+import { prepareImpact } from './impact-audio.js'
 import { approachDisplay, landingKeys } from './approach-display.js'
 import { FreightRun, castTime } from './freight.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
@@ -26,7 +28,7 @@ import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
 import { clockTime, degrees, distance, print } from './readings.js'
-import { chartReadings, chartPage, pausePage, toggleOption, training } from './book.js'
+import { chartReadings, chartPage, pausePage, toggleOption, training, terrainWarning } from './book.js'
 import './passage.css'
 
 const $ = (selector) => document.querySelector(selector)
@@ -85,6 +87,8 @@ export function passageControl({
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const beacon = approachDisplay(dock, command, touch)
+  const shot = incident({ ambience, controls, touch, skip: skipImpact })
+  let lastSave
   let trip, relief, terrain, chart, table, page, preview, message, until, lastChart, loading
   const panel = serviceStation({
     world,
@@ -101,7 +105,7 @@ export function passageControl({
   const files = saveDesk({
     plan: world.freightArt.plan,
     nav,
-    elevation: (s, t) => relief.elevation(s, t),
+    chartRelief: () => relief,
     cabin,
     walk,
     book,
@@ -121,7 +125,8 @@ export function passageControl({
   const help = $('dialog')
   let resumeLook = false
   walk.onEscape = () => {
-    if (trip && !book.open && !help.open && !loadingBay.active && $('#list').hidden) show('pause')
+    if (trip && !trip.impact && !book.open && !help.open && !loadingBay.active && $('#list').hidden)
+      show('pause')
   }
   help.addEventListener('close', () => {
     if (!page) pauseClock(false)
@@ -153,6 +158,7 @@ export function passageControl({
     release()
   }
   function show(next) {
+    if (trip?.impact && next === 'pause' && trip.impact.done) next = 'wreck'
     if (next === 'pause' && page !== 'files' && page !== 'leaving' && page !== 'abandon')
       resumeLook = walk.active && walk.looking
     release()
@@ -166,7 +172,8 @@ export function passageControl({
       dispatch: dispatchPage,
       assist: workshop,
       chart: chartPage,
-      pause: pausePage,
+      pause: trip?.impact ? impactSheet : pausePage,
+      wreck: (r) => impactSheet(r, lastSave),
       receipt: receiptPage,
       refusal: refusedPage,
       abandon: abandonPage,
@@ -189,7 +196,7 @@ export function passageControl({
     if (next === 'chart') {
       audio.sound('paper')
       lastChart = trip.steps
-      chartReadings(book, trip)
+      chartReadings(book, trip, trip.fix, touch)
     }
   }
   function standDown() {
@@ -235,8 +242,9 @@ export function passageControl({
     $('#berth').disabled = $('#hoist').disabled = enabled
     scene.updateMatrixWorld()
   }
-  function begin(freight = false, saved = null) {
+  function begin(freight = false, saved = null, practice = patch) {
     if (!relief) return
+    clearIncident()
     standDown()
     fold()
     files.reset()
@@ -245,9 +253,7 @@ export function passageControl({
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
     panel.mount(freight)
-    trip =
-      saved?.trip ||
-      (freight ? new FreightRun(patch, relief.elevation) : new Crossing(patch, relief.elevation))
+    trip = saved?.trip || (freight ? new FreightRun(patch, relief) : new Crossing(practice, relief))
     const moored = !!trip.port && !trip.sealed
     gearArt.dock(moored)
     access.express(freight)
@@ -277,7 +283,7 @@ export function passageControl({
     setMode('interior', pilots, false)
     helm()
     report(
-      patch.weather === 'calm'
+      trip.weather === 'calm'
         ? touch
           ? 'Course set · Tap Walk to explore or the distance to see the chart'
           : 'Course set · E to walk · T for chart'
@@ -289,6 +295,7 @@ export function passageControl({
   }
   function exit() {
     if (!trip) return fold()
+    clearIncident()
     standDown()
     fold()
     if (trip.kind === 'freight') gearArt.sync(null)
@@ -301,6 +308,30 @@ export function passageControl({
     access.apply(preview.moored, preview.stop, {})
     cabin.restoreFittings(preview.fittings)
     setMode('exterior')
+  }
+  function clearIncident() {
+    shot.clear()
+    lastSave = null
+  }
+  function skipImpact() {
+    if (!trip?.impact || trip.impact.done) return
+    if (book.open) fold()
+    trip.advance(trip.impact.duration)
+  }
+  function impactFrame() {
+    if (!shot.active) {
+      // The chart can be open or the captain halfway up a ladder.
+      fold()
+      walk.go(pilots)
+      setMode('exterior')
+      valley.reset()
+      shot.start(trip.impact, terrain)
+    }
+    if (shot.reduced) skipImpact()
+    if (trip.impact.done && page !== 'wreck') {
+      lastSave = files.lastSave()
+      show('wreck')
+    }
   }
   function checkGear() {
     return {
@@ -366,6 +397,7 @@ export function passageControl({
   }
 
   function cancel() {
+    if (page === 'wreck') return
     if (page === 'files' || page === 'load') return files.back()
     if (page === 'assist') return show('dispatch')
     if (page === 'refusal') return
@@ -385,7 +417,14 @@ export function passageControl({
     const action = control?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
-    if (page === 'pause' && action === 'compression') return toggleOption(control, trip)
+    if (page === 'pause' && ['compression', 'collision'].includes(action))
+      return toggleOption(control, trip)
+    if (action === 'skip') return skipImpact()
+    if (page === 'wreck' && action === 'last-save') return lastSave?.open()
+    if (page === 'wreck' && action === 'restart') {
+      const { from, weather, compression, crash } = trip
+      return begin(false, null, { from, weather, compression, crash })
+    }
     if (files.action(action)) return
     if (action === 'viewer') return trip?.job ? show('leaving') : exit()
     if (page === 'leaving' && action === 'discard') return exit()
@@ -405,13 +444,15 @@ export function passageControl({
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'pause' || action === 'abandon') return show(action)
     if (action === 'recover' && recover(trip)) {
+      const afterImpact = shot.active
+      clearIncident()
       until = 0
       standDown()
       access.apply(true, 5, {})
       gearArt.sync(trip.freight)
       gearArt.dock(true)
       setMode('exterior')
-      files.checkpoint()
+      if (!afterImpact) files.checkpoint()
       return show('dispatch')
     }
     if (action === 'surrender' && surrender(trip)) {
@@ -515,6 +556,15 @@ export function passageControl({
       return true
     }
     if (!trip) return false
+    if (trip.impact) {
+      if (code === 'KeyM' || code === 'KeyF') return false
+      if (code === 'KeyP' && !event.repeat) show('pause')
+      if (code === 'Space') {
+        event.preventDefault()
+        if (!event.repeat) skipImpact()
+      }
+      return true
+    }
     if (code === 'Tab' && walk.looking) {
       event.preventDefault()
       walk.releaseMouse()
@@ -586,11 +636,16 @@ export function passageControl({
       pauseClock(true)
     }
     const phase = trip.phase
+    if (trip.crash) prepareImpact(ambience)
     if (!document.hidden) {
       // One long frame can span the last yard tick and the first free one.
       const input = phase === 'casting' ? {} : keys.read()
       input.onDeck = walk.active && !walk.onBridge
       trip.update(time, input)
+    }
+    if (trip.impact) {
+      impactFrame()
+      return trip.clock
     }
     loadingBay.advance()
     if (phase === 'casting' && trip.phase === 'cruise') {
@@ -629,6 +684,10 @@ export function passageControl({
     rig(a)
     table.update(a)
     const locomotive = terrain.update(trip, sky)
+    if (trip.impact) {
+      shot.update(trip, terrain.root, sky)
+      return
+    }
     rope(trip, terrain.root.quaternion)
     cameraRun.update(trip)
     audio.update(trip)
@@ -637,7 +696,7 @@ export function passageControl({
     if (updateChart) {
       lastChart = trip.steps
       chart(book.querySelector('canvas'), a, nav.ground)
-      chartReadings(book, trip, nav)
+      chartReadings(book, trip, nav, touch)
     }
     if (trip.helm) draw(trip, nav, walk.active)
     quay.hidden =
@@ -694,10 +753,12 @@ export function passageControl({
           : null
     const hint =
       trip.realSeconds < until ? message : casting || (trip.port ? '' : caution || departureHint(nav))
-    const final = beacon.draw(trip, nav, trip.realSeconds < until ? message : '')
+    const alert = terrainWarning(trip, touch)
+    const final = beacon.draw(trip, nav, trip.realSeconds < until ? message : '', alert)
     panel.update(trip, final)
-    notice.hidden = !hint || final
-    if (hint) print(notice, hint)
+    notice.hidden = !(alert || hint) || final
+    notice.classList.toggle('danger', !!alert)
+    if (alert || hint) print(notice, alert || hint)
   }
   function departureHint(nav) {
     if (trip.phase !== 'cruise' || trip.distance > 10000 || !trip.helm) return ''
@@ -735,6 +796,7 @@ export function passageControl({
     orbitFloor,
     cancelShot: cameraRun.cancel,
     target() {
+      if (shot.active) return shot.camera
       if (loadingBay.active) return loadingBay.camera
       if (trip) beacon.target(trip, camera, terrain.root)
     },

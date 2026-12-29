@@ -65,6 +65,18 @@ export function signals(ambience) {
       ring(103, 0.122, 0.31, 0.248, 0.01, -57)
       ring(262, 0.041, 0.19, 0.245, 0.004, -125)
       knock(1.86, 0.125, 0.36)
+    } else if (name === 'terrain') {
+      // Alternating pitches of the low clearance horn, distinct from
+      // the high gyropilot bell and the two notes at the outer beacon.
+      for (const [dt, f] of [
+        [0, 392],
+        [0.245, 277],
+      ]) {
+        ring(f, 0.103, 0.75, dt, 0.033, -5)
+        ring(f * 1.013, 0.051, 0.63, dt, 0.029, -4)
+        ring(f * 2, 0.031, 0.51, dt, 0.017, -11)
+        ring(f * 3, 0.024, 0.33, dt, 0.015, -14)
+      }
     } else if (name === 'fault') {
       // The service bell has a fast interrupter and a much smaller cup
       // than the low-pitched bells at the radio beacons.
@@ -114,9 +126,20 @@ export function signals(ambience) {
     }
   }
   let stage,
+    previousTrip,
+    nextCaution = 0,
     lastLink = -1
   function update(trip) {
     const phase = trip.phase
+    if (trip !== previousTrip) {
+      previousTrip = trip
+      nextCaution = 0
+    }
+    if (!trip.warning) nextCaution = 0
+    else if (!trip.paused && ambience.audible && trip.realSeconds >= nextCaution) {
+      sound('terrain')
+      nextCaution = trip.realSeconds + (trip.warning.seconds < 4 ? 1.15 : 3.2)
+    }
     let next = phase
     if (phase === 'cruise') {
       const d = trip.fix.range

@@ -19,6 +19,18 @@ export const slowAhead = 5
 export const patternHeight = 24
 export const radioRange = 35000
 
+// With reserve lift off a direct descent to circuit height at the outer
+// beacon would go through the foothills. Publish three levels along each
+// approach. Each is a single explicit order. The captain still chooses
+// when to descend, corrects the track and takes over for the last metres.
+export function approachHeight(run, range = run.approach.range) {
+  if (run.crash) {
+    if (range > 15000) return run.to === 'seeburg' ? 650 : 1250
+    if (range > 1550) return run.to === 'seeburg' ? 550 : 1060
+  }
+  return masts[run.to].altitude + patternHeight
+}
+
 export function refusal(f, limits = catchLimits) {
   if (f.rate !== 1) return 'Wait for full-scale handling.'
   if (f.along < 0) return 'Past the mast. Fly another circuit.'
@@ -37,7 +49,7 @@ export function refusal(f, limits = catchLimits) {
 // Below circuit height the yard limits pitch and supports the keel.
 // Outside the field, keep ordinary terrain protection (including hills
 // between an off-course ship and the mast).
-export function fieldClearance(a, elevation, v, voyage) {
+export function fieldClearance(a, v, elevation, voyage) {
   const range = portRange(a)
   if (range >= 2600) return clearance(a, v, elevation, voyage)
   const m = a.s < (masts.valdora.s + masts.seeburg.s) / 2 ? masts.seeburg : masts.valdora

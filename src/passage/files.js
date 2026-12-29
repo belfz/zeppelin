@@ -45,7 +45,7 @@ function download(raw, r) {
 }
 export function saveDesk({
   plan,
-  elevation,
+  chartRelief,
   nav,
   cabin,
   walk,
@@ -56,10 +56,18 @@ export function saveDesk({
   book,
   exit,
 }) {
-  const vault = archive({ plan, elevation, nav })
+  // The relief is loaded on first flight, after the desk is mounted.
+  const vault = archive({
+    plan,
+    get terrain() {
+      return chartRelief()
+    },
+    nav,
+  })
   let list = [],
     pending,
-    origin
+    origin,
+    loaded
   const checkpointWarning = 'Checkpoint kept in this tab only. Export it before closing.'
   let warning = ''
   function checkpoint() {
@@ -155,7 +163,7 @@ export function saveDesk({
   }
   function read(raw) {
     try {
-      pending = vault.open(raw)
+      pending = { ...vault.open(raw), raw }
     } catch (e) {
       feedback(e.message + ' No changes made.')
       return
@@ -165,9 +173,26 @@ export function saveDesk({
   }
   function open() {
     const saved = pending
+    loaded = { raw: saved.raw, savedAt: saved.savedAt, slot: saved.slot }
     pending = null
     warning = ''
     restore(saved)
+  }
+  // Keep the validated source of an imported file in memory. An impact
+  // never writes either slot. Ignore invalid and older checkpoints.
+  function lastSave() {
+    const valid = vault.entries().choices.filter((e) => !e.invalid)
+    if (loaded) valid.unshift(loaded)
+    valid.sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
+    const entry = valid[0]
+    if (!entry) return null
+    return {
+      label: caption(entry.slot),
+      open: () => {
+        pending = { ...vault.open(entry.raw), raw: entry.raw }
+        open()
+      },
+    }
   }
   function back() {
     if (current() === 'load') {
@@ -256,6 +281,7 @@ export function saveDesk({
   }
   return {
     checkpoint,
+    lastSave,
     firstPort,
     routes,
     render,

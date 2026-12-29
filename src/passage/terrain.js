@@ -11,12 +11,12 @@ import { portArt } from './port-art.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
 import { wayside } from './wayside.js'
-import { grid } from './relief.js'
+import { grid, groundStep } from './relief.js'
 
 // Seven nested square grids. The moving outer edge collapses odd vertices
 // onto the next grid, shared even across negative chart coordinates. No
 // per-frame mesh uploads, skirts, tile requests or floating point world drift.
-function rings(half = 64, first = 12, last = 768) {
+function rings(half = 64, first = groundStep, last = 768) {
   const points = [],
     indices = []
   for (let size = first; size <= last; size *= 2) {
@@ -161,6 +161,22 @@ const fragmentShader = /* glsl */ `
     ground = mix(ground,mix(vec3(.68,.785,.914),vec3(.975,.992,1.),.24+.76*n.y),snow);
     float textureGain = mix(.36,1.,vegetation)+.33*wood;
     ground *= 1. + textureGain*(mottle*.69 + .17*(detail.b-.5) + .10*(speck.a-.5));
+    // At ground level break up the broad terrain samples with windrows,
+    // cleaved stone and a finer grain. Use mipmapped world-space detail
+    // and fade it out well before leaving the innermost terrain ring.
+    float closeUp = 1.-smoothstep(165.,510.,distanceM);
+    if(closeUp>0. && water>-16.) {
+      vec2 furrow = mat2(.88,.47,-.47,.88) * p;
+      vec4 blades = noiseAt(furrow*vec2(.52,1.3)+speck.rg*.18,.22);
+      vec4 grit = noiseAt(p+blades.ra*.055,.085);
+      vec4 split = noiseAt(vec2(p.x-p.y*.52,height*2.+p.x*.33-p.y*.18)+speck.rg*.22,.57);
+      float grass = (blades.g-.5)*.49+(grit.x-.5)*.68+(speck.g-.5)*.275;
+      float fissure = 1.-smoothstep(.06,.32,split.x*.71+speck.b*.25+grit.r*.04);
+      float veins = smoothstep(.57,.98,split.y*.73+grit.g*.27)*.49;
+      float rock = veins-fissure*.57+(grit.z-.5)*.59+(speck.r-.5)*.22;
+      ground *= 1.+closeUp*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
+      n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*closeUp*mix(.56,.16,angle));
+    }
     // A narrow railway and a lighter towpath follow the water on both banks.
     float road = abs(water - 116. - (tuft.g-.5)*17.);
     float rail = abs(water - 57.);
@@ -178,10 +194,18 @@ const fragmentShader = /* glsl */ `
     vec3 colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
     vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
     colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
-    float rim = water + (tuft.g-.5)*22. + (detail.r-.5)*5.;
+    // Keep the visible shoreline on the signed waterline used by the
+    // contact probe. Mottling softens the transition on either bank.
+    float rim = water * (.82 + .74*tuft.g + .32*detail.r);
     if (rim < 20.) {
       vec3 ripple = noiseAt(p*vec2(.36,1.3) + time * vec2(.27,.46), 3.).xyz;
       vec3 normal = normalize(vec3((ripple.x-.5)*.11,1.,(ripple.y-.5)*.14));
+      if(closeUp>0.){
+        vec4 capillary=noiseAt(p*vec2(.48,1.6)+vec2(.19,.28)*time,.39);
+        vec4 chop=noiseAt(p*vec2(.82,1.4)+ripple.xy*.24-vec2(.17,.13)*time,.18);
+        vec2 roughness=(capillary.xy-.5)*.14+(chop.yz-.5)*.092;
+        normal=normalize(normal+vec3(roughness.x,0.,roughness.y)*closeUp);
+      }
       vec3 lake = mix(vec3(.038,.211,.323),vec3(.129,.554,.544),smoothstep(-294.,4.,rim));
       lake += (vec3(.062,.164,.174)*(fold.b-.5) + .066*(tuft.g-.5)) * (1.-smoothstep(-80.,14.,rim));
       lake *= .15 + .85*diffuse + .28*lunar;
@@ -192,7 +216,7 @@ const fragmentShader = /* glsl */ `
       vec2 steamer = p - packet.xy + lamp.xz*5./max(.24,lamp.y);
       float hull = length(vec2(.2*dot(steamer,packet.zw),dot(steamer,vec2(-packet.w,packet.z))));
       lake *= 1. - (.2+.46*solar*vShadow)*(1.-smoothstep(5.,11.,hull));
-      colour = mix(lake,colour,smoothstep(-3.,9.,rim));
+      colour = mix(lake,colour,smoothstep(-4.,4.,rim));
     }
     if(abs(p.x-bridge.x)<1770.){
       vec2 d = p - bridge.xy + lamp.xz*max(0.,bridge.w-height)/max(.2,lamp.y);
@@ -206,6 +230,14 @@ const fragmentShader = /* glsl */ `
     float blur = 6.+.018*max(0.,here.y-height);
     float shade = length(vec2(dot(shadow,forward)*.18, dot(shadow,vec2(-forward.y,forward.x))));
     colour *= 1.-(.5*solar*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
+    // The envelope also screens diffuse light even with the sun behind
+    // the mountain. Tighten this contact shade under a low keel.
+    if(closeUp>0. && here.y-height<84.) {
+      vec2 delta=p-here.xz;
+      float keel=length(vec2(dot(delta,forward)*.19,dot(delta,vec2(-forward.y,forward.x))));
+      float screen=(1.-smoothstep(8.,32.,keel))*(1.-smoothstep(23.,84.,here.y-height));
+      colour*=1.-closeUp*.39*screen;
+    }
     if(abs(p.x-fieldSite.x) < 430. && abs(p.y) < 196. && fieldSite.y!=0.){
       colour *= 1.-.52*solar*vShadow*groundShadow((p-vec2(fieldSite.x,0.))*(-fieldSite.y));
     }
@@ -273,7 +305,7 @@ export function countryside(scene, relief, renderer) {
   root.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update({ ship, clock, realSeconds: seconds, elapsed: voyage, port, sealed }, sky) {
+  function update({ ship, clock, realSeconds: seconds, elapsed: voyage, port, sealed, impact }, sky) {
     settlements(ship)
     const locomotive = traffic(ship, voyage)
     const light = naturalLight(sky)
@@ -285,7 +317,7 @@ export function countryside(scene, relief, renderer) {
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
     uniforms.here.value.set(ship.s, ship.altitude, ship.t)
-    uniforms.time.value = seconds % 65536
+    uniforms.time.value = (seconds + (impact?.time ?? 0)) % 65536
     uniforms.day.value = light.daylight
     for (const key of ['solar', 'lunar', 'diffuse', 'sunset']) uniforms[key].value = light[key]
     root.quaternion
@@ -293,5 +325,5 @@ export function countryside(scene, relief, renderer) {
       .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
     return locomotive
   }
-  return { root, update }
+  return { root, update, grain: uniforms.grain.value }
 }

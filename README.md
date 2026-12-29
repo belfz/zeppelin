@@ -18,6 +18,9 @@ The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** t
 
 While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
 
+The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **B** and hold **↑** to climb.
+
+- [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
 - [Load a case, cast off and catch the line](docs/passage/delivery.md)
 - [Learn to fly in airborne practice](docs/passage/README.md)
@@ -25,7 +28,7 @@ While steering, **1** moves the camera outside and **3** returns to the wheel. *
 - [Try one of seven saved passages](docs/passage/bookmarks/README.md) to practise just the final approach or jump straight to the repair
 - [Read the measured flight trials](docs/passage/trials.md) or [run a first-player test](docs/passage/first-watch.md)
 
-After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card and seven saves into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
+After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card, seven passage saves and five terrain exercises into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
 
 ## Explore
 

@@ -286,37 +286,8 @@ def bulb(c, size, m):
 
 
 # Approximate Fowler's longitudinal profile, with 5 m secondary frames.
-profile = [
-    (0.48, 0.6),
-    (0.6, 1.52),
-    (1, 2.86),
-    (1.6, 3.98),
-    (3, 5.47),
-    (5, 7.01),
-    (10, 9.81),
-    (15, 11.8),
-    (20, 13.4),
-    (30, 15.75),
-    (40, 17.35),
-    (50, 18.55),
-    (60, 19.45),
-    (75, 20.36),
-    (90, 20.85),
-    (105, 21),
-    (120, 20.94),
-    (135, 20.58),
-    (150, 19.83),
-    (165, 18.65),
-    (180, 17.13),
-    (195, 15.20),
-    (210, 12.85),
-    (225, 10.05),
-    (237, 6.7),
-    (244, 4.1),
-    (248, 2.05),
-    (249.6, 0.68),
-    (250, 0.16),
-]
+lines = json.loads((root / "model" / "lines.json").read_text())
+profile = lines["stations"]
 
 
 def radius(x):
@@ -480,7 +451,7 @@ def fin_face(points, mat, uv=None, smooth=False):
         M.face(clipped, mat, coords or None, smooth)
 
 
-build_tail(M, fin_face, tube, tail, wing, metal, iron)
+build_tail(M, fin_face, tube, tail, wing, metal, iron, lines["hinge"])
 
 group("03   •   Flight station")
 
@@ -513,7 +484,7 @@ instrument = material("Bakelite", "1e2529", 0.18, 0.34)
 dial = material("Gauge markings", "f6edce", emit=0.28)
 sole = car(bridge_floor, bridge["lengthRadius"], bridge["widthRadius"])
 loft(
-    [car(-21, 3.8, 0.72, 0.3), car(-20.73, 5.04, 1.34), car(-20.06, 5.65, 1.79), car(-19.89, 5.72, 1.8)],
+    [car(*section) for section in lines["gondola"]],
     white,
     caps=False,
 )
@@ -594,20 +565,20 @@ for s in [-1, 1]:
 
 
 def wheel(x, z):
-    tube((x, -0.21, z), (x, 0.21, z), 0.61, dark, 28)
+    tube((x, -0.21, z), (x, 0.21, z), lines["tyre"], dark, 28)
     tube((x, -0.22, z), (x, 0.22, z), 0.32, metal, 24)
     tube((x, -0.26, z), (x, 0.26, z), 0.13, iron, 14)
 
 
-wheel(43, -21.55)
-wheel(217, -23)
+for station, height in lines["wheels"]:
+    wheel(station, height)
 for s in [-1, 1]:
     tube((217, 0, -23), (216 + s * 1.45, 0, -21), 0.12, iron)
 for x in [32, 34, 53, 56]:
     tube((x, 0, -radius(x) + 0.3), (x, 0, -radius(x) - 1.2), 0.045, iron)
 M.finish("Navigation gondola and landing gear", weld=True)
 group("04   •   Power cars")
-for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
+for x, y, z in lines["engines"]:
     for s in [-1, 1]:
         name = ("Aft" if x == 157 else "Forward") + (" P" if s < 0 else " S")
         c = V((x, y * s, z))
@@ -627,11 +598,7 @@ for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
                 tube(at(a, 0, 0.78), foot, 0.108, metal)
                 tube(at(-a, 0, 0.83), foot, 0.037, iron, 6)
                 bulb(at(a, 0, 1.15), (0.22, 0.2, 0.16), iron)
-        car_profile = [
-            (-3, 0.77, 0.82), (-2.65, 0.96, 1.12), (-2, 1.13, 1.38),
-            (-0.6, 1.19, 1.5), (0.85, 1.13, 1.39), (1.72, 0.94, 1.2),
-            (2.18, 0.81, 1.02),
-        ]
+        car_profile = lines["nacelle"]
         pod(c, car_profile, white, 36)
         # Riveted joints run around the oval section. The aft bulkhead
         # supports the projecting pusher shaft and the crossed braces.
@@ -679,7 +646,7 @@ for x, y, z in [(109, 21.4, -12.94), (157, 15.95, -17.16)]:
                 tube(at(2.13, 0.53 * side, u * 0.71), at(3.25, 0, -0.43), 0.06, metal)
         # A rotationally symmetric thrust bearing and boss stay sharp
         # through the exposure blend. Only the four airfoils are swept.
-        hub = at(3.48, 0, -0.43)
+        hub = at(*lines["hub"])
 
         def collar(a, b, r, end, mat):
             tube(hub + V((a, 0, 0)), hub + V((b, 0, 0)), r, mat, 32, end)

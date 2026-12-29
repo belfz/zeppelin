@@ -27,7 +27,14 @@ The [flight trials](trials.md) reproduce two deliveries. To follow the implement
 | `circuit` | An explicit [go-around](../../src/passage/circuit.js) burns fuel and increments the pass count. It returns control in `cruise` before the line can be taken. |
 | `hauling` → `secured` | The player requests the line. [approach.js](../../src/passage/approach.js) checks the coupling at full scale, then interpolates it to the socket. Wait for boarding clearance before unloading. |
 | Back to `berth` | [Settlement](../../src/passage/settlement.js) matches the cargo and receiving mast. It returns an existing receipt on repeat calls. A new [invoice](../../src/passage/accounts.js) consumes the signed terms and measured supplies. The controller syncs the hold and writes a checkpoint. |
+| `impact` → `wreck` | In Crash mode [the sweep](../../src/passage/contact.js) stops the current flight tick at first contact. The [exterior sequence](../../src/passage/incident.js) moves the ship in real seconds with the voyage clock frozen. The outcome prevents a receipt, save or checkpoint write. Reload, restart or recover at the original port. |
 | `outside` or `stranded` | Stop at the chart boundary or on empty tanks. Recovery returns the consignment to its original yard. It keeps the spent order number and pays nothing. |
+
+### Terrain and contact
+
+The [hull lines](../../model/lines.json) feed both Blender and the [flight shape](../../src/passage/envelope.js). Stored points use the same local axes as the renderer. The narrow test transforms the two poses into chart space, including the moving tail, and calls the [surface intersection](../../src/passage/surface.js) for each candidate. The diagonal of every 12 m cell must match the inner terrain ring. Revisit the bounds, steering hinges, tyre and propeller clearances together when changing the mesh.
+
+The alarm projects a separate copy of the controls along the predicted ground track. Its estimates and margins never determine contact. The default lift assist uses [the existing clearance checks](../../src/passage/navigation.js). See the [repeatable cases and checks](incidents/README.md#checks).
 
 ### Restore without replay
 

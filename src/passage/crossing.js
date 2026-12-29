@@ -1,15 +1,24 @@
-import { Passage, route } from './route.js'
-import { equip, fly, hold, motion, winds } from './airship.js'
+import { Passage, route, observerAt } from './route.js'
+import { equip, fly, hold, limits, motion, winds } from './airship.js'
 import { chartEdge, clearance, fix } from './navigation.js'
+import { atContact, contactWatch } from './contact.js'
+import { Impact } from './impact.js'
+
+const freeFlight = { ...limits, floor: -Infinity }
 
 // All state here is in metres, seconds and true degrees. Nothing depends
 // on which camera is active, on audible sound or on the rendering loop.
 export class Crossing extends Passage {
-  #elevation
+  #watch
+  #terrain
+  #previous = {}
+  #nextWarning = 0
 
-  constructor({ weather = 'calm', ...options } = {}, elevation) {
+  constructor({ weather = 'calm', crash = false, ...options } = {}, terrain) {
     super(options)
-    this.#elevation = elevation
+    this.#terrain = typeof terrain === 'function' ? { elevation: terrain } : terrain
+    this.resetContact()
+    this.crash = crash
     this.weather = weather
     this.phase = 'practice'
     this.helm = false
@@ -19,6 +28,71 @@ export class Crossing extends Passage {
     equip(this.ship)
     hold(this.ship, 'heading', true)
     hold(this.ship, 'altitude', true)
+  }
+
+  get terrain() {
+    return this.#terrain
+  }
+
+  resetContact() {
+    this.impact = this.warning = null
+    this.#nextWarning = 0
+  }
+
+  setCrash(enabled) {
+    if (this.impact) return
+    this.crash = enabled
+    this.assisting = false
+    this.resetContact()
+  }
+
+  // Only requested when the pause sheet is opened or changed. Use the
+  // same wheel and fin clearances as the flight, even before the first tick.
+  get clearance() {
+    const watch = (this.#watch ??= contactWatch(this.terrain))
+    return watch.clearance(this.ship)
+  }
+
+  // Both airborne practice and loaded flights take this path. Yard
+  // manoeuvres have their own bounded trajectory and never enter it.
+  pilot(dt, voyage, input, load, protect = clearance) {
+    const a = this.ship
+    if (this.crash) Object.assign(this.#previous, a)
+    const controls = this.helm ? input : {}
+    fly(a, controls, this.wind, dt, voyage, this.crash ? freeFlight : limits, load)
+    const v = motion(a, this.wind)
+    if (!this.crash) {
+      this.assisting = protect(a, v, this.terrain.elevation, voyage)
+      return
+    }
+    this.assisting = false
+    const watch = (this.#watch ??= contactWatch(this.terrain))
+    const hit = watch.sweep(this.#previous, a)
+    if (hit) {
+      Object.assign(a, atContact(this.#previous, a, hit.fraction))
+      this.impact = new Impact(hit, a, motion(a, this.wind), watch)
+      this.impact.advance(a, 0)
+      this.phase = 'impact'
+      this.helm = a.holdHeading = a.holdAltitude = false
+      this.warning = null
+      this.rate = 1
+      return
+    }
+    if (this.steps >= this.#nextWarning) {
+      this.warning = watch.forecast(this, v, controls, load)
+      this.#nextWarning = this.steps + 8
+    }
+  }
+
+  advance(seconds, step) {
+    if (!this.impact) return super.advance(seconds, step)
+    if (this.paused || !(seconds > 0) || !Number.isFinite(seconds)) return
+    this.impact.advance(this.ship, seconds)
+    this.clock.setObserver(observerAt(this.ship))
+    if (this.impact.done) {
+      this.phase = 'wreck'
+      this.pause(true)
+    }
   }
 
   get wind() {
@@ -49,12 +123,13 @@ export class Crossing extends Passage {
   }
 
   step(dt, voyage, input) {
+    if (this.impact) return
     if (!this.helm) this.openDeckSeconds += dt
     const a = this.ship
-    fly(a, this.helm ? input : {}, this.wind, dt, voyage)
-    const v = motion(a, this.wind)
-    this.distance += v.speed * voyage
-    this.assisting = clearance(a, v, this.#elevation, voyage)
+    const { s, t } = a
+    this.pilot(dt, voyage, input)
+    this.distance += Math.hypot(a.s - s, a.t - t)
+    if (this.impact) return
     if (chartEdge(a) <= 0) this.phase = 'outside'
     else if (this.fix.range < 1000) this.phase = 'arrived'
     if (this.phase !== 'practice') this.pause(true)

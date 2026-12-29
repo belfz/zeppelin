@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { catchLimits as limits, patternHeight, radioRange, refusal } from './approach.js'
+import { approachHeight, catchLimits as limits, radioRange, refusal } from './approach.js'
 import { masts } from './mooring.js'
 import { degrees, print, distance } from './readings.js'
 import { clamp } from './route.js'
@@ -9,7 +9,7 @@ export const landingKeys = { KeyG: 'pattern', KeyZ: 'slow', KeyL: 'line', KeyY: 
 
 function instruction(r, nav, f, touch) {
   const a = r.ship
-  const level = masts[r.to].altitude + patternHeight
+  const level = approachHeight(r, f.range)
   const slow = a.order <= limits.closing
   const steer = touch ? 'Tap Steer' : 'Press C'
   if (r.miss) return 'Missed · ' + r.miss
@@ -17,6 +17,15 @@ function instruction(r, nav, f, touch) {
   if (!r.helm) return 'Approach · Return to the helm'
   if (!refusal(f)) return 'In range · Take the line now'
   if (f.along < 420 && !slow) return 'Brake now · Order slow ahead'
+  if (
+    r.crash &&
+    f.along > 550 &&
+    a.altitude > level + 30 &&
+    !(a.holdAltitude && Math.abs(a.setAltitude - level) < 1)
+  )
+    return (a.gyro ? 'Next level · ' : 'Descend by hand · ') + Math.round(level) + ' m'
+  if (r.crash && f.along < 550 && (a.climb < -1.5 || f.vertical > limits.height))
+    return f.vertical <= 1 ? 'Ease off now · Let the bow settle' : 'Lower with ↓ · Release near High 0 m'
   if (f.along < 300 && f.vertical > limits.height)
     return 'Hold ↓ until the height difference is under 7 m'
   if (f.along < 62) return refusal(f)
@@ -27,6 +36,8 @@ function instruction(r, nav, f, touch) {
   }
   if (f.along < 550 && f.vertical > limits.height)
     return slow ? 'Lower the bow with ↓' : 'Lower the bow with ↓ · Brake at 400 m'
+  if (r.crash && f.along < 1500 && f.along >= 550 && f.vertical > limits.height)
+    return 'At 550 m · Lower by hand to High 0 m'
   if (f.along < 1500 && f.vertical > limits.height)
     return 'Descend with ↓ · Aim for the chequered boards'
   if (f.along < 2100 && !slow) return 'Keep straight · Slow ahead at 400 m'
@@ -94,7 +105,7 @@ export function approachDisplay(parent, command, touch) {
     mark.style.left = (pos.x * 0.5 + 0.5) * 100 + '%'
     mark.style.top = (0.5 - pos.y * 0.5) * 100 + '%'
   }
-  function draw(r, nav, override) {
+  function draw(r, nav, override, alert) {
     const near = nav.range <= radioRange || nav.past
     panel.hidden = !(r.kind === 'freight' && (r.phase === 'hauling' || (r.phase === 'cruise' && near)))
     if (panel.hidden) return false
@@ -103,7 +114,7 @@ export function approachDisplay(parent, command, touch) {
     const line = f.along < 245
     const auto = r.phase === 'hauling' || !r.helm
     const close = f.along < 2000 || nav.range < 2400
-    const high = masts[r.to].altitude + patternHeight
+    const high = approachHeight(r, f.range)
     gauge(0, distance(f.range), f.range / limits.reach, f.along >= 0 && f.range <= limits.reach)
     gauge(
       1,
@@ -127,9 +138,13 @@ export function approachDisplay(parent, command, touch) {
     // A previous order confirmation must never cover the braking,
     // alignment, capture or missed-approach prompts on short final.
     const urgent = f.along < 550 || r.miss || auto
-    print(status, !urgent && override ? override : instruction(r, nav, f, touch))
+    panel.classList.toggle('danger', !!alert)
+    print(status, alert || (!urgent && override ? override : instruction(r, nav, f, touch)))
     buttons.pattern.hidden =
-      auto || close || !r.ship.gyro || (Math.abs(r.ship.setAltitude - high) < 1 && r.ship.holdAltitude)
+      auto ||
+      (r.crash ? f.along < 550 || r.ship.altitude <= high + 1 : close) ||
+      !r.ship.gyro ||
+      (Math.abs(r.ship.setAltitude - high) < 1 && r.ship.holdAltitude)
     print(buttons.pattern, 'Hold ' + Math.round(high) + ' m' + (touch ? '' : ' · G'))
     buttons.slow.hidden = auto || !close || f.along > 550 || f.along < 0 || r.ship.order === 5
     buttons.wave.hidden = auto || (!r.miss && (!line || valid))

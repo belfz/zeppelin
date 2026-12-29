@@ -1,0 +1,96 @@
+.impact :is(footer, #underway, #help, #reset, #tips, #jump, #joystick, #ladder, #locations, #pins) {
+  display: none !important;
+}
+#incident {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 46px max(4%, 20px) max(env(safe-area-inset-bottom), 34px);
+  pointer-events: none;
+  background: linear-gradient(transparent, #071520b8);
+  color: #fff1d8;
+  text-shadow: 0 1px 5px #0e1828be;
+}
+#incident strong {
+  display: block;
+  font-size: clamp(16px, 2vw, 22px);
+}
+#incident small {
+  color: #ffcf8f;
+  display: block;
+  font-size: 11px;
+  margin-bottom: 4px;
+  letter-spacing: 0.16em;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+#incident button {
+  pointer-events: auto;
+  border-radius: 40px;
+  padding: 10px 19px;
+  font-size: 14px;
+  background: #102430c9;
+  border: var(--line);
+  font-weight: 720;
+  min-height: 44px;
+}
+#incident kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 6px;
+  border: var(--line);
+  border-radius: 5px;
+}
+#incident i {
+  position: absolute;
+  height: 2px;
+  background: #ffd499;
+  inset: auto 0 0;
+  transform-origin: left center;
+}
+#logbook .contact-reading {
+  font-variant-numeric: tabular-nums;
+  border-block: var(--line);
+  padding-block: 12px;
+}
+#logbook [data-action='collision'][aria-checked='true'] {
+  border-color: #ffc088a3;
+  background: #592e26;
+}
+#logbook [data-action='collision'][aria-checked='true']::after {
+  background: radial-gradient(circle at 25px 50%, #522116 7px, transparent 8px) #ffbb88;
+}
+#logbook [data-action='collision'][aria-checked='true'] small {
+  color: #ffe2cc;
+}
+#orders.danger,
+#beacon.danger .beacon-action,
+#logbook .sailing-note.danger {
+  border: 1px solid #ffbc8f;
+  background: #712b20f7;
+  color: #ffefd7;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 3px #f3984d21,
+    0 4px 20px #2b0d0a6b;
+}
+#logbook .sailing-note.danger b {
+  color: #fff4e6;
+}
+#orders.danger::before {
+  content: '';
+  border-radius: 50%;
+  display: inline-block;
+  background: #ffb677;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 1px 0;
+  box-shadow: 0 0 9px #ff8955;
+}
+@media (prefers-reduced-motion: reduce) {
+  #logbook {
+    animation: none;
+  }
+}

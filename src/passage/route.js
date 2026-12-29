@@ -106,6 +106,12 @@ export class Passage {
       this.clock.utcMs += ms
       this.fractionMs = exactMs - ms
       step(tick, voyageSeconds)
+      // Hand over to the real-time impact shot at its first frame, even
+      // when the renderer is catching up on several compressed ticks.
+      if (this.impact) {
+        this.remainder = 0
+        break
+      }
     }
     if (this.paused) this.remainder = 0
     this.clock.setObserver(observerAt(this.ship))

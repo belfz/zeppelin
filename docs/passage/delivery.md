@@ -69,6 +69,8 @@ You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag
 
 ## Fly the last mile
 
+With **Crash** selected, each **G** sets just one altitude. Press it at the **35 km** bell, again near **15 km** and once more at **1.5 km**. Follow the [stepped descent](incidents/README.md#approach) along the centre of the valley. Start lowering by hand at **550 m** and release **↓** as **High** approaches zero. The bow rises a few metres as the ship levels. The table below describes the default **No crash** approach.
+
 Use the five readings at the top. They follow the tip of the nose, 125 m ahead of the chart position. A plus sign on the offset means your bow is right of the line, high or turned clockwise from the mast heading. The closing speed includes the swing of the nose.
 
 | Cue | Action |
@@ -86,7 +88,7 @@ Use the five readings at the top. They follow the tip of the nose, 125 m ahead o
 
 **Go around** keeps the order aboard. The yard takes a circuit with a climb over the surrounding hills. The distance shown counts down to handover. The time rate eases back for each turn. When the yard releases the ship, there is about 1.1 km left to fly at 18 m/s and about 64 m to descend. The yard never takes the line for you. The extra time and fuel appear on the slip.
 
-The line requires full-scale motion, the approach side, closing speed 0.18–6.7 m/s, offset within 17 m, height within 7 m and yaw within 13°. It also checks lateral and vertical speeds of the bow. Crossing the marker alone earns nothing. A missed pass leaves the consignment aboard. There is reserve lift near terrain and no collision damage.
+The line requires full-scale motion, the approach side, closing speed 0.18–6.7 m/s, offset within 17 m, height within 7 m and yaw within 13°. It also checks lateral and vertical speeds of the bow. Crossing the marker alone earns nothing. A missed pass leaves the consignment aboard. The default mode provides reserve lift near terrain.
 
 ## At the receiving office
 

@@ -15,11 +15,13 @@ import { validTimes } from '../src/passage/journey.js'
 const bookmarks = process.argv.includes('--bookmarks')
 const quick = process.argv.includes('--quick') || bookmarks
 const wave = process.argv.includes('--wave')
+const crash = process.argv.includes('--crash')
 const served = process.argv.includes('--served')
 const trial = [
   served ? 'served' : 'portable',
   bookmarks ? 'bookmarks' : quick ? 'quick' : 'normal',
   wave ? 'miss' : 'routine',
+  ...(crash ? ['crash'] : []),
 ].join('-')
 const out = 'artifacts/lounge/trials/' + trial + '/'
 mkdirSync(out, { recursive: true })
@@ -213,6 +215,10 @@ async function approach(index) {
   await event('Radio approach')
   await press('g')
   await press('c')
+  if (crash) {
+    await skipUntil(14900, 540)
+    await click('[data-landing=pattern]')
+  }
   if (index && bookmarks) {
     await skipUntil(12000)
     await bookmark('06-crosswind')
@@ -220,6 +226,10 @@ async function approach(index) {
   await skipUntil(1950, 480)
   await event('Sheltered field')
   await press('c')
+  if (crash) {
+    await skipUntil(1500, 200)
+    await click('[data-landing=pattern]')
+  }
   await skipUntil(1190, 260)
   await press('c')
   await shot(index + '-approach')
@@ -237,17 +247,26 @@ async function approach(index) {
     await skipUntil('wave', 790)
     await event('Second approach')
     await press('c')
+    if (crash) await press('g')
   }
-  await skipUntil(920, 220)
+  if (crash) {
+    // Follow the same three explicit G orders and release at High 0 m
+    // as on the flight card. The last wind correction precedes descent.
+    await skipUntil(640, 170)
+    await press('c')
+    await skipUntil(550, 80)
+  } else await skipUntil(920, 220)
   await page.keyboard.down('ArrowDown')
   await page.waitForFunction(
-    () => parseFloat(document.querySelectorAll('.deviations b')[3].textContent) < 3,
-    null,
+    (threshold) => parseFloat(document.querySelectorAll('.deviations b')[3].textContent) < threshold,
+    crash ? 0.5 : 3,
     { timeout: 21000 },
   )
   await page.keyboard.up('ArrowDown')
-  await skipUntil(640, 170)
-  await press('c')
+  if (!crash) {
+    await skipUntil(640, 170)
+    await press('c')
+  }
   await skipUntil(400, 135)
   await press('z')
   await skipUntil(225, 200)
@@ -275,6 +294,12 @@ async function leg(index) {
   if (index) await lift(true)
   await press('b')
   await page.waitForSelector('#quadrant')
+  if (crash) {
+    await press('p')
+    if (!index) await action('collision')
+    assert.ok(await page.getByRole('switch', { name: 'Collision mode' }).isChecked())
+    await press('p')
+  }
   if (!index && !wave) await bookmark('01-departure')
   await press('k')
   await page.waitForFunction(() => document.querySelector('#quay').textContent.includes('Cast off'))
@@ -344,6 +369,7 @@ async function leg(index) {
   const seconds = (Date.now() - start) / 1000
   await event('Payment')
   const state = await slot('port')
+  assert.equal(state.crash, crash)
   const receipt = state.receipts.at(-1)
   assert.equal(state.receipts.length, index + 1)
   assert.equal(receipt.id, index ? 'AL-0002' : 'AL-0001')
