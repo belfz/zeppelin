@@ -1,11 +1,15 @@
 # Keeping a passage
 
-Press **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. Open **Fly Aurelia → Saved passages** after a reload and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
+Press **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. After a reload, open **Fly Aurelia** and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
+
+The opening page shows the voyage and the last port separately. Compare the destination, ship time and balance before picking one. The manual save can be older than a completed job. **New freight log** starts a fresh account. Your previous port checkpoint remains available until you settle or release a new order. **Saved passages** opens both records with import and export tools.
+
+![Two choices on return to the Alps](continue.jpg)
 
 ![The captain's log with a voyage and a port checkpoint](saved.jpg)
 
 - **Voyage save** keeps the order, cargo, position, wind, controls, equipment, repair and fuel. It also tracks where you stood, the cabin doors and the electrical circuits. A saved interior position obstructed by a fitting returns you to the pilots’ cabin. Orbit views open at the usual camera angle. A held key or finger is always released.
-- **Port checkpoint** opens a safe moored ship in the freight office. A new log gets a checkpoint before its first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
+- **Port checkpoint** opens a safe moored ship in the freight office. An empty checkpoint slot records the initial port before the first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
 - **Export JSON** makes a portable copy of the active game or either save. Use **Import JSON** after moving to another browser, another serving address or the offline file. Loading while already sailing asks before replacing current progress. To keep an imported voyage in your browser, save it after opening.
 - **Storage blocked or full** leaves a session copy in the current tab. Export before closing or reloading. The existing local checkpoint survives a failed write. A damaged slot can be bypassed with the other slot or a file. Invalid files never replace the active game.
 

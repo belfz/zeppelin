@@ -93,6 +93,27 @@ try {
   assert.equal(file.state.gyropilot.state, 'isolated')
   assert.equal(file.state.freight[0].bay, 'P03')
   assert.equal(file.cabin.walk.x, 56)
+  await action('close')
+  await action('viewer')
+  await tap('#sail')
+  await shot('continue-touch')
+  assert.ok(
+    await page
+      .locator('.bookmarks button')
+      .evaluateAll(
+        (nodes) =>
+          nodes.length === 2 &&
+          nodes.every(
+            (n) =>
+              n.scrollWidth <= n.clientWidth &&
+              n.lastElementChild.getBoundingClientRect().top >=
+                n.firstElementChild.getBoundingClientRect().bottom,
+          ),
+      ),
+  )
+  assert.match(await page.textContent('[data-action=continue-session-voyage]'), /This tab/)
+  await action('continue-session-voyage')
+  await page.waitForFunction(() => document.querySelector('#ladder').textContent.includes('Fit spare'))
   await fresh()
   await action('files')
   assert.equal(await page.locator('[data-action^="read-"]').count(), 0)

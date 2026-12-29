@@ -1,6 +1,6 @@
 import { flow, fuelCharge } from './accounts.js'
 import { clockTime, degrees, distance, duration, kmh, side } from './readings.js'
-import { otherPort, ports } from './route.js'
+import { otherPort, ports, tick } from './route.js'
 
 export function button(action, label, style = '') {
   return `<button data-action="${action}" class="${style}">${label}</button>`
@@ -8,11 +8,12 @@ export function button(action, label, style = '') {
 export const map =
   '<canvas class="strip" aria-label="Alpine strip chart from Seeburg through Silver Pass to Valdora"></canvas>'
 
-export function training({ from, weather }) {
+export function training({ from, weather }, routes) {
   return `
     <div class="overline">Aurelia &nbsp; / &nbsp; Alpine express &nbsp; · &nbsp; 1936</div>
     <h2>Fly the Alps</h2>
-    <p>Carry freight between two Alpine masts, or start airborne for a practice crossing.</p>
+    ${routes || '<p>Carry freight between two Alpine masts, or start airborne for a practice crossing.</p>'}
+    ${routes ? '<p class="terms">A new freight log starts empty. Settling or releasing a new order replaces the port checkpoint. Your voyage save stays separate.</p>' : ''}
     ${map}
     <div class="choices"><div>
       <h3>Departure</h3>
@@ -28,7 +29,7 @@ export function training({ from, weather }) {
     </div></div>
     <div class="foot">${button('close', 'Back to viewer')}${button('files', 'Saved passages')}
       ${button('start', 'Airborne practice')}
-      ${button('freight', 'Freight office &nbsp; →', 'gold')}</div>`
+      ${button('freight', routes ? 'New freight log &nbsp; →' : 'Freight office &nbsp; →', 'gold')}</div>`
 }
 export function chartPage(trip) {
   return `
@@ -69,7 +70,9 @@ export function pausePage(trip) {
   const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)
   const retry = trip.job && !['secured', 'hauling'].includes(trip.phase)
   const underway = trip.job ? trip.realSeconds - trip.job.step / 60 : trip.realSeconds
-  const away = trip.openDeckSeconds - (trip.job?.away || 0)
+  const away = trip.job?.timings
+    ? trip.job.timings.offHelm * tick
+    : trip.openDeckSeconds - (trip.job?.away || 0)
   return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(trip.clock.utcMs)} UTC</div>
     <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : trip.phase === 'stranded' ? 'Fuel exhausted' : 'Beyond the chart'}</h2>
     ${map}

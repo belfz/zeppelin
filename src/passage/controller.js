@@ -159,7 +159,7 @@ export function passageControl({
       refusal: refusedPage,
       abandon: abandonPage,
     }
-    book.innerHTML = next === 'practice' ? training(patch) : render[next](trip)
+    book.innerHTML = next === 'practice' ? training(patch, files.routes()) : render[next](trip)
     if (files.warning && ['receipt', 'dispatch'].includes(next)) {
       const note = document.createElement('p')
       note.className = 'save-warning'

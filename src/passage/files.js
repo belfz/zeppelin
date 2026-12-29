@@ -60,6 +60,28 @@ export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show
     if (walk.climb || walk.air) return 'Finish the ladder or land before saving.'
     return cannotSave(r)
   }
+  // A stale manual save can predate a paid crossing. Show both slots
+  // with their ship time and account, and let the captain choose.
+  function routes() {
+    if (run()) return ''
+    list = vault.entries().choices
+    const available = ['voyage', 'port']
+      .map((slot) => list.find((e) => e.slot === slot && !e.invalid))
+      .filter(Boolean)
+    if (!available.length) return ''
+    const links = available.map(({ id, trip, slot, session }) => {
+      const place = trip.port
+        ? ports[trip.port].name
+        : ports[trip.to].name + ' · ' + distance(trip.fix.range)
+      const task = trip.job?.title || 'Moored'
+      const date = new Date(trip.clock.utcMs).toISOString()
+      const when = date.slice(8, 10) + '/' + date.slice(5, 7) + ' · ' + date.slice(11, 16) + ' UTC'
+      return `<button data-action="continue-${id}"><small>${slot === 'port' ? 'Port checkpoint' : 'Resume voyage'}${session ? ' · This tab' : ''}</small>
+        <b>${place} · ${trip.balance.toLocaleString('en-GB')} ℳ</b>
+        <span>${task} · ${when}</span></button>`
+    })
+    return `<div class="bookmarks">${links.join('')}</div>`
+  }
   function render(r) {
     const { choices, denied } = vault.entries()
     list = choices
@@ -141,7 +163,10 @@ export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show
     if (token === ticket && input.isConnected && current() === 'files') read(raw)
   })
   function action(name) {
-    if (name === 'files') {
+    if (name.startsWith('continue-') && !run() && current() === 'practice') {
+      const entry = list.find((e) => e.id === name.slice(9))
+      if (entry?.trip) read(entry.raw)
+    } else if (name === 'files') {
       origin = current()
       show('files')
     } else if (name === 'open-record' && pending) open()
@@ -179,6 +204,7 @@ export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show
   return {
     checkpoint,
     firstPort,
+    routes,
     render,
     action,
     back,

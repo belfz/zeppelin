@@ -11,12 +11,12 @@ await review('saves', async (page, out, errors) => {
   )
   const record = async (slot) =>
     page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storageKey(slot))
-  async function reopen() {
+  async function reopen(desk = true) {
     await page.reload()
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
     await press('1')
     await click('#sail')
-    await action('files')
+    if (desk) await action('files')
   }
   async function file(raw) {
     await page
@@ -82,8 +82,25 @@ await review('saves', async (page, out, errors) => {
     )
     await shot('unsupported')
     assert.deepEqual(await record('voyage'), v)
-    await reopen()
-    await action('read-voyage')
+    await reopen(false)
+    await shot('continue')
+    assert.ok(
+      await page
+        .locator('.bookmarks button')
+        .evaluateAll(
+          (nodes) =>
+            nodes.length === 2 &&
+            nodes.every(
+              (n) =>
+                n.scrollWidth <= n.clientWidth &&
+                n.lastElementChild.getBoundingClientRect().top >=
+                  n.firstElementChild.getBoundingClientRect().bottom,
+            ),
+        ),
+    )
+    assert.match(await page.textContent('[data-action=continue-voyage]'), /Turbine bearings/)
+    assert.match(await page.textContent('[data-action=continue-port]'), /Valdora · 62/)
+    await action('continue-voyage')
     await shot('replacement')
     const view = await page.evaluate(() => {
       const { trip: r } = lounge.passage
@@ -142,6 +159,13 @@ await review('saves', async (page, out, errors) => {
     await press('p')
     await action('viewer')
     assert.equal(await page.evaluate(() => lounge.lighting.circuits.level('lounge')), 1)
+    await click('#sail')
+    await action('continue-port')
+    await page.waitForSelector('[data-action=accept]')
+    assert.equal(await page.evaluate(() => lounge.passage.trip.balance), 62)
+    await action('close')
+    await press('p')
+    await action('viewer')
     await page.evaluate((k) => localStorage.setItem(k, '{'), storageKey('voyage'))
     await reopen()
     await shot('corrupt')
