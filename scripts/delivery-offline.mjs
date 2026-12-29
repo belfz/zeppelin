@@ -1,3 +1,4 @@
+import { crane } from './crane-fixture.mjs'
 // Drive the same portable file as a player. Only the time supplied to
 // requestAnimationFrame changes. No simulation internals or test hooks.
 import assert from 'node:assert/strict'
@@ -69,25 +70,13 @@ try {
   await use('#ladder')
   await page.waitForTimeout(760)
   await shot('hoist')
-  await use('[data-load=operate]')
-  await page.waitForSelector('#loading-desk:not(.busy) [data-load=abort]', { timeout: 15000 })
-  await page.waitForTimeout(360)
+  const hook = crane(page, mobile)
+  await hook.raise()
   await shot('raised')
-  await use('[data-load=operate]')
+  await hook.travel('P03')
+  await hook.lower()
   if (mobile) {
-    const awaitStop = async () => {
-      await page.waitForSelector('#loading-desk.done', { timeout: 24000 })
-      await page.waitForSelector('#loading-desk:not(.done):not(.busy) [data-load=operate]', {
-        timeout: 3000,
-      })
-    }
-    await awaitStop()
-    await use('[data-load=P05]')
-    await use('[data-load=rotate]')
-    await use('[data-load=operate]')
-    await page.waitForSelector('#loading-desk:not(.busy) [data-load=abort]', { timeout: 15000 })
-    await use('[data-load=operate]')
-    await awaitStop()
+    await hook.lift('P05', true)
     await shot('unbalanced')
     assert.ok(!(await page.locator('[data-load=bridge]').isVisible()))
     await use('[data-load=close]')
@@ -96,13 +85,12 @@ try {
     await shot('denied')
     assert.match(await page.locator('#orders').textContent(), /Port heavy/)
     await use('#ladder')
-    await use('[data-load=next]')
-    await use('[data-load=S05]')
-    await use('[data-load=rotate]')
-    await use('[data-load=operate]')
-    await page.waitForSelector('#loading-desk:not(.busy) [data-load=abort]', { timeout: 5000 })
+    await hook.travel('P05')
+    await hook.raise()
+    await hook.travel('S05')
+    await hook.turn()
     await shot('correct')
-    await use('[data-load=operate]')
+    await hook.lower()
   }
   await page.waitForSelector('[data-load=bridge]', { timeout: 22000 })
   await use('[data-load=bridge]')

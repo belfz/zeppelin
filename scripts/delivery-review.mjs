@@ -1,3 +1,4 @@
+import { crane } from './crane-fixture.mjs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 
@@ -53,10 +54,7 @@ await review('delivery', async (page, out, errors) => {
   await press('t')
   await action('accept')
   await press('e')
-  await press('e')
-  await page.waitForFunction(() => lounge.passage.handling?.stage === 'raised')
-  await press('e')
-  await page.waitForFunction(() => lounge.passage.handling?.stage === 'done')
+  await crane(page).lift()
   await press('b')
   await shot('moored')
   await asset(true)

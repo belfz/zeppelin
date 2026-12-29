@@ -22,9 +22,9 @@ After a delivery, visit **Trim assist** from the stamped slip or freight office.
 
 ![The instrument works at Valdora](assist-shop.jpg)
 
-At S04, **✓** marks a fit in the current orientation, **↻** means turn first, **★** marks the recommendation and **−** marks an unavailable or unbalanceable placement. **F** or the suggestion button selects the proposed bed and orientation. Use **E** or the normal buttons to raise and secure.
+The floor lights mark the suggested bay in blue. On wider screens, the indicator panel shows **✓** for a fit in the current orientation, **↻** for a turn, **★** for the recommendation and **●** for a parked case. Press **F** or tap the suggestion to cycle through safe arrangements. Use **E** to lift, drive the crane with **WASD** or the arrow buttons, turn with **R** if necessary and lower with **E**.
 
-The two gauges show the immediate effect of the selected move. The line underneath forecasts the **completed** load using the recommendation. A single turbine bearing takes a needle outside the band. With the second case still on the quay, a good first choice must leave a way to balance the pair. For example, try turning the first bearing across. P05 can be paired with S03. You can also use the controls to choose other beds and correct your own mistakes.
+The diamonds follow the case over the floor, then show the exact moments at the stops as you line up with a bay. The two percentages beside the star forecast the **completed** load, fore/aft first. A single turbine bearing takes a needle outside the band. With the second case still on the quay, a good first choice must leave a way to balance the pair. For example, try turning the first bearing across. P05 can be paired with S03. You can also choose other beds and correct your own mistakes.
 
 ![Recommended receiving bed for the second case](assist-load.jpg)
 

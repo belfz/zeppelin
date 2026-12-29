@@ -49,9 +49,17 @@ export function fixtureLight(plan, circuits) {
   const values = new Float32Array(16 * (plan.fixtures.length + 1))
   const table = new T.DataTexture(values, 4, plan.fixtures.length + 1, T.RGBAFormat, T.FloatType)
   const workLamps = []
+  const pendants = []
   for (const [index, f] of plan.fixtures.entries()) {
     const start = 16 * (index + 1)
     const workSlot = f.circuit === 'cargo' ? workLamps.push(f) : 0
+    if (workSlot && f.id.startsWith('emergency-') && f.position[0] >= -12 && f.position[0] <= 13) {
+      // Keep the shared deck description and XY light grid fixed when
+      // the yard retracts these six drops.
+      const lamp = { ...f, position: [...f.position] }
+      workLamps[workSlot - 1] = lamp
+      pendants.push({ start, lamp, f })
+    }
     values.set(
       [
         ...f.position,
@@ -75,7 +83,17 @@ export function fixtureLight(plan, circuits) {
     table.needsUpdate = true
   }
   refresh(null)
-  return { refresh, workLamps, uniforms: { lampCells: { value: cells }, lampTable: { value: table } } }
+  function liftPendants(rise) {
+    for (const { start, lamp, f } of pendants) {
+      values[start + 1] = lamp.position[1] = f.position[1] + rise
+      values[start + 3] = f.reach + rise
+    }
+    table.needsUpdate = true
+  }
+  return {
+    refresh, workLamps, liftPendants,
+    uniforms: { lampCells: { value: cells }, lampTable: { value: table } },
+  }
 }
 
 export const fixtureUniforms = /* glsl */ `
@@ -131,6 +149,24 @@ export const electric = /* glsl */ `
       bounce += warm * wrap * intensity * .29;
       bounce += warm * (.145*exp(-2.2*radial*radial) + .36*exp(-2.8*d2)) * min(1.,outputPower*.25);
     }
+    #ifdef ENCLOSED
+      // The crane lamp moves with the trolley. Reuse the analytical
+      // shadow of its load without invalidating the static work atlas.
+      if(craneLamp.w>0.) {
+        vec3 delta = craneLamp.xyz-surface;
+        float d2 = dot(delta,delta);
+        if (d2 < 38. && delta.y > 0.) {
+          vec3 ray = delta*inversesqrt(max(d2,.0001));
+          float cone = smoothstep(.72,.975,ray.y);
+          float shade = loadSize.x>0. ? loadVisibility(surface,delta) : 1.;
+          float power = craneLamp.w*cone*(1.-smoothstep(27.,38.,d2))/(3.+d2);
+          directLight.direction=shipView*ray;
+          directLight.color=vec3(1.,.79,.52)*power*shade;
+          RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+          bounce += vec3(.072,.048,.032)*power;
+        }
+      }
+    #endif
     reflectedLight.indirectDiffuse += material.diffuseColor*bounce;
     #ifdef DIFFUSER
       float power = texelFetch(lampTable,ivec2(2,int(fixtureIndex+.5)),0).a;

@@ -140,7 +140,7 @@ export function signals(ambience) {
 }
 
 // A geared electric hoist. Modulate a continuous motor and its narrow
-// gearbox resonance with actual rope or pallet speed, including reversals.
+// gearbox resonance with actual rope or bridge speed, including reversals.
 // Release every source at rest so an idle station makes no sound.
 export function winchDrive(ambience) {
   let voice
@@ -184,7 +184,7 @@ export function winchDrive(ambience) {
       bus.gain.setTargetAtTime(v, time, 0.064)
     }
     function update(p, t) {
-      const onDeck = p.wheels > 0.9
+      const onDeck = !p.label
       const speed = p.travel
       const rpm = (onDeck ? 42 : 52) + speed * (onDeck ? 21 : 40)
       for (const { o, pitch } of sources) o.frequency.setTargetAtTime(pitch * rpm, t, 0.087)

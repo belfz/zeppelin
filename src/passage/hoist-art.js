@@ -1,8 +1,7 @@
 import * as T from 'three'
+import { gantry, dockLights } from './gantry.js'
+import { ramp } from './route.js'
 import { bench, brass, steel, ebony, enamel, ivory, red } from './hardware.js'
-import { runner } from './handling.js'
-import { clamp, ramp } from './route.js'
-
 function strikingPlates(stations) {
   const b = bench('Cargo_express_stops')
   for (const spot of Object.values(stations)) {
@@ -66,24 +65,6 @@ function pedestal() {
   return { base, grip }
 }
 
-// Recessed castors extend when the load is resting on its automatic skate.
-function skate() {
-  const b = bench('Cargo_runner')
-  b.box([0, 0.139, 0], [1.56, 0.092, 1.14], 0x344442, 'paint', 0.021)
-  for (const z of [-0.565, 0.565]) {
-    b.box([0, 0.143, z], [1.41, 0.062, 0.032], brass)
-    for (let i = 0; i < 7; i++)
-      b.box([i * 0.186 - 0.56, 0.142, z * 1.034], [0.073, 0.063, 0.006], ebony, 'paint', 0, [0, 0, 0.23])
-  }
-  for (const x of [-0.56, 0.56])
-    for (const z of [-0.498, 0.498]) {
-      b.disc(x, 0.081, z, 0.081, 0.178, ebony, 'grip')
-      b.disc(x, 0.081, z, 0.055, 0.189, steel)
-      b.disc(x, 0.081, z, 0.021, 0.199, brass)
-    }
-  return b.finish()
-}
-
 function bridle() {
   const b = bench('Cargo_binds')
   for (const sx of [-1, 1])
@@ -98,12 +79,24 @@ function bridle() {
 export function cargoGear(world) {
   const { ship, access, freightArt, deckLighting } = world
   const { base, grip } = pedestal()
+  const crane = gantry(world)
+  const lights = dockLights(freightArt.plan)
+  const park = { x: 126, y: 4.55, hook: -12.95 }
+  let fitted = false
+  function mount(active) {
+    if (fitted === active) return
+    fitted = active
+    crane.lift(active ? 1.95 : 0)
+  }
+  function stow() {
+    if (!base.parent) return access.tackle(null)
+    crane.draw(park)
+    access.tackle(park)
+  }
   const pad = strikingPlates(freightArt.plan.stations)
-  const rollers = skate()
   const clamps = [bridle(), bridle()]
-  for (const piece of [base, pad, rollers, ...clamps]) deckLighting.prepare(piece)
+  for (const piece of [base, pad, ...clamps]) deckLighting.prepare(piece)
   function sync(items = null) {
-    rollers.removeFromParent()
     for (const item of [pad, ...clamps]) item.removeFromParent()
     if (items) {
       ship.add(pad)
@@ -115,13 +108,16 @@ export function cargoGear(world) {
         ship.add(part)
       }
     }
-    access.tackle(null)
+    mount(!!items)
+    stow()
     grip.rotation.x = 0
     freightArt.sync(items)
   }
   function dock(open) {
     if (open && !base.parent) ship.add(base)
     if (!open && base.parent) base.removeFromParent()
+    crane.dock(open)
+    stow()
   }
   function start(h) {
     if (h.item.bay) {
@@ -134,53 +130,51 @@ export function cargoGear(world) {
     const p = h.pose
     const { item } = h
     access.tackle(p, item)
-    freightArt.move(item, p)
-    if (p.wheels > 0.01) {
-      if (!rollers.parent) ship.add(rollers)
-      rollers.position.set(p.x - 125, p.z - runner * p.wheels, -p.y)
-      rollers.rotation.y = (p.turn * Math.PI) / 2
-      rollers.scale.y = p.wheels
-    } else rollers.removeFromParent()
+    crane.draw(p)
+    if (item) freightArt.move(item, h.load)
     grip.rotation.x = (h.stage === 'returning' ? -1 : 1) * p.travel * 0.55
   }
-  return { start, draw, sync, dock }
+  function operate(active) {
+    crane.power(active)
+    if (active) ship.add(lights.root)
+    else {
+      lights.root.removeFromParent()
+      stow()
+      grip.rotation.x = 0
+    }
+  }
+  return { start, draw, sync, dock, operate, indicate: lights.show }
 }
 
-// A fixed view of the hatch eases into a travelling shot as the skate
-// leaves its receiving pad. The operator stays at the same physical post.
+// Three-quarter view from the port side. Let the moving bridge lead the
+// camera. Keep the floor, fall block and winch in shot together, then
+// lean in when paying cable out through the receiving hatch.
 export function hoistCamera() {
-  const focus = new T.Vector3(),
-    eye = new T.Vector3()
-  const want = new T.Vector3(),
+  const camera = new T.PerspectiveCamera(60, 1, 0.045, 1650)
+  const eye = new T.Vector3(),
+    focus = new T.Vector3(),
     target = new T.Vector3()
-  let prior
-  return function follow(camera, h, time) {
-    if (!h) {
-      prior = null
-      return
-    }
+  let narrow = false
+  function frame(rect, width, height) {
+    narrow = rect.width < rect.height
+    const usable = Math.max(0.35, rect.height / height)
+    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(0.52 / usable))
+    camera.setViewOffset(width, height, 0, height * 0.5 - rect.top - rect.height * 0.5, width, height)
+  }
+  function follow(h, dt) {
     const p = h.pose
-    const narrow = camera.aspect < 0.86
-    const rise = clamp(p.z + 16, 0, 1.5)
-    const start = h.item.bay ? 1 : ramp(h.path.raised + 1.5, h.path.raised + 4, h.time)
-    const y = narrow ? 3.5 : 2.55
-    const offset = narrow ? 4.8 : 3.75
-    want.set(narrow ? -3.2 : -2.09, -16 + y, -1.3)
-    target.set(1, -15.33 + rise * 1.14, -4.55)
-    want.lerp(new T.Vector3(p.x - 125 - offset, -12.1, -p.y * 0.19 + 2.25), start)
-    target.lerp(new T.Vector3(p.x - 125, -15.4, -p.y), start)
-    // Keep the load clear of the lower instrument tray.
-    target.y -= h.moving ? 0.16 : narrow ? 1.24 : 0.84
-    const dt = prior == null ? 0 : time - prior
-    if (prior == null) {
-      eye.copy(camera.position)
-      camera.getWorldDirection(focus).multiplyScalar(3.2).add(eye)
-    }
-    prior = time
-    const f = -Math.expm1(-dt * 5.7)
-    eye.lerp(want, f)
-    focus.lerp(target, f)
-    camera.position.copy(eye)
+    const x = (p.x - 125.5) * 0.91 + 0.5
+    const close = 1 - ramp(-16.5, -12.1, p.hook)
+    const back = narrow ? 1.15 : 1
+    const dx = (4.12 - close * 1.1) * back
+    const dz = (5.4 - close * 1.8) * back
+    const z = Math.min(8.95, -p.y * 0.87 + dz)
+    eye.set(x - dx, -11.72 - close * 0.94, z)
+    target.set(x, -13.55 - close * 1.44, -p.y * 0.93)
+    const k = dt == null ? 1 : 1 - Math.exp(-dt * 4.8)
+    camera.position.lerp(eye, k)
+    focus.lerp(target, k)
     camera.lookAt(focus)
   }
+  return { camera, frame, follow }
 }

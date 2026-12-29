@@ -1,3 +1,5 @@
+import { Vector3 } from 'three'
+
 // Coordinates stay in the ship frame. Deck identity disambiguates overlapping
 // walkable floors. Only the ends of each flight connect to another level.
 const within = (x, a, b) => x >= a && x <= b
@@ -127,15 +129,28 @@ export function boarding(ship, nav, lighting) {
     lighting.geometryChanged()
     return true
   }
+  const plumb = new Vector3(0, -1, 0),
+    cable = new Vector3()
   function tackle(pose, item) {
     const get = (name) => nodes.get('S04 ' + name)
     const sling = get('sling')
-    plan.lashed = !pose
-    const y = pose?.trolley ?? plan.secured[1],
+    plan.lashed = !item
+    const head = pose ? -11.18 : -10.2,
+      x = pose?.x ?? plan.secured[0],
+      y = pose?.y ?? plan.secured[1],
       hook = pose?.hook ?? -11.2
-    for (const id of ['sling', 'block', 'trolley', 'falls']) get(id).position.z = -y
-    get('block').position.y = hook
-    get('falls').scale.y = -10.2 - hook
+    const dx = pose?.swayX || 0,
+      dz = -(pose?.swayY || 0)
+    const falls = get('falls')
+    get('trolley').position.set(x - 125, head, -y)
+    falls.position.set(x - 125, head, -y)
+    cable.set(dx, hook - head, dz)
+    falls.scale.y = cable.length()
+    falls.quaternion.setFromUnitVectors(plumb, cable.normalize())
+    get('block').position.set(x - 125 + dx, hook, -y + dz)
+    sling.position.x = x - 125 + dx
+    sling.position.z = -y + dz
+    sling.rotation.y = ((pose?.turn ?? 0) * Math.PI) / 2
     if (pose?.sling > 0) {
       if (!sling.parent) ship.add(sling)
       const length = (1.955 - item.height) / 0.935

@@ -18,7 +18,7 @@ export function loadArt(ship, nav, registry, lighting) {
   function position(node, item) {
     node.position.set(item.x - 125, item.z, -item.y)
     node.scale.setScalar(item.scale)
-    node.rotation.set(0, (item.y > 0 ? Math.PI : 0) + (item.rotation * Math.PI) / 2, 0)
+    node.rotation.set(0, (item.rotation * Math.PI) / 2, 0)
     node.userData.orderId = item.id
   }
   function sync(items = null) {

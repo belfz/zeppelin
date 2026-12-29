@@ -1,3 +1,4 @@
+import { crane } from './crane-fixture.mjs'
 import assert from 'node:assert/strict'
 
 // Use the public controls, with a shortened wait between orders in the
@@ -34,18 +35,7 @@ export async function captain(page, out, errors, touch = false) {
     )
   const wait = (stage) =>
     page.waitForFunction((stage) => lounge.passage.handling?.stage === stage, stage)
-  const lift = async (bay, turn = false) => {
-    if (bay) await load(bay)
-    if (turn) await load('rotate')
-    await load('operate')
-    await advance(10)
-    await wait('raised')
-    await load('operate')
-    await advance(18)
-    await wait('done')
-    await advance(2)
-    await wait('idle')
-  }
+  const { lift } = crane(page, touch, advance)
   const begin = async (scenario, job = 'accept', from = 'seeburg') => {
     await click('nav button[data-mode="exterior"]')
     await click('#sail')

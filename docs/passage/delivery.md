@@ -18,19 +18,25 @@ Look for the revolving beacon in the lakeside watch room at Seeburg. The clock o
 
 Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 420 ℳ apiece, plus 60 ℳ for a matched pair. Both ports offer the same terms. Use **T** at the mast to review the order and match IDs, destinations and positions.
 
-You start in front of the green control box beside the freight hatch. Press **E** or tap **Operate hoist**. Press **E** again to pay out the tackle and raise a case. While it's hanging, use the arrows or tap a marked bay. The bow is on the left of the plan. P is port and S is starboard. Use **R** to rotate a quarter turn if necessary. A striped rectangle means the spot is occupied.
+At the green control box beside the freight hatch, press **E** or tap **Operate hoist**. The hook starts directly above the incoming case at S04.
 
-![A case on the hook, ready to go to P03](sling.jpg)
+1. Press **E** or tap **Lift**. Wait for the case to clear the guard rails.
+2. The camera looks across the hold from port. Hold **A / D** to run the bridge toward the bow or stern. **W** sends the trolley away from you to starboard, **S** brings it back to port. On touch, hold the matching arrows. For the optics, try **A** then **S** to reach **P03**. The cable and case swing a little when you brake.
+3. If the case is the wrong way round, press **R** or tap **Turn**. When the outline turns green, press **E** or tap **Lower**. The stops guide the last metre. A missed drop leaves the load on the hook.
+
+![The crane lifting the optics clear of S04](sling.jpg)
+
+![The trolley over P03 with the green stops ready to receive the case](crane.jpg)
 
 The two gauges show the current moment as a white tick and the proposed one as a diamond. Read the percentages as a fraction of the allowed imbalance toward each end or side. Both must finish at 100% or less. See [the worked example](trim.md) for units, fuel and how trim affects handling.
 
-Press **E** to confirm. The trolley runs outboard and releases the load. Powered rollers take it to the new bay. The next outstanding case is selected automatically. Use **Q** or **Next case** to choose a different one. To change a placement, choose an already secured case and lift it onto its rollers. **Esc** returns a moving case on the same path or leaves an idle station. Use **B** for the helm when ready.
+Drive back to **S04** for the next case. To change a placement, move over a secured case and lift it again. **P** pauses the crane, even with a load hanging. **Esc** returns the case to its starting point and leaves the crane. Between lifts, **Esc** leaves immediately. Use **B** for the helm when the whole load is balanced.
 
 | Port heavy | Previewing a move |
 | --- | --- |
 | ![Both bearings on the port side](heavy.jpg) | ![Second crate moved across](correct.jpg) |
 
-For a worked heavy run, put the first in P03, then turn the second across in P05. Try to depart. The ship is 250% of the port limit. Change the second to S05 lengthwise and the port reading drops to 19%. The actual bearings remain in P03 and P05 until you complete the move.
+For a worked heavy run, put the first in P03, then turn the second across in P05. Try to depart. The ship is 250% of the port limit. Change the second to S05 lengthwise and the port reading drops to 19%. The manifest records the change once the new clamps are fastened.
 
 ## Cast off
 
