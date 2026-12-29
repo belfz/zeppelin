@@ -1,3 +1,4 @@
+import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
 
 export const offers = {
@@ -54,5 +55,5 @@ export function ready(run, { aboard, lashings, hatch }) {
     )
   )
     return 'Secure every item on the manifest.'
-  return ''
+  return imbalance(run.trim)
 }

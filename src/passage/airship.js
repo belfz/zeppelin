@@ -72,18 +72,21 @@ export function damp(value, target, response, seconds) {
 // Orders and surfaces respond in real seconds so a key tap means the same
 // thing at the mast and in cruise. Only the resulting velocity advances the
 // chart in voyage seconds. The wind never enters the heading controller.
-export function fly(ship, input, wind, dt, voyage, tuning = limits) {
+export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
   const { throttle = 0, steer = 0, lift = 0 } = input
   if (steer || !ship.gyro) ship.holdHeading = false
   if (lift || !ship.gyro) ship.holdAltitude = false
   ship.order = clamp(ship.order + throttle * tuning.orderRate * dt, tuning.astern, tuning.ahead)
   const error = ship.order - ship.airspeed
   const change = error * -Math.expm1(-0.49 * dt)
-  ship.airspeed += clamp(change, -tuning.braking * dt, tuning.acceleration * dt)
+  const drive = dt * (load?.drive ?? 1)
+  ship.airspeed += clamp(change, -tuning.braking * drive, tuning.acceleration * drive)
   ship.rpm = damp(ship.rpm, Math.abs(ship.order) / tuning.ahead, 1.8, dt)
 
   const steeringRate =
-    tuning.rudder * (0.44 + 0.56 * Math.min(1, Math.abs(ship.airspeed) / route.cruise))
+    tuning.rudder *
+    (load?.rudder ?? 1) *
+    (0.44 + 0.56 * Math.min(1, Math.abs(ship.airspeed) / route.cruise))
   const turn = ship.holdHeading
     ? clamp(angle(ship.setHeading - ship.heading) * 0.75, -steeringRate, steeringRate)
     : steer * steeringRate
@@ -91,14 +94,15 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits) {
   ship.heading = wrap(ship.heading + ship.turn * dt)
 
   const rate = voyage / dt
+  const climbLimit = tuning.climb * (load?.lift ?? 1)
   const vertical = ship.holdAltitude
-    ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -tuning.climb, tuning.climb)
-    : lift * tuning.climb
+    ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -climbLimit, climbLimit)
+    : lift * climbLimit
   ship.climb = damp(ship.climb, vertical, 1.45, dt)
   ship.altitude = clamp(ship.altitude + ship.climb * voyage, 0, tuning.ceiling)
   if (ship.altitude === 0 || ship.altitude === tuning.ceiling) ship.climb = 0
-  ship.pitch = damp(ship.pitch, ship.climb * 0.85, 1.35, dt)
-  ship.roll = damp(ship.roll, ship.turn * 0.86, 1.12, dt)
+  ship.pitch = damp(ship.pitch, ship.climb * 0.85 + (load?.pitch ?? 0), 1.35, dt)
+  ship.roll = damp(ship.roll, ship.turn * 0.86 + (load?.list ?? 0), 1.12, dt)
   const ground = motion(ship, wind)
   ship.s += ground.s * voyage
   ship.t += ground.t * voyage

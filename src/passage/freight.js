@@ -1,3 +1,4 @@
+import { weigh, balance, response } from './trim.js'
 import { Crossing } from './crossing.js'
 import { damp, equip, fly, hold, motion, winds } from './airship.js'
 import { observerAt, ramp, route, wrap } from './route.js'
@@ -47,6 +48,8 @@ export class FreightRun extends Crossing {
     this.kind = 'freight'
     this.serial = 0
     this.balance = 0
+    this.fuel = balance.fuel
+    this.ballast = []
     this.receipts = []
     this.job = null
     this.freight = []
@@ -60,6 +63,9 @@ export class FreightRun extends Crossing {
     this.passes = 0
   }
 
+  get trim() {
+    return weigh(this.freight, this.fuel, this.ballast)
+  }
   get wind() {
     return localWind(this.ship, winds[this.weather])
   }
@@ -119,7 +125,7 @@ export class FreightRun extends Crossing {
   navigate(dt, voyage, input) {
     const a = this.ship
     const pitch = a.pitch
-    fly(a, this.helm ? input : {}, this.wind, dt, voyage)
+    fly(a, this.helm ? input : {}, this.wind, dt, voyage, undefined, response(this.trim))
     const v = motion(a, this.wind)
     this.assisting = fieldClearance(a, this.#ground, v, voyage)
     a.pitchRate = (a.pitch - pitch) / dt
