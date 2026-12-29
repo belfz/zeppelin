@@ -1,21 +1,7 @@
 import { Vector3 } from 'three'
 import { clamp, deg } from './route.js'
-import { hingeLimits, limits } from './airship.js'
-
-// Blender places both hinges of each pair in the same ship basis. +X
-// points aft, so positive yaw swings the trailing edge to starboard (−Z)
-// and positive elevator raises it. fly() already eases these two inputs.
-export function tailRig(ship) {
-  const surfaces = ship.children.filter((node) => node.userData.tailSurface)
-  return (turn, lift) => {
-    const yaw = hingeLimits.yaw * clamp(turn, -1, 1)
-    const pitch = hingeLimits.pitch * clamp(lift, -1, 1)
-    for (const node of surfaces) {
-      if (node.userData.tailSurface === 'rudder') node.rotation.y = yaw
-      else node.rotation.z = pitch
-    }
-  }
-}
+import { limits } from './airship.js'
+import { tailRig } from '../airframe-rig.js'
 
 // Pivots and axes come from moving() in the Blender generator. Clock face
 // graduations match helm_prints.py. The needles were exported at .83 and

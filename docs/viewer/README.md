@@ -8,7 +8,7 @@ The served game decides once at startup, before importing Three.js or touching a
 
 - `/?experience=choose` offers both entries without starting either. The selector remembers an explicit choice for this tab when session storage works. In private browsing the current selection still opens.
 - `/?experience=desktop` opens the full game. On touch-first devices confirm the download first. The desktop game needs a keyboard and mouse for full control.
-- `/?experience=viewer` goes straight to the viewer entry. In the first change of this series it is a staging page with no ship. The small model follows in #132 and the viewer in #133. A direct link overrides the tab's preference for that visit.
+- `/?experience=viewer` goes straight to the viewer entry. [Orbit the ship and try the sky controls](orbit/README.md). A direct link overrides the tab's preference for that visit.
 
 The automatic choice stays on the full game during development. For release, phones and tablets will open the viewer. We use mobile browser signals, iPadOS desktop mode and a coarse primary pointer without a fine or hovering alternative. A mouse-equipped Windows laptop or a narrow desktop window remains desktop. Browser signals are imperfect, so the explicit selector is always available.
 

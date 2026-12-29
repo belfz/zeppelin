@@ -1,0 +1,67 @@
+<canvas id="view" aria-label="Aurelia in 3D" aria-describedby="gesture-hint" tabindex="0"></canvas>
+<header>
+  <div class="brand">
+    <img alt="" src="/mark.svg" />
+    <h1>
+      Aurelia<span>LZ 131 <i></i> 250 M</span>
+    </h1>
+  </div>
+  <button id="reset-view" title="Reset view (R)" aria-label="Reset view">
+    <i data-lucide="rotate-ccw"></i>
+  </button>
+  <button id="viewer-info" aria-haspopup="dialog" aria-label="About the viewer">
+    <i data-lucide="info"></i>
+  </button>
+</header>
+<footer>
+  <p id="gesture-hint">
+    <span class="touch">Drag to orbit · Pinch to zoom</span
+    ><span class="mouse">Drag to orbit · Scroll to zoom</span>
+  </p>
+  <section id="sun-dial" aria-label="Sky" hidden>
+    <div class="sky-head"><span>1 June 1936</span><span>Lake Constance</span></div>
+    <div class="scale">
+      <input
+        id="viewer-time"
+        type="range"
+        min="0"
+        max="1439"
+        step="1"
+        value="245"
+        aria-label="Time of day in UTC"
+      />
+    </div>
+    <div class="presets">
+      <button data-time="235"><i data-lucide="sunrise"></i>Dawn</button>
+      <button data-time="720"><i data-lucide="sun"></i>Noon</button>
+      <button data-time="1155"><i data-lucide="sunset"></i>Dusk</button>
+      <button data-time="1335"><i data-lucide="moon"></i>Night</button>
+    </div>
+  </section>
+  <nav aria-label="Ship view">
+    <button id="show-time" aria-expanded="false" aria-controls="sun-dial">
+      <i data-lucide="clock-3"></i><span id="time-readout"></span><i data-lucide="chevron-up"></i>
+    </button>
+  </nav>
+</footer>
+<dialog id="viewer-guide" aria-labelledby="guide-title">
+  <form method="dialog">
+    <button aria-label="Close" autofocus><i data-lucide="x"></i></button>
+  </form>
+  <h2 id="guide-title">LZ 131 · Aurelia</h2>
+  <p>
+    A 250 m rigid airship above Lake Constance, inspired by the great passenger Zeppelins of the 1930s.
+  </p>
+  <p>
+    Drag to orbit. Pinch or scroll to zoom, then slide two fingers or right-drag to pan. Tap the clock to
+    move through a day and see the stars of 1 June 1936.
+  </p>
+  <p>
+    Use the arrow keys to orbit, <b>+</b> and <b>−</b> to zoom and <b>R</b> to reset the view. Press
+    <b>T</b> for the sky controls.
+  </p>
+  <label for="moving"><input type="checkbox" id="moving" /> Animate propellers and tail</label>
+  <a id="game-options" href="?experience=choose"
+    >Full game options <i data-lucide="arrow-up-right"></i
+  ></a>
+</dialog>

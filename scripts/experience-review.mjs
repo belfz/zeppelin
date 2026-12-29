@@ -61,8 +61,8 @@ async function exercise({ device, query = '', mode, deny = false, hybrid = false
       await page.click('#start-' + choice)
     }
     const viewer = mode === 'viewer'
-    await page.waitForSelector(viewer ? '#viewer-preview' : '#opening')
-    if (!viewer) await page.waitForSelector('#loading', { state: 'hidden' })
+    await page.waitForSelector(viewer ? '[data-ready=viewer] #view' : '#opening')
+    await page.waitForSelector('#loading', { state: 'hidden' })
     assert.equal(await page.evaluate(() => document.body.dataset.experience), mode)
     const w = page.viewportSize()
     await page.setViewportSize({ width: w.height, height: w.width })
@@ -70,11 +70,17 @@ async function exercise({ device, query = '', mode, deny = false, hybrid = false
     await page.waitForTimeout(300)
     assert.equal(await page.evaluate(() => document.body.dataset.experience), mode)
     assert.equal(paths.filter((p) => p === '/aurelia.glb').length, viewer ? 0 : 1)
-    assert.equal(await page.evaluate(() => window.rendererCount()), viewer ? 0 : 1)
+    assert.equal(await page.evaluate(() => window.rendererCount()), 1)
     const other = viewer ? 'main' : 'start'
     assert.ok(!paths.some((p) => p.startsWith('/assets/' + other + '-')), paths.join(','))
     if (viewer) {
-      assert.ok(!paths.some((p) => /\.(?:glb|json|jpg|mp3|bin)$/.test(p)))
+      assert.deepEqual(paths.filter((p) => /\.(?:glb|json|jpg|mp3|bin)$/.test(p)).sort(), [
+        '/alps.jpg',
+        '/clouds.jpg',
+        '/exterior.glb',
+        '/moon.jpg',
+        '/stars.json',
+      ])
     } else if (choice) {
       await page.click('#sail')
       await page.click('[data-action=start]')
