@@ -10,12 +10,13 @@ import { chromium } from 'playwright'
 import { storageKey } from '../src/passage/storage.js'
 import { validTimes } from '../src/passage/journey.js'
 
-const quick = process.argv.includes('--quick')
+const bookmarks = process.argv.includes('--bookmarks')
+const quick = process.argv.includes('--quick') || bookmarks
 const wave = process.argv.includes('--wave')
 const served = process.argv.includes('--served')
 const trial = [
   served ? 'served' : 'portable',
-  quick ? 'quick' : 'normal',
+  bookmarks ? 'bookmarks' : quick ? 'quick' : 'normal',
   wave ? 'miss' : 'routine',
 ].join('-')
 const out = 'artifacts/lounge/trials/' + trial + '/'
@@ -54,6 +55,19 @@ const shot = async (name) => {
   if (quick || name === 'error') await page.screenshot({ path: out + name + '.jpg', quality: 94 })
 }
 const unlock = () => page.evaluate(() => document.exitPointerLock())
+// For reviewers revisiting a single manoeuvre. These are ordinary exports
+// from a separate run. Never interrupt the measured passages to make them.
+async function bookmark(label, port = false) {
+  if (!bookmarks) return
+  await unlock()
+  if (!port) await press('p')
+  await action('files')
+  const saved = page.waitForEvent('download')
+  await action(port ? 'copy-port' : 'export')
+  await (await saved).saveAs(out + label + '.json')
+  await action('close')
+  if (!port) await press('p')
+}
 async function event(name) {
   const row = await page.evaluate((name) => {
     const f = window.framesForTrial
@@ -201,18 +215,24 @@ async function approach(index) {
   await event('Radio approach')
   await press('g')
   await press('c')
+  if (index && bookmarks) {
+    await skipUntil(12000)
+    await bookmark('06-crosswind')
+  }
   await skipUntil(1950, 480)
   await event('Sheltered field')
   await press('c')
   await skipUntil(1190, 260)
   await press('c')
   await shot(index + '-approach')
+  if (!index && !wave) await bookmark('03-final')
   if (wave && !index) {
     await skipUntil(55, 180)
     await press('l')
     await skipUntil('missed', 135)
     await shot('missed')
     assert.equal((await slot('port')).receipts.length, 0)
+    await bookmark('07-missed')
     await press('y')
     await page.waitForSelector('#quadrant', { state: 'hidden' })
     await event('Second circuit')
@@ -257,6 +277,7 @@ async function leg(index) {
   if (index) await lift(true)
   await press('b')
   await page.waitForSelector('#quadrant')
+  if (!index && !wave) await bookmark('01-departure')
   await press('k')
   await page.waitForFunction(() => document.querySelector('#quay').textContent.includes('Cast off'))
   await press('k')
@@ -305,6 +326,7 @@ async function leg(index) {
     await press('3')
     await stop('Starboard window')
     await event('Pass windows')
+    if (!wave) await bookmark('02-silver-pass')
     await skipUntil(149000)
     await shot('pass')
     await press('b')
@@ -313,6 +335,10 @@ async function leg(index) {
     await press('e')
     await stop('Lounge')
     await event('Lounge watch')
+    if (bookmarks) {
+      await skipUntil(205000)
+      await bookmark('05-lounge')
+    }
     await repair()
   }
   await event('Through the Alps')
@@ -375,6 +401,7 @@ try {
   await action('assist')
   await action('buy-trim')
   assert.equal((await slot('port')).balance, result.legs[0].receipt.balance - 280)
+  if (!wave) await bookmark('04-valdora', true)
   if (!wave) await leg(1)
   await action(wave ? 'close' : 'dispatch')
   if (!wave) {
