@@ -1,6 +1,6 @@
 # A freight delivery
 
-Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Start in calm air to learn the approaches. Choose **Inspect port** for a walk first and use **K** to return to the freight office.
+Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Start in calm air to learn the approaches. Choose **Inspect port** to close the ledger or **Walk outside** to start by the mast.
 
 For a quick reference beside the keyboard, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
 
@@ -11,6 +11,20 @@ Look for the revolving beacon in the lakeside watch room at Seeburg. The clock o
 | Seeburg | Valdora |
 | --- | --- |
 | ![The lakeside watch room](seeburg-station.jpg) | ![A quarter past eight at customs](valdora-station.jpg) |
+
+## Walk around the ship
+
+Before casting off or after a paid arrival, choose **Walk outside** from the office or receipt. Walk with **WASD** or the joystick. Hold **Shift** to run. The ropes mark the airport perimeter and protect the mast, wheel stands and freight platform. You can go all the way around the tail and back along the other side. **1** gives you an orbit view and **3** returns you to the same spot.
+
+| From the nose at Seeburg | Last light at Valdora |
+| --- | --- |
+| ![Aurelia and Seeburg mast from the apron](apron.jpg) | ![Valdora apron and lit windows at dusk](apron-dusk.jpg) |
+
+Two green lamps mark the ramp on the port side, below the aft end of the promenade windows. Select **Boarding ramp** in the location menu for a shortcut to its foot. Climb to B Deck, turn left and take the saloon stairs up to the passenger deck. The whole route works in reverse. **Airport apron** returns you to the mast.
+
+![Green lamps at the foot of the passenger stairs](boarding-ramp.jpg)
+
+**T** or a tap on the route card opens the freight office. You can [save](saves.md) on the ground. **B** or **Helm** takes you straight to the wheel. The captain must be aboard to fold the stairs. Both ground shortcuts disappear when the doors are sealed.
 
 ## Load at S04
 
@@ -90,3 +104,4 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 - `node scripts/stowage-review.mjs` checks the linked meshes against the measured bounds, collision and work-shadow updates. `node scripts/hoist-review.mjs` checks a cancelled lift, re-entering, an invalid orientation, a complete lift, restow and release. `npm run test:working` checks the inspection hold.
 - After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. The touch run also tries an unsafe cast-off and then restows the heavy load. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
 - The preloaded optics order remains a deterministic fixture in `scripts/delivery-test.mjs`. The normal game uses the hatch. The slider and the test skid belong only to inspection. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.
+- `node scripts/apron-review.mjs` walks the stairs at both masts, saves on the ground, tries to seal the hatch while ashore, then delivers and disembarks again. Add `--touch` for the joystick or `--lap` for a full circuit of both shipside paths at each port.

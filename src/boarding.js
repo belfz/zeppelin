@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import { apron, fieldName, fieldStep, outboard, stageHeight } from './passage/apron.js'
 
 // Coordinates stay in the ship frame. Deck identity disambiguates overlapping
 // walkable floors. Only the ends of each flight connect to another level.
@@ -43,6 +44,9 @@ export function boardingStep(nav, level, x, y, canWalk) {
     if (y < end + 0.33 && !stairs && !(moored && exit)) return false
     return within(x, landing[0] + 0.28, landing[1] - 0.28) && y <= landing[3] - 0.28 ? 'landing' : false
   }
+  if (!moored) return false
+  if (level === 'apron' || (level === 'stage' && y < stage[2] + 0.28))
+    return nav.access.field ? fieldStep(level, x, y) : false
   if (level === 'boarding') {
     if (!exit) return false
     return y >= threshold[1] ? 'landing' : y <= foot ? 'stage' : level
@@ -61,7 +65,8 @@ export function floorHeight(nav, level, y) {
   const { level: lower, stair, threshold, foot, ground } = nav.access
   if (level === 'stair') return ramp(y, stair[2], stair[3], nav.floor, lower)
   if (level === 'boarding') return ramp(y, threshold[1], foot, lower, ground)
-  return level === 'stage' ? ground : lower
+  if (level === 'apron') return ground + apron.surface
+  return level === 'stage' ? ground + stageHeight(y) : lower
 }
 export const passages = {
   stair: 'Saloon stairs',
@@ -69,6 +74,7 @@ export const passages = {
   galley: 'Galley',
   boarding: 'Boarding stairs',
   stage: 'Boarding platform',
+  apron: fieldName,
 }
 
 // Inspection stops along the actual lift path, with no simulation clock dependency.
@@ -101,12 +107,12 @@ export function boarding(ship, nav, lighting) {
       !moored &&
       (plan.stop < 5 ||
         (player.level === 'landing' && player.y < plan.threshold[1] + 0.33 && player.x > 92) ||
-        ['boarding', 'stage'].includes(player.level))
+        outboard(player.level))
     )
       return false
     if (moored && !plan.moored && occupied(guard, player)) return false
     const pose = rigPosition(plan, stop)
-    Object.assign(plan, { moored, stop, lashed: pose.secured })
+    Object.assign(plan, { moored, stop, lashed: pose.secured, field: moored && express })
     nav.walls = fixed.concat(
       moored ? [guard] : [],
       express ? (moored ? [[124.61, 124.87, 3.55, 3.85]] : []) : [skid],

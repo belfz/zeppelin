@@ -3,6 +3,7 @@ import { encounters } from './raid-control.js'
 import { flightDeck } from './flight.js'
 import { boardPrompt } from './sortie.js'
 import { arrivals, inspectionControls } from './boarding.js'
+import { fieldStops, outboard } from './passage/apron.js'
 import { Eyes, meter } from './exposure.js'
 import { RenderScale } from './render-scale.js'
 import './style.css'
@@ -65,6 +66,7 @@ const list = $('#list'),
   location = $('#location'),
   joystick = $('#joystick')
 const buttons = [...document.querySelectorAll('nav button')]
+const walkLabel = $('nav button[data-mode="interior"] span')
 const modes = buttons.map((b) => b.dataset.mode)
 
 async function start() {
@@ -145,6 +147,7 @@ async function start() {
   }
   function interact() {
     if (!available() || walk.air) return
+    if (outboard(walk.level)) return
     if (!passage.trip && scout.board()) {
       jumpButton.hidden = true
       ladder.hidden = true
@@ -164,7 +167,7 @@ async function start() {
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
-  let mode, homeDistance, passage
+  let mode, homeDistance, passage, fieldView = false
   const resolution = new RenderScale()
   const quality = $('#render-scale')
   function resetDensity() {
@@ -278,7 +281,10 @@ async function start() {
     passage?.standDown()
     setView(next, stop, look)
   }
-  function setView(next, stop = passage?.trip ? pilots : 'Scout bay', look = true) {
+  function onField() {
+    return world.nav.access.field && outboard(walk.level)
+  }
+  function setView(next, stop = onField() ? null : passage?.trip ? pilots : 'Scout bay', look = true) {
     passage?.cancelShot()
     passage?.clearInputs()
     const driving = passage?.trip?.helm
@@ -295,6 +301,7 @@ async function start() {
     controls.enabled = !walk.active
     camera.clearViewOffset()
     camera.near = walk.active ? 0.04 : 0.48
+    fieldView = false
     world.configure(mode)
     resize()
     closeMenus()
@@ -338,10 +345,12 @@ async function start() {
         if (mode !== b.dataset.mode || mode === 'interior') setView(b.dataset.mode)
       }),
   )
-  for (const stop of Object.keys({ ...stops, ...arrivals })) {
+  for (const stop of Object.keys({ ...fieldStops, ...stops, ...arrivals })) {
     const b = document.createElement('button')
     b.textContent = stop
+    if (fieldStops[stop]) b.hidden = true
     b.onclick = () => {
+      if (fieldStops[stop] && !world.nav.access.field) return
       resetExposure = true
       passage?.standDown()
       walk.go(stop)
@@ -387,8 +396,10 @@ async function start() {
     list.hidden = !opening
     if (opening) ladder.hidden = true
     location.setAttribute('aria-expanded', String(!list.hidden))
-    for (const b of list.children)
+    for (const b of list.children) {
+      if (fieldStops[b.textContent]) b.hidden = !world.nav.access.field
       b.setAttribute('aria-current', String(b.textContent === $('#location span').textContent))
+    }
   }
   window.addEventListener('pointerdown', (e) => {
     if (!e.target.closest('#locations, #clock-toggle, #voyage')) closeMenus()
@@ -482,14 +493,14 @@ async function start() {
     } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, passage.blocked ? 0 : dt)
-      ambience.update(walk, passage.trip?.ship)
+      ambience.update(walk, passage.trip?.ship, onField() ? camera.position : null)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const ready = available()
       if (touch) {
         jumpButton.hidden = !ready || !(walk.canJump || walk.air)
         jumpButton.disabled = !!walk.air
       }
-      const canInteract = ready && !walk.air
+      const canInteract = ready && !walk.air && !outboard(walk.level)
       const target = canInteract && !circuits.tripped && switches.focus(camera)
       let action = target
         ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
@@ -513,7 +524,21 @@ async function start() {
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)
-    const view = outside ? 'exterior' : mode
+    // Keep the walk camera (including its near plane) while the field
+    // uses the complete exterior hull, sky reflections and exposure.
+    const foot = onField()
+    const nextLabel = foot ? 'On foot' : 'Interior'
+    if (walkLabel.textContent !== nextLabel) walkLabel.textContent = nextLabel
+    const ashore = walk.active && foot && walk.level !== 'boarding'
+    // Let the eyes and skylight adjust during the walk down the steps.
+    const openAir = walk.active && foot
+      ? T.MathUtils.smoothstep(-walk.y, -world.nav.access.threshold[1], -world.nav.access.foot)
+      : 0
+    const view = outside || ashore ? 'exterior' : mode
+    if (fieldView !== ashore) {
+      fieldView = ashore
+      world.configure(view)
+    }
     if (passage.trip && !preparedBridge) {
       // Prepare cockpit materials while the freight office is still open.
       // Inspection never pays for loading the Alpine scene.
@@ -521,8 +546,8 @@ async function start() {
       world.configure(view)
       preparedBridge = true
     }
-    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship)
-    renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, resetExposure)
+    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir)
+    renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits, openAir), dt, resetExposure)
     resetExposure = false
     renderer.render(world.scene, frameCamera)
     if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.(sky)

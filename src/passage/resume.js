@@ -1,5 +1,6 @@
 import { boardingStep } from '../boarding.js'
 import { canStand, pilots } from '../walk.js'
+import { outboard } from './apron.js'
 
 // Ship-local coordinates only. The scenery, wind, texture caches and
 // camera transforms are derived again when the new voyage is mounted.
@@ -24,11 +25,12 @@ export function cabinState({ world, doors, walk, view, setMode }) {
     circuits.changed()
   }
   function read(run, port = false) {
-    const mode = port ? 'office' : run.helm ? 'helm' : view()
     const { x, y, pitch, yaw, onBridge, level } = walk
+    const camera = view()
+    const mode = port ? 'office' : run.helm ? 'helm' : outboard(level) ? 'interior' : camera
     return {
       mode,
-      ...(mode === 'helm' && view() !== 'interior' ? { camera: view() } : {}),
+      ...((mode === 'helm' || mode === 'interior') && camera !== 'interior' ? { camera } : {}),
       ...fittings(),
       walk: mode === 'interior' ? { x, y, pitch, yaw, onBridge, level: level || null } : null,
     }
@@ -54,6 +56,7 @@ export function cabinState({ world, doors, walk, view, setMode }) {
       walk.pitch = w.pitch
       walk.onBridge = w.onBridge
       walk.level = w.level
+      if (record.camera) setMode(record.camera)
     }
     return true
   }

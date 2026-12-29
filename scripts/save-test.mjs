@@ -29,12 +29,48 @@ const interior = cabin('interior'),
   atPort = cabin('office')
 const load = (raw) => decode(raw, config).trip
 const save = (r) => encode(r, r.helm ? cabin() : interior)
+// Ground coordinates can cross the envelope of the ship, but only
+// at an open berth and away from the working equipment.
+for (const from of ['seeburg', 'valdora']) {
+  const berthed = new FreightRun({ from }, elevation)
+  const ashore = cabin('interior')
+  const ground = (x, y) => {
+    Object.assign(ashore.walk, { level: 'apron', x, y })
+    return encode(berthed, ashore)
+  }
+  for (const x of [-23, 268]) {
+    for (const camera of [undefined, 'exterior', 'cutaway']) {
+      ashore.camera = camera
+      const saved = decode(ground(x, 41), config)
+      assert.equal(saved.trip.port, from)
+      assert.equal(saved.cabin.camera, camera)
+      assert.deepEqual(saved.cabin.walk, ashore.walk)
+    }
+  }
+  ashore.camera = 'helm'
+  assert.throws(() => load(ground(-23, 41)), /camera/)
+  delete ashore.camera
+  for (const xy of [
+    [126, 4.55],
+    [93, -11],
+    [217, 0],
+    [-123, 44],
+    [100, 145],
+    [8, '2'],
+  ])
+    assert.throws(() => load(ground(...xy)), /player position/)
+}
 const trips = prepared()
 assert.match(cannotSave(trips), /departure lines/)
 assert.match(cannotSave(trips, true), /lift/)
 assert.throws(() => save(trips))
 advance(trips, 201.053)
 const source = save(trips)
+const airborne = JSON.parse(source)
+airborne.state.helm = false
+Object.assign(airborne.cabin, cabin('interior'))
+Object.assign(airborne.cabin.walk, { level: 'apron', x: 95, y: -43 })
+assert.throws(() => load(JSON.stringify(airborne)), /deck access/)
 let r = load(source)
 assert.ok(r instanceof FreightRun && r instanceof Passage)
 assert.equal(source, save(r))

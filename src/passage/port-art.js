@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { masts, berthHeight } from './mooring.js'
+import { apron } from './apron.js'
+import { boardingRamp, edgeLamp, fieldBoundary } from './apron-art.js'
 import { yardShade, yardSample } from './yard-shade.js'
 import { customs, goodsTrain, warehouse, weathering, windowBlue } from './depot.js'
 import { ramp } from './route.js'
@@ -162,10 +164,13 @@ function depotSign(root, port, x, y, z) {
 // low-sun shadow at departure. No second 250 m shadow map is needed.
 function pavement(root, uniforms) {
   const material = new T.MeshStandardMaterial({ color: 0xad9d84, roughness: 0.88 })
+  const boarding = { value: 0 }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.aggregate = uniforms.grain
     shader.uniforms.raySun = uniforms.raySun
     shader.uniforms.powerSun = uniforms.solar
+    shader.uniforms.yardDay = uniforms.diffuse
+    shader.uniforms.boarding = boarding
     shader.uniforms.fieldMask = uniforms.fieldMask
     shader.vertexShader =
       'varying vec3 yard, inShip;\n' +
@@ -178,7 +183,7 @@ function pavement(root, uniforms) {
       )
     shader.fragmentShader =
       yardSample +
-      'varying vec3 yard, inShip; uniform sampler2D aggregate; uniform vec3 raySun; uniform float powerSun;\n' +
+      'varying vec3 yard, inShip; uniform sampler2D aggregate; uniform vec3 raySun; uniform float powerSun, yardDay, boarding;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -192,21 +197,40 @@ function pavement(root, uniforms) {
         float fleck = texture2D(aggregate,st/16.).r-.5;
         float stain = texture2D(aggregate,st/730.).a-.5;
         float tyre = 1.-smoothstep(.2,1.3,abs(abs(st.y)-2.4));
-        diffuseColor.rgb *= joint*(1.+.23*block+.27*fleck+.16*stain-.15*tyre);
+        float grit = texture2D(aggregate,st/3.5).a-.5;
+        diffuseColor.rgb *= joint*(1.+.23*block+.27*fleck+.16*stain-.15*tyre+.14*grit);
         vec3 p=inShip/vec3(125.,21.,21.);
         vec3 d=normalize(raySun/vec3(125.,21.,21.));
         float separation=length(p+max(0.,dot(-p,d))*d);
         float occlusion=1.-smoothstep(.87,1.08,separation);
         float tower=length(st-vec2(-130.,0.));
         float contact=(1.-smoothstep(0.,12.,tower))*.34 + .29*(1.-smoothstep(1.,2.,length(p)));
-        float works=groundShadow(st+vec2(122.,0.));
+        vec2 site=st+vec2(122.,0.);
+        float works=groundShadow(site);
+        vec2 lantern = vec2(mod(site.x,24.)-12.,abs(site.y)-31.);
+        float pool=dot(lantern,lantern);
+        float row=step(0.,site.x);
+        contact+=.4*row*(1.-smoothstep(.32,1.63,pool));
+        vec2 foot=site-vec2(93.,13.2);
+        vec2 rim=max(abs(foot+vec2(0.,2.5))-vec2(3.5,2.5),0.);
+        contact+=.34*boarding*(1.-smoothstep(0.,1.4,length(rim)));
+        float dusk=1.-smoothstep(.025,.56,yardDay);
+        // Use the nearest glass in each row. This costs one surface
+        // evaluation even at night with every lantern in sight.
+        vec3 amber=vec3(1.,.51,.19), mint=vec3(.29,1.,.74);
+        vec3 spill=mix(amber,mint,step(144.,site.x))*row*.69*exp(-.51*pool);
+        vec2 gate=vec2(abs(foot.x)-1.52,foot.y);
+        float lamp=exp(-.235*dot(gate,gate));
+        spill+=boarding*mint*(.3*lamp+.12*exp(-.07*dot(gate,gate)));
+        totalEmissiveRadiance += spill*diffuseColor.rgb*dusk;
         diffuseColor.rgb *= max(.19,1.-contact-.57*max(occlusion,works)*powerSun);
         `,
       )
   }
   const pad = new T.Mesh(new T.BoxGeometry(347, 0.435, 114), material)
-  pad.position.set(122, -0.49, 0)
+  pad.position.set(122, apron.surface - 0.435 / 2, 0)
   root.add(pad)
+  return boarding
 }
 
 function portScene(site, uniforms) {
@@ -222,7 +246,14 @@ function portScene(site, uniforms) {
   rampTower(frame, paint)
   // A low raised apron, concrete expansion joints and the concentric
   // capstan rails. The two timber stages rest on this surface.
-  pavement(root, uniforms)
+  const lamps = pavement(root, uniforms)
+  fieldBoundary(kit)
+  const rampGroup = new T.Group()
+  rampGroup.name = 'Passenger ramp and wheel guards'
+  const rampKit = yardKit(rampGroup, uniforms)
+  boardingRamp(rampKit)
+  rampKit.finish()
+  root.add(rampGroup)
   for (let r = 0; r < 3; r++) {
     for (let i = 0; i < 72; i++) {
       const p = (n) => [
@@ -235,11 +266,15 @@ function portScene(site, uniforms) {
   }
   for (const z of [-1, 1]) {
     for (let i = 0; i < 29; i++) {
-      const x = 12 + i * 24
+      const x = apron.lamps.start + i * apron.lamps.interval
       box(x, -0.29, z * 25, 12, 0.14, 0.53, ivory)
       if (i < 11) box(x + 12, -0.23, z * 25, 9, 0.04, 0.32, amber)
-      box(x, -0.2, z * 31, 1.42, 0.45, 1.42, iron)
-      lamp(x, 0.21, z * 31, 0.44, i < 6 ? 0xffbe66 : 0x9bffdf)
+      const offset = z * apron.lamps.offset
+      if (x <= apron.lamps.end) edgeLamp(kit, x, offset, i < 6)
+      else {
+        box(x, -0.2, offset, 1.42, 0.45, 1.42, iron)
+        lamp(x, 0.21, offset, 0.44, 0x9bffdf)
+      }
       if (i % 2 === 0) {
         rod([x, -0.4, z * 55], [x, 3.8, z * 55], 0.15, ivory)
         rod([x, 1.4, z * 55], [x, 2.4, z * 55], 0.17, paint)
@@ -252,10 +287,12 @@ function portScene(site, uniforms) {
         box(x, -0.468, 0, 4, 0.13, 56, ivory)
         box(x, -0.393, 0, 4.05, 0.03, 7, amber)
       }
-    for (let x = 15; x < 275; x += 18) {
+    const anchors = apron.anchors
+    for (let x = anchors.start; x <= anchors.end; x += anchors.interval) {
       box(x, -0.235, z * 6, 10, 0.05, 0.22, ivory)
-      rod([x, -0.28, z * 16], [x, 0.21, z * 16], 0.28, iron)
-      rod([x, 0.11, z * 16], [x, 0.29, z * 16], 0.39, amber)
+      const offset = z * anchors.offset
+      rod([x, -0.28, offset], [x, 0.21, offset], 0.28, iron)
+      rod([x, 0.11, offset], [x, 0.29, offset], anchors.radius, amber)
     }
   }
   // The barrel-vault sheds have lattice end frames, corrugated roofs,
@@ -333,24 +370,29 @@ function portScene(site, uniforms) {
   goodsTrain(kit, side)
   const animate = customs(root, kit, side, paint)
   finish()
-  return { root, frame, animate }
+  function boarding(open) {
+    rampGroup.visible = open
+    lamps.value = open ? 1 : 0
+  }
+  return { root, frame, animate, boarding }
 }
 
 export function portArt(parent, uniforms, renderer) {
   const fields = Object.values(masts).map((m) => {
-    const { root, frame, animate } = portScene(m, uniforms)
+    const { root, frame, animate, boarding } = portScene(m, uniforms)
     parent.add(root)
     root.rotation.y = m.dir === 1 ? 0 : Math.PI
-    return { m, root, frame, animate }
+    return { m, root, frame, animate, boarding }
   })
   const shadow = yardShade(renderer, uniforms, fields)
-  return (a, utc, seconds) => {
+  return (a, utc, seconds, openPort) => {
     let nearest
     for (const field of fields) {
       const { m, root, frame } = field
       const range = Math.hypot(a.s - m.s, a.t)
       root.visible = range < 18000
       if (!root.visible) continue
+      field.boarding(openPort === m.id)
       if (range < 8000) nearest = field
       field.animate(utc, seconds)
       root.position.set(a.s - m.s, m.ground - a.altitude, a.t)

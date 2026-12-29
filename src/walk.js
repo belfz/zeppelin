@@ -1,4 +1,5 @@
 import { arrivals, boardingStep, floorHeight, passages } from './boarding.js'
+import { fieldStops, outboard, rampName } from './passage/apron.js'
 import * as THREE from 'three'
 import { touchesDoor } from './room-doors.js'
 import { SpatialGrid } from './spatial-grid.js'
@@ -236,13 +237,14 @@ export class Walk {
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   go(stop) {
+    if (fieldStops[stop] && !this.nav.access.field) return
     this.land()
     this.climb = null
     this.onBridge = stop === pilots
-    ;[this.x, this.y, this.yaw, this.pitch, this.level] = stops[stop] || arrivals[stop]
+    ;[this.x, this.y, this.yaw, this.pitch, this.level] = stops[stop] || arrivals[stop] || fieldStops[stop]
   }
   get ladderAction() {
-    if (!this.active || this.climb || this.air || Math.abs(this.y) > 1.2) return null
+    if (!this.active || this.level || this.climb || this.air || Math.abs(this.y) > 1.2) return null
     const dx = this.x - this.nav.bridge.ladder
     if (this.onBridge) return dx >= -2 ? 'Climb to forward service' : null
     return dx <= 3 ? 'Descend to pilots’ cabin' : null
@@ -291,7 +293,7 @@ export class Walk {
       .rotateAround(origin, -this.yaw)
   }
   get canJump() {
-    return this.active && !this.climb && !this.air && this.level !== 'boarding' && this.level !== 'stage'
+    return this.active && !this.climb && !this.air && !outboard(this.level)
   }
   jump() {
     if (!this.canJump) return
@@ -364,6 +366,7 @@ export class Walk {
     const floor = this.onBridge ? this.nav.bridge.floor : this.level ? floorHeight(this.nav, this.level, this.y) : this.nav.floor
     camera.position.set(this.x - 125, floor + 1.66 + (this.air?.height ?? 0) + this.bob * Math.sin(this.phase), -this.y)
     camera.rotation.set(this.pitch, -this.yaw, 0, 'YXZ')
+    if (this.level === 'stage' && this.y < this.nav.access.stage[2]) return rampName
     return passages[this.level] || locationName(this.x, this.y, this.onBridge)
   }
 }

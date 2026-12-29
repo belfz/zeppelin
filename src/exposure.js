@@ -4,10 +4,11 @@ import { naturalLight } from './natural-light.js'
 // Estimate the broad field of view from the deck plan. A bulb, passing
 // mullion or the crosshair never becomes a metering sample. Positive EV
 // brightens. The HUD is DOM and never passes through this transform.
-export function meter(mode, walk, sky, circuits) {
+export function meter(mode, walk, sky, circuits, openAir = 0) {
   const { diffuse, lunar } = naturalLight(sky)
   const night = 0.26 * (1 - diffuse) * (1 - 0.5 * lunar)
-  if (mode !== 'interior') return night - 0.08 * diffuse
+  const outside = night - 0.08 * diffuse
+  if (mode !== 'interior') return outside
   const { x, y, yaw, pitch, onBridge } = walk
   if (onBridge) {
     const lit = Math.max(circuits.level('bridge'), circuits.level('instruments'))
@@ -23,7 +24,7 @@ export function meter(mode, walk, sky, circuits) {
     x < 64 ? circuits.level('forward') : M.lerp(circuits.level('keel'), hold, M.smoothstep(x, 100, 108))
   // Bound dark adaptation even on a total loss of ordinary lighting.
   const enclosed = 0.58 + (1 - power) * 0.23
-  return M.lerp(enclosed, room, passenger)
+  return M.lerp(M.lerp(enclosed, room, passenger), outside, openAir)
 }
 
 export class Eyes {
