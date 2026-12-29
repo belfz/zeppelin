@@ -85,4 +85,5 @@ await review('hoist', async (page, out, errors) => {
   await shot('out')
   await press('p')
   await action('viewer')
+  await action('discard')
 })

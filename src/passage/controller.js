@@ -104,6 +104,7 @@ export function passageControl({
     restore: (saved) => begin(true, saved),
     run: () => trip,
     current: () => page,
+    exit,
     show,
   })
   const patch = { from: 'seeburg', weather: 'calm' }
@@ -151,6 +152,7 @@ export function passageControl({
     const render = {
       files: files.render,
       load: files.confirm,
+      leaving: files.leaving,
       dispatch: dispatchPage,
       assist: workshop,
       chart: chartPage,
@@ -345,7 +347,7 @@ export function passageControl({
     if (page === 'assist') return show('dispatch')
     if (page === 'refusal') return
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
-    if (page === 'abandon') return show('pause')
+    if (page === 'abandon' || page === 'leaving') return show('pause')
     if (page === 'practice' && trip) return show('pause')
     fold()
   }
@@ -358,7 +360,8 @@ export function passageControl({
     if (!action) return
     if (action === 'close') return cancel()
     if (files.action(action)) return
-    if (action === 'viewer') return exit()
+    if (action === 'viewer') return trip?.job ? show('leaving') : exit()
+    if (page === 'leaving' && action === 'discard') return exit()
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
     if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')

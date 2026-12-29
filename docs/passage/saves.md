@@ -4,6 +4,8 @@ Press **P** or the pause icon, then **Save / load**. In the freight office use *
 
 The opening page shows the voyage and the last port separately. Compare the destination, ship time and balance before picking one. The manual save can be older than a completed job. **New freight log** starts a fresh account. Your previous port checkpoint remains available until you settle or release a new order. **Saved passages** opens both records with import and export tools.
 
+When an order is active, **P → Exit to viewer** lets you save before leaving. **Save and exit** replaces the voyage slot. If the browser declines the write, the game stays open so you can export a copy. **Leave without saving** preserves both previous saves.
+
 ![Two choices on return to the Alps](continue.jpg)
 
 ![The captain's log with a voyage and a port checkpoint](saved.jpg)

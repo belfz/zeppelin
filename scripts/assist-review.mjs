@@ -46,6 +46,7 @@ await review(
       await load('bridge')
       await press('p')
       await action('viewer')
+      await action('discard')
     } catch (e) {
       await shot('problem')
       throw e

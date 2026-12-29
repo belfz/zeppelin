@@ -121,6 +121,7 @@ await review('delivery', async (page, out, errors) => {
   assert.equal(await page.evaluate(() => lounge.passage.trip.job.id), 'AL-0002')
   await press('p')
   await action('viewer')
+  await action('discard')
   await asset(true)
   assert.equal(errors.length, 0)
 })

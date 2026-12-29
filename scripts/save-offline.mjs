@@ -95,6 +95,12 @@ try {
   assert.equal(file.cabin.walk.x, 56)
   await action('close')
   await action('viewer')
+  await action('write-exit')
+  assert.match(await page.textContent('#file-result'), /this tab only/)
+  const newer = await exportFile('copy-session-voyage')
+  assert.deepEqual(JSON.parse(newer.toString()), file)
+  await action('close')
+  await action('discard')
   await tap('#sail')
   await shot('continue-touch')
   assert.ok(

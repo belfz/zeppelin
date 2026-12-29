@@ -37,7 +37,19 @@ function download(raw, r) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
-export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show, current, book }) {
+export function saveDesk({
+  plan,
+  elevation,
+  nav,
+  cabin,
+  walk,
+  restore,
+  run,
+  show,
+  current,
+  book,
+  exit,
+}) {
   const vault = archive({ plan, elevation, nav })
   let list = [],
     pending,
@@ -81,6 +93,19 @@ export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show
         <span>${task} · ${when}</span></button>`
     })
     return `<div class="bookmarks">${links.join('')}</div>`
+  }
+  function leaving(r) {
+    const why = error(r)
+    return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${r.job.id}</div>
+      <h2>Leave this passage?</h2>
+      <section class="save-record live"><div>${description(r)}</div></section>
+      <p>${why || 'Save and exit replaces your voyage save and leaves the port checkpoint alone. You can resume from Fly Aurelia.'}</p>
+      <p class="terms">Leaving without saving discards changes since your last save.</p>
+      <div class="foot">
+        ${button('close', 'Back')}
+        ${button('discard', 'Leave without saving')}
+        ${why ? button('files', 'Saved passages') : button('write-exit', 'Save and exit', 'gold')}
+      </div>`
   }
   function render(r) {
     const { choices, denied } = vault.entries()
@@ -171,7 +196,29 @@ export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show
       show('files')
     } else if (name === 'open-record' && pending) open()
     else if (name === 'cancel-read') back()
-    else if (current() !== 'files') return false
+    else if (current() === 'leaving' && name === 'write-exit') {
+      const r = run()
+      const why = error(r)
+      if (why) {
+        show('leaving')
+        return true
+      }
+      try {
+        if (vault.keep(r, cabin.read(r)) === 'local') {
+          exit()
+          return true
+        }
+        // A tab-only copy would disappear if the captain closed the
+        // window. Stay aboard and offer an export after a failed write.
+        origin = 'leaving'
+        show('files')
+        feedback('Kept in this tab only. Export JSON before closing the viewer.')
+      } catch (e) {
+        origin = 'leaving'
+        show('files')
+        feedback(e.message + ' Existing saves unchanged.')
+      }
+    } else if (current() !== 'files') return false
     else if (name === 'import') book.querySelector('#trip-import').click()
     else if (name === 'export' || name === 'write') {
       const r = run(),
@@ -206,6 +253,7 @@ export function saveDesk({ plan, elevation, nav, cabin, walk, restore, run, show
     firstPort,
     routes,
     render,
+    leaving,
     action,
     back,
     confirm,
