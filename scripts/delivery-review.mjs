@@ -100,6 +100,13 @@ await review('delivery', async (page, out, errors) => {
   await shot('hawser')
   await page.waitForTimeout(3150)
   await shot('winch')
+  await press('p')
+  assert.equal(await page.locator('[data-action=practice],[data-action=abandon]').count(), 0)
+  await action('files')
+  assert.match(await page.textContent('#logbook'), /mast winch/)
+  assert.equal(await page.locator('[data-action=write]').count(), 0)
+  await action('close')
+  await press('p')
   await page.waitForFunction(
     () => lounge.passage.trip.phase === 'secured' || lounge.passage.trip.port === 'valdora',
     null,
@@ -110,6 +117,9 @@ await review('delivery', async (page, out, errors) => {
   await page.waitForTimeout(620)
   await shot('paid')
   await asset(false)
+  await action('close')
+  await press('p')
+  assert.equal(await page.locator('[data-action=practice]').count(), 0)
   await action('dispatch')
   await shot('return')
   await action('receipt')

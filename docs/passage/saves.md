@@ -15,12 +15,13 @@ When an order is active, **P → Exit to viewer** lets you save before leaving. 
 - **Export JSON** makes a portable copy of the active game or either save. Use **Import JSON** after moving to another browser, another serving address or the offline file. Loading while already sailing asks before replacing current progress. To keep an imported voyage in your browser, save it after opening.
 - **Storage blocked or full** leaves a session copy in the current tab. Export before closing or reloading. The existing local checkpoint survives a failed write. A damaged slot can be bypassed with the other slot or a file. Invalid files never replace the active game.
 
-You can save in flight, during fuse work, during a manual approach and between lifts. Stow or cancel an attached case and leave the hoist first. Finish a jump or ladder climb. Wait for the end of a departure, assisted circuit or mast capture. Inspection and airborne practice are separate from freight saves.
+You can save in flight, during fuse work, during a manual approach and between lifts. Stow or cancel an attached case and leave the hoist first. Finish a jump or ladder climb. Wait for the end of a departure, assisted circuit or mast capture. Once paid, **P → Freight office** returns to the same account. Inspection and airborne practice are separate from freight saves.
 
 ## Checks
 
 The versioned format is plain JSON. The reader validates the forecast, chart, clock, motion, circuit state, signed terms, measured cargo positions, accounts and equipment before restoring the scene. The maximum file size is 4 MiB. This local game has no cloud sync or access to other players’ data.
 
 - `node scripts/save-test.mjs` compares identical trips with and without serialization, including the trigger, interrupted repairs, approach, settlement and purchase. It also tries corrupted records and storage failures.
+- `node scripts/ledger-test.mjs` repeats ten deliveries on one account past midnight. It releases one additional order, buys the indicator, flies with and without a working fuse and checks the balance after 63 restores.
 - `node scripts/save-review.mjs` reloads the rendered ship while partly loaded and during a repair, checks moving parts and collision footprints, reopens two checkpoints and tests broken imports.
 - After `npm run build`, `node scripts/save-offline.mjs` starts two separate offline browser contexts, denies local storage, exports and imports a fuse repair, then restores power and sets both holds using touch.

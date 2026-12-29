@@ -88,6 +88,16 @@ function chartFix(trip, nav) {
 export function pausePage(trip) {
   const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)
   const retry = trip.job && !['secured', 'hauling'].includes(trip.phase)
+  // Keep the existing account when resuming business at a mast. An
+  // order on the winch can only be discarded through the exit warning.
+  const next =
+    trip.kind !== 'freight'
+      ? button('practice', 'New passage')
+      : !trip.job
+        ? button('dispatch', 'Freight office')
+        : retry
+          ? button('abandon', end ? 'Recover at port' : 'Release order', end ? 'gold' : '')
+          : ''
   const underway = trip.job ? trip.realSeconds - trip.job.step / 60 : trip.realSeconds
   const away = trip.job?.timings
     ? trip.job.timings.offHelm * tick
@@ -110,6 +120,6 @@ export function pausePage(trip) {
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
-    <div class="foot">${button('viewer', 'Exit to viewer')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${retry ? button('abandon', end ? 'Recover at port' : 'Release order', end ? 'gold' : '') : button('practice', 'New passage')}
+    <div class="foot">${button('viewer', 'Exit to viewer')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${next}
       ${!end ? button('close', 'Resume', 'gold') : retry ? '' : button('start', 'Fly again', 'gold')}</div>`
 }
