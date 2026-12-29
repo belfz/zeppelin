@@ -158,7 +158,10 @@ for (const alter of [
   (a) => (a.helm = false),
   (a, p) => p.cabin.lights.off.push('unknown'),
   (a, p) => (p.cabin.doors[0].phase = 2),
+  (a, p) => (p.cabin.camera = 'office'),
   (a, p) => (p.version = 777),
+  (a, p) => (p.savedAt = 'invalid'),
+  (a, p) => (p.savedAt = 1e17),
   (a, p) => (p.slot = 'port'),
   (a) => (a.updates = 3),
   (a) => (a.fuel = -1),
@@ -178,9 +181,23 @@ assert.throws(() => load('{'))
 assert.throws(() => load('{"__proto__":{}}'))
 const store = new Map()
 const fake = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
-const vault = archive(config, () => fake)
+const saved = Date.UTC(2026, 11, 29, 22, 59, 43)
+let now = saved
+const vault = archive(
+  config,
+  () => fake,
+  () => now,
+)
+assert.equal(vault.open(yard).savedAt, undefined)
 assert.equal(vault.keep(load(yard), atPort, 'port'), 'local')
+now += 37000
 assert.equal(vault.keep(trips, interior), 'local')
+now += 86400000
+assert.deepEqual(
+  vault.entries().choices.map((e) => e.savedAt),
+  [saved + 37000, saved],
+)
+assert.equal(vault.open(store.get(storageKey('voyage'))).trip.clock.utcMs, trips.clock.utcMs)
 const original = store.get(storageKey('port'))
 const invalid = load(yard)
 invalid.balance = 777
@@ -192,6 +209,8 @@ fake.setItem = () => {
 assert.equal(vault.keep(load(purchased), atPort, 'port'), 'session')
 const { choices } = vault.entries()
 assert.equal(choices.length, 3)
+assert.equal(choices[1].savedAt, now)
+assert.equal(choices[2].savedAt, saved)
 assert.equal(choices[1].trip.balance, oldFunds)
 assert.equal(choices[2].raw, original)
 assert.equal(store.get(storageKey('port')), original)

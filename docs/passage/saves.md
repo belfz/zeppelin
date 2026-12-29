@@ -1,8 +1,10 @@
 # Keeping a passage
 
-Press **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. After a reload, open **Fly Aurelia** and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
+Press **Esc**, **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. After a reload, open **Fly Aurelia** and choose **Resume voyage**. The simulation starts from the saved instant, regardless of the time the browser was closed.
 
-The opening page shows the voyage and the last port separately. Compare the destination, ship time and balance before picking one. The manual save can be older than a completed job. **New freight log** starts a fresh account. Your previous port checkpoint remains available until you settle or release a new order. **Saved passages** opens both records with import and export tools.
+The opening page shows the voyage and the last port separately. **Saved** uses your local date and time. **UTC** is the ship’s clock in 1936. A manual save can predate a completed job. Older files without a timestamp say **Save time unavailable**. Exporting an existing slot preserves its date, even if you open it in a different time zone.
+
+**New freight log** starts a fresh account. Your previous port checkpoint remains available until you settle or release a new order. **Saved passages** opens both records with import and export tools.
 
 When an order is active, **P → Exit to viewer** lets you save before leaving. **Save and exit** replaces the voyage slot. If the browser declines the write, the game stays open so you can export a copy. **Leave without saving** preserves both previous saves.
 

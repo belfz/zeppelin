@@ -109,6 +109,16 @@
     700 18px/1.26 Georgia,
     serif;
 }
+#logbook .save-record .save-time,
+#logbook .bookmarks .save-time {
+  display: block;
+  margin-top: 5px;
+  color: #b7e5d9;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 650;
+  white-space: normal;
+}
 @media (max-width: 530px) {
   #logbook .bookmarks {
     gap: 5px;

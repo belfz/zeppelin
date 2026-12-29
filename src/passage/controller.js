@@ -36,6 +36,7 @@ export function passageControl({
   ambience,
   flight,
   setMode,
+  setView,
   closeMenus,
   touch,
   camera,
@@ -73,7 +74,7 @@ export function passageControl({
   book.setAttribute('aria-label', 'Captain’s log')
   const pause = document.createElement('button')
   pause.id = 'halt'
-  pause.title = 'Pause passage (P)'
+  pause.title = 'Pause passage (Esc or P)'
   pause.setAttribute('aria-label', 'Pause passage')
   pause.innerHTML =
     '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
@@ -116,14 +117,18 @@ export function passageControl({
   const shortcuts = $('#to-helm')
   const quay = $('#quay')
   const help = $('dialog')
+  let resumeLook = false
+  walk.onEscape = () => {
+    if (trip && !book.open && !help.open && !loadingBay.active && $('#list').hidden)
+      show('pause')
+  }
   help.addEventListener('close', () => {
     if (!page) pauseClock(false)
   })
 
   function release() {
     keys.clear()
-    walk.keys.clear()
-    walk.stick.set(0, 0)
+    walk.clearInput()
     walk.releaseMouse()
     closeMenus()
   }
@@ -147,6 +152,8 @@ export function passageControl({
     release()
   }
   function show(next) {
+    if (next === 'pause' && page !== 'files' && page !== 'leaving' && page !== 'abandon')
+      resumeLook = walk.active && walk.looking
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
     page = next
@@ -250,7 +257,10 @@ export function passageControl({
       if (saved) {
         const valid = cabin.restore(saved.cabin)
         if (saved.cabin.mode === 'office') return show('dispatch')
-        if (saved.cabin.mode === 'helm') helm()
+        if (saved.cabin.mode === 'helm') {
+          helm()
+          if (saved.cabin.camera) setView(saved.cabin.camera)
+        }
         trip.clock.disconnect()
         if (!valid) report('Position obstructed · Returned to pilots’ cabin')
         else report('Voyage resumed · ' + (trip.job?.id || ports[trip.port].name), 2.3)
@@ -328,7 +338,12 @@ export function passageControl({
   }
   quay.onclick = atMast
   function command(action) {
+    if (action === 'camera') {
+      if (trip.helm) setView(walk.active ? 'exterior' : 'interior')
+      return
+    }
     if (action === 'leave') {
+      if (!walk.active) setView('interior')
       standDown()
       release()
       if (!touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
@@ -352,7 +367,9 @@ export function passageControl({
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
     if (page === 'practice' && trip) return show('pause')
+    const recapture = page === 'pause' && resumeLook
     fold()
+    if (recapture) walk.lookAround()
   }
   book.oncancel = (e) => {
     e.preventDefault()
@@ -447,13 +464,25 @@ export function passageControl({
     trip.clock.disconnect()
     if (document.hidden) {
       keys.clear()
-      walk.keys.clear()
+      walk.clearInput()
+      walk.releaseMouse()
     }
   })
 
   function keydown(event) {
     if (loadingBay.keydown(event)) return true
     const code = event.code
+    if (trip && code === 'Escape') {
+      // Handle the key here before a native dialog cancel can close the
+      // newly opened menu. The location picker owns its own first Escape.
+      if (!book.open && !$('#list').hidden) return false
+      event.preventDefault()
+      if (!event.repeat) {
+        if (book.open) cancel()
+        else show('pause')
+      }
+      return true
+    }
     if (book.open) {
       if (!event.repeat && page === 'chart') {
         const name = { KeyC: 'plot', KeyB: 'bridge', KeyI: 'find-board' }[code]
@@ -473,6 +502,11 @@ export function passageControl({
       return true
     }
     if (!trip) return false
+    if (code === 'Tab' && walk.looking) {
+      event.preventDefault()
+      walk.releaseMouse()
+      return true
+    }
     if (!event.repeat && panel.keydown(code)) return true
     if (code === 'KeyK' && trip.phase === 'berth') {
       if (!event.repeat) atMast()
@@ -591,7 +625,7 @@ export function passageControl({
       chart(book.querySelector('canvas'), a, nav.ground)
       chartReadings(book, trip, nav)
     }
-    if (trip.helm) draw(trip, nav)
+    if (trip.helm) draw(trip, nav, walk.active)
     quay.hidden = trip.phase !== 'berth' || (byHoist() && !!loadingProblem(trip))
     if (!quay.hidden) {
       const label = !trip.job

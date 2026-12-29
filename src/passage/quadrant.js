@@ -64,10 +64,12 @@ export function quadrant(panel, command) {
         ${lever('rise', '+', '↑', 'Climb')}</div>
       <div class="detents"><button data-order="altitude"><kbd>J</kbd><span data-value="holdAltitude"></span></button></div>
     </div>
-    <div class="bridge-line"><span data-value="velocity"></span>
+    <div class="bridge-line"><button data-order="camera"><kbd>1</kbd><span>Exterior</span></button>
+      <span data-value="velocity"></span>
       <span data-value="offset"></span><span data-value="tank"></span><button data-order="leave"><kbd>E</kbd>Walk</button>
     </div>`
   const keys = helmInput(panel)
+  const camera = panel.querySelector('[data-order=camera]')
   const fields = Object.fromEntries(
     [...panel.querySelectorAll('[data-value]')].map((e) => [e.dataset.value, e]),
   )
@@ -88,7 +90,9 @@ export function quadrant(panel, command) {
     const order = e.target.closest('[data-order]')?.dataset.order
     if (order) command(order)
   }
-  function draw(trip, nav) {
+  function draw(trip, nav, inside) {
+    print(camera.firstElementChild, inside ? '1' : '3')
+    print(camera.lastElementChild, inside ? 'Exterior' : 'Bridge')
     const a = trip.ship
     const base = Math.round(a.heading / 5) * 5
     scale.setAttribute('transform', 'translate(' + ((base - a.heading) * 5.4).toFixed(2) + ' 0)')
