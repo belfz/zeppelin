@@ -196,7 +196,7 @@ export class Ambience {
     }
   }
 
-  update(listener, ship, exterior) {
+  update(listener, ship, exterior, moored = false) {
     if (!this.audible || !this.frame) return
     const now = this.context.currentTime
     if (now < this.nextUpdate) return
@@ -204,7 +204,7 @@ export class Ambience {
     const mix = exterior
       ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .62, frame: 0 }
       : cabinMix(listener, this.hubs)
-    const load = ship ? ship.rpm : 1
+    const load = moored ? 0 : (ship?.rpm ?? 1)
     this.revs.setTargetAtTime(ship ? 0.51 + load * 0.56 : 1, now, 0.23)
     this.engine.setTargetAtTime(mix.engine * load, now, 0.28)
     this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)

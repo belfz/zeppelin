@@ -1,3 +1,5 @@
+import './propeller-test.mjs'
+import { verifyTail } from './tail-test.mjs'
 import './departure-test.mjs'
 import './passage-test.mjs'
 import './compression-test.mjs'
@@ -101,6 +103,7 @@ verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)
 verifyScout(nav, gltf, glb)
+verifyTail(nav, gltf, glb)
 verifyRaids(nav)
 verifyJumps(nav)
 const hubs = gltf.nodes
@@ -195,6 +198,12 @@ for (const [name, texture] of Object.entries({
   'Cast enamel': 'ceramic',
   'Glazed ivory': 'ceramic',
   'Varnished walnut': 'walnut',
+  'Helm mahogany': 'quarter-cut',
+  Teak: 'quarter-cut',
+  'Helm Bakelite': 'phenolic',
+  'Flight deck ivory': 'coachpaint',
+  'Patinated brass': 'gunmetal',
+  'Fluted rubber': 'ribbed-sole',
 })) {
   const { pbrMetallicRoughness: pbr, normalTexture, extras } = gltf.materials.find((m) => m.name === name)
   assert.ok(extras.repeat_m.length === 2 && extras.repeat_m.every((m) => m > 0))
@@ -202,6 +211,19 @@ for (const [name, texture] of Object.entries({
   assert.equal(imageName(pbr.metallicRoughnessTexture), texture + '-mr')
   if (texture !== 'polish') assert.equal(imageName(normalTexture), texture + '-normal')
   if (!['satin', 'polish', 'ceramic'].includes(texture)) assert.equal(imageName(pbr.baseColorTexture), texture)
+}
+const consoleMesh = gltf.meshes.find(m => m.name === 'Helm consoles and binnacles')
+assert.ok(consoleMesh.primitives.length <= 12, 'batch the static control car fittings')
+for (const part of consoleMesh.primitives) {
+  const m = gltf.materials[part.material]
+  if (!m.normalTexture) continue
+  assert.ok(part.attributes.COLOR_0 !== undefined, 'missing local recess shading on ' + m.name)
+  assert.ok(part.attributes.TEXCOORD_0 !== undefined, 'missing physical UVs on ' + m.name)
+}
+for(const name of ['Helm rudder wheel','Helm elevator wheel']) {
+  const mesh = gltf.meshes.find(m => m.name === name)
+  const grips = mesh.primitives.find(part => gltf.materials[part.material].name === 'Helm mahogany')
+  assert.ok(grips.attributes.COLOR_0 !== undefined, 'missing grip wear on ' + name)
 }
 // Opposite washrooms must share each detailed fixture, including its baked shading.
 const library = gltf.nodes.find((n) => n.name === 'Library shelves')

@@ -16,6 +16,28 @@ export function shipShadows(renderer, ship) {
   const blockers = new T.Scene()
   const stats = { projections: 0 }
   const projections = {}
+  // Keep the four leaves out of the fixed joins. Combine their material
+  // groups in hinge space once, so steering only changes four transforms.
+  const leaves = []
+  for (const root of ship.children) {
+    if (!root.userData.tailSurface) continue
+    const proxy = new T.Group()
+    proxy.position.copy(root.position)
+    if (root.isMesh) proxy.add(new T.Mesh(root.geometry, opaque))
+    else depthBatches(root, proxy, opaque, () => true)
+    blockers.add(proxy)
+    leaves.push({ root, proxy })
+  }
+  function steer() {
+    let dirty = false
+    for (const { root, proxy } of leaves) {
+      // 0.3° is ~4 cm at the tip, less than one broad-map texel.
+      if (Math.abs(root.quaternion.dot(proxy.quaternion)) > 0.9999965) continue
+      proxy.quaternion.copy(root.quaternion)
+      dirty = true
+    }
+    return dirty
+  }
   function region(name, width, height, centre, extent, bias) {
     const scale = Math.min(1, renderer.capabilities.maxTextureSize / width)
     const depth = new T.DepthTexture(width * scale, height * scale)
@@ -40,7 +62,11 @@ export function shipShadows(renderer, ship) {
     const tolerance = name === 'hull' ? 0.000007 : 0.00000075
     function render(direction, manual, near = true) {
       if (!structure) rebuild()
+      // The broad map draws first. The fine maps for the enclosed bridge
+      // and saloon can keep their independent light-direction caches.
+      const deflected = name === 'hull' && steer()
       if (
+        !deflected &&
         revision === generation &&
         manual === lastManual &&
         last.distanceToSquared(direction) < (near ? tolerance : 0.0027)
@@ -101,7 +127,7 @@ export function shipShadows(renderer, ship) {
       structure = new Set(
         ship.children.filter(({ userData }) => !userData.consignment && !userData.accessPart),
       )
-      depthBatches(ship, fixed, opaque, (root) => structure.has(root))
+      depthBatches(ship, fixed, opaque, (root) => structure.has(root) && !root.userData.tailSurface)
     }
     generation++
     depthBatches(ship, moving, opaque, (root) => !structure.has(root))

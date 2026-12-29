@@ -1,4 +1,5 @@
 import { loadArt } from './passage/load-art.js'
+import { propellers } from './propellers.js'
 import { boarding } from './boarding.js'
 import { cabinMirror } from './cabin-mirror.js'
 import * as T from 'three'
@@ -123,6 +124,13 @@ export async function makeWorld(renderer, progress) {
     if ((m.userData.loungeReflection && !m.defines.ENCLOSED) || m.name === 'Panorama glass')
       lounge.materials.add(m)
     if ((m.defines.HELM && m.metalness >= 0.15) || m.name === 'Bridge glass') helm.materials.add(m)
+    if (m.name === 'Instrument crystal') {
+      // The crystal is outside the opaque needle and its recessed card.
+      // Reflect the windows in the same local probe as the bezel.
+      helm.materials.add(m)
+      m.depthWrite = false
+      m.forceSinglePass = true
+    }
     if (m.name === 'Glazing') m.envMapIntensity = 1.6
     if (m.name === 'Panorama glass' || m.name === 'Bridge glass') {
       m.depthWrite = false
@@ -187,6 +195,7 @@ export async function makeWorld(renderer, progress) {
     invalidate()
   }
   assignLayers(ship)
+  const spin = propellers(rotors)
   const signals = runningLights(ship)
   const transfers = ship.getObjectByName('Helm_navigation_chart').material
   transfers.emissiveMap = transfers.map
@@ -315,7 +324,6 @@ export async function makeWorld(renderer, progress) {
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample, shipState, openAir = 0) {
-    const rpm = shipState?.rpm ?? 1
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
     transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
@@ -353,7 +361,7 @@ export async function makeWorld(renderer, progress) {
     }
     backdrop.position.copy(camera.position)
     reflectCabin(mode, camera)
-    for (const rotor of rotors) rotor.rotation.x += dt * 2.85 * rpm
+    spin(dt, shipState, nav.access.moored)
     if (mode === 'cutaway') {
       for (const node of panels)
         node.visible = node.name.endsWith('Port') ? camera.position.z < 0 : camera.position.z >= 0

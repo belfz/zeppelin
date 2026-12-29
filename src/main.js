@@ -493,7 +493,7 @@ async function start() {
     } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, passage.blocked ? 0 : dt)
-      ambience.update(walk, passage.trip?.ship, onField() ? camera.position : null)
+      ambience.update(walk, passage.trip?.ship, onField() ? camera.position : null, world.nav.access.moored)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const ready = available()
       if (touch) {
