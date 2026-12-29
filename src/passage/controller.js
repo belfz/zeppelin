@@ -1,3 +1,5 @@
+import { serviceStation } from './service.js'
+import { changePassage } from './gyropilot.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
@@ -69,6 +71,17 @@ export function passageControl({
   const { keys, draw } = quadrant(consolePanel, command)
   const beacon = approachDisplay(dock, command, touch)
   let trip, relief, terrain, chart, page, preview, message, until, lastChart, loading
+  const panel = serviceStation({
+    world,
+    walk,
+    touch,
+    parent: dock,
+    audio,
+    report,
+    release,
+    setMode,
+    trip: () => trip,
+  })
   const patch = { from: 'seeburg', weather: 'calm' }
   const routeName = $('#route-card strong'),
     clock = $('#route-card span'),
@@ -175,6 +188,7 @@ export function passageControl({
     if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop }
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
+    panel.mount(freight)
     gearArt.dock(freight)
     access.express(freight)
     access.apply(freight, 5, {})
@@ -205,6 +219,7 @@ export function passageControl({
     fold()
     if (trip.kind === 'freight') gearArt.sync(null)
     gearArt.dock(false)
+    panel.mount(false)
     access.express(false)
     trip = null
     displayGame(false)
@@ -290,6 +305,7 @@ export function passageControl({
     if (action === 'viewer') return exit()
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
+    if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'surrender' && surrender(trip)) {
       gearArt.sync(trip.freight)
@@ -358,6 +374,7 @@ export function passageControl({
       return true
     }
     if (!trip) return false
+    if (!event.repeat && panel.keydown(code)) return true
     if (code === 'KeyK' && trip.phase === 'berth') {
       if (!event.repeat) atMast()
       return true
@@ -400,11 +417,14 @@ export function passageControl({
     )
   }
   function interact() {
+    if (panel.interact(trip)) return
     if (byHoist()) return loadingBay.open(trip)
     return helm()
   }
   function prompt() {
     if (byHoist()) return 'Operate hoist'
+    const action = panel.prompt(trip)
+    if (action) return action
     if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
   }
   function beforeFrame(time) {
@@ -505,6 +525,7 @@ export function passageControl({
           : null
     const hint = trip.realSeconds < until ? message : casting || (trip.port ? '' : caution)
     const final = beacon.draw(trip, nav, trip.realSeconds < until ? message : '')
+    panel.update(trip, final)
     notice.hidden = !hint || final
     if (hint) print(notice, hint)
   }

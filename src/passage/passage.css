@@ -502,3 +502,20 @@
     margin-block: 5px;
   }
 }
+
+#logbook .scenario {
+  margin: 0 0 15px;
+}
+#logbook .scenario button {
+  padding: 8px 12px;
+  flex: auto;
+}
+@media (max-width: 540px) {
+  #logbook .scenario button {
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+  #logbook:has(.scenario) .strip {
+    display: none;
+  }
+}

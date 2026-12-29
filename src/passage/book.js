@@ -35,9 +35,9 @@ export function chartPage(trip) {
     <h2>${ports[trip.from].name} → ${ports[trip.to].name}</h2>
     ${map}
     <div class="numbers" id="chart-fix"></div>
-    <p>The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.</p>
+    <p>${trip.ship.gyro ? 'The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.' : 'The gyropilot has lost power. Steer by hand toward the suggested heading, or visit Forward service to repair it.'}</p>
     <div class="foot">${button('close', 'Fold chart')}
-      ${trip.helm ? button('plot', 'Set heading &nbsp; C', 'gold') : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
+      ${trip.helm ? (trip.ship.gyro ? button('plot', 'Set heading &nbsp; C', 'gold') : button('close', 'Steer by hand', 'gold')) : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
 }
 export function chartFix(trip) {
   const nav = trip.fix
@@ -72,6 +72,7 @@ export function pausePage(trip) {
       <b>T</b> Chart · <b>P</b> Pause · <b>Esc</b> Cursor</p></div>
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
+    ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
     <div class="foot">${button('viewer', 'Exit to viewer')}${button('practice', 'New passage')}
       ${!end ? button('close', 'Resume', 'gold') : button('start', 'Fly again', 'gold')}</div>`
 }

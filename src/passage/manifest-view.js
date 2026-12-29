@@ -1,3 +1,4 @@
+import { passages } from './gyropilot.js'
 import { clockTime, distance, duration } from './readings.js'
 import { button, map } from './book.js'
 import { quotation, offers, stowageProblem } from './logistics.js'
@@ -31,6 +32,13 @@ export function dispatchPage(trip) {
       map +
       `
     <p>300 km via Silver Pass · Load at S04 · Paid on capture · No deadline</p>
+    <div class="selector scenario" role="group" aria-label="Passage conditions">
+      ${Object.entries(passages)
+        .map(([key, option]) =>
+          button('scene-' + key, option.name, key === trip.scenario ? 'chosen' : ''),
+        )
+        .join('')}
+    </div>
     <div class="bids">${Object.keys(offers)
       .map((k) => bid(trip, k))
       .join('')}</div>
@@ -52,7 +60,7 @@ export function dispatchPage(trip) {
      <b>${request.fee} ℳ</b>
      ${trip.freight.map((f) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + '</span>').join('')}
     </article>
-    <p>${stage}</p>
+    <p>${passages[trip.scenario].name} · ${stage}</p>
     <div class="foot">${inspect}${!trip.sealed ? button('hatch', 'Freight hatch', problem ? 'gold' : '') : ''}
     ${!problem ? button('bridge', 'Take the helm', 'gold') : ''}</div>`
   )

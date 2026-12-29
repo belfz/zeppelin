@@ -1,3 +1,4 @@
+import { dockService } from './gyropilot.js'
 import { otherPort } from './route.js'
 import { matches } from './logistics.js'
 import { alongside } from './mooring.js'
@@ -28,6 +29,7 @@ function validate(run, id) {
 function unload(run, job) {
   run.freight = run.freight.filter((item) => !job.manifest.includes(item.id))
   run.job = null
+  dockService(run)
   run.from = run.port
   run.to = otherPort(run.from)
   run.miss = ''
@@ -58,6 +60,9 @@ export function settle(run, id) {
     metres: run.distance,
     passes: run.passes,
     fee: job.fee,
+    scenario: run.scenario,
+    fuse: run.gyropilot.state,
+    sparesUsed: run.gyropilot.used,
     opening: run.balance,
     balance: run.balance + job.fee,
   }
