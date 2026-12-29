@@ -1,10 +1,16 @@
 import { landmarks } from './landmarks.js'
 import { angle, clamp, deg, route } from './route.js'
 
-const width = 1344,
-  height = 336
-const x = (s) => 72 + s / 250
-const y = (t) => 168 + t / 250
+// Include the full 22 km turn-back allowance past either terminal, with
+// enough paper remaining for the marker at the very edge of the chart.
+export const width = 1344,
+  height = 336,
+  metresPerPixel = 275
+const x = (s) => width / 2 + (s - route.length / 2) / metresPerPixel
+const y = (t) => height / 2 + t / metresPerPixel
+export function chartPosition(ship) {
+  return { x: x(ship.s), y: y(ship.t), angle: angle(ship.heading - route.course) * deg }
+}
 
 // Print a hill-shaded strip chart from the exact terrain posts once.
 // Subsequent fixes only copy the sheet and draw the moving compass rose.
@@ -16,8 +22,8 @@ export function stripChart({ elevation, waterline }) {
   const sheet = p.createImageData(width, height)
   for (let j = 0, k = 0; j < height; j++)
     for (let i = 0; i < width; i++, k += 4) {
-      const s = (i - 72) * 250,
-        t = (j - 168) * 250
+      const s = route.length / 2 + (i - width / 2) * metresPerPixel,
+        t = (j - height / 2) * metresPerPixel
       const h = elevation(s, t)
       const water = waterline(s, t) < 80
       const slope = elevation(s + 260, t + 260) - elevation(s - 260, t - 260)
@@ -82,9 +88,12 @@ export function stripChart({ elevation, waterline }) {
   p.textAlign = 'left'
   p.font = 'bold 16px monospace'
   p.fillText('BODENSEE   /   ALPENPOST     ·     1936', 42, 45)
-  p.fillText('0      25      50 km', 47, 304)
-  p.fillRect(50, 278, 200, 2)
-  for (let s = 0; s <= 200; s += 100) p.fillRect(50 + s, 274, 2, 10)
+  p.fillRect(50, 278, 50000 / metresPerPixel, 2)
+  for (const km of [0, 25, 50]) {
+    const u = 50 + (km * 1000) / metresPerPixel
+    p.fillRect(u, 274, 2, 10)
+    p.fillText(km + (km === 50 ? ' km' : ''), u - 5, 304)
+  }
   p.translate(1260, 265)
   p.rotate((90 - route.course) * deg)
   p.beginPath()
@@ -97,7 +106,7 @@ export function stripChart({ elevation, waterline }) {
   p.textAlign = 'center'
   p.fillText('N', 0, -34)
 
-  return (canvas, ship) => {
+  return (canvas, ship, ground) => {
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height
@@ -105,9 +114,32 @@ export function stripChart({ elevation, waterline }) {
     const c = canvas.getContext('2d')
     c.drawImage(page, 0, 0)
     if (!ship) return
+    const point = chartPosition(ship)
     c.save()
-    c.translate(x(ship.s), y(ship.t))
-    c.rotate(angle(ship.heading - route.course) * deg)
+    c.beginPath()
+    c.rect(14, 14, width - 28, height - 28)
+    c.clip()
+    c.translate(point.x, point.y)
+    // Fifteen voyage minutes of present ground velocity. A heading change
+    // or a new wind changes the projection, never the existing fix.
+    if (ground?.track != null) {
+      const dx = (ground.s * 900) / metresPerPixel,
+        dy = (ground.t * 900) / metresPerPixel
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.lineTo(dx, dy)
+      c.strokeStyle = '#fff5db'
+      c.lineWidth = 8
+      c.stroke()
+      c.strokeStyle = '#006757'
+      c.lineWidth = 4
+      c.stroke()
+      c.beginPath()
+      c.arc(dx, dy, 5, 0, Math.PI * 2)
+      c.fillStyle = '#006757'
+      c.fill()
+    }
+    c.rotate(point.angle)
     c.fillStyle = '#163743'
     c.strokeStyle = '#fff6dc'
     c.lineWidth = 3.5

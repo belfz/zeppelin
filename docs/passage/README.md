@@ -10,6 +10,16 @@ Start in Seeburg with a beam wind. Over the first minute the bow holds 122° tru
 
 ![Bridge in a crosswind](outbound.jpg)
 
+### Read the chart table
+
+Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index below it tracks your altitude against the terrain along the centre of the corridor. Mountains off that line can be higher.
+
+Use **E** or tap **Read the chart** for a closer look. The green line shows where your current ground speed and track would take you in 15 voyage minutes. Check the difference between track and heading when the wind picks up. The ship keeps moving while the chart is open. At the mast, the same shelf opens the freight office.
+
+| The plotting carriage | Return crossing |
+| --- | --- |
+| ![Position, heading and height](shelf.jpg) | ![Track and bearing in a beam wind](home-chart.jpg) |
+
 | Control | At the wheel |
 | --- | --- |
 | W / S | Raise or lower the engine order. At zero continue reducing to go astern. |

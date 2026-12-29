@@ -19,6 +19,7 @@ import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
 import { countryside } from './terrain.js'
 import { stripChart } from './chart.js'
+import { plotter } from './plotter.js'
 import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
@@ -80,7 +81,7 @@ export function passageControl({
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const beacon = approachDisplay(dock, command, touch)
-  let trip, relief, terrain, chart, page, preview, message, until, lastChart, loading
+  let trip, relief, terrain, chart, table, page, preview, message, until, lastChart, loading
   const panel = serviceStation({
     world,
     walk,
@@ -171,8 +172,10 @@ export function passageControl({
       book.showModal()
     }
     const canvas = book.querySelector('canvas.strip')
-    if (canvas) chart?.(canvas, next === 'practice' ? null : trip?.ship)
+    if (canvas)
+      chart?.(canvas, next === 'practice' ? null : trip?.ship, next === 'chart' ? trip.fix.ground : null)
     if (next === 'chart') {
+      audio.sound('paper')
       lastChart = trip.steps
       $('#chart-fix').innerHTML = chartFix(trip)
     }
@@ -215,6 +218,7 @@ export function passageControl({
     dock.hidden = pause.hidden = !enabled
     sail.hidden = $('#clock-toggle').hidden = enabled
     terrain.root.visible = enabled
+    table.active(enabled)
     $('#berth').disabled = $('#hoist').disabled = enabled
     scene.updateMatrixWorld()
   }
@@ -413,6 +417,7 @@ export function passageControl({
         terrain = countryside(scene, data, renderer)
         terrain.root.visible = false
         chart = stripChart(data)
+        table = plotter(world.ship, nav, data, chart)
         relief = data
       }
       if (!flight.active && !flight.raid && !help.open) show('practice')
@@ -494,12 +499,15 @@ export function passageControl({
   function interact() {
     if (panel.interact(trip)) return
     if (byHoist()) return loadingBay.open(trip)
+    if (table.aimed(walk)) return show('chart')
     return helm()
   }
   function prompt() {
     if (byHoist()) return 'Operate hoist'
     const action = panel.prompt(trip)
     if (action) return action
+    if (trip && !trip.helm && table.aimed(walk))
+      return trip.phase === 'berth' ? 'Freight office' : 'Read the chart'
     if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
   }
   function beforeFrame(time) {
@@ -552,6 +560,7 @@ export function passageControl({
     const nav = trip.fix
     const a = trip.ship
     rig(a)
+    table.update(a)
     terrain.update(a, sky, trip.realSeconds, trip.elapsed)
     rope(trip, terrain.root.quaternion)
     cameraRun.update(trip)
@@ -559,7 +568,7 @@ export function passageControl({
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
-      chart(book.querySelector('canvas'), a)
+      chart(book.querySelector('canvas'), a, nav.ground)
       $('#chart-fix').innerHTML = chartFix(trip)
     }
     if (trip.helm) draw(trip, nav)

@@ -37,7 +37,8 @@ export function chartPage(trip) {
     ${map}
     <div class="numbers" id="chart-fix"></div>
     ${trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
-    <p>${trip.ship.gyro ? 'The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.' : 'The gyropilot has lost power. Steer by hand toward the suggested heading, or visit Forward service to repair it.'}</p>
+    <p>The arrow points along the bow. The green line projects 15 minutes on this ground track.</p>
+    <p>${trip.ship.gyro ? 'Heading hold keeps the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.' : 'The gyropilot has lost power. Steer by hand toward the suggested heading, or visit Forward service to repair it.'}</p>
     <div class="foot">${button('close', 'Fold chart')}
       ${trip.helm ? (trip.ship.gyro ? button('plot', 'Set heading &nbsp; C', 'gold') : button('close', 'Steer by hand', 'gold')) : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
 }
