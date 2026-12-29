@@ -160,6 +160,42 @@
 #logbook .selector button {
   flex: 1;
 }
+#logbook .voyage-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+#logbook .voyage-options button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  text-align: left;
+  align-items: center;
+  padding: 10px 14px;
+}
+.voyage-options button::after {
+  content: '';
+  grid-area: 1 / 2 / span 3;
+  width: 36px;
+  height: 21px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 11px 50%, #ecf1f3 7px, transparent 8px) #445462;
+}
+.voyage-options [aria-checked='true']::after {
+  background: radial-gradient(circle at 25px 50%, #123334 7px, transparent 8px) #95e3d5;
+}
+.voyage-options strong {
+  color: #f7d8a2;
+  font-size: 13px;
+}
+#logbook .voyage-options small {
+  color: #c6d6dc;
+  font-size: 12px;
+  font-weight: 580;
+  letter-spacing: normal;
+  text-transform: none;
+}
 #logbook button.chosen {
   color: #95e3d5;
   border-color: #94dbcaad;

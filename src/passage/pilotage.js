@@ -17,7 +17,7 @@ export function arrivalEstimate(run, nav) {
   const seconds = (forward - Math.sqrt(reach)) / ground.speed
   if (chartEdge({ s: run.ship.s + ground.s * seconds, t: run.ship.t + ground.t * seconds }) <= 0)
     return null
-  return seconds / route.compression
+  return run.compression === false ? seconds : seconds / route.compression
 }
 
 // Each viewing point belongs to a feature of the relief, in metres in
@@ -92,7 +92,7 @@ export function chartWatch(run, nav) {
     ]
   const view = lookout(run, nav)
   const title =
-    run.kind === 'freight' && run.rate === route.compression
+    run.kind === 'freight' && (run.rate === route.compression || run.compression === false)
       ? 'Approach bell · ~' + duration(eta) + ' in real time'
       : 'On this track'
   const note = view

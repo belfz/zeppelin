@@ -26,7 +26,7 @@ import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
 import { clockTime, distance, print } from './readings.js'
-import { chartReadings, chartPage, pausePage, training } from './book.js'
+import { chartReadings, chartPage, pausePage, toggleOption, training } from './book.js'
 import './passage.css'
 
 const $ = (selector) => document.querySelector(selector)
@@ -380,9 +380,11 @@ export function passageControl({
     cancel()
   }
   book.onclick = (e) => {
-    const action = e.target.closest('[data-action]')?.dataset.action
+    const control = e.target.closest('[data-action]')
+    const action = control?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
+    if (page === 'pause' && action === 'compression') return toggleOption(control, trip)
     if (files.action(action)) return
     if (action === 'viewer') return trip?.job ? show('leaving') : exit()
     if (page === 'leaving' && action === 'discard') return exit()

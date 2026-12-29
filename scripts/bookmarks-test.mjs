@@ -9,7 +9,10 @@ import { settle } from '../src/passage/settlement.js'
 function open(name) {
   const raw = readFileSync('docs/passage/bookmarks/' + name + '.json', 'utf8')
   const { trip, cabin, slot, savedAt } = decode(raw, { plan, nav, elevation })
-  assert.deepEqual(JSON.parse(encode(trip, cabin, slot, savedAt)), JSON.parse(raw))
+  const expected = JSON.parse(raw)
+  // These files predate the pause-menu switch, including the 1× finals.
+  expected.state.compression = true
+  assert.deepEqual(JSON.parse(encode(trip, cabin, slot, savedAt)), expected)
   return trip
 }
 

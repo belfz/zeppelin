@@ -68,6 +68,7 @@ const sailing = [
   'ship',
   'clock',
   'rate',
+  'compression',
   'fractionMs',
   'elapsed',
   'remainder',
@@ -210,7 +211,10 @@ function validateFlight(r, elevation) {
       number(a.setAltitude, 0, limits.ceiling),
     'holds',
   )
-  check(chartEdge(a) > 0 && close(r.rate, voyageRate(a)), 'chart scale')
+  check(
+    flag(r.compression) && chartEdge(a) > 0 && close(r.rate, r.compression ? voyageRate(a) : 1),
+    'chart scale',
+  )
   if (docked) {
     check(Object.keys(expected).every((k) => a[k] === expected[k]) && !a.pitchRate, 'mooring')
   } else {
@@ -464,6 +468,8 @@ export function decode(raw, { plan, elevation, nav }) {
   if (packet.version !== version)
     throw Error('Unsupported save version. Choose another file or a port checkpoint.')
   const { slot, state: r, cabin, savedAt } = packet
+  // Original v1 voyages always used automatic compression, even at 1×.
+  if (isObject(r) && !Object.hasOwn(r, 'compression')) r.compression = true
   // The player's wall clock belongs to the file, never to the flight.
   // Original v1 exports carry no timestamp and remain usable.
   check(savedAt === undefined || whole(savedAt, 0, Date.UTC(9999, 11, 31, 23, 59, 59, 999)), 'save date')
