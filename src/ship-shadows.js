@@ -39,6 +39,7 @@ export function shipShadows(renderer, ship) {
     // for every small helm movement. Keep the fine deck and cockpit threshold.
     const tolerance = name === 'hull' ? 0.000007 : 0.00000075
     function render(direction, manual, near = true) {
+      if (!structure) rebuild()
       if (
         revision === generation &&
         manual === lastManual &&
@@ -90,15 +91,20 @@ export function shipShadows(renderer, ship) {
   const fixed = new T.Group(),
     moving = new T.Group()
   blockers.add(fixed, moving)
-  const structure = new Set(
-    ship.children.filter(({ userData }) => !userData.consignment && !userData.accessPart),
-  )
-  depthBatches(ship, fixed, opaque, (root) => structure.has(root))
+  let structure
   let generation = 0
   function rebuild() {
+    // Cabin mirrors replace the original fittings with linked instances
+    // after the materials are prepared. Freeze the structure only at the
+    // first berth update or render, or both sets will cast the same shadows.
+    if (!structure) {
+      structure = new Set(
+        ship.children.filter(({ userData }) => !userData.consignment && !userData.accessPart),
+      )
+      depthBatches(ship, fixed, opaque, (root) => structure.has(root))
+    }
     generation++
     depthBatches(ship, moving, opaque, (root) => !structure.has(root))
   }
-  rebuild()
   return { projections, rebuild, stats }
 }
