@@ -214,7 +214,13 @@ for (const weather of ['calm', 'crosswind']) {
     for (const q of [r, copy(r)]) {
       assert.deepEqual(settle(q, id).receipt, receipt)
       assert.ok(settle(q, 'AL-0001').receipt)
-      assert.equal(q.balance, 480 + leg * 840)
+      assert.equal(receipt.fee, leg ? 840 : 480)
+      assert.equal(receipt.bonus, leg ? 60 : 0)
+      assert.ok(receipt.bunker > 0)
+      assert.equal(
+        q.balance,
+        q.receipts.reduce((sum, r) => sum + r.fee + r.bonus - r.bunker, 0),
+      )
     }
     console.log(
       weather,

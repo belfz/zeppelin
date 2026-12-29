@@ -8,7 +8,7 @@ Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakes
 
 ![A choice of work](choice.jpg)
 
-Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 840 ℳ together. Both ports offer the same terms. Use **T** at the mast to review the order and match IDs, destinations and positions.
+Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 420 ℳ apiece, plus 60 ℳ for a matched pair. Both ports offer the same terms. Use **T** at the mast to review the order and match IDs, destinations and positions.
 
 You start in front of the green control box beside the freight hatch. Press **E** or tap **Operate hoist**. Press **E** again to pay out the tackle and raise a case. While it's hanging, use the arrows or tap a marked bay. The bow is on the left of the plan. P is port and S is starboard. Use **R** to rotate a quarter turn if necessary. A striped rectangle means the spot is occupied.
 
@@ -52,10 +52,19 @@ The line requires full-scale motion, the approach side, closing speed 0.18–6.7
 
 The warehouse checks the order against the hold after the ship is secured. A successful delivery clears the case, stamps the receipt and credits that order once. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
 
+Fuel comes from the same clock that moves the ship. The tank holds 4,100 kg. Check **T** for the current rate and bill. Each voyage hour uses (21 + 322 × squared engine demand) kg, multiplied by 1 + payload / 30,000. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
+
+A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg of fuel. Multiply whole kilograms by 18 ℳ per hundred and round to whole marks. The [fuse exercise](maintenance.md) quotes one 18 ℳ cartridge. Fitting it on board saves 12 ℳ of yard labour. There is no deadline or separate penalty. If a valid bearing is missing, its mate earns its share without the pair bonus. A conflicting ID or damaged seal prevents a claim. Damage and physical loss are test fixtures.
+
+![Calm delivery with itemized expenses](paid.jpg)
+
+**P → Release order** returns you to the departure mast without charging or crediting the trip. The same choice appears after fuel exhaustion or leaving the chart. The yard provisions a new order with fuel and one spare on account. If operating costs exceed the fee and funds combined, the yard waives the shortfall without crediting cash. You can always take another optics job.
+
 ## Check the run
 
 - `npm test` exercises both mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
+- `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.
 - `node scripts/stowage-review.mjs` checks the linked meshes against the measured bounds, collision and work-shadow updates. `node scripts/hoist-review.mjs` checks a cancelled lift, re-entering, an invalid orientation, a complete lift, restow and release. `npm run test:working` checks the inspection hold.
 - After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. The touch run also tries an unsafe cast-off and then restows the heavy load. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
-- The preloaded optics order remains a deterministic fixture in `scripts/delivery-test.mjs`. The normal game uses the hatch. The slider and the test skid belong only to inspection. Operating expenses and disk saves come in a later layer. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.
+- The preloaded optics order remains a deterministic fixture in `scripts/delivery-test.mjs`. The normal game uses the hatch. The slider and the test skid belong only to inspection. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.

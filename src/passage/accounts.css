@@ -1,0 +1,108 @@
+#logbook .dispatch-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#logbook .dispatch-title strong {
+  color: #ffe2ae;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .terms {
+  font-size: 13px;
+  margin: 10px 0;
+  color: #ecdcbb;
+}
+#logbook .terms summary {
+  cursor: pointer;
+  min-height: 20px;
+}
+#logbook .terms summary:hover {
+  text-decoration: underline;
+}
+#logbook .quote {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0 0 11px;
+  padding: 0;
+  gap: 2px 6px;
+  align-items: center;
+  border: none;
+  font-size: 12px;
+  color: #594632;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .quote :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+  line-height: 1.45;
+  font: inherit;
+  color: inherit;
+}
+#logbook .quote dd {
+  text-align: right;
+}
+#logbook .quote :nth-last-child(-n + 2) {
+  color: #134943;
+  font-size: 15px;
+  font-weight: 850;
+}
+#logbook .invoice {
+  grid-column: 1/-1;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .invoice th {
+  text-align: left;
+  font-weight: 650;
+}
+#logbook .invoice td {
+  text-align: right;
+  font-weight: 760;
+  white-space: nowrap;
+  padding: 3px 0 3px 14px;
+}
+#logbook tr.net {
+  color: #154f45;
+  border-top: 1px dashed #7b654a;
+}
+#logbook .net td {
+  padding-top: 8px;
+}
+#logbook .total {
+  border-top: 3px double #6f5743;
+}
+#logbook .total td {
+  font:
+    bold 23px Georgia,
+    serif;
+}
+#logbook .difference {
+  grid-column: 1/-1;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6d4423;
+  font-weight: 700;
+}
+#logbook .waybill.slip {
+  row-gap: 11px;
+}
+@media (min-width: 561px) and (max-height: 900px) {
+  #logbook:has(.scenario) .strip {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  #logbook .invoice {
+    font-size: 12px;
+  }
+  #logbook .difference {
+    font-size: 12px;
+  }
+  #logbook .numbers {
+    gap: 7px;
+  }
+}

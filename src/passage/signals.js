@@ -29,7 +29,14 @@ export function signals(ambience) {
       o.connect(v).connect(master)
       o.start(now + delay)
     }
-    if (name === 'fault') {
+    if (name === 'stamp') {
+      // A spring-loaded die on the receipt. Match the recoil of .stamp.
+      knock(1.41, 0.14, 0.12)
+      knock(0.65, 0.39, 0.245)
+      ring(103, 0.122, 0.31, 0.248, 0.01, -57)
+      ring(262, 0.041, 0.19, 0.245, 0.004, -125)
+      knock(1.86, 0.125, 0.36)
+    } else if (name === 'fault') {
       // The service bell has a fast interrupter and a much smaller cup
       // than the low-pitched bells at the radio beacons.
       for (const dt of [0, 0.119, 0.243, 0.364, 0.49, 0.617]) {

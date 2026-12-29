@@ -1,3 +1,4 @@
+import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
 import { changePassage } from './gyropilot.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
@@ -6,8 +7,8 @@ import { hawser } from './hawser.js'
 import { signals } from './signals.js'
 import { approachDisplay, landingKeys } from './beacon.js'
 import { FreightRun, castTime } from './freight.js'
-import { dispatchPage, receiptPage, refusedPage } from './manifest-view.js'
-import { settle, surrender } from './settlement.js'
+import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
+import { settle, surrender, recover } from './settlement.js'
 import { ports } from './route.js'
 import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
@@ -130,6 +131,7 @@ export function passageControl({
       pause: pausePage,
       receipt: receiptPage,
       refusal: refusedPage,
+      abandon: abandonPage,
     }
     book.innerHTML = next === 'practice' ? training(patch) : render[next](trip)
     if (!book.open) {
@@ -290,7 +292,8 @@ export function passageControl({
 
   function cancel() {
     if (page === 'refusal') return
-    if (page === 'pause' && ['arrived', 'outside'].includes(trip.phase)) return
+    if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
+    if (page === 'abandon') return show('pause')
     if (page === 'practice' && trip) return show('pause')
     fold()
   }
@@ -307,6 +310,16 @@ export function passageControl({
     if (action === 'freight') return begin(true)
     if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
     if (action === 'receipt' || action === 'dispatch') return show(action)
+    if (action === 'pause' || action === 'abandon') return show(action)
+    if (action === 'recover' && recover(trip)) {
+      until = 0
+      standDown()
+      access.apply(true, 5, {})
+      gearArt.sync(trip.freight)
+      gearArt.dock(true)
+      setMode('exterior')
+      return show('dispatch')
+    }
     if (action === 'surrender' && surrender(trip)) {
       gearArt.sync(trip.freight)
       return show('dispatch')
@@ -457,13 +470,14 @@ export function passageControl({
         const { error } = settle(trip, trip.job.id)
         if (!error) {
           gearArt.sync(trip.freight)
-          audio.sound('ding')
+          audio.sound('stamp')
         }
         standDown()
         show(error ? 'refusal' : 'receipt')
       }
     }
-    if (['arrived', 'outside'].includes(trip.phase) && (!page || page === 'chart')) show('pause')
+    if (['arrived', 'outside', 'stranded'].includes(trip.phase) && (!page || page === 'chart'))
+      show('pause')
     return trip.clock
   }
   function refresh(sky) {
@@ -508,15 +522,17 @@ export function passageControl({
         (trip.port ? '×   ·   Freight' : '×   ·   Chart'),
     )
     const caution =
-      chartEdge(a) < 8500
-        ? 'Edge of chart · Steer back toward ' + nav.destination.name
-        : trip.assisting
-          ? 'Rising ground · Reserve lift assisting'
-          : nav.past
-            ? 'Past the mast · Plot a return bearing'
-            : Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
-              ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
-              : ''
+      trip.fuel < reserveKg
+        ? 'Low fuel · ' + Math.ceil(trip.fuel) + ' kg · Pause to recover'
+        : chartEdge(a) < 8500
+          ? 'Edge of chart · Steer back toward ' + nav.destination.name
+          : trip.assisting
+            ? 'Rising ground · Reserve lift assisting'
+            : nav.past
+              ? 'Past the mast · Plot a return bearing'
+              : Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
+                ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
+                : ''
     const casting =
       trip.phase === 'circuit'
         ? 'Going around · Return to the approach'

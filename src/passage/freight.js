@@ -1,3 +1,4 @@
+import { consume } from './accounts.js'
 import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
 import { Crossing } from './crossing.js'
@@ -151,6 +152,7 @@ export class FreightRun extends Crossing {
     if (!this.helm) this.openDeckSeconds += dt
     const a = this.ship
     const { s, t } = a
+    const underway = !this.port
     if (this.phase === 'casting') {
       turnAtMast(a, this.from, this.phaseTime, dt)
       if (this.phaseTime >= castTime) {
@@ -175,6 +177,7 @@ export class FreightRun extends Crossing {
       this.job.captured = this.clock.utcMs
       this.ship.gyro = ['healthy', 'powered'].includes(this.gyropilot.state)
     }
+    if (underway) consume(this, voyage)
     this.distance += Math.hypot(a.s - s, a.t - t)
     this.rate = voyageRate(a)
   }

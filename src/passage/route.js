@@ -80,9 +80,12 @@ export class Passage {
 
   advance(seconds, step) {
     if (this.paused || !(seconds > 0) || !Number.isFinite(seconds)) return
-    this.remainder += seconds
-    while (this.remainder >= tick - 1e-10 && !this.paused) {
-      this.remainder -= tick
+    // Count ticks once. Repeatedly subtracting 1/60 from a long interval
+    // can lose an entire tick, enough to move a fault or a meter reading.
+    const accumulated = this.remainder + seconds
+    const frames = Math.floor((accumulated + 1e-10) / tick)
+    this.remainder = Math.max(0, accumulated - frames * tick)
+    for (let frame = 0; frame < frames && !this.paused; frame++) {
       this.steps++
       const voyageSeconds = tick * this.rate
       this.elapsed += voyageSeconds

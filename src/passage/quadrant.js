@@ -1,3 +1,4 @@
+import { reserveKg } from './accounts.js'
 import { helmInput } from './helm.js'
 import { angle, clamp, wrap } from './route.js'
 import { degrees, kmh, print, side } from './readings.js'
@@ -64,7 +65,7 @@ export function quadrant(panel, command) {
       <div class="detents"><button data-order="altitude"><kbd>J</kbd><span data-value="holdAltitude"></span></button></div>
     </div>
     <div class="bridge-line"><span data-value="velocity"></span>
-      <span data-value="offset"></span><button data-order="leave"><kbd>E</kbd>Walk</button>
+      <span data-value="offset"></span><span data-value="tank"></span><button data-order="leave"><kbd>E</kbd>Walk</button>
     </div>`
   const keys = helmInput(panel)
   const fields = Object.fromEntries(
@@ -105,6 +106,11 @@ export function quadrant(panel, command) {
     print(fields.course, degrees(nav.course))
     print(fields.velocity, kmh(nav.ground.speed) + ' km/h ground')
     print(fields.offset, nav.past ? 'Past mast' : side(nav.cross))
+    fields.tank.hidden = trip.fuel == null
+    if (!fields.tank.hidden) {
+      fields.tank.classList.toggle('low', trip.fuel < reserveKg)
+      print(fields.tank, Math.round(trip.fuel) + ' kg fuel')
+    }
     print(fields.airspeed, kmh(a.airspeed))
     print(fields.order, kmh(a.order) + ' km/h')
     print(fields.altitude, Math.round(a.altitude))

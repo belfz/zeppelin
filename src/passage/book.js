@@ -1,3 +1,4 @@
+import { flow, fuelCharge } from './accounts.js'
 import { clockTime, degrees, distance, duration, kmh, side } from './readings.js'
 import { otherPort, ports } from './route.js'
 
@@ -35,6 +36,7 @@ export function chartPage(trip) {
     <h2>${ports[trip.from].name} → ${ports[trip.to].name}</h2>
     ${map}
     <div class="numbers" id="chart-fix"></div>
+    ${trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
     <p>${trip.ship.gyro ? 'The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.' : 'The gyropilot has lost power. Steer by hand toward the suggested heading, or visit Forward service to repair it.'}</p>
     <div class="foot">${button('close', 'Fold chart')}
       ${trip.helm ? (trip.ship.gyro ? button('plot', 'Set heading &nbsp; C', 'gold') : button('close', 'Steer by hand', 'gold')) : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
@@ -51,16 +53,28 @@ export function chartFix(trip) {
     ['Steer', degrees(nav.steer)],
     ['Order', kmh(trip.ship.order) + ' km/h'],
     ['UTC', clockTime(trip.clock.utcMs)],
+    ...(trip.job
+      ? [
+          ['Tank', Math.round(trip.fuel) + ' kg'],
+          ['Fuel rate', Math.round(flow(trip.ship.rpm, trip.job.mass)) + ' kg/h'],
+          ['Fuel used', fuelCharge(trip.job.terms.fuel - trip.fuel, trip.job.terms.rates) + ' ℳ'],
+        ]
+      : []),
   ]
     .map(([k, v]) => '<div><small>' + k + '</small><strong>' + v + '</strong></div>')
     .join('')
 }
 export function pausePage(trip) {
-  const end = ['arrived', 'outside'].includes(trip.phase)
+  const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)
+  const retry = trip.job && !['secured', 'hauling'].includes(trip.phase)
+  const underway = trip.job ? trip.realSeconds - trip.job.step / 60 : trip.realSeconds
+  const away = trip.openDeckSeconds - (trip.job?.away || 0)
   return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(trip.clock.utcMs)} UTC</div>
-    <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : 'Beyond the chart'}</h2>
+    <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : trip.phase === 'stranded' ? 'Fuel exhausted' : 'Beyond the chart'}</h2>
     ${map}
-    <p>${distance(trip.distance)} flown in ${duration(trip.realSeconds)} · ${duration(trip.openDeckSeconds)} off the helm</p>
+    <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
+    ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
+    ${retry && end ? '<p>Return to the departure mast for a fresh order and full tanks at no charge.</p>' : ''}
     ${
       end
         ? ''
@@ -73,6 +87,6 @@ export function pausePage(trip) {
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
-    <div class="foot">${button('viewer', 'Exit to viewer')}${button('practice', 'New passage')}
-      ${!end ? button('close', 'Resume', 'gold') : button('start', 'Fly again', 'gold')}</div>`
+    <div class="foot">${button('viewer', 'Exit to viewer')}${retry ? button('abandon', end ? 'Recover at port' : 'Release order', end ? 'gold' : '') : button('practice', 'New passage')}
+      ${!end ? button('close', 'Resume', 'gold') : retry ? '' : button('start', 'Fly again', 'gold')}</div>`
 }
