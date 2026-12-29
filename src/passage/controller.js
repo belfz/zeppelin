@@ -612,7 +612,7 @@ export function passageControl({
                 : ''
     const casting =
       trip.phase === 'circuit'
-        ? 'Going around · Return to the approach'
+        ? 'Going around · ' + distance(trip.loop.length - trip.loop.at) + ' to handover'
         : trip.phase === 'casting'
           ? 'Under tow · ' + Math.ceil(castTime - trip.phaseTime) + ' s to handover'
           : null

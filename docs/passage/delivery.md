@@ -57,6 +57,8 @@ Use the five readings at the top. They follow the tip of the nose, 125 m ahead o
 ![Taking the line from the bridge](line.jpg)
 ![The line coming tight at Valdora](winch.jpg)
 
+**Go around** keeps the order aboard. The yard takes a circuit with a climb over the surrounding hills. The distance shown counts down to handover. The time rate eases back for each turn. When the yard releases the ship, there is about 1.1 km left to fly at 18 m/s and about 64 m to descend. The yard never takes the line for you. The extra time and fuel appear on the slip.
+
 The line requires full-scale motion, the approach side, closing speed 0.18–6.7 m/s, offset within 17 m, height within 7 m and yaw within 13°. It also checks lateral and vertical speeds of the bow. Crossing the marker alone earns nothing. A missed pass leaves the consignment aboard. There is reserve lift near terrain and no collision damage.
 
 ## At the receiving office
@@ -74,6 +76,7 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 ## Check the run
 
 - `npm test` exercises both mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
+- `node scripts/go-around-test.mjs` rejoins from 32 early and late requests including headings away from the pin, astern motion, high entries and a badly missed track. It checks every tangent, the speed of the turn, the load at handover and the manual return to the line.
 - `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.
 - `node scripts/stowage-review.mjs` checks the linked meshes against the measured bounds, collision and work-shadow updates. `node scripts/hoist-review.mjs` checks a cancelled lift, re-entering, an invalid orientation, a complete lift, restow and release. `npm run test:working` checks the inspection hold.

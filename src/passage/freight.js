@@ -1,3 +1,4 @@
+import { circuit, circuitRate, flyCircuit } from './circuit.js'
 import { record } from './journey.js'
 import { consume } from './accounts.js'
 import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
@@ -14,8 +15,6 @@ import {
   haul,
   slowAhead,
   patternHeight,
-  circuit,
-  flyCircuit,
   radioRange,
 } from './approach.js'
 import { ready, reserve } from './logistics.js'
@@ -118,8 +117,9 @@ export class FreightRun extends Crossing {
       a.order = 0
       a.holdHeading = a.holdAltitude = false
     } else if (action === 'wave') {
-      if (this.fix.range > 8000 && !this.fix.past) return 'Enter the mast area first.'
-      this.loop = circuit(a, this.to)
+      if (this.fix.range > 8000 && !this.fix.past && this.approach.along > 245)
+        return 'Enter the mast area first.'
+      this.loop = circuit(a, this.to, this.#ground)
       this.passes++
       this.miss = ''
       a.holdHeading = a.holdAltitude = false
@@ -139,7 +139,7 @@ export class FreightRun extends Crossing {
     const f = this.approach
     if (f.along < 0 && !this.miss) {
       this.miss =
-        refusal({ ...f, along: 0.01, range: Math.hypot(f.offset, f.vertical) }) ||
+        refusal({ ...f, rate: 1, along: 0.01, range: Math.hypot(f.offset, f.vertical) }) ||
         'The line was not taken.'
     } else if (f.along > 200) this.miss = ''
     if (chartEdge(a) <= 0) {
@@ -182,6 +182,6 @@ export class FreightRun extends Crossing {
     }
     if (underway) consume(this, voyage)
     this.distance += Math.hypot(a.s - s, a.t - t)
-    this.rate = voyageRate(a)
+    this.rate = this.phase === 'circuit' ? circuitRate(a, this.loop) : voyageRate(a)
   }
 }
