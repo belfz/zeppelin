@@ -29,7 +29,27 @@ export function signals(ambience) {
       o.connect(v).connect(master)
       o.start(now + delay)
     }
-    if (name === 'lock') {
+    if (name === 'fault') {
+      // The service bell has a fast interrupter and a much smaller cup
+      // than the low-pitched bells at the radio beacons.
+      for (const dt of [0, 0.119, 0.243, 0.364, 0.49, 0.617]) {
+        knock(1.84, 0.086, dt)
+        ring(1149, 0.043, 0.66, dt)
+        ring(1171, 0.018, 0.52, dt)
+        ring(2239, 0.015, 0.33, dt)
+        ring(3242, 0.012, 0.22, dt)
+      }
+    } else if (name === 'snap') {
+      knock(0.9, 0.38, 0)
+      knock(1.36, 0.18, 0.066)
+      ring(138, 0.08, 0.23, 0.004, 0.005, -60)
+    } else if (name === 'cartridge' || name === 'seat') {
+      const up = name === 'seat'
+      knock(up ? 1.26 : 1.55, 0.17, 0)
+      ring(up ? 1640 : 1260, 0.021, 0.34, 0.017)
+      ring(up ? 985 : 664, 0.029, 0.42, 0.04)
+      knock(2.4, 0.13, 0.09)
+    } else if (name === 'lock') {
       knock(0.48, 0.43, 0)
       knock(0.77, 0.39, 0.24)
       ring(73, 0.24, 0.86, 0.04, 0.027, -33)

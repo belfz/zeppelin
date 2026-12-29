@@ -1,0 +1,121 @@
+#gyro-alert {
+  position: fixed;
+  z-index: 1;
+  top: max(148px, calc(env(safe-area-inset-top) + 122px));
+  left: 3%;
+  padding: 12px;
+  color: #ffe1a5;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(160deg, #332a24ec, #14222af2);
+  border: 1px solid #efae63ba;
+  border-radius: 14px;
+  box-shadow: 0 6px 25px #070f1552;
+}
+.at-wheel #gyro-alert {
+  top: max(98px, calc(env(safe-area-inset-top) + 73px));
+}
+#gyro-alert div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+#gyro-alert i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffb13e;
+  box-shadow: 0 0 11px #ff8c35;
+}
+#gyro-alert span {
+  display: block;
+  color: #ede4cf;
+  font-size: 11px;
+  margin-top: 3px;
+}
+#gyro-alert button {
+  width: 100%;
+  margin-top: 9px;
+  background: #ffe1ac;
+  color: #162739;
+  font-size: 12px;
+  padding: 8px 11px;
+  border-radius: 9px;
+}
+#gyro-alert svg {
+  width: 15px;
+  height: 15px;
+}
+#gyro-alert #silence-fuse {
+  background: #ffffff10;
+  color: #fff4db;
+}
+#gyro-alert button:hover {
+  outline: 1px solid #ffdeb0;
+}
+#gyro-alert kbd {
+  font: inherit;
+  font-weight: 800;
+  opacity: 0.72;
+}
+#gyro-alert.at-panel span,
+#gyro-alert.noted span {
+  display: none;
+}
+#gyro-alert.noted {
+  padding: 9px 11px;
+}
+#gyro-alert.noted div {
+  font-size: 13px;
+}
+@media (max-width: 800px), (max-height: 530px) {
+  #gyro-alert {
+    top: 109px;
+    left: 12px;
+    padding: 9px;
+  }
+  .at-wheel #gyro-alert {
+    top: 70px;
+  }
+  #gyro-alert div {
+    font-size: 13px;
+  }
+  #gyro-alert button {
+    min-height: 34px;
+    font-size: 11px;
+    margin-top: 6px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 625px) and (min-height: 531px) {
+  #gyro-alert:not(.on-final) {
+    top: 167px;
+  }
+  .at-wheel #gyro-alert:not(.on-final) {
+    top: 70px;
+  }
+}
+@media (max-width: 940px), (max-height: 610px) {
+  #gyro-alert.on-final {
+    top: auto;
+    bottom: 180px;
+    padding: 7px;
+    left: 8px;
+  }
+  #gyro-alert.on-final span,
+  #gyro-alert.on-final.noted {
+    display: none;
+  }
+  #gyro-alert.on-final button {
+    min-height: 30px;
+  }
+}
+@media (max-height: 485px) and (min-width: 626px) {
+  body:not(.at-wheel) #gyro-alert:not(.on-final) {
+    left: auto;
+    right: 12px;
+    top: 65px;
+  }
+}

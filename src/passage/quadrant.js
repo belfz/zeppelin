@@ -124,7 +124,8 @@ export function quadrant(panel, command) {
           ? 'Hold ' + Math.round(a.setAltitude) + ' m'
           : 'Hold altitude',
     )
-    print(fields.plot, 'Steer ' + degrees(nav.steer))
+    print(fields.plot, (a.gyro ? 'Steer ' : 'Aim ') + degrees(nav.steer))
+    fields.plot.previousElementSibling.hidden = !a.gyro
     on('heading', a.holdHeading)
     on('altitude', a.holdAltitude)
   }
