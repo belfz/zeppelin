@@ -7,29 +7,35 @@ export const grid = { step: 128, width: 3072, height: 640, s: -46080, t: -40960 
 export function readRelief(bytes) {
   const { width, height, step } = grid
   if (bytes.length !== width * height * 2) throw Error('Incomplete Alpine chart')
-  const rgba = new Uint8Array(width * height * 4)
-  for (let i = 0, j = 0; i < bytes.length; i += 2, j += 4) {
-    const metres = bytes[i] * 8 + Math.max(0, bytes[i] - 128) * 8
-    rgba[j] = metres >> 8
-    rgba[j + 1] = metres & 255
-    rgba[j + 2] = bytes[i + 1]
-    rgba[j + 3] = 255
-  }
-  function at(i) {
-    return rgba[i] * 256 + rgba[i + 1]
-  }
-  function sample(s, t, read) {
+  const elevation = Array.from({ length: 256 }, (_, i) => i * 8 + Math.max(0, i - 128) * 8)
+  const water = Array.from({ length: 256 }, (_, i) => 6 * (i - 128))
+  function sample(s, t, table, offset) {
     const x = clamp((s - grid.s) / step, 0, width - 1.001)
     const y = clamp((t - grid.t) / step, 0, height - 1.001)
-    const i = (Math.floor(y) * width + Math.floor(x)) * 4
-    const j = i + width * 4
-    return mix(mix(read(i), read(i + 4), x % 1), mix(read(j), read(j + 4), x % 1), y % 1)
+    const i = (Math.floor(y) * width + Math.floor(x)) * 2 + offset
+    const j = i + width * 2
+    return mix(
+      mix(table[bytes[i]], table[bytes[i + 2]], x % 1),
+      mix(table[bytes[j]], table[bytes[j + 2]], x % 1),
+      y % 1,
+    )
   }
-  const shore = (i) => 6 * (rgba[i + 2] - 128)
   return {
-    rgba,
-    elevation: (s, t) => sample(s, t, at),
-    waterline: (s, t) => sample(s, t, shore),
+    // All possible posts (multiples of 8 or 16 m on land, 6 m at the
+    // shore) are lossless in RG16F. Filtering the high and low bytes of
+    // a height separately causes terracing on some mobile GPU samplers.
+    textureData(encodeHalf) {
+      const h = elevation.map(encodeHalf),
+        w = water.map(encodeHalf)
+      const channels = new Uint16Array(bytes.length)
+      for (let i = 0; i < bytes.length; i += 2) {
+        channels[i] = h[bytes[i]]
+        channels[i + 1] = w[bytes[i + 1]]
+      }
+      return channels
+    },
+    elevation: (s, t) => sample(s, t, elevation, 0),
+    waterline: (s, t) => sample(s, t, water, 1),
   }
 }
 

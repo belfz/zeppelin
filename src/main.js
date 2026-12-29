@@ -377,7 +377,7 @@ async function start() {
   })
   const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
   passage = passageControl({
-    world, walk, ambience, flight, setMode, closeMenus, touch, camera, controls, doors, view: () => mode,
+    world, walk, ambience, flight, setMode, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {

@@ -12,7 +12,8 @@ import {
 import { equip, fly, hold, motion, steering, winds } from '../src/passage/airship.js'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { readRelief } from '../src/passage/relief.js'
+import { DataUtils } from 'three'
+import { grid, readRelief } from '../src/passage/relief.js'
 import { chartEdge, clearance, fix } from '../src/passage/navigation.js'
 import { Crossing } from '../src/passage/crossing.js'
 
@@ -131,6 +132,20 @@ console.log(
 
 const terrain = readRelief(gunzipSync(readFileSync('public/relief.bin')))
 assert.throws(() => readRelief(new Uint8Array(10)))
+// Hit every possible source code, including 256 m boundaries and negative
+// depths. The GPU gets metres, so interpolation crosses those boundaries.
+{
+  const packed = new Uint8Array(grid.width * grid.height * 2)
+  for (let i = 0; i < 256; i++) packed[i * 2] = packed[i * 2 + 1] = i
+  const chart = readRelief(packed)
+  const map = chart.textureData(DataUtils.toHalfFloat)
+  assert.equal(map.byteLength, grid.width * grid.height * 4)
+  for (let i = 0; i < 256; i++) {
+    const s = grid.s + i * grid.step
+    near(DataUtils.fromHalfFloat(map[2 * i]), chart.elevation(s, grid.t))
+    near(DataUtils.fromHalfFloat(map[2 * i + 1]), chart.waterline(s, grid.t))
+  }
+}
 near(terrain.elevation(0, 0), 416)
 near(terrain.elevation(300000, 0), 832)
 assert.ok(terrain.waterline(73000, -1200) < 0)

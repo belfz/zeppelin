@@ -29,6 +29,7 @@ import './passage.css'
 const $ = (selector) => document.querySelector(selector)
 export function passageControl({
   world,
+  renderer,
   walk,
   ambience,
   flight,
@@ -409,7 +410,7 @@ export function passageControl({
     try {
       if (!relief) {
         const data = await fetchRelief()
-        terrain = countryside(scene, data)
+        terrain = countryside(scene, data, renderer)
         terrain.root.visible = false
         chart = stripChart(data)
         relief = data

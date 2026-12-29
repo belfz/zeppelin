@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { masts, berthHeight } from './mooring.js'
+import { yardShade, yardSample } from './yard-shade.js'
 import { ramp } from './route.js'
 
 // Local x goes aft from the socket. +z points to port of a captured ship.
@@ -163,6 +164,7 @@ function pavement(root, uniforms) {
     shader.uniforms.aggregate = uniforms.grain
     shader.uniforms.raySun = uniforms.raySun
     shader.uniforms.powerSun = uniforms.solar
+    shader.uniforms.fieldMask = uniforms.fieldMask
     shader.vertexShader =
       'varying vec3 yard, inShip;\n' +
       shader.vertexShader.replace(
@@ -173,6 +175,7 @@ function pavement(root, uniforms) {
       #include <project_vertex>`,
       )
     shader.fragmentShader =
+      yardSample +
       'varying vec3 yard, inShip; uniform sampler2D aggregate; uniform vec3 raySun; uniform float powerSun;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
@@ -194,7 +197,8 @@ function pavement(root, uniforms) {
         float occlusion=1.-smoothstep(.87,1.08,separation);
         float tower=length(st-vec2(-130.,0.));
         float contact=(1.-smoothstep(0.,12.,tower))*.34 + .29*(1.-smoothstep(1.,2.,length(p)));
-        diffuseColor.rgb *= max(.19,1.-contact-.57*occlusion*powerSun);
+        float works=groundShadow(st+vec2(122.,0.));
+        diffuseColor.rgb *= max(.19,1.-contact-.57*max(occlusion,works)*powerSun);
         `,
       )
   }
@@ -335,18 +339,22 @@ function portScene(site, uniforms) {
   return { root, frame }
 }
 
-export function portArt(parent, uniforms) {
+export function portArt(parent, uniforms, renderer) {
   const fields = Object.values(masts).map((m) => {
     const { root, frame } = portScene(m, uniforms)
     parent.add(root)
     root.rotation.y = m.dir === 1 ? 0 : Math.PI
     return { m, root, frame }
   })
+  const shadow = yardShade(renderer, uniforms, fields)
   return (a) => {
-    for (const { m, root, frame } of fields) {
+    let nearest
+    for (const field of fields) {
+      const { m, root, frame } = field
       const range = Math.hypot(a.s - m.s, a.t)
       root.visible = range < 18000
       if (!root.visible) continue
+      if (range < 8000) nearest = field
       root.position.set(a.s - m.s, m.ground - a.altitude, a.t)
       // Collapse the telescoping head into the pit on a low overrun. It
       // must never sweep through the occupied ship during an unsafe pass.
@@ -355,5 +363,6 @@ export function portArt(parent, uniforms) {
       frame.position.y =
         -30 * proximity * (1 - ramp(26, 64, a.altitude - m.ground)) * (1 - ramp(29, 48, Math.abs(a.t)))
     }
+    shadow(nearest)
   }
 }

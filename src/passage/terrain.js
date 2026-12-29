@@ -5,6 +5,7 @@ import { attitude } from '../ship-shadows.js'
 import { shipDirection } from '../voyage-clock.js'
 import { countrysideLayer, horizonLayer } from '../visibility.js'
 import { deg, route } from './route.js'
+import { yardSample } from './yard-shade.js'
 import { portArt } from './port-art.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
@@ -64,9 +65,7 @@ const common = /* glsl */ `
   varying vec3 vView;
   varying float vShadow;
   vec2 texel(vec2 st) { return (st - atlas.xy) * atlas.zw; }
-  // Recover the 16-bit value from the bilinearly filtered bytes.
-  float metres(vec2 rg) { return dot(rg, vec2(65280.,255.)); }
-  float land(vec2 st) { return metres(textureLod(relief, texel(st), 0.).rg); }
+  float land(vec2 st) { return textureLod(relief, texel(st), 0.).r; }
 `
 const vertexShader = /* glsl */ `
   ${common}
@@ -98,6 +97,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   ${common}
+  ${yardSample}
   uniform float diffuse, solar, sunset, lunar, day, time;
   uniform vec4 bridge, packet;
   uniform vec2 span;
@@ -118,8 +118,8 @@ const fragmentShader = /* glsl */ `
     float facing = pow(max(0.,dot(-v,lamp)),3.);
     vec3 sky = haze(v,facing);
     vec4 post = texture2D(relief, texel(p));
-    float height = metres(post.rg);
-    float water = (post.b * 255. - 128.) * 6.;
+    float height = post.r;
+    float water = post.g;
     vec4 wide = noiseAt(p,1340.);
     vec4 fold = noiseAt(p + wide.xy * 270., 240.);
     vec4 tuft = noiseAt(p + fold.rg * 24., 37.);
@@ -202,6 +202,9 @@ const fragmentShader = /* glsl */ `
     float blur = 6.+.018*max(0.,here.y-height);
     float shade = length(vec2(dot(shadow,forward)*.18, dot(shadow,vec2(-forward.y,forward.x))));
     colour *= 1.-(.5*solar*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
+    if(abs(p.x-fieldSite.x) < 430. && abs(p.y) < 196. && fieldSite.y!=0.){
+      colour *= 1.-.52*solar*vShadow*groundShadow((p-vec2(fieldSite.x,0.))*(-fieldSite.y));
+    }
     // Moist air pools in the lower valleys, especially around sunrise.
     float basin = 1. - smoothstep(1170.,1970.,height+fold.a*160.);
     float veil = basin * (.000023+.000047*sunset)*(.22+wide.a);
@@ -214,15 +217,23 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export function countryside(scene, relief) {
+export function countryside(scene, relief, renderer) {
   const { width, height, s, t, step } = grid
-  const data = new T.DataTexture(relief.rgba, width, height)
+  const data = new T.DataTexture(
+    relief.textureData(T.DataUtils.toHalfFloat),
+    width,
+    height,
+    T.RGFormat,
+    T.HalfFloatType,
+  )
   data.minFilter = data.magFilter = T.LinearFilter
   data.needsUpdate = true
   const root = new T.Group()
   root.name = 'Lake Constance to Valdora'
   scene.add(root)
   const uniforms = {
+    fieldSite: { value: new T.Vector2() },
+    fieldMask: { value: null },
     grain: { value: grainMap() },
     atlas: { value: new T.Vector4(s - step / 2, t - step / 2, 1 / (width * step), 1 / (height * step)) },
     relief: { value: data },
@@ -246,7 +257,7 @@ export function countryside(scene, relief) {
   root.add(surface)
   cloudbank(root, uniforms, relief)
   const settlements = villages(root, relief, uniforms)
-  const fields = portArt(root, uniforms)
+  const fields = portArt(root, uniforms, renderer)
   const traffic = wayside(root, uniforms)
   root.traverse((node) => node.layers.set(countrysideLayer))
   // A single, continuous grid for the six sides of each reflection probe.
@@ -260,12 +271,12 @@ export function countryside(scene, relief) {
   const yaw = new T.Quaternion()
   function update(ship, sky, seconds, voyage) {
     settlements(ship)
-    fields(ship)
     traffic(ship, voyage)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
     uniforms.lamp.value.set(-x, y, -z)
+    fields(ship)
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
