@@ -1,6 +1,7 @@
 import './passage-test.mjs'
 import './mooring-test.mjs'
 import './delivery-test.mjs'
+import './approach-window-test.mjs'
 import './go-around-test.mjs'
 import './yard-camera-test.mjs'
 import './pilotage-test.mjs'
