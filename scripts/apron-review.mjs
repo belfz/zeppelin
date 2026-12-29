@@ -1,3 +1,4 @@
+import { climb } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
@@ -190,7 +191,7 @@ await review(
       assert.ok(await page.locator('#list button').getByText(fieldName, { exact: true }).isHidden())
       await click('#location')
       await click('#quay')
-      await advance(44)
+      await climb(page)
       await receive()
       await action('apron')
       await at('apron', 'valdora')

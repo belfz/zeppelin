@@ -1,3 +1,4 @@
+import './departure-test.mjs'
 import './passage-test.mjs'
 import './compression-test.mjs'
 import './mooring-test.mjs'

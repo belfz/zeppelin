@@ -1,3 +1,4 @@
+import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
 // A round trip through two fresh file:// contexts with persistent storage
 // denied. Use only visible touch controls and the exported document.
@@ -35,6 +36,7 @@ async function fresh() {
       previous
     window.requestAnimationFrame = (cb) =>
       raf((time) => {
+        if (previous !== time && window.skipMs) extra += window.skipMs
         if (previous !== time && window.untilVisible) {
           if (document.querySelector(window.untilVisible)?.offsetWidth) window.untilVisible = null
           else extra += 950
@@ -76,6 +78,7 @@ try {
   await tap('[data-load=bridge]')
   await tap('#quay')
   await tap('#quay')
+  await takeoff(page, { touch: true })
   await until('#gyro-alert')
   await shot('amber')
   await tap('#find-fuse')

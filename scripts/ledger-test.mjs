@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 // Endurance check. Keep one account, the same ship and a continuous UTC
 // through repeated crossings. All steering goes through the normal axes.
 import assert from 'node:assert/strict'
@@ -41,7 +42,7 @@ for (let i = 0; i < 10; i++) {
     assert.equal(commitPlacement(plan, run, run.freight[0].id, 'P03', 0), '')
     run.helm = run.sealed = true
     assert.equal(run.leave(checks), '')
-    advance(run, 107)
+    flyDeparture(run)
     assert.ok(recover(run))
     reload('port')
   }
@@ -58,6 +59,7 @@ for (let i = 0; i < 10; i++) {
   }
   run.helm = run.sealed = true
   assert.equal(run.leave(checks), '')
+  flyDeparture(run)
   let repaired = false
   for (let n = 0; n < 9000 && !run.port; n++) {
     if (run.gyropilot.state === 'blown' && i % 5 === 1) {
@@ -99,5 +101,5 @@ for (let i = 0; i < 10; i++) {
 }
 assert.equal(run.serial, 11)
 assert.ok(run.clock.utcMs - start > 86400000)
-assert.equal(reloads, 63)
+assert.equal(reloads, 73)
 console.log('Verified ten deliveries past midnight, one release, one purchase and', reloads, 'restores.')

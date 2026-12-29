@@ -69,6 +69,8 @@ export function quadrant(panel, command) {
       <span data-value="offset"></span><span data-value="tank"></span><button data-order="leave"><kbd>E</kbd>Walk</button>
     </div>`
   const keys = helmInput(panel)
+  const manual = panel.querySelectorAll('button:not([data-order=camera])')
+  let assisted = false
   const camera = panel.querySelector('[data-order=camera]')
   const fields = Object.fromEntries(
     [...panel.querySelectorAll('[data-value]')].map((e) => [e.dataset.value, e]),
@@ -91,6 +93,11 @@ export function quadrant(panel, command) {
     if (order) command(order)
   }
   function draw(trip, nav, inside) {
+    if (assisted !== (trip.phase === 'casting')) {
+      assisted = !assisted
+      panel.classList.toggle('casting', assisted)
+      for (const control of manual) control.disabled = assisted
+    }
     print(camera.firstElementChild, inside ? '1' : '3')
     print(camera.lastElementChild, inside ? 'Exterior' : 'Bridge')
     const a = trip.ship

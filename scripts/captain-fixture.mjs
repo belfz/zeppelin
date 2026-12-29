@@ -1,3 +1,4 @@
+import { climb } from './departure-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
 import assert from 'node:assert/strict'
 
@@ -51,7 +52,7 @@ export async function captain(page, out, errors, touch = false) {
     await load('bridge')
     await click('#quay')
     await click('#quay')
-    await advance(44)
+    await climb(page)
     assert.equal(await page.evaluate(() => lounge.passage.trip.phase), 'cruise')
   }
   const closer = async (target) => {

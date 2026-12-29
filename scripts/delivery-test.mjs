@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -47,9 +48,9 @@ for (const from of Object.keys(masts)) {
   }
   advance(r, 0.02)
   assert.equal(r.phase, 'cruise')
-  assert.ok(Math.abs(angle(r.ship.heading - masts[r.to].heading)) < 0.01)
-  assert.ok(r.ship.holdHeading && r.ship.holdAltitude)
-  assert.ok(r.ship.airspeed > 12)
+  assert.ok(Math.abs(angle(r.ship.heading - masts[from].heading)) < 0.01)
+  assert.ok(!r.ship.holdHeading && !r.ship.holdAltitude)
+  assert.ok(Math.abs(r.ship.airspeed) < 0.1)
   assert.ok(r.clock.utcMs - start < castTime * 1000 + 25)
   assert.ok(!r.port)
   assert.equal(r.balance, 0)
@@ -62,7 +63,7 @@ for (const from of Object.keys(masts))
     preload(r)
     r.helm = r.sealed = true
     r.leave(checks)
-    advance(r, 44)
+    advance(r, castTime)
     const m = masts[r.to],
       a = r.ship
     const to = (s, speed = 5) =>
@@ -150,6 +151,7 @@ for (const weather of ['calm', 'crosswind']) {
     assert.ok(settle(r, id).error)
     r.helm = r.sealed = true
     assert.equal(r.leave(checks), '')
+    flyDeparture(r)
     let cleared = false,
       lowered = false
     // Follow the instruments. No direct writes to position or velocity.
@@ -247,6 +249,7 @@ for (const from of Object.keys(masts)) {
     })
     r.helm = r.sealed = true
     assert.equal(r.leave(checks), '')
+    flyDeparture(r)
     function order(at, action) {
       for (let i = 0; i < 8000 && r.approach.along > at; i++) advance(r, 0.1)
       assert.ok(r.approach.along <= at)

@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import {
   operations,
@@ -15,6 +16,7 @@ const logs = []
 for (const fps of [20, 30, 60, 144]) {
   const r = prepared()
   assert.ok(!changePassage(r, 'quiet'))
+  flyDeparture(r)
   let corrected = false
   for (let i = 0; i < fps * 360 && r.ship.gyro; i++) {
     if (!corrected && r.rate === 20) {
@@ -88,13 +90,14 @@ console.log(
 )
 for (const scenario of ['quiet', 'wind']) {
   const r = prepared({ scenario })
-  advance(r, 360)
+  flyDeparture(r)
+  advance(r, 260)
   assert.equal(r.gyropilot.state, 'healthy')
   assert.equal(r.gyropilot.failedAt, null)
 }
 {
   const r = prepared()
-  advance(r, 45)
+  advance(r, 10)
   r.clock.utcMs = r.job.departed + 3600000
   for (const bad of [
     { s: 2000 },
@@ -117,6 +120,7 @@ for (const scenario of ['quiet', 'wind']) {
 }
 for (const from of ['seeburg', 'valdora']) {
   const r = prepared({ from, job: from === 'seeburg' ? 'optics' : 'machinery' })
+  flyDeparture(r)
   let manual = false
   for (let i = 0; i < 8500 && !r.port; i++) {
     if (!r.ship.gyro) manual = true

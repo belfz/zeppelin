@@ -1,3 +1,4 @@
+import { castTime } from './freight.js'
 import { masts, pin } from './mooring.js'
 import { mix, ramp } from './route.js'
 
@@ -39,17 +40,18 @@ export function dockCamera(camera, controls, reduced = matchMedia('(prefers-redu
     if (shot !== run.phase || reduced.matches) return cancel()
     const t = run.phaseTime
     if (shot === 'casting') {
-      // Watch the bow separate. Pull back above the yard and keep most
-      // of the camera's compass bearing as the hull swings away below.
-      const rise = ramp(0.6, 13, t),
-        turn = ramp(6, 37, t),
-        exit = ramp(18, 43, t)
+      // Start on the free side of the mast, then let the orbit settle
+      // astern. Stay on that same orbit when the captain gets the helm.
+      const rise = ramp(0.7, castTime - 1.2, t)
+      const swing = ramp(1.3, castTime - 0.85, t)
+      const azimuth = mix(-0.4, 0.98, swing)
+      const wide = Math.max(255, 87 + 45 / Math.tan((camera.fov * Math.PI) / 360) / 0.57)
       frame(
-        -109 * (1 - rise),
-        -6 + 6 * rise,
-        86 + 184 * rise - 22 * exit,
-        -0.46 - 0.56 * rise + 1.79 * turn,
-        0.145 + 0.17 * rise - 0.346 * exit,
+        -113 * (1 - rise),
+        mix(-4.2, 0, rise),
+        mix(76, wide, rise),
+        masts[run.from].dir > 0 ? Math.PI - azimuth : azimuth,
+        0.17 + 0.22 * rise - 0.135 * swing,
       )
     } else {
       lineFrame(run, ramp(0.01, 1, t / run.line.until))

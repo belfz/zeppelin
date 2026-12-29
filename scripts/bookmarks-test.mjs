@@ -20,7 +20,7 @@ const start = open('01-departure')
 assert.ok(!start.sealed && start.helm && start.trim.safe)
 start.sealed = true
 assert.equal(start.leave(checks), '')
-advance(start, 44)
+advance(start, 10)
 assert.equal(start.phase, 'cruise')
 
 const view = open('02-silver-pass')

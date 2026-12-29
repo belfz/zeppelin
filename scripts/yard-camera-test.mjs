@@ -36,7 +36,7 @@ function sightline(c, point, obstacles) {
 let count = 0
 for (const from of ['seeburg', 'valdora']) {
   const run = prepared({ from, scenario: 'quiet' })
-  advance(run, 45)
+  advance(run, 10)
   const m = masts[run.to]
   const scenery = skyline(m)
   for (const aspect of [390 / 844, 1440 / 900, 844 / 390]) {

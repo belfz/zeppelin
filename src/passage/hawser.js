@@ -24,19 +24,25 @@ export function hawser(scene) {
     p = new T.Vector3(),
     q = new T.Vector3()
   return (trip, rotation) => {
-    mesh.visible = trip?.phase === 'hauling'
+    const casting = trip?.phase === 'casting'
+    mesh.visible = trip?.phase === 'hauling' || (casting && trip.phaseTime < 4.25)
     if (!mesh.visible) return
     const a = trip.ship,
-      m = masts[trip.to]
+      m = masts[casting ? trip.from : trip.to]
     socket.set(a.s - m.s, m.altitude - a.altitude, a.t).applyQuaternion(rotation)
     const gap = nose.distanceTo(socket)
-    const throwEnd = ramp(0, 0.68, trip.phaseTime)
-    const sag = gap * (0.091 - 0.063 * ramp(0.68, 2.1, trip.phaseTime))
-    p.copy(nose)
+    const throwEnd = casting ? 1 - ramp(2.4, 4.25, trip.phaseTime) : ramp(0, 0.68, trip.phaseTime)
+    const sag =
+      gap *
+      (casting
+        ? 0.08 + 0.28 * ramp(1.6, 2.8, trip.phaseTime)
+        : 0.091 - 0.063 * ramp(0.68, 2.1, trip.phaseTime))
+    p.copy(casting ? socket : nose)
     for (let i = 0; i < count; i++) {
       const u = ((i + 1) / count) * throwEnd
-      q.lerpVectors(nose, socket, u)
-      q.y += 4 * u * (1 - u) * (5 * (1 - throwEnd) - sag)
+      if (casting) q.lerpVectors(socket, nose, u)
+      else q.lerpVectors(nose, socket, u)
+      q.y += 4 * u * (1 - u) * ((casting ? 0 : 5 * (1 - throwEnd)) - sag)
       v.subVectors(q, p)
       const radius = i % 7 === 1 ? 0.108 : 0.087
       part.scale.set(radius, v.length() + 0.017, radius)

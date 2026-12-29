@@ -56,7 +56,12 @@ export function lookout(run, nav) {
 export function chartWatch(run, nav) {
   const a = run.ship
   if (run.phase === 'casting')
-    return ['Clearing the yard', 'The winches have control. The ship will turn onto course and climb.']
+    return [
+      'Clearing the mast',
+      'The yard will hand over at low speed. Order power, climb to 2,050 m and turn for ' +
+        nav.destination.name +
+        '.',
+    ]
   if (run.phase === 'circuit')
     return [
       'Going around',

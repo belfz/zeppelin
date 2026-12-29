@@ -1,3 +1,4 @@
+import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
 // Drive the same portable file as a player. Only the time supplied to
 // requestAnimationFrame changes. No simulation internals or test hooks.
@@ -43,6 +44,7 @@ try {
     const raf = window.requestAnimationFrame.bind(window)
     window.requestAnimationFrame = (cb) =>
       raf((time) => {
+        if (time !== last && window.skipMs) extra += window.skipMs
         if (time !== last && window.sailTo) {
           const { threshold, ms } = window.sailTo
           const dial = document.querySelector('.deviations b')
@@ -97,6 +99,7 @@ try {
   await use('#quay')
   await shot('release')
   await use('#quay')
+  await takeoff(page, { touch: mobile })
   await until(31000)
   await shot('arrive')
   await use('[data-landing=pattern]')

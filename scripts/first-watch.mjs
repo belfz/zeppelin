@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 // Exercise the observer's offline worksheet with synthetic trips. This does
 // not represent anyone's experience or populate a player report in the repo.
 import assert from 'node:assert/strict'
@@ -14,7 +15,7 @@ for (const options of [
   { from: 'valdora', scenario: 'fuse', job: 'machinery' },
 ]) {
   const r = prepared(options)
-  advance(r, 44)
+  flyDeparture(r)
   for (let i = 0; i < 9000 && !r.port; i++) advance(r, 0.1, manualApproach(r))
   assert.equal(r.phase, 'secured')
   receipts.push(settle(r, r.job.id).receipt)
