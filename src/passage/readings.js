@@ -12,7 +12,14 @@ export const distance = (value) =>
 export const clockTime = (ms) => new Date(ms).toISOString().slice(11, 19)
 export function duration(seconds) {
   if (!Number.isFinite(seconds)) return '—'
-  return Math.floor(seconds / 60) + 'm ' + String(Math.floor(seconds % 60)).padStart(2, '0') + 's'
+  const hours = Math.floor(seconds / 3600)
+  return (
+    (hours ? hours + 'h ' : '') +
+    (Math.floor(seconds / 60) % 60) +
+    'm ' +
+    String(Math.floor(seconds % 60)).padStart(2, '0') +
+    's'
+  )
 }
 export function side(value) {
   return Math.abs(value) < 1 ? 'On track' : distance(Math.abs(value)) + (value > 0 ? ' right' : ' left')

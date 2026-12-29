@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { advance, elevation, prepared } from './dispatch-fixture.mjs'
 import { FreightRun } from '../src/passage/freight.js'
@@ -36,7 +37,7 @@ for (const from of ['seeburg', 'valdora']) {
   for (const job of ['optics', 'machinery']) {
     for (const scenario of ['quiet', 'wind']) {
       const run = prepared({ from, job, scenario })
-      advance(run, 100)
+      flyDeparture(run)
       assert.equal(run.order('plot'), '')
       for (let i = 0; i < 1200 && run.fix.range > 31000; i++) advance(run, 0.5)
       assert.equal(run.order('plot'), '')

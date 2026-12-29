@@ -1,0 +1,37 @@
+# First watch at the helm
+
+[Watch cast-off and the first turn with sound](films/cast-off.mp4) · [Flight card](flight-card.pdf) · [Flight instructions](delivery.md#cast-off)
+
+![Taking the helm at Seeburg](handover.jpg)
+
+## From the mast
+
+Load [the departure save](bookmarks/01-departure.json) from **Saved passages**, press **K** twice and wait for the bell. You can orbit during the release or switch to **Bridge**. At the bell, increase power, turn toward the amber bearing and climb. The two holds are independent. Engage them when ready. Pause and resume during the countdown to see the line and camera stay in step.
+
+The yard eases the ship back 20 m and lifts the centre 22.63 m. Both fields shelter the mast from the crosswind. With controls untouched for another eight seconds the ship moves less than 10 cm without reserve lift. Both holds remain disengaged.
+
+| Departure | Handover | Bow gap along field | Altitude ASL | Heading | Airspeed | Destination |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Seeburg | 10.00 s | 20.00 m | 463.41 m | 302° | 0 km/h | Valdora 122° |
+| Valdora | 10.00 s | 20.00 m | 879.41 m | 122° | 0 km/h | Seeburg 302° |
+
+These handovers match across 420 kg optics and 2,600 kg bearings, calm and crosswind, and 20, 30, 60 and 144 frames per second. `node scripts/departure-test.mjs` pauses four seconds into each release, applies held inputs during assistance, waits after handover and tests direct control. Its test pilot flies turns in both directions, including at 1×.
+
+## Time on the route
+
+`node scripts/delivery-test.mjs` times a prepared order from cast-off to the end of winching at automatic pace. The earlier comparison uses the same routes, cargo and final approach on `b5e1099` with the former assisted turn. All times are rounded active seconds. Neither run includes the crane or office. A captain who spends time getting bearings at the mast will take longer.
+
+| Route | Earlier | Manual take-off | Change |
+| --- | ---: | ---: | ---: |
+| Calm to Valdora | 671 | 672 | +1 s |
+| Calm to Seeburg | 670 | 672 | +2 s |
+| Crosswind to Valdora | 673 | 674 | +1 s |
+| Crosswind to Seeburg | 670 | 673 | +3 s |
+
+The yard assist is 33 seconds shorter. In the scripted run the captain spends those seconds turning under power, mostly near 1×. The destination radio, descent, catch limits and winch are unchanged. Extra manoeuvring can change the rounded fuel charge by a mark.
+
+## Reproduce the checks
+
+- `node scripts/compression-test.mjs` compares distance, UTC, fuel, wind, the chart estimate, fuse, pause and circuit rates. At 108 km/h a minute covers 1.8 km in real time or 36 km at full compression.
+- `node scripts/departure-review.mjs` checks the camera and helm through release, pause, view selection, handover and save. Repeat with `--touch` and `--touch --wide`.
+- After `npm run build`, run `node scripts/flight-options.mjs` for both builds, then `node scripts/delivery-offline.mjs` with and without `--touch`. Use `node scripts/freight-trial.mjs --quick --served` for two jobs including a mid-flight repair and reload. Omit `--quick` for a normal clock run.

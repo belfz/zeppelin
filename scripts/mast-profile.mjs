@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+import { climb } from './departure-fixture.mjs'
 
 const viewport = { width: 1440, height: 900 }
 const deviceScaleFactor = process.argv.includes('--density=2') ? 2 : 1
@@ -96,7 +97,7 @@ await review(
     await sample('seeburg')
     await press('k')
     await press('k')
-    await advance(12)
+    await advance(1.5)
     await sample('yard')
     await page.mouse.move(447, 311)
     await page.mouse.down()
@@ -105,10 +106,10 @@ await review(
     await page.waitForTimeout(1400)
     const camera = () => page.evaluate(() => lounge.camera.position.toArray())
     const manual = await camera()
-    await advance(12)
+    await advance(2)
     const held = await camera()
     assert.ok(Math.hypot(...held.map((x, i) => x - manual[i])) < 1)
-    await advance(20)
+    await climb(page)
     await press('b')
     await closer(199000)
     await sample('river')

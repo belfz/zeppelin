@@ -3,7 +3,7 @@ import { catchLimits as limits, patternHeight, radioRange, refusal } from './app
 import { masts } from './mooring.js'
 import { degrees, print, distance } from './readings.js'
 import { clamp } from './route.js'
-import './beacon.css'
+import './approach-display.css'
 
 export const landingKeys = { KeyG: 'pattern', KeyZ: 'slow', KeyL: 'line', KeyY: 'wave' }
 

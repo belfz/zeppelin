@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { consume, estimate, flow, fuelCharge } from '../src/passage/accounts.js'
 import { settle, recover } from '../src/passage/settlement.js'
@@ -11,7 +12,7 @@ import { advance, prepared, plan, manualApproach } from './dispatch-fixture.mjs'
 const burn = []
 for (const rate of [1, 5, 20]) {
   const r = prepared({ scenario: 'quiet' })
-  advance(r, 180)
+  flyDeparture(r)
   r.rate = rate
   r.ship.rpm = route.cruise / limits.ahead
   const kg = r.fuel,
@@ -39,6 +40,7 @@ for (const [scenario, repair, count, delay] of [
   ['quiet', 0, 2, 600],
 ]) {
   const r = prepared({ scenario, job: count === 1 ? 'optics' : 'machinery' })
+  flyDeparture(r)
   const id = r.job.id
   let fixed = false,
     waited = false
@@ -100,7 +102,7 @@ for (const [scenario, repair, count, delay] of [
 // Exhaustion, including a stopped ship at idle. There is no negative
 // tank, no repeated transfer to the captain and no cost on a cancelled job.
 const r = prepared({ from: 'valdora', scenario: 'wind' })
-advance(r, 110)
+flyDeparture(r)
 r.balance = 0
 r.fuel = 0.01
 r.gyropilot.spares = 0
@@ -125,6 +127,7 @@ for (let i = 1; i <= 5; i++) {
   assert.equal(r.job.terms.opening, 0)
 }
 const debt = prepared({ scenario: 'quiet' })
+flyDeparture(debt)
 for (let i = 0; i < 1800 && debt.phase !== 'secured'; i++)
   advance(debt, 0.5, debt.phase === 'cruise' ? manualApproach(debt) : {})
 assert.equal(debt.phase, 'secured')

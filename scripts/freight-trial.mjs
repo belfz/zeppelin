@@ -1,3 +1,4 @@
+import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
 // Take two live contracts in the production game. No writes to the
 // simulation, debug controls or reload injection. --quick accelerates
@@ -114,17 +115,15 @@ async function skipUntil(condition, ms = 1360) {
       const ok =
         condition === 'bill'
           ? shown('.invoice')
-          : condition === 'handover'
-            ? shown('#quadrant') && !shown('#quay')
-            : condition === 'fuse'
-              ? shown('#gyro-alert')
-              : condition === 'missed'
-                ? d.includes('Missed')
-                : condition === 'wave'
-                  ? shown('#quadrant') && shown('#beacon')
-                  : condition > 35000
-                    ? metres(r) <= condition
-                    : shown('#beacon') && metres(b) <= condition
+          : condition === 'fuse'
+            ? shown('#gyro-alert')
+            : condition === 'missed'
+              ? d.includes('Missed')
+              : condition === 'wave'
+                ? shown('#quadrant') && shown('#beacon')
+                : condition > 35000
+                  ? metres(r) <= condition
+                  : shown('#beacon') && metres(b) <= condition
       if (ok) window.skipMs = 0
       return ok
     },
@@ -280,13 +279,13 @@ async function leg(index) {
   await press('k')
   await page.waitForFunction(() => document.querySelector('#quay').textContent.includes('Cast off'))
   await press('k')
-  await page.waitForSelector('#quadrant', { state: 'hidden' })
   await event('Departure')
-  await skipUntil('handover', 470)
-  await event('Handover')
+  await takeoff(page, { quick, handover: () => event('Handover') })
+  await press('3')
+  await event('Established in cruise')
   await skipUntil(290000)
   if (index) {
-    assert.match(await page.textContent('[data-value=offset]'), /left/)
+    assert.match(await page.textContent('[data-value=offset]'), /left|right/)
     await press('c')
   }
   await press('p')

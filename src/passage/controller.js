@@ -12,7 +12,7 @@ import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
 import { valleyAudio } from './valley-audio.js'
 import { signals } from './signals.js'
-import { approachDisplay, landingKeys } from './beacon.js'
+import { approachDisplay, landingKeys } from './approach-display.js'
 import { FreightRun, castTime } from './freight.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
 import { settle, surrender, recover } from './settlement.js'
@@ -25,8 +25,8 @@ import { plotter } from './plotter.js'
 import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
-import { clockTime, distance, print } from './readings.js'
-import { chartReadings, chartPage, pausePage, training } from './book.js'
+import { clockTime, degrees, distance, print } from './readings.js'
+import { chartReadings, chartPage, pausePage, toggleOption, training } from './book.js'
 import './passage.css'
 
 const $ = (selector) => document.querySelector(selector)
@@ -335,9 +335,9 @@ export function passageControl({
     } else {
       const reason = trip.leave(gear)
       if (reason) return report(reason)
-      setMode('exterior')
+      setView('exterior')
       cameraRun.start(trip)
-      report('Line away · Turning under differential power', 6)
+      until = 0
     }
   }
   quay.onclick = atMast
@@ -346,6 +346,7 @@ export function passageControl({
       if (trip.helm) setView(walk.active ? 'exterior' : 'interior')
       return
     }
+    if (trip.phase === 'casting') return
     if (action === 'leave') {
       if (!walk.active) setView('interior')
       standDown()
@@ -380,9 +381,11 @@ export function passageControl({
     cancel()
   }
   book.onclick = (e) => {
-    const action = e.target.closest('[data-action]')?.dataset.action
+    const control = e.target.closest('[data-action]')
+    const action = control?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
+    if (page === 'pause' && action === 'compression') return toggleOption(control, trip)
     if (files.action(action)) return
     if (action === 'viewer') return trip?.job ? show('leaving') : exit()
     if (page === 'leaving' && action === 'discard') return exit()
@@ -537,7 +540,7 @@ export function passageControl({
       }
       if (axes[code]) {
         event.preventDefault()
-        if (!event.repeat) keys.down(code)
+        if (!event.repeat && trip.phase !== 'casting') keys.down(code)
         return true
       }
       if (orders[code] || code === 'KeyE' || code === 'Space') {
@@ -584,14 +587,15 @@ export function passageControl({
     }
     const phase = trip.phase
     if (!document.hidden) {
-      const input = keys.read()
+      // One long frame can span the last yard tick and the first free one.
+      const input = phase === 'casting' ? {} : keys.read()
       input.onDeck = walk.active && !walk.onBridge
       trip.update(time, input)
     }
     loadingBay.advance()
     if (phase === 'casting' && trip.phase === 'cruise') {
-      if (!walk.active && !page) helm()
-      report('Clear of the field · Cruise ordered · Climbing to 2,050 m', 6)
+      keys.clear()
+      until = 0
     }
     if (phase === 'circuit' && trip.phase === 'cruise') {
       if (!walk.active && !page) helm()
@@ -683,13 +687,36 @@ export function passageControl({
       trip.phase === 'circuit'
         ? 'Going around · ' + distance(trip.loop.length - trip.loop.at) + ' to handover'
         : trip.phase === 'casting'
-          ? 'Under tow · ' + Math.ceil(castTime - trip.phaseTime) + ' s to handover'
+          ? (trip.phaseTime < 2.4 ? 'Easing astern' : 'Line away') +
+            ' · ' +
+            Math.ceil(castTime - trip.phaseTime) +
+            ' s to handover'
           : null
-    const hint = trip.realSeconds < until ? message : casting || (trip.port ? '' : caution)
+    const hint =
+      trip.realSeconds < until ? message : casting || (trip.port ? '' : caution || departureHint(nav))
     const final = beacon.draw(trip, nav, trip.realSeconds < until ? message : '')
     panel.update(trip, final)
     notice.hidden = !hint || final
     if (hint) print(notice, hint)
+  }
+  function departureHint(nav) {
+    if (trip.phase !== 'cruise' || trip.distance > 10000 || !trip.helm) return ''
+    const destination = nav.destination.name + ' ' + degrees(nav.course)
+    if (trip.phaseTime < 7) return 'You have control · Climb to 2,050 m and turn for ' + destination
+    const a = trip.ship
+    if (a.order <= 1)
+      return touch
+        ? 'Tap Cruise · Climb with + · Turn for ' + destination
+        : 'V Cruise · ↑ Climb · A / D Turn for ' + destination
+    if (Math.abs(nav.turn) > 10)
+      return (touch ? 'Turn for ' : 'A / D Turn for ') + destination + ' · Climb to 2,050 m'
+    if (a.altitude < 1890 && !a.holdAltitude)
+      return (touch ? 'Altitude + ' : '↑ ') + 'Climb to 2,050 m · ' + destination
+    if (!a.holdAltitude || !a.holdHeading)
+      return touch
+        ? 'Release the controls · Tap Hold altitude and Steer'
+        : 'Release the controls · J Hold altitude · C Steer'
+    return ''
   }
   function orbitFloor() {
     // The viewer's underside orbit would otherwise put the camera below

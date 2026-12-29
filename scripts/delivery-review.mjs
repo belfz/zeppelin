@@ -1,3 +1,4 @@
+import { climb } from './departure-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
@@ -63,13 +64,13 @@ await review('delivery', async (page, out, errors) => {
   await shot('ready')
   await press('k')
   await shot('cast')
-  await advance(7)
+  await advance(2)
   await shot('yards')
-  await advance(11.5)
-  await shot('turning')
-  await advance(17)
-  await shot('aft')
   await advance(3)
+  await shot('turning')
+  await advance(2)
+  await shot('aft')
+  await climb(page)
   await page.waitForFunction(() => lounge.passage.trip.phase === 'cruise', null, { timeout: 5000 })
   await shot('clear')
   const closer = async (target) =>

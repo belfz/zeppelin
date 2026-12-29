@@ -12,6 +12,14 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px #01070f70;
 }
+#quadrant.casting .dial,
+#quadrant.casting [data-order='leave'] {
+  display: none;
+}
+#quadrant.casting .bridge-line {
+  position: static;
+  grid-area: 1 / 1 / 2 / -1;
+}
 #quadrant .dial,
 #quadrant .bridge-line {
   background: linear-gradient(172deg, #193341f5, #0d1b25f7);

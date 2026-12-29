@@ -85,6 +85,31 @@ function chartFix(trip, nav) {
       : []),
   ]
 }
+const pace = (trip) =>
+  trip.compression
+    ? ['On · Automatic', 'Up to 20× in open cruise']
+    : ['Off · Real time', '1× for the entire passage']
+
+function voyageOptions(trip) {
+  const [state, detail] = pace(trip)
+  return `<div class="voyage-options">
+    <button type="button" role="switch" data-action="compression" aria-checked="${trip.compression}"
+        aria-labelledby="pace-label" aria-describedby="pace-detail">
+      <span id="pace-label">Time compression</span><strong>${state}</strong>
+      <small id="pace-detail">${detail}</small>
+    </button>
+  </div>`
+}
+
+// Keep native Space/Enter handling, focus and scroll position when toggled.
+export function toggleOption(button, trip) {
+  trip.setCompression(!trip.compression)
+  const [state, detail] = pace(trip)
+  button.setAttribute('aria-checked', String(trip.compression))
+  button.querySelector('strong').textContent = state
+  button.querySelector('small').textContent = detail
+}
+
 export function pausePage(trip) {
   const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)
   const retry = trip.job && !['secured', 'hauling'].includes(trip.phase)
@@ -111,7 +136,8 @@ export function pausePage(trip) {
     ${
       end
         ? ''
-        : `<div class="hints"><p><b>W S</b> Power · <b>A D</b> Steer · <b>↑ ↓</b> Altitude<br>
+        : `${voyageOptions(trip)}
+      <div class="hints"><p><b>W S</b> Power · <b>A D</b> Steer · <b>↑ ↓</b> Altitude<br>
       <b>H</b> Heading hold · <b>J</b> Altitude hold<br>
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction</p>
       <p><b>E</b> Leave or take helm · <b>B</b> Bridge<br>

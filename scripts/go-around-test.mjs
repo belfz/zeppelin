@@ -28,7 +28,7 @@ const starts = [
 for (const from of Object.keys(masts))
   for (const [x, z, yaw, speed = 28, height = 0] of starts) {
     const r = prepared({ from, scenario: 'wind', job: from === 'seeburg' ? 'optics' : 'machinery' })
-    advance(r, 44)
+    advance(r, 10)
     const m = masts[r.to],
       a = r.ship
     const heading = wrap(m.heading + yaw)

@@ -53,19 +53,31 @@ export const tick = 1 / 60
 // The inspection clock retains its own rate and position. A passage runs
 // in fixed human-time steps, integrating fractional voyage rates once.
 export class Passage {
-  constructor({ from = 'seeburg', utcMs = Date.UTC(1936, 5, 1, 4, 30) } = {}) {
+  constructor({ from = 'seeburg', utcMs = Date.UTC(1936, 5, 1, 4, 30), compression = true } = {}) {
     const heading = wrap(route.course + (from === 'seeburg' ? 0 : 180))
     this.from = from
     this.to = otherPort(from)
     this.ship = { s: ports[from].s, t: 0, altitude: 2050, heading, pitch: 0, roll: 0 }
     this.clock = new VoyageClock({ rate: 1, utcMs, observer: observerAt(this.ship) })
-    this.rate = route.compression
+    this.compression = compression
+    this.rate = compression ? route.compression : 1
     this.steps = this.remainder = this.elapsed = this.fractionMs = 0
     this.paused = false
   }
 
   get realSeconds() {
     return this.steps * tick
+  }
+
+  // The chosen pace is independent of the effective scale. Both read
+  // 1× at a mast. Change the next tick only, including during a circuit.
+  automaticRate() {
+    return route.compression
+  }
+
+  setCompression(enabled) {
+    this.compression = enabled
+    this.rate = enabled ? this.automaticRate() : 1
   }
 
   pause(paused) {

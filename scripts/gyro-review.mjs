@@ -17,7 +17,8 @@ await review(
     const bridge = () => (touch ? click('#to-helm') : press('b'))
     const visit = () => (touch ? click('#find-fuse') : press('i'))
     await depart('fuse')
-    await advance(191)
+    await advance(128)
+    await press('e')
     await click('[data-mode=interior]')
     await stop('Lounge')
     await page.evaluate(() => {

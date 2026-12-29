@@ -54,13 +54,18 @@ For a worked heavy run, put the first in P03, then turn the second across in P05
 
 ## Cast off
 
-Press **K** once to stow the stairs and close the freight hatch. Press it again to release the line. Touch players use the button above the helm. The yard lines ease Aurelia backwards, then differential power swings her clear. At handover, the telegraph orders cruise, the bow points toward the far mast and the gyropilot climbs to 2,050 m.
+Press **K** once to stow the stairs and close the freight hatch. Press it again to cast off. Touch players use the button above the helm. The line falls away as the yard eases Aurelia astern and lifts her clear of the mast. After **10 seconds** a bell gives you control. The engines are at stop and both holds are off. Take a moment to get your bearings.
 
 ![Clearing the yard at dawn](aft.jpg)
 
-Drag during either yard manoeuvre to take over the camera. The yard gear keeps working. You can also switch to cutaway or walk on deck. Return to the wheel with **B**.
+You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag at any point to take over the camera. The yard gear keeps working.
 
-In a beam wind, check the chart after leaving the sheltered field. Press **C** at 20×, then check green track against amber bearing once the ship has settled. Repeat as needed. The gyropilot keeps a heading. It cannot detect drift on its own. Leave the helm with **E** and walk to the lounge. **B** brings you straight back.
+1. Order **V** (Cruise) or increase power with **W**. Hold **↑** or **Altitude +** to climb. The bow initially faces away from the destination.
+2. Turn either way with **A / D** or the steering arrows. Follow the BRG reading, about **122°** for Valdora or **302°** for Seeburg. The rudder keeps turning briefly after you release it.
+3. Use **C** (Steer) when nearly lined up. The gyropilot holds this heading. Check green track against amber bearing again 5 km beyond the sheltered field and press **C** again if needed.
+4. Ease off the climb just before **2,050 m** and press **J** (Hold altitude). Leave the helm with **E** and walk to the lounge. **B** brings you straight back.
+
+**Esc → Time compression** selects automatic pacing or [1× throughout the flight](README.md#choose-the-pace). At automatic pace, watch the altimeter as the ship accelerates out of the field. Climbing covers more metres each second.
 
 ## Fly the last mile
 

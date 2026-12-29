@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { prepared, advance } from './dispatch-fixture.mjs'
 import { masts } from '../src/passage/mooring.js'
@@ -8,7 +9,8 @@ for (const from of Object.keys(masts)) {
   const reverse = from === 'valdora'
   for (const scenario of ['quiet', 'wind']) {
     const r = prepared({ from, scenario })
-    advance(r, 148)
+    flyDeparture(r)
+    advance(r, 45)
     const estimate = arrivalEstimate(r, r.fix)
     assert.ok(estimate > 300 && estimate < 460)
     assert.match(chartWatch(r, r.fix)[0], /Approach bell/)
@@ -19,7 +21,8 @@ for (const from of Object.keys(masts)) {
     assert.match(chartWatch(r, r.fix)[0], /beacon/)
   }
   const r = prepared({ from, scenario: 'quiet' })
-  advance(r, 159)
+  flyDeparture(r)
+  advance(r, 55)
   const a = r.ship
   a.s = reverse ? 170000 : 131000
   const here = lookout(r, r.fix)

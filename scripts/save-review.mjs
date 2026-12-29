@@ -1,3 +1,4 @@
+import { climb } from './departure-fixture.mjs'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
 import { storageKey } from '../src/passage/storage.js'
@@ -54,7 +55,8 @@ await review('saves', async (page, out, errors) => {
     assert.equal(await page.locator('[data-action=write]').count(), 0)
     await action('close')
     await press('p')
-    await advance(270)
+    await climb(page)
+    await advance(175)
     await press('i')
     await use()
     await page.waitForFunction(() => lounge.passage.trip.gyropilot.state === 'isolated')

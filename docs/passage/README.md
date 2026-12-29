@@ -51,6 +51,12 @@ With the chart open, use **C** at the wheel to set the indicated heading, **B** 
 
 On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and moored inspection live in the independent viewer.
 
+### Choose the pace
+
+Press **Esc** or tap **Pause** and use **Time compression** before departure or in flight. You can also focus the switch with **Tab** and press **Space**. **On · Automatic** lets freight speed up smoothly from 1× near the mast to 20× in open cruise. **Off · Real time** keeps the entire voyage at 1×, including go-arounds. The change applies when you resume. The route card shows the current multiplier. Saves and return orders remember the switch, including at the mast.
+
+The route is always 300 km. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. Each minute of cruise covers 1.8 km at 1× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
+
 | Silver Pass, airborne | From the starboard windows |
 | --- | --- |
 | ![Silver Pass](pass-orbit.jpg) | ![Promenade](pass-window.jpg) |

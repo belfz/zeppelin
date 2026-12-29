@@ -5,7 +5,7 @@ import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
 import { Crossing } from './crossing.js'
 import { damp, equip, fly, hold, motion, winds } from './airship.js'
-import { observerAt, ramp, route, wrap } from './route.js'
+import { observerAt, ramp } from './route.js'
 import { chartEdge } from './navigation.js'
 import { alongside, approach, localWind, masts, voyageRate } from './mooring.js'
 import {
@@ -19,27 +19,21 @@ import {
 } from './approach.js'
 import { ready, reserve } from './logistics.js'
 
-export const castTime = 43
+export const castTime = 10
 
-// The departure winches take her astern, lift clear, then slew the hull on
-// differential power. Never rotate through the tower or hand over at rest.
-function turnAtMast(ship, port, time, dt) {
-  const m = masts[port]
+// The yard eases us astern in the lee of the mast. Feather both orders
+// before handing over so we're clear of the socket and free to turn
+// either way. These are rates in metres per second at full scale.
+function clearMast(ship, port, time, dt) {
   const u = Math.min(time, castTime)
-  const facing = ramp(6, 37, u)
-  const oldHeading = ship.heading
-  ship.heading = wrap(m.heading + 180 * facing)
-  ship.turn = (wrap(ship.heading - oldHeading + 180) - 180) / dt
-  ship.roll = damp(ship.roll, ship.turn * 0.22, 1.8, dt)
-  ship.climb = 4.5 * ramp(0.3, 5, u)
+  const astern = ramp(0, 3, u) * (1 - ramp(5.5, castTime, u))
+  ship.order = u < 5.5 ? -3.2 : 0
+  ship.airspeed = -3.2 * astern
+  ship.s += masts[port].dir * ship.airspeed * dt
+  ship.rpm = damp(ship.rpm, 0.19 * astern, 1.5, dt)
+  ship.climb = 3.65 * ramp(0.6, 3.6, u) * (1 - ramp(6.6, castTime, u))
   ship.altitude += ship.climb * dt
-  ship.pitch = damp(ship.pitch, ship.climb * 0.57, 1.4, dt)
-  const reverse = ramp(0, 5, u) * (1 - ramp(8, 13, u))
-  const advance = ramp(34, 40, u)
-  ship.order = u < 10 ? -3.2 : u < 34 ? 0 : route.cruise
-  ship.airspeed = -3.2 * reverse + Math.max(0, u - 34) * 1.7
-  ship.rpm = damp(ship.rpm, 0.27 * ramp(0, 4, u) + 0.61 * advance, 1.3, dt)
-  ship.s -= m.dir * Math.abs(ship.airspeed) * dt
+  ship.pitch = damp(ship.pitch, ship.climb * 0.4, 1.75, dt)
 }
 
 export class FreightRun extends Crossing {
@@ -76,6 +70,10 @@ export class FreightRun extends Crossing {
   }
   get approach() {
     return approach(this.ship, this.to, this.wind, this.rate)
+  }
+
+  automaticRate() {
+    return this.phase === 'circuit' ? circuitRate(this.ship, this.loop) : voyageRate(this.ship)
   }
 
   book(key, plan) {
@@ -157,10 +155,10 @@ export class FreightRun extends Crossing {
     const { s, t } = a
     const underway = !this.port
     if (this.phase === 'casting') {
-      turnAtMast(a, this.from, this.phaseTime, dt)
-      if (this.phaseTime >= castTime) {
-        hold(a, 'heading', true)
-        hold(a, 'altitude', true, 2050)
+      clearMast(a, this.from, this.phaseTime, dt)
+      if (this.phaseTime >= castTime - 1e-8) {
+        hold(a, 'heading', false)
+        hold(a, 'altitude', false)
         this.transition('cruise')
       }
     } else if (this.phase === 'cruise') this.navigate(dt, voyage, input)
@@ -182,6 +180,6 @@ export class FreightRun extends Crossing {
     }
     if (underway) consume(this, voyage)
     this.distance += Math.hypot(a.s - s, a.t - t)
-    this.rate = this.phase === 'circuit' ? circuitRate(a, this.loop) : voyageRate(a)
+    if (this.compression) this.rate = this.automaticRate()
   }
 }

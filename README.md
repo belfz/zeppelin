@@ -14,7 +14,9 @@ Choose **Walk outside** at either freight office to see Aurelia from the ground.
 
 At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **B** takes the helm and **K** handles departure.
 
-While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
+The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m. [See the departure guide](docs/passage/delivery.md#cast-off).
+
+While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
 
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
 - [Load a case, cast off and catch the line](docs/passage/delivery.md)

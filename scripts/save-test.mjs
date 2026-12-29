@@ -1,3 +1,4 @@
+import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { advance, prepared, plan, nav, elevation, manualApproach, checks } from './dispatch-fixture.mjs'
 import { Passage } from '../src/passage/route.js'
@@ -64,8 +65,28 @@ const trips = prepared()
 assert.match(cannotSave(trips), /departure lines/)
 assert.match(cannotSave(trips, true), /lift/)
 assert.throws(() => save(trips))
-advance(trips, 201.053)
+advance(trips, 10)
+const handedOver = load(save(trips))
+assert.equal(handedOver.rate, 1)
+assert.ok(!handedOver.ship.holdHeading && !handedOver.ship.holdAltitude)
+flyDeparture(handedOver)
+flyDeparture(trips)
+assert.equal(save(handedOver), save(trips))
+advance(trips, 201.053 - trips.realSeconds)
 const source = save(trips)
+const legacyPace = JSON.parse(source)
+delete legacyPace.state.compression
+assert.equal(load(JSON.stringify(legacyPace)).compression, true)
+legacyPace.state.compression = 1
+assert.throws(() => load(JSON.stringify(legacyPace)), /chart scale/)
+const realTime = load(source)
+realTime.setCompression(false)
+const resumed = load(save(realTime))
+assert.equal(resumed.compression, false)
+assert.equal(resumed.rate, 1)
+assert.deepEqual(resumed.ship, trips.ship)
+resumed.setCompression(true)
+assert.equal(resumed.rate, trips.rate)
 const airborne = JSON.parse(source)
 airborne.state.helm = false
 Object.assign(airborne.cabin, cabin('interior'))
@@ -129,7 +150,7 @@ r = load(yard)
 assert.equal(r.receipts.length, 1)
 assert.equal(r.receipts[0].sparesUsed, 1)
 const { timings } = r.receipts[0]
-assert.ok(Math.abs(timings.casting - 43 * 60) <= 1)
+assert.ok(Math.abs(timings.casting - 10 * 60) <= 1)
 assert.ok(timings.cruise > 420 * 60)
 assert.ok(timings.approach > 75 * 60)
 assert.ok(timings.onDeck > 60 && timings.offHelm > timings.onDeck)
@@ -157,7 +178,8 @@ r.helm = r.sealed = true
 r = load(save(r))
 assert.ok(r.trim.safe)
 assert.equal(r.leave(checks), '')
-advance(r, 170)
+flyDeparture(r)
+advance(r, 60)
 assert.equal(save(load(save(r))), save(r))
 
 // A load never trusts object keys, user-facing labels, signed amounts,
