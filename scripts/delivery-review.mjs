@@ -97,7 +97,8 @@ await review('delivery', async (page, out, errors) => {
   await closer(57)
   await shot('line')
   await press('l')
-  await page.waitForTimeout(3600)
+  await shot('hawser')
+  await page.waitForTimeout(3150)
   await shot('winch')
   await page.waitForFunction(
     () => lounge.passage.trip.phase === 'secured' || lounge.passage.trip.port === 'valdora',

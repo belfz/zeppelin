@@ -1,11 +1,10 @@
-import { pin } from './mooring.js'
+import { masts, pin } from './mooring.js'
 import { mix, ramp } from './route.js'
 
 // Let the orbit follow a moving target during the two yard operations.
 // The frame is a function of elapsed time, so pausing or missing a frame
 // cannot kick the camera. Any manual view change hands it back immediately.
-export function dockCamera(camera, controls) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+export function dockCamera(camera, controls, reduced = matchMedia('(prefers-reduced-motion: reduce)')) {
   let shot
   function cancel() {
     shot = null
@@ -19,6 +18,21 @@ export function dockCamera(camera, controls) {
     controls.target.set(x, y, z)
     camera.position.setFromSphericalCoords(radius, Math.PI / 2 - elevation, azimuth).add(controls.target)
     controls.update()
+  }
+  function lineFrame(run, u) {
+    // The customs tower overlooks one side of the mast. Shoot from
+    // above the railway on the other side. On a tall screen the camera
+    // starts farther back, so clear the hangar roof before dollying in.
+    const gap = run.approach
+    const azimuth = -0.34 - 0.43 * u
+    frame(
+      -pin - gap.along * 0.47,
+      -2.85 + u * 1.25,
+      mix(94, 54, u),
+      masts[run.to].dir > 0 ? Math.PI - azimuth : azimuth,
+      mix(0.35, 0.105, u),
+      gap.offset * 0.36,
+    )
   }
   function update(run) {
     if (!shot) return
@@ -38,21 +52,12 @@ export function dockCamera(camera, controls) {
         0.145 + 0.17 * rise - 0.346 * exit,
       )
     } else {
-      const u = ramp(0.01, 1, t / run.line.until)
-      const gap = run.approach
-      frame(
-        -pin - gap.along * 0.47,
-        -4.7 + u * 3.1,
-        mix(105, 54, u),
-        -0.31 - 0.46 * u,
-        0.164 - 0.077 * u,
-        gap.offset * 0.36,
-      )
+      lineFrame(run, ramp(0.01, 1, t / run.line.until))
     }
   }
   function start(run) {
     if (reduced.matches) {
-      if (run.phase === 'hauling') frame(-pin - run.approach.along * 0.49, -5, 101, -0.34, 0.17)
+      if (run.phase === 'hauling') lineFrame(run, 0)
       return
     }
     shot = run.phase
