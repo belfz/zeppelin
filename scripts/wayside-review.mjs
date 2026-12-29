@@ -1,5 +1,6 @@
 import { review } from './review.mjs'
 import { sailings, crossings } from '../src/passage/wayside.js'
+import { observerAt } from '../src/passage/route.js'
 
 await review(
   'wayside',
@@ -14,9 +15,10 @@ await review(
     await page.click('[data-action=start]')
     await page.keyboard.press('1')
     await page.addStyleTag({ content: 'body > :not(canvas) {display:none!important}' })
-    async function still(name, s, t, altitude, elapsed, cam, target = [0, 0, 0]) {
+    async function still(name, s, t, altitude, elapsed, cam, target = [0, 0, 0], hour = 7) {
+      const position = { s, t, altitude, pitch: 0, roll: 0, heading: 122 }
       await page.evaluate(
-        ({ s, t, altitude, elapsed, cam, target }) => {
+        ({ position, observer, elapsed, cam, target, hour }) => {
           const {
             passage: { trip },
             camera,
@@ -24,14 +26,14 @@ await review(
           } = lounge
           trip.pause(true)
           trip.elapsed = elapsed
-          Object.assign(trip.ship, { s, t, altitude, heading: 122, pitch: 0, roll: 0 })
-          trip.clock.utcMs = Date.UTC(1936, 5, 1, 7, 30) + elapsed * 1000
-          trip.clock.setObserver({ ...trip.clock.observer, heading: 122, altitude })
+          Object.assign(trip.ship, position)
+          trip.clock.utcMs = Date.UTC(1936, 5, 1, hour, 30) + Math.round(elapsed * 1000)
+          trip.clock.setObserver(observer)
           controls.target.fromArray(target)
           camera.position.fromArray(cam)
           controls.update()
         },
-        { s, t, altitude, elapsed, cam, target },
+        { position, observer: observerAt(position), elapsed, cam, target, hour },
       )
       await page.waitForTimeout(360)
       await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
@@ -69,6 +71,9 @@ await review(
     ]) {
       await still(name, s, t, altitude, s / 30, [-148, 115, -207])
       await still(name + '-reverse', s, t, altitude, s / 30, [161, 41, 169])
+      // Same route and morning sun as the airborne exercise.
+      await still(name + '-dawn', s, t, 2050, s / 30, [174, 66, 195], [0, 0, 0], 4)
+      await still(name + '-dawn-bow', s, t, 2050, s / 30, [-171, 53, -186], [0, 0, 0], 4)
     }
   },
   { viewport: { width: 1440, height: 900 } },
