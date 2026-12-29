@@ -108,3 +108,37 @@ assert.equal(hold(ship, 'altitude', true), false)
 ship.airspeed = 0
 assert.equal(motion(ship, winds.calm).track, null)
 console.log('Verified wind triangle, inertia, hold takeover, north crossing and response at both scales.')
+
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { readRelief } from '../src/passage/relief.js'
+import { chartEdge, clearance, fix } from '../src/passage/navigation.js'
+const terrain = readRelief(gunzipSync(readFileSync('public/relief.bin')))
+assert.throws(() => readRelief(new Uint8Array(10)))
+near(terrain.elevation(0,0),416)
+near(terrain.elevation(300000,0),832)
+assert.ok(terrain.waterline(73000,-1200)<0)
+for (const from of Object.keys(ports)) {
+  const p = new Passage({from})
+  const a = equip(p.ship)
+  const initial = fix(p,winds.calm)
+  near(initial.turn,0)
+  near(initial.range,route.length)
+  near(initial.closing,30)
+  const ground = initial.ground
+  for (let i=0;i<10000;i++){
+    a.s += ground.s
+    assert.ok(!clearance(a,ground,terrain.elevation,1))
+    assert.ok(chartEdge(a)>20000)
+  }
+  assert.equal(fix(p,winds.calm).course,null)
+  a.s += ground.s
+  assert.ok(fix(p,winds.calm).past)
+  assert.ok(fix(p,winds.calm).closing<0)
+  a.t = -28000
+  a.altitude = 300
+  assert.ok(clearance(a,ground,terrain.elevation,.1))
+  assert.ok(a.altitude > terrain.elevation(a.s,a.t))
+  near(chartEdge(a),1000)
+}
+console.log('Verified both chart margins, destination fixes, port heights and the full two-way terrain envelope.')
