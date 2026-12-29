@@ -9,6 +9,7 @@ import { changePassage } from './gyropilot.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
+import { valleyAudio } from './valley-audio.js'
 import { signals } from './signals.js'
 import { approachDisplay, landingKeys } from './beacon.js'
 import { FreightRun, castTime } from './freight.js'
@@ -47,6 +48,7 @@ export function passageControl({
   const rope = hawser(scene)
   const cameraRun = dockCamera(camera, controls)
   const audio = signals(ambience)
+  const valley = valleyAudio(ambience, walk, camera)
   const ui = document.createElement('section')
   ui.id = 'passage'
   ui.innerHTML = `
@@ -214,6 +216,7 @@ export function passageControl({
     document.body.classList.toggle('on-passage', enabled)
     $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
     $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
+    valley.reset()
     ambience.passage = enabled
     ambience.sync()
     if (!enabled) rope(null)
@@ -577,10 +580,11 @@ export function passageControl({
     const a = trip.ship
     rig(a)
     table.update(a)
-    terrain.update(trip, sky)
+    const locomotive = terrain.update(trip, sky)
     rope(trip, terrain.root.quaternion)
     cameraRun.update(trip)
     audio.update(trip)
+    valley.update(trip, sky, locomotive)
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps

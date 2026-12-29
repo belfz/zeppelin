@@ -156,6 +156,7 @@ function viaduct(parent, uniforms, site, i) {
   kit.finish()
   const smoke = plume(uniforms, 58, 208, [0, 6, 0])
   train.add(smoke)
+  const locomotive = { train, s, index: i }
   return (a, seconds) => {
     root.visible = Math.abs(a.s - s) < 12300 && Math.abs(a.t - t) < 12800
     if (!root.visible) return
@@ -167,6 +168,7 @@ function viaduct(parent, uniforms, site, i) {
     train.position.x = lo + advance - 45
     smoke.material.uniforms.power.value =
       ramp(0, 125, advance) * (1 - ramp(length - 120, length + 35, advance))
+    if (advance > 120 && advance < length - 55) return locomotive
   }
 }
 
@@ -292,6 +294,8 @@ export function wayside(parent, common) {
   return (ship, voyage) => {
     uniforms.age.value = voyage % 65536
     uniforms.bridge.value.x = uniforms.packet.value.x = -1000000
-    for (const update of actors) update(ship, voyage)
+    let visible
+    for (const update of actors) visible = update(ship, voyage) || visible
+    return visible
   }
 }

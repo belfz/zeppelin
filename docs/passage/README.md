@@ -54,6 +54,14 @@ From the lounge, watch for the lake packet off Seeburg. The trains cross the riv
 
 These are detail views from the scenery review camera. Run `node scripts/wayside-review.mjs` to see the clearance over the railway, boat wakes and sight lines in both directions. The three packet circuits stay at least 240 m from the nearest shore. Four rail decks sit within the existing clearance margin. All use the same local terrain grid as the chart. The broken cloud banks are decorative and never change wind, visibility limits or flight controls.
 
+### Listen on the way
+
+The mooring field is busiest at first light. Its sound fades as you climb or the sun sets. A locomotive can whistle when it clears a tunnel and passes within 2.55 km. Try a promenade window, then step back into a cabin. The bridge glass and interior partitions soften the whistle. You can cross a valley while the engine is underground and hear nothing.
+
+The yard and steam whistle are original Sound effects, filtered, levelled and encoded for offline playback. The yard loop crossfades at the seam. The whistle uses the rendered train’s position for stereo direction and the ship’s uncompressed speed for pitch. These are ambient cues. The double bell at 35 km and the urgent gyropilot bell have separate visual signals.
+
+`node scripts/valley-audio-review.mjs` checks the audio graph, pause, a muted flyover and the pitch and pan of a passing train. It saves three short recordings of the game mix in `artifacts/lounge/valley-audio`.
+
 ### Simulation notes
 
 - The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.

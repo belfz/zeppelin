@@ -275,7 +275,7 @@ export function countryside(scene, relief, renderer) {
   const yaw = new T.Quaternion()
   function update({ ship, clock, realSeconds: seconds, elapsed: voyage }, sky) {
     settlements(ship)
-    traffic(ship, voyage)
+    const locomotive = traffic(ship, voyage)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
@@ -291,6 +291,7 @@ export function countryside(scene, relief, renderer) {
     root.quaternion
       .copy(attitude(ship))
       .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
+    return locomotive
   }
   return { root, update }
 }
