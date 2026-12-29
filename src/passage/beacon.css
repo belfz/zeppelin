@@ -1,0 +1,171 @@
+#beacon {
+  position: fixed;
+  top: max(96px, calc(env(safe-area-inset-top) + 71px));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #01070f70;
+  z-index: 1;
+}
+.deviations,
+.beacon-action {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  border: 1px solid #dfc18877;
+  background: linear-gradient(175deg, #193341ef, #0d1b25f7);
+  box-shadow: var(--shadow);
+  padding: 8px;
+  font-size: 12px;
+}
+.deviations > div {
+  min-width: 82px;
+  text-align: center;
+}
+.deviations small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+  color: #e5d6be;
+}
+.deviations b {
+  display: block;
+  color: #ffcd83;
+  font-size: 14px;
+}
+.deviations i {
+  display: block;
+  position: relative;
+  margin: 4px auto 0;
+  height: 3px;
+  width: 86%;
+  background: #c9d1c24d;
+}
+.deviations i::after {
+  content: '';
+  position: absolute;
+  left: var(--pos);
+  top: -1px;
+  width: 3px;
+  height: 5px;
+  background: #ffcd83;
+}
+.deviations .made b {
+  color: #ace6dc;
+}
+.deviations .made i::after {
+  background: #ace6dc;
+}
+.beacon-action {
+  min-height: 32px;
+  padding: 4px 5px 4px 13px;
+  width: max-content;
+  max-width: 94vw;
+  font-weight: 700;
+}
+.beacon-action span {
+  margin-right: 8px;
+}
+.beacon-action button {
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #f7d8a2;
+  color: #11283a;
+  pointer-events: auto;
+}
+.beacon-action button[data-landing='wave'] {
+  background: #314555;
+  color: #fff4d7;
+}
+.beacon-action button:disabled {
+  background: #52636e;
+  color: #b1bfcc;
+}
+.beacon-action button:hover {
+  filter: brightness(1.13);
+}
+.eligible .beacon-action {
+  background: #12483d;
+}
+.eligible .beacon-action button {
+  background: #9df2d2;
+}
+#mast-mark {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #fcdc89;
+  outline: 1px solid #663e29a0;
+  position: fixed;
+  translate: -50% -50%;
+  rotate: 45deg;
+  pointer-events: none;
+  opacity: 0.86;
+  filter: drop-shadow(0 1px 4px #102431);
+}
+@media (max-width: 800px) {
+  #beacon {
+    top: 119px;
+  }
+}
+@media (max-width: 580px) {
+  .deviations {
+    padding: 6px;
+    gap: 4px;
+  }
+  .deviations > div {
+    min-width: 0;
+    width: 17.3vw;
+  }
+  .deviations small {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .deviations b {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .beacon-action {
+    font-size: 11px;
+    gap: 3px;
+    padding-left: 9px;
+  }
+  .beacon-action button {
+    padding: 6px;
+  }
+}
+@media (max-height: 530px) and (min-width: 626px) {
+  #beacon {
+    top: 16px;
+  }
+  #beacon .deviations {
+    padding: 5px 7px;
+    gap: 5px;
+  }
+  #beacon .deviations > div {
+    min-width: 66px;
+  }
+  #beacon .deviations b {
+    font-size: 12px;
+  }
+  #beacon .deviations small {
+    font-size: 8px;
+  }
+  #beacon .beacon-action {
+    font-size: 11px;
+  }
+  .at-wheel:has(#beacon:not([hidden])) #locations {
+    display: none;
+  }
+  .on-passage:has(#beacon:not([hidden])) :is(#reset, #full) {
+    display: none;
+  }
+}

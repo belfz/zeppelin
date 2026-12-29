@@ -87,7 +87,7 @@ export class Ambience {
   }
 
   get audible() {
-    return (this.interior || this.combat) && !this.muted && !this.silenced && !document.hidden && !this.failed
+    return (this.interior || this.combat || this.passage) && !this.muted && !this.silenced && !document.hidden && !this.failed
   }
 
   setVolume(value) {
@@ -196,19 +196,21 @@ export class Ambience {
     }
   }
 
-  update(listener, ship) {
+  update(listener, ship, exterior) {
     if (!this.audible || !this.frame) return
     const now = this.context.currentTime
     if (now < this.nextUpdate) return
     this.nextUpdate = now + 0.05
-    const mix = cabinMix(listener, this.hubs)
+    const mix = exterior
+      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .62, frame: 0 }
+      : cabinMix(listener, this.hubs)
     const load = ship ? ship.rpm : 1
     this.revs.setTargetAtTime(ship ? 0.51 + load * 0.56 : 1, now, 0.23)
     this.engine.setTargetAtTime(mix.engine * load, now, 0.28)
     this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)
     this.direction.pan.setTargetAtTime(mix.pan, now, 0.09)
     this.wind.setTargetAtTime(mix.wind * (ship ? .1 + .9 * Math.abs(ship.airspeed)/30 : 1), now, 0.38)
-    if (now >= this.nextCue) {
+    if (!exterior && now >= this.nextCue) {
       this.creak(mix.frame)
       this.nextCue = now + 9 + Math.random() * 14
     }

@@ -4,6 +4,7 @@ import { naturalLight } from '../natural-light.js'
 import { attitude } from '../ship-shadows.js'
 import { shipDirection } from '../voyage-clock.js'
 import { deg, route } from './route.js'
+import { portArt } from './port-art.js'
 import { villages } from './villages.js'
 import { grid } from './relief.js'
 
@@ -195,6 +196,7 @@ export function countryside(scene, relief) {
     forward: { value: new T.Vector2() },
     here: { value: new T.Vector3() },
     lamp: { value: new T.Vector3() },
+    raySun: { value: new T.Vector3() },
     time: { value: 0 },
     day: { value: 0 },
     diffuse: { value: 0 },
@@ -207,14 +209,17 @@ export function countryside(scene, relief) {
   surface.renderOrder = 20
   root.add(surface)
   const settlements = villages(root, relief, uniforms)
+  const fields = portArt(root, uniforms)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
   function update(ship, sky, seconds) {
     settlements(ship)
+    fields(ship)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
     uniforms.lamp.value.set(-x, y, -z)
+    uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
     uniforms.here.value.set(ship.s, ship.altitude, ship.t)

@@ -221,7 +221,7 @@ async function start() {
     const cut = mode === 'cutaway'
     camera.position.setFromSphericalCoords(
       homeDistance,
-      Math.PI / 2 + (cut ? 0.058 : 0.151),
+      Math.PI / 2 + (passage?.trip ? (cut ? -.09 : -.24) : cut ? 0.058 : 0.151),
       cut ? -0.21 : -0.75,
     )
     controls.update()
@@ -375,7 +375,7 @@ async function start() {
     else if (e.target.closest('#locations')) panel.close()
   })
   const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
-  passage = passageControl({world,walk,ambience,flight,setMode,closeMenus,touch})
+  passage = passageControl({world,walk,ambience,flight,setMode,closeMenus,touch,camera,controls})
   $('#reset').onclick = reset
   $('#help').onclick = () => {
     ladder.hidden = true
@@ -479,9 +479,12 @@ async function start() {
     } else {
       controls.update()
       if (mode === 'exterior') avoidHull()
+      passage.orbitFloor()
+      if (passage.trip) ambience.update(walk, passage.trip.ship, camera.position)
       centerShip()
       if (mode === 'cutaway') updatePins()
     }
+    passage.target()
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)

@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { readRelief } from '../src/passage/relief.js'
+import { FreightRun, castTime } from '../src/passage/freight.js'
+import { masts, bow } from '../src/passage/mooring.js'
+import { angle } from '../src/passage/route.js'
+const nav = JSON.parse(readFileSync('public/deck.json'))
+const { elevation } = readRelief(gunzipSync(readFileSync('public/relief.bin')))
+const checks = { aboard: true, lashings: true, hatch: true }
+const advance = (r, s, keys = {}) => r.advance(s, (dt, v) => r.step(dt, v, keys))
+for (const from of Object.keys(masts)) {
+  const r = new FreightRun({ from, weather: 'crosswind' }, elevation)
+  assert.equal(r.port, from)
+  assert.ok(r.leave(checks))
+  assert.equal(r.book('optics', nav), '')
+  assert.ok(r.book('optics', nav))
+  assert.equal(r.freight.length, 1)
+  assert.notEqual(r.freight[0].bay, nav.access.bay)
+  assert.ok(r.leave(checks))
+  r.helm = true
+  for (const [key, label] of [
+    ['aboard', 'aboard'],
+    ['lashings', 'hook'],
+    ['hatch', 'hatch'],
+  ])
+    assert.match(r.leave({ ...checks, [key]: false }), new RegExp(label))
+  r.sealed = true
+  assert.equal(r.leave(checks), '')
+  assert.ok(r.leave(checks))
+  const start = r.clock.utcMs
+  for (let i = 0; i < castTime * 60; i++) {
+    const heading = r.ship.heading,
+      s = r.ship.s
+    advance(r, 1 / 60, { steer: 1 })
+    assert.ok(Math.abs(angle(r.ship.heading - heading)) < 0.2)
+    assert.ok(Math.abs(r.ship.s - s) < 0.4)
+    assert.ok((masts[from].s - bow(r.ship).s) * masts[from].dir >= -1e-5)
+    assert.equal(r.rate, 1)
+  }
+  advance(r, 0.02)
+  assert.equal(r.phase, 'cruise')
+  assert.ok(Math.abs(angle(r.ship.heading - masts[r.to].heading)) < 0.01)
+  assert.ok(r.ship.holdHeading && r.ship.holdAltitude)
+  assert.ok(r.ship.airspeed > 12)
+  assert.ok(r.clock.utcMs - start < castTime * 1000 + 25)
+  assert.ok(!r.port)
+  assert.equal(r.balance, 0)
+}
+console.log('Verified unique freight IDs, cast-off interlocks and departure geometry from both masts.')
+
+for (const from of Object.keys(masts))
+  for (const fps of [20, 60, 144]) {
+    const r = new FreightRun({ from, weather: 'crosswind' }, elevation)
+    r.book('optics', nav)
+    r.helm = r.sealed = true
+    r.leave(checks)
+    advance(r, 44)
+    const m = masts[r.to],
+      a = r.ship
+    const to = (s, speed = 5) =>
+      Object.assign(a, {
+        heading: m.heading,
+        t: 0,
+        s: m.s - m.dir * (125 + s),
+        holdAltitude: false,
+        holdHeading: false,
+        climb: 0,
+        pitchRate: 0,
+        pitch: 0,
+        turn: 0,
+        altitude: m.altitude + 2,
+        airspeed: speed,
+        order: speed,
+      })
+    to(32, 27)
+    assert.ok(r.order('line'))
+    advance(r, 2)
+    assert.ok(r.miss)
+    assert.ok(r.order('line'))
+    assert.equal(r.port, null)
+    assert.ok(r.job && r.freight.length === 1 && !r.balance)
+    if (fps === 60) {
+      assert.equal(r.order('wave'), '')
+      for (let i = 0; i < 60 * 220 && r.phase === 'circuit'; i++) {
+        const before = { ...a }
+        advance(r, 1 / fps)
+        assert.ok(Math.hypot(a.s - before.s, a.t - before.t) < 10)
+        assert.ok(Math.abs(angle(a.heading - before.heading)) < 0.2)
+      }
+      assert.equal(r.phase, 'cruise')
+      assert.ok(r.approach.along > 900 && r.approach.along < 1450)
+      assert.ok(r.freight.length && !r.balance)
+    }
+    to(39)
+    r.rate = 1
+    assert.equal(r.order('line'), '')
+    assert.ok(r.order('line'))
+    for (let i = 0; i < fps * 17; i++) advance(r, 1 / fps)
+    assert.equal(r.phase, 'secured')
+    assert.equal(r.port, m.id)
+    assert.equal(r.balance, 0)
+    assert.ok(r.job.captured)
+    assert.ok(r.approach.range < 0.00001)
+    assert.ok(r.order('line'))
+    assert.equal(r.ship.airspeed, 0)
+  }
+console.log(
+  'Verified overshoot, an assisted second circuit, winching and unique capture at 20, 60 and 144 fps.',
+)
+
+import { settle, surrender } from '../src/passage/settlement.js'
+import { Passage } from '../src/passage/route.js'
+const copy = (r) =>
+  Object.assign(new FreightRun({}, elevation), Passage.restore(JSON.parse(JSON.stringify(r))))
+for (const weather of ['calm', 'crosswind']) {
+  const r = new FreightRun({ weather }, elevation)
+  for (let leg = 0; leg < 2; leg++) {
+    assert.equal(r.book('optics', nav), '')
+    const id = r.job.id
+    assert.equal(id, 'AL-000' + (leg + 1))
+    assert.ok(settle(r, id).error)
+    r.helm = r.sealed = true
+    assert.equal(r.leave(checks), '')
+    let cleared = false,
+      lowered = false
+    // Follow the instruments. No direct writes to position or velocity.
+    for (let i = 0; i < 1800 && r.phase !== 'secured'; i++) {
+      const fix = r.approach,
+        keys = {}
+      if (r.phase === 'cruise') {
+        if (!cleared && r.rate === 20) {
+          r.order('plot')
+          cleared = true
+        }
+        if (!lowered && r.fix.range < 27000) {
+          assert.equal(r.order('pattern'), '')
+          lowered = true
+        }
+        if (
+          fix.along < 1800 &&
+          fix.along > 160 &&
+          Math.abs(r.fix.turn) > 0.4 &&
+          Math.abs(r.ship.turn) < 0.2
+        )
+          r.order('plot')
+        if (fix.along < 365 && r.ship.order > 6) r.order('slow')
+        if (fix.along < 300 && fix.vertical > 2) keys.lift = -1
+        if (fix.along < 60 && fix.along > 0) r.order('line')
+      }
+      advance(r, 0.5, keys)
+    }
+    assert.equal(r.phase, 'secured')
+    assert.ok(settle(r, 'wrong').error)
+    for (const alter of [
+      (q) => (q.port = q.from),
+      (q) => (q.job.captured = null),
+      (q) => (q.freight = []),
+      (q) => (q.freight[0].asset = 'S04'),
+      (q) => (q.freight[0].id = 'other'),
+      (q) => (q.freight[0].destination = q.from),
+      (q) => q.freight.push({ ...q.freight[0] }),
+    ]) {
+      const q = copy(r)
+      alter(q)
+      assert.ok(settle(q, id).error)
+      assert.equal(q.balance, r.balance)
+      assert.equal(surrender(q), true)
+      assert.equal(q.phase, 'berth')
+    }
+    const spare = copy(r)
+    spare.freight.push({ id: 'ship-stores' })
+    assert.ok(settle(spare, id).receipt)
+    assert.deepEqual(spare.freight, [{ id: 'ship-stores' }])
+    const { receipt } = settle(r, id)
+    assert.equal(r.job, null)
+    assert.equal(r.freight.length, 0)
+    assert.equal(r.phase, 'berth')
+    assert.equal(r.from, r.port)
+    assert.notEqual(r.to, r.port)
+    for (const q of [r, copy(r)]) {
+      assert.deepEqual(settle(q, id).receipt, receipt)
+      assert.ok(settle(q, 'AL-0001').receipt)
+      assert.equal(q.balance, (leg + 1) * 480)
+    }
+    console.log(
+      weather,
+      receipt.origin,
+      'to',
+      receipt.destination,
+      receipt.id,
+      Math.round(receipt.seconds) + 's',
+      receipt.balance + ' ℳ',
+    )
+  }
+}

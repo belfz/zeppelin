@@ -31,15 +31,15 @@ export function chartEdge(ship) {
 // A bounded safety envelope rather than impact simulation. Look along the
 // ground track. A low route over rising ground gets a lift warning before
 // the reserve buoyancy helps. It never turns the ship.
-export function clearance(ship, ground, elevation, dt) {
+export function clearance(ship, ground, elevation, dt, height = 88) {
   const { s, t } = ship
   const forward = vector(ship.heading)
   const along = (metres) => elevation(s + metres * forward.s, t + metres * forward.t)
-  const floor = Math.max(along(-125), along(0), along(125)) + 88
+  const floor = Math.max(along(-125), along(0), along(125)) + height
   let ahead = floor
   for (let i = 1; i <= 16; i++) {
     const time = i * 6
-    ahead = Math.max(ahead, elevation(s + ground.s * time, t + ground.t * time) + 108 - time * 5)
+    ahead = Math.max(ahead, elevation(s + ground.s * time, t + ground.t * time) + height + 20 - time * 5)
   }
   if (ship.altitude >= ahead) return false
   // Scale with distance traversed. A sharp turn into a cliff can shorten

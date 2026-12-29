@@ -4,7 +4,7 @@ A 250 m rigid airship built in Blender and explored with Three.js. This first it
 
 ## Fly Aurelia
 
-Choose **Fly Aurelia** in Exterior to cross a 300 km Alpine corridor. Take the wheel, correct for wind and leave the bridge to explore while underway. See [the captain’s guide](docs/passage/README.md) for flight controls and offline checks.
+Choose **Fly Aurelia** in Exterior to cross a 300 km Alpine corridor. Take the wheel, correct for wind and leave the bridge to explore while underway. See [the captain’s guide](docs/passage/README.md) for flight controls or [carry freight to the far mast](docs/passage/delivery.md) and take a return job.
 
 ## Explore
 
