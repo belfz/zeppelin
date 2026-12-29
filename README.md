@@ -22,15 +22,17 @@ The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an ite
 
 Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
+Press **B** for [7× binoculars](docs/passage/optics/README.md) at the wheel or anywhere on foot. Move the mouse to scan the horizon. The number in the glass is the true bearing of your sightline. Press **B** again to lower them without losing your aim.
+
 Choose **Walk outside** at either freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **T** or the route card reopens the office.
 
-At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **B** takes the helm and **K** handles departure.
+At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **H** takes the helm and **K** handles departure.
 
 The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m. [See the departure guide](docs/passage/delivery.md#cast-off).
 
-While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
+While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading and **J** holds altitude. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
-The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **B** and hold **↑** to climb.
+The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach

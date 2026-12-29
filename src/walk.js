@@ -240,6 +240,7 @@ export class Walk {
   go(stop) {
     const exit = stop === passages.boarding
     if ((exit || fieldStops[stop]) && !this.nav.access.field) return
+    this.onRelocate?.()
     this.land()
     this.climb = null
     this.onBridge = stop === pilots
@@ -292,8 +293,9 @@ export class Walk {
   }
   turn(dx, dy) {
     if (this.climb) return
-    this.yaw += dx
-    this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.49, 1.49)
+    const scale = this.lookScale ?? 1
+    this.yaw += dx * scale
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * scale, -1.49, 1.49)
   }
   velocity() {
     const key = (name) => Number(this.keys.has(name))

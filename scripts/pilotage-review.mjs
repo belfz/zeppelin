@@ -48,7 +48,7 @@ await review(
     assert.match(await page.innerText('#ladder'), /Isolate/)
     await open()
     if (touch) await action('bridge')
-    else await press('b')
+    else await press('h')
     await page.waitForSelector('#quadrant')
     assert.ok(await page.evaluate(() => lounge.passage.trip.helm && !lounge.passage.trip.ship.gyro))
     await open()

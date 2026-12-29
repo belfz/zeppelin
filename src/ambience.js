@@ -216,6 +216,36 @@ export class Ambience {
     }
   }
 
+  // A short strap rub and the two padded barrels settling. Reuse this
+  // mono cue at a lower pitch when the glasses drop against the coat.
+  fieldGlasses(raised) {
+    if (!this.audible || !this.context) return
+    const ctx = this.context
+    if (!this.strap) {
+      this.strap = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.29), ctx.sampleRate)
+      const pcm = this.strap.getChannelData(0)
+      let low = 0, high = 0
+      for (let i = 0; i < pcm.length; i++) {
+        const t = i / ctx.sampleRate
+        const noise = Math.random() - 0.5
+        high += (noise - high) * (8800 / ctx.sampleRate)
+        low += (high - low) * (2100 / ctx.sampleRate)
+        const rustle = Math.sin(Math.PI * Math.min(1, t / 0.225)) ** 2
+        let v = (high - low) * rustle * (0.13 + 0.06 * Math.sin(t * 63))
+        for (const hit of [0.18, 0.207]) {
+          const s = t - hit
+          if (s >= 0) v += (0.057 * Math.sin(1190 * s) + low * 0.36) * Math.exp(-s * 78)
+        }
+        pcm[i] = v
+      }
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = this.strap
+    source.playbackRate.value = raised ? 1 : 0.82
+    source.connect(this.master)
+    source.start()
+  }
+
   // Two short impacts, the spring releasing and the porcelain toggle seating.
   click(position, listener, on) {
     if (!this.audible || !this.context) return

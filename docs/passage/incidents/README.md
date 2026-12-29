@@ -6,7 +6,7 @@ Choose **Load Game → Import JSON**. Pick a file below or open the **Impact exe
 
 ## Try a strike or save the ship
 
-The examples start with **Collision mode → Crash** selected. Leave the controls alone to see the outcome. To intervene, press **B** if you are walking, then hold **↑** or the altitude **+**. Try turning along the valley or ordering **X** to stop well before a ridge. Check the ground track. Wind can move a ship with stopped engines.
+The examples start with **Collision mode → Crash** selected. Leave the controls alone to see the outcome. To intervene, press **H** if you are walking, then hold **↑** or the altitude **+**. Try turning along the valley or ordering **X** to stop well before a ridge. Check the ground track. Wind can move a ship with stopped engines.
 
 | Import | What to watch for | Time from opening | Recording with sound |
 | --- | --- | ---: | --- |

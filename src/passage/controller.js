@@ -61,7 +61,7 @@ export function passageControl({
   ui.innerHTML = `
     <div id="underway" hidden>
       <button id="route-card" title="Chart (T)"><strong></strong><span></span></button>
-      <button id="to-helm" title="Return to the helm (B)">Helm <kbd>B</kbd></button>
+      <button id="to-helm" title="Return to the helm (H)">Helm <kbd>H</kbd></button>
       <div id="orders" role="status" hidden></div>
       <button id="quay" hidden></button>
       <div id="quadrant" hidden></div>
@@ -559,7 +559,7 @@ export function passageControl({
     }
     if (book.open) {
       if (!event.repeat && page === 'chart') {
-        const name = { KeyC: 'plot', KeyB: 'bridge', KeyI: 'find-board' }[code]
+        const name = { KeyC: 'plot', KeyH: event.shiftKey ? null : 'bridge', KeyI: 'find-board' }[code]
         const button = name && book.querySelector('[data-action="' + name + '"]')
         if (button && !button.hidden && !button.disabled) button.click()
         if (code === 'KeyP') {
@@ -595,11 +595,12 @@ export function passageControl({
       if (!event.repeat) atMast()
       return true
     }
-    if (['KeyT', 'KeyB', 'KeyP'].includes(code)) {
-      if (!event.repeat) {
-        if (code === 'KeyB') helm()
-        else show(code === 'KeyT' ? 'chart' : 'pause')
-      }
+    if (code === 'KeyH' && !event.shiftKey) {
+      if (!event.repeat) helm()
+      return true
+    }
+    if (code === 'KeyT' || code === 'KeyP') {
+      if (!event.repeat) show(code === 'KeyT' ? 'chart' : 'pause')
       return true
     }
     if (trip.helm && !$('#list').hidden && (axes[code] || orders[code] || code === 'KeyE')) return true
@@ -826,8 +827,11 @@ export function passageControl({
     get trip() {
       return trip
     },
+    get cameraBusy() {
+      return book.open || loadingBay.active || shot.active || trip?.impact || trip?.paused
+    },
     get blocked() {
-      return book.open || trip?.helm || loadingBay.active
+      return this.cameraBusy || trip?.helm
     },
     clearInputs: keys.clear,
     prompt,

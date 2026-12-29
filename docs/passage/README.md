@@ -30,7 +30,7 @@ Use **E** or tap **Read the chart** for a closer look. The green line shows wher
 
 During a freight crossing at steady cruise, the chart estimates **real playing time** until the 35 km approach bell. It follows the present ground track. A turn, a throttle change or a new drift changes the estimate. A course that misses the beacon or leaves the chart gets a warning instead. The note below it describes the next view from the ship, including which side it should pass on. At first light try the railway arches near Rosenfeld, then look across to the reservoirs.
 
-With the chart open, use **C** at the wheel to set the indicated heading, **B** from elsewhere to return to the wheel, or **P** to pause. If a fuse opens, the chart replaces the heading control with a route to **Forward service**. The fault still needs a visit in person.
+With the chart open, use **C** at the wheel to set the indicated heading, **H** from elsewhere to return to the wheel, or **P** to pause. If a fuse opens, the chart replaces the heading control with a route to **Forward service**. The fault still needs a visit in person.
 
 ![The approach countdown and next landmark on a live chart](clock-fix.jpg)
 
@@ -44,10 +44,11 @@ With the chart open, use **C** at the wheel to set the indicated heading, **B** 
 | X / V | Order stop or 108 km/h cruise. Actual speed lags the order. |
 | A / D or ← / → | Turn to port or starboard. Takes over heading only. |
 | ↑ / ↓ | Climb or descend. Takes over altitude only. |
-| H / J | Hold present heading or height. Press again to release. |
+| Shift+H / J | Hold present heading or height. Press again to release. |
 | C | Plot once using the current position, destination, wind and ordered airspeed. Check again after a turn or speed change. |
 | E | Leave the wheel. Walk aft to the ladder or use the location menu. Press E at the forward controls to take the helm again. |
-| B | Return directly to the helm. |
+| B | Raise or lower the 7× binoculars in first person, including at the wheel. |
+| H | Return directly to the helm, including from the chart, apron or exterior. |
 | 1 / 2 / 3 | Orbit, cutaway or first person. Switching cameras keeps you at the wheel if you were steering. |
 | T | Open the live chart. At the mast, open the freight office. |
 | Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the main menu. |
@@ -63,7 +64,7 @@ The route is always 300 km. At a steady 108 km/h in still air it takes 2 h 46 mi
 
 ### Choose the risk
 
-**Pause → Collision mode** starts at **No crash**. Reserve lift helps clear the ground. **Crash** turns that lift off, even off the bridge. Listen for a two-tone horn and watch for **Terrain** or **Water**. The forecast shows approximate seconds of real playing time. Press **B** to take the helm and hold **↑** to climb. The chart keeps moving.
+**Pause → Collision mode** starts at **No crash**. Reserve lift helps clear the ground. **Crash** turns that lift off, even off the bridge. Listen for a two-tone horn and watch for **Terrain** or **Water**. The forecast shows approximate seconds of real playing time. Press **H** to take the helm and hold **↑** to climb. The chart keeps moving.
 
 Try the [impact exercises](incidents/README.md) to compare a water strike with a 2.61 m near miss. A collision ends the attempt. Skip with **Space** or the on-screen button. Practice can restart immediately. A freight captain can reload or recover at the departure port without paying a fee.
 

@@ -204,7 +204,7 @@ async function repair() {
   await prompt('Restore power')
   await press('e')
   await prompt('Check gyropilot')
-  await press('b')
+  await press('h')
   await press('c')
   await press('j')
   for (const key of ['heading', 'altitude'])
@@ -292,7 +292,7 @@ async function leg(index) {
   await page.waitForSelector('#loading-desk[open]')
   await lift(index)
   if (index) await lift(true)
-  await press('b')
+  await press('h')
   await page.waitForSelector('#quadrant')
   if (crash) {
     await press('p')
@@ -352,7 +352,7 @@ async function leg(index) {
     if (!wave) await bookmark('02-silver-pass')
     await skipUntil(149000)
     await shot('pass')
-    await press('b')
+    await press('h')
   } else {
     await skipUntil(224000)
     await press('e')

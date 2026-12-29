@@ -14,7 +14,7 @@ await review(
     if (touch) await click('#sound')
     const part = () => page.evaluate(() => lounge.passage.trip.gyropilot)
     const wait = (stage) => page.waitForFunction((s) => lounge.passage.trip.gyropilot.state === s, stage)
-    const bridge = () => (touch ? click('#to-helm') : press('b'))
+    const bridge = () => (touch ? click('#to-helm') : press('h'))
     const visit = () => (touch ? click('#find-fuse') : press('i'))
     await depart('fuse')
     await advance(128)

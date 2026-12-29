@@ -104,7 +104,7 @@ await review('passage', async (page, out, errors) => {
       Object.assign(a, { s, t: 0, heading: 122, setHeading: 122, altitude: 2050, setAltitude: 2050 })
       t.clock.utcMs = Date.UTC(1936, 5, 1, 4, 30) + Math.round((s * 1000) / 30)
     }, s)
-    await press('b')
+    await press('h')
     await shot(name + '-helm')
     await press('e')
     await at('Starboard window')

@@ -12,7 +12,7 @@ const directions = {
 }
 const actions = {
   KeyE: 'operate',
-  KeyB: 'bridge',
+  KeyH: 'bridge',
   KeyR: 'rotate',
   KeyF: 'suggest',
   KeyM: 'mute',
@@ -74,7 +74,7 @@ export function craneControls(desk, use) {
     const { code, repeat } = event
     if (directions[code] || actions[code]) {
       event.preventDefault()
-      if (repeat) return
+      if (repeat || (code === 'KeyH' && event.shiftKey)) return
       if (directions[code]) press(keys, code, directions[code])
       else use(actions[code])
     }

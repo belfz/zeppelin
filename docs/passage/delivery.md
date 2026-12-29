@@ -24,7 +24,7 @@ Two green lamps mark the ramp on the port side, below the aft end of the promena
 
 ![Green lamps at the foot of the passenger stairs](boarding-ramp.jpg)
 
-**T** or a tap on the route card opens the freight office. You can [save](saves.md) on the ground. **B** or **Helm** takes you straight to the wheel. The captain must be aboard to fold the stairs. Both ground shortcuts disappear when the doors are sealed.
+**T** or a tap on the route card opens the freight office. You can [save](saves.md) on the ground. **H** or **Helm** takes you straight to the wheel. The captain must be aboard to fold the stairs. Both ground shortcuts disappear when the doors are sealed.
 
 ## Load at S04
 
@@ -44,7 +44,7 @@ At the green control box beside the freight hatch, press **E** or tap **Operate 
 
 The two gauges show the current moment as a white tick and the proposed one as a diamond. Read the percentages as a fraction of the allowed imbalance toward each end or side. Both must finish at 100% or less. See [the worked example](trim.md) for units, fuel and how trim affects handling.
 
-Drive back to **S04** for the next case. To change a placement, move over a secured case and lift it again. **P** pauses the crane, even with a load hanging. **Esc** returns the case to its starting point and leaves the crane. Between lifts, **Esc** leaves immediately. Use **B** for the helm when the whole load is balanced.
+Drive back to **S04** for the next case. To change a placement, move over a secured case and lift it again. **P** pauses the crane, even with a load hanging. **Esc** returns the case to its starting point and leaves the crane. Between lifts, **Esc** leaves immediately. Use **H** for the helm when the whole load is balanced.
 
 | Port heavy | Previewing a move |
 | --- | --- |
@@ -63,7 +63,7 @@ You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag
 1. Order **V** (Cruise) or increase power with **W**. Hold **↑** or **Altitude +** to climb. The bow initially faces away from the destination.
 2. Turn either way with **A / D** or the steering arrows. Follow the BRG reading, about **122°** for Valdora or **302°** for Seeburg. The rudder keeps turning briefly after you release it.
 3. Use **C** (Steer) when nearly lined up. The gyropilot holds this heading. Check green track against amber bearing again 5 km beyond the sheltered field and press **C** again if needed.
-4. Ease off the climb just before **2,050 m** and press **J** (Hold altitude). Leave the helm with **E** and walk to the lounge. **B** brings you straight back.
+4. Ease off the climb just before **2,050 m** and press **J** (Hold altitude). Leave the helm with **E** and walk to the lounge. **H** brings you straight back.
 
 **Esc → Time compression** selects automatic pacing or [1× throughout the flight](README.md#choose-the-pace). At automatic pace, watch the altimeter as the ship accelerates out of the field. Climbing covers more metres each second.
 

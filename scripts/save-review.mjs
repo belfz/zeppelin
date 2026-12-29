@@ -132,7 +132,7 @@ await review('saves', async (page, out, errors) => {
     await page.waitForFunction(() => lounge.passage.trip.gyropilot.state === 'replaced')
     await use()
     await page.waitForFunction(() => lounge.passage.trip.gyropilot.state === 'powered')
-    await press('b')
+    await press('h')
     await press('c')
     await press('j')
     await advance(23)

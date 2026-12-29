@@ -20,7 +20,7 @@ Centre the panel and use **E** or the on-screen action for each step. The work l
 2. Fit the spare. The dark link comes out and the white cartridge moves over from the right.
 3. Close the isolator. Check for 24 V, a green lamp and the all-clear.
 
-You can aim at the part itself. Trying the wrong one explains the interlock. Walk away between operations if necessary. The mechanism finishes a started stroke. Return to the bridge with **B** or **Helm**, check the chart, then set **C** for a fresh wind correction and **J** to hold the current height. Restoring power leaves your old course disengaged.
+You can aim at the part itself. Trying the wrong one explains the interlock. Walk away between operations if necessary. The mechanism finishes a started stroke. Return to the bridge with **H** or **Helm**, check the chart, then set **C** for a fresh wind correction and **J** to hold the current height. Restoring power leaves your old course disengaged.
 
 ## Reproduce the test
 
