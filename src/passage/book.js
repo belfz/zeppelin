@@ -11,7 +11,7 @@ export function training({ from, weather }) {
   return `
     <div class="overline">Aurelia &nbsp; / &nbsp; Alpine express &nbsp; · &nbsp; 1936</div>
     <h2>Fly the Alps</h2>
-    <p>Take the controls of a 250 m airship above the Alps. Bring her within a kilometre of the far mast.</p>
+    <p>Carry freight between two Alpine masts, or start airborne for a practice crossing.</p>
     ${map}
     <div class="choices"><div>
       <h3>Departure</h3>
@@ -26,7 +26,8 @@ export function training({ from, weather }) {
       <p>${weather === 'calm' ? 'A quiet passage at first light.' : 'Wind shifts the track. Use C to correct it.'}</p>
     </div></div>
     <div class="foot">${button('close', 'Back to viewer')}
-      ${button('start', 'Take the helm &nbsp; →', 'gold')}</div>`
+      ${button('start', 'Airborne practice')}
+      ${button('freight', 'Freight office &nbsp; →', 'gold')}</div>`
 }
 export function chartPage(trip) {
   const nav = trip.fix,
