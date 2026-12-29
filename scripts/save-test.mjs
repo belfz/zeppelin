@@ -55,7 +55,7 @@ assert.equal(r.gyropilot.state, 'blown')
 for (const item of [r, trips]) item.helm = false
 for (const key of ['isolate', 'replace', 'restore']) {
   for (const item of [r, trips]) assert.equal(service(item, key), '')
-  compare(0.37)
+  compare(0.37, { onDeck: true })
   assert.equal(r.gyropilot.action.key, key)
   compare(2.3)
 }
@@ -92,6 +92,13 @@ const yard = encode(r, atPort, 'port')
 r = load(yard)
 assert.equal(r.receipts.length, 1)
 assert.equal(r.receipts[0].sparesUsed, 1)
+const { timings } = r.receipts[0]
+assert.ok(Math.abs(timings.casting - 43 * 60) <= 1)
+assert.ok(timings.cruise > 420 * 60)
+assert.ok(timings.approach > 75 * 60)
+assert.ok(timings.onDeck > 60 && timings.offHelm > timings.onDeck)
+assert.ok(timings.outage > timings.onDeck && timings.hauling > 0)
+assert.equal(timings.circuit, 0)
 assert.equal(r.receipts[0].labour, 0)
 assert.equal(r.receipts[0].parts, 18)
 assert.equal(fit(r), '')
@@ -140,6 +147,8 @@ for (const alter of [
   (a) => (a.job.terms.opening = 5),
   (a) => (a.job.id = 'AL-0002'),
   (a) => (a.job.manifest = []),
+  (a) => a.job.timings.cruise++,
+  (a) => (a.job.timings.onDeck = -1),
   (a) => (a.freight[0].width = 0),
   (a) => (a.freight[0].bay = 'S04'),
   (a) => (a.freight[0].location = 'warehouse'),
@@ -160,6 +169,7 @@ for (const alter of [
   (a) => a.receipts.push(a.receipts[0]),
   (a) => (a.receipts[0].kg += 60),
   (a) => (a.receipts[0].net = 1000),
+  (a) => (a.receipts[0].timings.outage = 'invalid'),
   (a) => (a.upgrades.trim.price = 0),
   (a) => (a.port = 'seeburg'),
 ])

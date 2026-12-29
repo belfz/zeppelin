@@ -1,3 +1,4 @@
+import { chronometer } from './journey.js'
 import { agreement } from './accounts.js'
 import { dockService } from './gyropilot.js'
 import { assignCargo } from './stowage.js'
@@ -57,6 +58,7 @@ export function reserve(run, key, plan) {
     id,
     manifest: freight.map((item) => item.id),
     booked: run.clock.utcMs,
+    timings: chronometer(),
     step: run.steps,
     away: run.openDeckSeconds,
   }

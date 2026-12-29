@@ -7,7 +7,7 @@ import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
 import { createSky } from './sky.js'
 import { runningLights } from './position-lights.js'
-import { assignLayers, visibleLayers } from './visibility.js'
+import { assignLayers, countrysideLayer, distantExterior, horizonLayer, visibleLayers } from './visibility.js'
 import { batchSeating } from './seating.js'
 import { naturalLight } from './natural-light.js'
 
@@ -71,6 +71,7 @@ export async function makeWorld(renderer, progress) {
   scene.add(ship, backdrop)
   const environment = new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType })
   const skyProbe = new T.CubeCamera(0.1, 1500, environment)
+  skyProbe.layers.enable(horizonLayer)
   scene.environment = environment.texture
   const rotors = [],
     panels = [],
@@ -217,6 +218,7 @@ export async function makeWorld(renderer, progress) {
     for (const panel of hidden) panel.visible = true
     for (const m of room.materials) m.envMap = null
     probe.layers.mask = visibleLayers('interior', room.position)
+    probe.layers.enable(horizonLayer)
     probe.position.copy(room.position)
     backdrop.position.copy(probe.position)
     probe.update(renderer, scene)
@@ -311,15 +313,21 @@ export async function makeWorld(renderer, progress) {
     }
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
-  function update(mode, camera, dt, sample, rpm = 1) {
+  function update(mode, camera, dt, sample, shipState) {
+    const rpm = shipState?.rpm ?? 1
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
     transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
-    camera.layers.mask = visibleLayers(mode, camera.position, camera.position.length())
+    const distance = camera.position.length()
+    camera.layers.mask = visibleLayers(mode, camera.position, distance)
+    if (shipState) camera.layers.enable(countrysideLayer)
     const station = camera.position.x + 125
     const onDeck = station >= 55 && station <= 103
     const atHelm = station < 67
-    deckLighting.setView(mode !== 'interior' || onDeck, mode !== 'interior' || atHelm)
+    // During the yard turn the near interior projections would otherwise
+    // redraw almost every frame even with those rooms outside the view.
+    const distant = shipState && mode === 'exterior' && distantExterior(camera.position, distance)
+    deckLighting.setView(!distant && (mode !== 'interior' || onDeck), !distant && (mode !== 'interior' || atHelm))
     if (previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample || lastDensity !== renderer.getPixelRatio()) {
       lastDensity = renderer.getPixelRatio()
       illuminate(sample, mode)
@@ -351,7 +359,7 @@ export async function makeWorld(renderer, progress) {
   // The first passenger view needs the six-face lounge reflection, material
   // variants for the main framebuffer, and the shared washstand mirror. Submit
   // these under the loading cover instead of stalling the first walk from aft.
-  function prepareInterior(sample) {
+  function prepareInterior(sample, passage) {
     configure('interior')
     const camera = new T.PerspectiveCamera(85, 2, 0.04, 1650)
     camera.rotation.y = Math.PI / 2
@@ -360,9 +368,11 @@ export async function makeWorld(renderer, progress) {
       // Only the main view is tiny. The probes use their own render targets.
       renderer.setViewport(0, 0, 8, 4)
       const aftRoom = Math.max(...nav.passengerRooms.map((room) => room.station))
-      for (const station of [103, aftRoom + 1.5]) {
-        camera.position.set(station - 125, nav.floor + 1.66, 0)
-        update('interior', camera, 0, sample)
+      const positions = passage ? [[42.12, nav.bridge.floor, -.34]] : [[103], [aftRoom + 1.5]]
+      if (passage) nextProbe = 0
+      for (const [station, floor = nav.floor, z = 0] of positions) {
+        camera.position.set(station - 125, floor + 1.66, z)
+        update('interior', camera, 0, sample, passage)
         renderer.render(scene, camera)
       }
     } finally {

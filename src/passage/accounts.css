@@ -106,3 +106,22 @@
     gap: 7px;
   }
 }
+#logbook .journey dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 16px;
+  padding: 12px 0;
+  border-block: 1px solid #ffebc749;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .journey :is(dt, dd) {
+  font-size: 13px;
+  margin: 0;
+}
+#logbook .journey dd {
+  text-align: right;
+}
+#logbook .journey p {
+  font-size: 13px;
+  margin: 10px 0;
+}

@@ -519,3 +519,24 @@
     display: none;
   }
 }
+body:not(.on-passage) #field-guide,
+.on-passage :is(.inspection-only, dt.inspection-only + dd),
+#field-guide:not(.freight) .freight-only {
+  display: none;
+}
+#field-guide details {
+  border-bottom: 1px solid #ffffff27;
+}
+#field-guide summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+}
+#field-guide summary:hover,
+#field-guide details[open] summary,
+#field-guide b {
+  color: #ffdb9c;
+}
+#field-guide details p {
+  margin: 0 0 10px;
+}

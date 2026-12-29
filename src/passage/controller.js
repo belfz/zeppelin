@@ -1,3 +1,4 @@
+import { dockCamera } from './camera.js'
 import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
 import { fit } from './trim-assist.js'
@@ -42,6 +43,7 @@ export function passageControl({
   const { access, scene, nav } = world
   const rig = bridgeRig(world.ship)
   const rope = hawser(scene)
+  const cameraRun = dockCamera(camera, controls)
   const audio = signals(ambience)
   const ui = document.createElement('section')
   ui.id = 'passage'
@@ -175,6 +177,7 @@ export function passageControl({
     }
   }
   function standDown() {
+    cameraRun.cancel()
     if (!trip) return
     trip.helm = false
     document.body.classList.remove('at-wheel')
@@ -203,6 +206,8 @@ export function passageControl({
   }
   function displayGame(enabled) {
     document.body.classList.toggle('on-passage', enabled)
+    $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
+    $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
     ambience.passage = enabled
     ambience.sync()
     if (!enabled) rope(null)
@@ -307,6 +312,7 @@ export function passageControl({
       const reason = trip.leave(gear)
       if (reason) return report(reason)
       setMode('exterior')
+      cameraRun.start(trip)
       report('Line away · Turning under differential power', 6)
     }
   }
@@ -323,12 +329,7 @@ export function passageControl({
     ambience.click({ x: walk.x - 125, z: -walk.y }, walk, true)
     if (action === 'wave' || action === 'line') {
       setMode('exterior')
-      if (action === 'line') {
-        const x = -125 - trip.approach.along * 0.49
-        controls.target.set(x, -5, 0)
-        camera.position.set(x - 34, 12, 95)
-        controls.update()
-      }
+      if (action === 'line') cameraRun.start(trip)
       until = 0
     }
     if (action === 'plot') report('Wind correction set · Heading hold engaged')
@@ -510,7 +511,11 @@ export function passageControl({
       pauseClock(true)
     }
     const phase = trip.phase
-    if (!document.hidden) trip.update(time, keys.read())
+    if (!document.hidden) {
+      const input = keys.read()
+      input.onDeck = walk.active && !walk.onBridge
+      trip.update(time, input)
+    }
     loadingBay.advance()
     if (phase === 'casting' && trip.phase === 'cruise') {
       if (!walk.active && !page) helm()
@@ -548,6 +553,7 @@ export function passageControl({
     rig(a)
     terrain.update(a, sky, trip.realSeconds, trip.elapsed)
     rope(trip, terrain.root.quaternion)
+    cameraRun.update(trip)
     audio.update(trip)
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
@@ -621,6 +627,7 @@ export function passageControl({
   }
   return {
     orbitFloor,
+    cancelShot: cameraRun.cancel,
     target() {
       loadingBay.look()
       if (trip) beacon.target(trip, camera, terrain.root)

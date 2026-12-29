@@ -1,0 +1,400 @@
+// Take two live contracts in the production game. No writes to the
+// simulation, debug controls or reload injection. --quick accelerates
+// only long waits between inputs for repeat runs. Never use it for FPS.
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
+import { preview } from 'vite'
+import { chromium } from 'playwright'
+import { storageKey } from '../src/passage/storage.js'
+import { validTimes } from '../src/passage/journey.js'
+
+const quick = process.argv.includes('--quick')
+const wave = process.argv.includes('--wave')
+const served = process.argv.includes('--served')
+const trial = [
+  served ? 'served' : 'portable',
+  quick ? 'quick' : 'normal',
+  wave ? 'miss' : 'routine',
+].join('-')
+const out = 'artifacts/lounge/trials/' + trial + '/'
+mkdirSync(out, { recursive: true })
+const browser = await chromium.launch({
+  channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome',
+})
+const server = served ? await preview({ preview: { host: '127.0.0.1', port: 0, open: false } }) : null
+const address = server?.resolvedUrls.local[0] || pathToFileURL('dist/Aurelia.html').href
+const viewport = { width: 1440, height: 900 }
+const page = await browser.newPage({ viewport })
+page.setDefaultTimeout(11000)
+const result = {
+  trial,
+  viewport,
+  chromium: browser.version(),
+  started: new Date().toISOString(),
+  offlineFile: createHash('sha256').update(readFileSync('dist/Aurelia.html')).digest('hex'),
+  legs: [],
+  frames: [],
+  errors: [],
+}
+page.on('pageerror', (e) => result.errors.push(e.message))
+page.on('console', (e) => {
+  if (e.type() === 'error' || e.text().includes('GL_INVALID')) result.errors.push(e.text().slice(-800))
+})
+page.on('request', (r) => {
+  if (/^https?:/.test(r.url()) && !(served && r.url().startsWith(address))) result.errors.push(r.url())
+})
+const save = () => writeFileSync(out + 'report.json', JSON.stringify(result, null, 2))
+const click = (sel) => page.click(sel)
+const action = (name) => click('[data-action=' + name + ']')
+const press = (k) => page.keyboard.press(k)
+const slot = (name) => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.state, storageKey(name))
+const shot = async (name) => {
+  if (quick || name === 'error') await page.screenshot({ path: out + name + '.jpg', quality: 94 })
+}
+const unlock = () => page.evaluate(() => document.exitPointerLock())
+async function event(name) {
+  const row = await page.evaluate((name) => {
+    const f = window.framesForTrial
+    const sorted = f.intervals.sort((a, b) => a - b)
+    const p = (q) => Number((sorted[Math.ceil(q * sorted.length) - 1] || 0).toFixed(2))
+    const sample = {
+      name: f.name,
+      n: sorted.length,
+      median: p(0.5),
+      p95: p(0.95),
+      p99: p(0.99),
+      max: p(1),
+      over50: sorted.filter((v) => v > 50.01).length,
+      slow: f.slow.slice(0, 12),
+    }
+    f.name = name
+    f.intervals = []
+    f.slow = []
+    return { sample, card: document.querySelector('#route-card').innerText.replaceAll('\n', ' ') }
+  }, name)
+  if (row.sample.name && !quick) result.frames.push(row.sample)
+  console.log(new Date().toISOString().slice(11, 19), name, row.card)
+  save()
+}
+async function skipUntil(condition, ms = 1360) {
+  // Check visible readings on the same animation frames that show them.
+  if (quick)
+    await page.evaluate((ms) => {
+      window.skipMs = ms
+    }, ms)
+  await page.waitForFunction(
+    (condition) => {
+      function metres(x) {
+        const match = x?.match(/([0-9.]+)\s*(km|m)$/)
+        return match ? Number(match[1]) * (match[2] === 'km' ? 1000 : 1) : Infinity
+      }
+      const shown = (sel) => document.querySelector(sel)?.offsetWidth > 0
+      const r = document.querySelector('#route-card strong').textContent
+      const b = document.querySelector('.deviations b').textContent
+      const d = document.querySelector('.beacon-action span').textContent
+      const ok =
+        condition === 'bill'
+          ? shown('.invoice')
+          : condition === 'handover'
+            ? shown('#quadrant') && !shown('#quay')
+            : condition === 'fuse'
+              ? shown('#gyro-alert')
+              : condition === 'missed'
+                ? d.includes('Missed')
+                : condition === 'wave'
+                  ? shown('#quadrant') && shown('#beacon')
+                  : condition > 35000
+                    ? metres(r) <= condition
+                    : shown('#beacon') && metres(b) <= condition
+      if (ok) window.skipMs = 0
+      return ok
+    },
+    condition,
+    { timeout: quick ? 52000 : 390000 },
+  )
+}
+async function stop(name) {
+  await unlock()
+  await click('#location')
+  await page.locator('#list button').getByText(name, { exact: true }).click()
+  await unlock()
+  await page.waitForTimeout(300)
+}
+const prompt = (str) =>
+  page.waitForFunction((text) => {
+    const btn = document.querySelector('#ladder')
+    return btn.offsetWidth > 0 && btn.innerText.includes(text)
+  }, str)
+async function walk() {
+  await event('Ladder to cabins')
+  await press('e')
+  await page.keyboard.down('s')
+  await prompt('Climb to forward service')
+  await page.keyboard.up('s')
+  await press('e')
+  await page.waitForFunction(
+    () => document.querySelector('#location span').textContent === 'Forward service',
+  )
+  await page.keyboard.down('w')
+  await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Cabins')
+  await page.keyboard.up('w')
+  await event('Passenger deck')
+  await stop('Lounge')
+  await shot('lounge')
+  await stop('Dining room')
+  await stop('Starboard window')
+}
+async function lift(assist) {
+  if (assist) {
+    await page.waitForSelector('.skid-bed.recommended')
+    await press('f')
+  }
+  await press('e')
+  await page.waitForSelector('#loading-desk:not(.busy) [data-load=abort]', { timeout: 19000 })
+  await press('e')
+  await page.waitForSelector('#loading-desk.done', { timeout: 26000 })
+  await page.waitForSelector('#loading-desk:not(.done):not(.busy) [data-load=operate]', {
+    timeout: 4000,
+  })
+}
+async function repair() {
+  await skipUntil('fuse')
+  await event('Bell in lounge')
+  await shot('alarm')
+  await press('n')
+  await press('i')
+  await prompt('Isolate')
+  await press('e')
+  await prompt('Fit spare')
+  await shot('panel')
+  await press('p')
+  await action('files')
+  await action('write')
+  const s = await slot('voyage')
+  assert.equal(s.gyropilot.state, 'isolated')
+  assert.equal(s.freight.length, 2)
+  assert.ok(s.upgrades.trim)
+  assert.equal(s.balance, 62)
+  assert.ok(!s.ship.holdHeading && !s.ship.holdAltitude)
+  await event('Reload')
+  await page.reload()
+  await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+  await click('#sail')
+  await action('files')
+  await action('read-voyage')
+  await prompt('Fit spare')
+  await event('Recommission')
+  await press('e')
+  await prompt('Restore power')
+  await press('e')
+  await prompt('Check gyropilot')
+  await press('b')
+  await press('c')
+  await press('j')
+  for (const key of ['heading', 'altitude'])
+    await page.waitForSelector('[data-order=' + key + '][aria-pressed="true"]')
+}
+async function approach(index) {
+  await skipUntil(31300)
+  await event('Radio approach')
+  await press('g')
+  await press('c')
+  await skipUntil(1950, 480)
+  await event('Sheltered field')
+  await press('c')
+  await skipUntil(1190, 260)
+  await press('c')
+  await shot(index + '-approach')
+  if (wave && !index) {
+    await skipUntil(55, 180)
+    await press('l')
+    await skipUntil('missed', 135)
+    await shot('missed')
+    assert.equal((await slot('port')).receipts.length, 0)
+    await press('y')
+    await page.waitForSelector('#quadrant', { state: 'hidden' })
+    await event('Second circuit')
+    await skipUntil('wave', 790)
+    await event('Second approach')
+    await press('c')
+  }
+  await skipUntil(920, 220)
+  await page.keyboard.down('ArrowDown')
+  await page.waitForFunction(
+    () => parseFloat(document.querySelectorAll('.deviations b')[3].textContent) < 3,
+    null,
+    { timeout: 21000 },
+  )
+  await page.keyboard.up('ArrowDown')
+  await skipUntil(640, 170)
+  await press('c')
+  await skipUntil(400, 135)
+  await press('z')
+  await skipUntil(225, 200)
+  await event('Short final')
+  await shot(index + '-final')
+  await skipUntil(54, 85)
+  await page.waitForSelector('[data-landing=line]:enabled', { timeout: 2000 })
+  await shot(index + '-take-line')
+  await press('l')
+  await event('Taking line')
+  await page.waitForTimeout(500)
+  await shot(index + '-winch')
+  await skipUntil('bill', 370)
+}
+async function leg(index) {
+  const name = index ? 'Return current' : 'Morning glass'
+  await action(index ? 'scene-fuse' : 'scene-quiet')
+  await event(name)
+  const start = Date.now()
+  await action(index ? 'machinery' : 'accept')
+  await prompt('Operate hoist')
+  await press('e')
+  await page.waitForSelector('#loading-desk[open]')
+  await lift(index)
+  if (index) await lift(true)
+  await press('b')
+  await page.waitForSelector('#quadrant')
+  await press('k')
+  await page.waitForFunction(() => document.querySelector('#quay').textContent.includes('Cast off'))
+  await press('k')
+  await page.waitForSelector('#quadrant', { state: 'hidden' })
+  await event('Departure')
+  await skipUntil('handover', 470)
+  await event('Handover')
+  await skipUntil(290000)
+  if (index) {
+    assert.match(await page.textContent('[data-value=offset]'), /left/)
+    await press('c')
+  }
+  await press('p')
+  const paused = await page.textContent('#route-card')
+  await page.waitForTimeout(430)
+  assert.equal(await page.textContent('#route-card'), paused)
+  await press('p')
+  await press('t')
+  await page.waitForSelector('#chart-fix')
+  await shot(index + '-chart')
+  await press('t')
+  if (!index) {
+    await press('m')
+    await page.waitForSelector('#sound[aria-label^="Unmute"]')
+    await click('#help')
+    await click('#field-guide details:nth-of-type(3) summary')
+    await page.waitForTimeout(100)
+    const frozen = await page.textContent('#route-card')
+    await page.waitForTimeout(500)
+    assert.equal(await page.textContent('#route-card'), frozen)
+    await shot('guide')
+    await click('#close')
+    await press('m')
+    await page.waitForSelector('#sound[aria-label^="Mute"]')
+  }
+  if (!index) {
+    await walk()
+    await skipUntil(222000)
+    await shot('twin-lakes')
+    await press('1')
+    await event('Orbit')
+    await skipUntil(186000)
+    await press('2')
+    await event('Cutaway')
+    await skipUntil(171000)
+    await press('3')
+    await stop('Starboard window')
+    await event('Pass windows')
+    await skipUntil(149000)
+    await shot('pass')
+    await press('b')
+  } else {
+    await skipUntil(224000)
+    await press('e')
+    await stop('Lounge')
+    await event('Lounge watch')
+    await repair()
+  }
+  await event('Through the Alps')
+  await approach(index)
+  const seconds = (Date.now() - start) / 1000
+  await event('Payment')
+  const state = await slot('port')
+  const receipt = state.receipts.at(-1)
+  assert.equal(state.receipts.length, index + 1)
+  assert.equal(receipt.id, index ? 'AL-0002' : 'AL-0001')
+  assert.ok(validTimes(receipt.timings, Math.round(receipt.seconds * 60)))
+  assert.equal(receipt.passes, !index && wave ? 1 : 0)
+  assert.equal(receipt.mass, index ? 2600 : 420)
+  assert.equal(receipt.parts, index ? 18 : 0)
+  assert.equal(receipt.labour, 0)
+  assert.equal(receipt.fuse, index ? 'powered' : 'healthy')
+  assert.ok(receipt.timings.onDeck > 0)
+  if (!wave && !quick) assert.ok(seconds >= 600 && seconds <= 900)
+  result.legs.push({ name, wallSeconds: seconds, receipt })
+  console.log(name, receipt)
+  await page.waitForTimeout(660)
+  await shot(index + '-receipt')
+  await click('.journey summary')
+  await shot(index + '-log')
+  save()
+}
+
+try {
+  if (!served) await page.context().setOffline(true)
+  await page.addInitScript((quick) => {
+    const raf = window.requestAnimationFrame.bind(window)
+    if (quick) {
+      let last,
+        offset = 0
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          if (t !== last && window.skipMs) offset += window.skipMs
+          last = t
+          cb(t + offset)
+        })
+    }
+    let previous
+    const f = (window.framesForTrial = { name: null, intervals: [], slow: [] })
+    function sample(t) {
+      if (f.name && previous && !quick) {
+        const d = t - previous
+        f.intervals.push(d)
+        if (d > 50.01) f.slow.push({ frame: f.intervals.length, ms: Math.round(d) })
+      }
+      previous = t
+      raf(sample)
+    }
+    raf(sample)
+  }, quick)
+  await page.goto(address)
+  await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+  await click('#sail')
+  await action('freight')
+  await leg(0)
+  await action('assist')
+  await action('buy-trim')
+  assert.equal((await slot('port')).balance, result.legs[0].receipt.balance - 280)
+  if (!wave) await leg(1)
+  await action(wave ? 'close' : 'dispatch')
+  if (!wave) {
+    await action('receipt')
+    await action('close')
+    assert.equal((await slot('port')).receipts.length, 2)
+  }
+  await press('p')
+  await action('viewer')
+  await page.waitForSelector('#sail')
+  assert.deepEqual(result.errors, [])
+  result.completed = new Date().toISOString()
+  console.log(trial, 'passed')
+} catch (error) {
+  console.error(error.message, result.errors)
+  await shot('error')
+  console.error(await page.locator('#underway').innerText())
+  throw error
+} finally {
+  save()
+  await browser.close()
+  await server?.close()
+}

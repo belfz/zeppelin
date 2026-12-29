@@ -18,6 +18,12 @@ const bit = (layer) => 1 << layer
 const occupied = bit(port) | bit(starboard) | bit(inboard)
 const all = ((1 << 6) - 1) | occupied | bit(aisleDoors) | bit(galleyGear)
 const accommodation = occupied | bit(rooms)
+// The main view gets all the scenery. Reflection cubes only need the
+// mountain silhouette and colour beneath the sky, at 64 or 128 px per face.
+export const countrysideLayer = 24, horizonLayer = 25
+export function distantExterior(position, distance) {
+  return distance >= 110 || position.y <= -24
+}
 
 // The two unbroken walls at ±5.7 m run from station 68 to 90. When the
 // viewer and the whole object lie between the end planes, every ray to an
@@ -68,7 +74,7 @@ export function visibleLayers(mode, position, distance) {
   if (mode === 'cutaway') return all
   if (mode === 'exterior') {
     // At close range keep the actual rooms behind the tinted windows.
-    return distance < 110 && position.y > -24 ? all : all & ~(accommodation | bit(cockpit) | bit(fittings) | bit(aisleDoors))
+    return distantExterior(position, distance) ? all & ~(accommodation | bit(cockpit) | bit(fittings) | bit(aisleDoors)) : all
   }
   const station = position.x + 125
   let mask = all

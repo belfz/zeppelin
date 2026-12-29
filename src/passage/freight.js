@@ -1,3 +1,4 @@
+import { record } from './journey.js'
 import { consume } from './accounts.js'
 import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
@@ -148,6 +149,7 @@ export class FreightRun extends Crossing {
   }
 
   step(dt, voyage, input) {
+    record(this, input)
     this.phaseTime += dt
     finishAction(this)
     if (!this.helm) this.openDeckSeconds += dt

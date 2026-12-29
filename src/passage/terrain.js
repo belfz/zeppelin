@@ -3,6 +3,7 @@ import { mapDisplay } from '../exposure.js'
 import { naturalLight } from '../natural-light.js'
 import { attitude } from '../ship-shadows.js'
 import { shipDirection } from '../voyage-clock.js'
+import { countrysideLayer, horizonLayer } from '../visibility.js'
 import { deg, route } from './route.js'
 import { portArt } from './port-art.js'
 import { villages } from './villages.js'
@@ -13,10 +14,10 @@ import { grid } from './relief.js'
 // Seven nested square grids. The moving outer edge collapses odd vertices
 // onto the next grid, shared even across negative chart coordinates. No
 // per-frame mesh uploads, skirts, tile requests or floating point world drift.
-function rings(half = 64) {
+function rings(half = 64, first = 12, last = 768) {
   const points = [],
     indices = []
-  for (let size = 12; size <= 768; size *= 2) {
+  for (let size = first; size <= last; size *= 2) {
     const start = points.length / 3
     for (let j = -half; j <= half; j++) {
       for (let i = -half; i <= half; i++) {
@@ -24,7 +25,7 @@ function rings(half = 64) {
           b = a - (half * 2 + 1)
         points.push(i, j, size)
         if (a === start || i === -half || j === -half) continue
-        if (size > 12 && Math.max(Math.abs(i - 0.5), Math.abs(j - 0.5)) < half / 2) continue
+        if (size > first && Math.max(Math.abs(i - 0.5), Math.abs(j - 0.5)) < half / 2) continue
         indices.push(b - 1, a - 1, b, b, a - 1, a)
       }
     }
@@ -247,6 +248,14 @@ export function countryside(scene, relief) {
   const settlements = villages(root, relief, uniforms)
   const fields = portArt(root, uniforms)
   const traffic = wayside(root, uniforms)
+  root.traverse((node) => node.layers.set(countrysideLayer))
+  // A single, continuous grid for the six sides of each reflection probe.
+  // It shares the live relief, water and lighting with the full-detail view.
+  const horizon = new T.Mesh(rings(42, 500, 500), surface.material)
+  horizon.layers.set(horizonLayer)
+  horizon.frustumCulled = false
+  horizon.renderOrder = surface.renderOrder
+  root.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
   function update(ship, sky, seconds, voyage) {

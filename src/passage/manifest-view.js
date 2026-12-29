@@ -7,6 +7,7 @@ import { button, map } from './book.js'
 import { quotation, offers, stowageProblem } from './logistics.js'
 import { ports } from './route.js'
 import { masts } from './mooring.js'
+import { breakdown } from './journey.js'
 
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 
@@ -108,6 +109,17 @@ function comparison(r) {
         ' estimate.'
   return [preface, ...lines].join(' ')
 }
+function logEntries(r) {
+  if (!r.timings) return ''
+  return `<details class="terms journey">
+    <summary>Passage log · ${passages[r.scenario].name}</summary>
+    <p>Released ${clockTime(r.departed)} · Secured ${clockTime(r.captured)} UTC</p>
+    <dl>${breakdown(r.timings)
+      .map(([label, seconds]) => `<dt>${label}</dt><dd>${duration(seconds)}</dd>`)
+      .join('')}</dl>
+    <p>Real time in motion, excluding pauses. Approach starts at the 35 km signal. Off helm includes orbit and cutaway.</p>
+    </details>`
+}
 export function receiptPage(trip) {
   const r = trip.receipts.at(-1)
   const destination = ports[r.destination].name
@@ -139,6 +151,7 @@ export function receiptPage(trip) {
      <div><small>Off helm</small><strong>${duration(r.away)}</strong></div>
      <div><small>Go-arounds</small><strong>${r.passes}</strong></div>
     </div>
+    ${logEntries(r)}
     <p>Hold clear · Tanks full · One spare fuse</p>
     <div class="foot">${button('close', 'Stay in port')}${!trip.job ? shop(trip) : ''}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }

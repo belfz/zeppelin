@@ -207,6 +207,7 @@ async function start() {
     location.setAttribute('aria-expanded', 'false')
   }
   function reset() {
+    passage?.cancelShot()
     closeMenus()
     if (walk.active) {
       resetExposure = true
@@ -438,6 +439,7 @@ async function start() {
   } else setMode('exterior')
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
+  let preparedBridge = false
   renderer.setAnimationLoop((time) => {
     const scale = resolution.sample(time - last, flight.phase === 'flying')
     if (scale) renderer.setPixelRatio(scale)
@@ -493,7 +495,14 @@ async function start() {
     encounter.update(dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)
     const view = outside ? 'exterior' : mode
-    world.update(view, camera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship.rpm)
+    if (passage.trip && !preparedBridge) {
+      // Prepare cockpit materials while the freight office is still open.
+      // Inspection never pays for loading the Alpine scene.
+      world.prepareInterior(sky, passage.trip.ship)
+      world.configure(view)
+      preparedBridge = true
+    }
+    world.update(view, camera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship)
     renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits), dt, resetExposure)
     resetExposure = false
     renderer.render(world.scene, camera)

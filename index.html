@@ -102,10 +102,50 @@
       <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
       <div class="eyebrow">LZ 131 &nbsp; / &nbsp; Rigid airship</div>
       <h2>Aurelia</h2>
-      <p>
+      <p class="inspection-only">
         A 250 m airship inspired by the Hindenburg. Explore the hull, open its side in Cutaway, or walk the
         deck from the forward service bay to the aft gallery.
       </p>
+      <section id="field-guide" aria-label="Captain’s pocket guide">
+        <h3>Captain’s pocket guide · Paused</h3>
+        <details class="freight-only">
+          <summary>Load and cast off</summary>
+          <p>At Freight hatch use <b>E</b> to operate the hoist. Raise a case, pick a bed with the
+            arrows, turn it with <b>R</b> and secure with <b>E</b>. <b>Esc</b> reverses a lift.</p>
+          <p>The white ticks show current trim. The diamonds show the result of your next move.
+            Keep both axes within 100% once all cases are aboard. Use <b>Q</b> to restow a case.</p>
+          <p>Use <b>B</b> for the helm. Press <b>K</b> once to stow the stairs and seal the hatch.
+            Press again to cast off. On touch, use the button above the helm.</p>
+        </details>
+        <details>
+          <summary>Steer and read the compass</summary>
+          <p><b>W S</b> set power. <b>A D</b> steer. <b>↑ ↓</b> climb and descend. The ship takes
+            time to respond. <b>V</b> orders cruise and <b>X</b> stops the engines.</p>
+          <p>HDG is where the bow points. TRK is your path over the ground. Line up the green track
+            with the hollow gold bearing toward the mast. <b>C</b> or Steer sets a heading for the
+            current wind and engine order. Check again if either changes.</p>
+          <p><b>H</b> and <b>J</b> hold heading and height. Turning or climbing releases that hold.
+            <b>E</b> lets you walk away. The ship keeps flying with the chart open.</p>
+        </details>
+        <details class="freight-only">
+          <summary>Bring the bow to the mast</summary>
+          <p>At the 35 km bell, set approach height with <b>G</b>. The field shelters you from wind.
+            Recheck your heading at 2 km. Watch the bow range, 125 m ahead of your chart position.</p>
+          <p>Use <b>↓</b> to lower the bow on final. At 400 m order slow ahead with <b>Z</b>.
+            Settle within 17 m either side and 7 m high. Approach straight at walking speed.</p>
+          <p>Inside 62 m take the line with <b>L</b>. If you pass the mast, <b>Y</b> requests another
+            circuit. You keep the cargo and fly the last kilometre yourself.</p>
+        </details>
+        <details class="freight-only">
+          <summary>Service and saves</summary>
+          <p>If both holds drop out, steer by hand. <b>N</b> silences the warning. Use the ladder
+            aft of the wheel or <b>I</b> to reach Forward service. Face the switchboard and follow
+            the prompts. Return to the helm to re-engage the holds.</p>
+          <p>Use <b>P</b> or the pause button for Save / load. A separate port checkpoint keeps
+            your last payment and any new equipment.</p>
+        </details>
+        <p><b>T</b> or distance opens the chart. <b>B</b> takes the helm. <b>P</b> pauses.</p>
+      </section>
       <dl>
         <dt>Voyage time</dt>
         <dd><time id="voyage-time"></time></dd>
@@ -173,7 +213,7 @@
         <dd>Location menu</dd>
         <dt>Room lights</dt>
         <dd>Face a switch and press E or tap the prompt</dd>
-        <dt>Scout bay</dt>
+        <dt class="inspection-only">Scout bay</dt>
         <dd>Face the suspended plane and press E. W boosts, S brakes, ↑ dives and ↓ climbs. Tap A/D to bank or hold for a full roll. Ease off early to let the nose and wings settle. Q/E turn left/right without banking. Hold ↑ or ↓ to loop and add A/D to barrel roll. Drag to steer or use the stick. C starts a five-gate challenge. R lines up a return. Hold S to brake at the amber cue. Esc pauses.</dd>
         <dt>Cabin and WC doors</dt>
         <dd>Face the doorway and press E or tap. Closing inside also locks it.</dd>
@@ -182,7 +222,7 @@
       </dl>
       <h3>Shortcuts</h3>
       <dl>
-        <dt>Voyage settings</dt>
+        <dt class="inspection-only">Voyage settings</dt>
         <dd>T or clock button</dd>
         <dt>Change view</dt>
         <dd>1 &nbsp; 2 &nbsp; 3</dd>

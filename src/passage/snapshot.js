@@ -10,6 +10,7 @@ import { quotation, offers, matches } from './logistics.js'
 import { assignCargo, preview, marks } from './stowage.js'
 import { balance, weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
+import { validTimes } from './journey.js'
 
 export const format = 'aurelia.alpine'
 export const version = 1
@@ -248,6 +249,7 @@ function validateBooks(r) {
     )
     const n = Number(d.id.slice(3))
     check(whole(n, last + 1, r.serial) && d.id === orderId(n), 'receipt sequence')
+    if (port) check(port === d.origin, 'departure port')
     const offer = quotation(d.key, d.origin)
     const cases = manifest(d.id, offer)
     check(
@@ -306,6 +308,10 @@ function validateBooks(r) {
       mass: offer.lots.reduce((sum, l, i) => sum + (d.manifest.includes(cases[i]) ? l.mass : 0), 0),
       ...totals,
     }
+    if (Object.hasOwn(d, 'timings')) {
+      check(validTimes(d.timings, Math.round(d.seconds / tick)), 'passage timings')
+      valid.timings = d.timings
+    }
     check(same(d, valid), 'invoice')
     cash = totals.balance
     port = offer.destination
@@ -332,6 +338,7 @@ function validateBooks(r) {
     }
   }
   check((purchase === null || installed) && r.balance === cash, 'balance')
+  if (port) check(r.from === port, 'last port')
   check(!r.job || r.serial > last, 'active order number')
   return previousTime
 }
@@ -359,6 +366,10 @@ function validateOrder(r, plan, last) {
     booked: j.booked,
     step: j.step,
     away: j.away,
+  }
+  if (Object.hasOwn(j, 'timings')) {
+    check(validTimes(j.timings, r.steps - j.step), 'active passage timings')
+    expected.timings = j.timings
   }
   if (!r.port) {
     check(date(j.departed, r.clock.utcMs) && j.departed >= j.booked, 'departure')

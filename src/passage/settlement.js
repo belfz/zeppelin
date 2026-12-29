@@ -73,6 +73,7 @@ export function settle(run, id) {
     departed: job.departed,
     captured: job.captured,
     utc: run.clock.utcMs,
+    ...(job.timings ? { timings: { ...job.timings } } : {}),
     seconds: (run.steps - job.step) * tick,
     away: run.openDeckSeconds - job.away,
     metres: run.distance,
