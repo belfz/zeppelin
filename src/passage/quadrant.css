@@ -267,3 +267,17 @@
     padding: 2px 3px;
   }
 }
+#quadrant [data-value='tank'] {
+  color: #a6e2d9;
+}
+#quadrant [data-value='tank'].low {
+  color: #ffb36b;
+}
+@media (max-width: 530px) {
+  #quadrant .bridge-line {
+    width: max-content;
+    max-width: 97vw;
+    font-size: 10px;
+    gap: 6px;
+  }
+}

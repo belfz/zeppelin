@@ -1,0 +1,122 @@
+#logbook .save-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 19px;
+  margin: 12px auto;
+  gap: 20px;
+  border: 1px solid #e6c49052;
+  border-radius: 11px;
+  background: #0a1a279f;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .save-record.live {
+  border-color: #89d4c177;
+  background: #153b4099;
+}
+#logbook .save-record > div:last-child:not(:only-child) {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  min-width: 139px;
+}
+#logbook .save-record button {
+  font-size: 13px;
+  padding: 8px 11px;
+  min-height: 38px;
+}
+#logbook .save-record strong {
+  display: block;
+  color: #ffefcf;
+  margin: 4px 0;
+  font:
+    700 19px/1.35 Georgia,
+    serif;
+}
+#logbook .save-record p {
+  margin: 2px 0;
+  font-size: 13px;
+  color: #d5e0e2;
+}
+#logbook #file-result,
+#logbook .save-warning {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffcc84;
+}
+#logbook #file-result:empty {
+  display: none;
+}
+@media (max-width: 530px) {
+  #logbook .save-record {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 12px;
+  }
+  #logbook .save-record > div:last-child:not(:only-child) {
+    grid-template-columns: 1fr 1fr;
+  }
+  #logbook .save-record button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #logbook .save-record p {
+    font-size: 12px;
+  }
+  #logbook .save-record strong {
+    font-size: 17px;
+  }
+}
+
+#logbook .bookmarks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 10px;
+}
+#logbook .bookmarks button {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: #fff1cf;
+  background: #114147;
+  border: 1px solid #78b6ac8a;
+  border-radius: 9px;
+  min-height: 50px;
+  padding: 12px 16px;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .bookmarks button:hover,
+#logbook .bookmarks button:focus-visible {
+  border-color: #ecc17c;
+  background: #19525a;
+}
+#logbook .bookmarks small,
+#logbook .bookmarks span {
+  display: block;
+  line-height: 1.55;
+}
+#logbook .bookmarks span {
+  font-size: 12px;
+  color: #ecf0ea;
+  font-weight: normal;
+}
+#logbook .bookmarks b {
+  display: block;
+  margin: 2px 0;
+  font:
+    700 18px/1.26 Georgia,
+    serif;
+}
+@media (max-width: 530px) {
+  #logbook .bookmarks {
+    gap: 5px;
+  }
+  #logbook .bookmarks button {
+    padding: 7px 10px;
+  }
+  #logbook .bookmarks b {
+    font-size: 16px;
+  }
+}

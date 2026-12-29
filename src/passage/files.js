@@ -1,0 +1,267 @@
+import { cannotSave, fileLimit } from './snapshot.js'
+import { archive } from './storage.js'
+import { clockTime, distance } from './readings.js'
+import { ports } from './route.js'
+import { button } from './book.js'
+import './files.css'
+
+const caption = (slot) => (slot === 'port' ? 'Port checkpoint' : 'Voyage save')
+function description(r) {
+  const loc = r.port
+    ? ports[r.port].name + ' · Moored'
+    : ports[r.to].name + ' · ' + distance(r.fix.range) + ' left'
+  const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
+  const status = !r.ship.gyro ? ' · Gyropilot off' : ''
+  const fitted = r.upgrades.trim ? ' · Trim assist' : ''
+  const date = new Date(r.clock.utcMs).toISOString().slice(0, 10)
+  return `<strong>${loc}</strong>
+    <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${fitted}</p>
+    <p>${goods}${status}</p>`
+}
+function line({ id, trip, session, invalid, slot }) {
+  const title =
+    '<small>' + caption(slot) + ' · ' + (session ? 'This tab only' : 'Saved locally') + '</small>'
+  if (invalid)
+    return `<section class="save-record"><div>${title}<p>Unreadable or incompatible. Try the other slot or import a file.</p></div></section>`
+  return `<section class="save-record">
+    <div>${title}${description(trip)}</div>
+    <div>${button('read-' + id, slot === 'port' ? 'Return to port' : 'Resume voyage', 'gold')}
+    ${button('copy-' + id, 'Export JSON')}</div>
+  </section>`
+}
+
+function download(raw, r) {
+  const link = document.createElement('a')
+  link.download = 'Aurelia-' + (r.job?.id || r.port) + '-' + r.steps + '.json'
+  link.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+export function saveDesk({
+  plan,
+  elevation,
+  nav,
+  cabin,
+  walk,
+  restore,
+  run,
+  show,
+  current,
+  book,
+  exit,
+}) {
+  const vault = archive({ plan, elevation, nav })
+  let list = [],
+    pending,
+    origin
+  const checkpointWarning = 'Checkpoint kept in this tab only. Export it before closing.'
+  let warning = ''
+  function checkpoint() {
+    const r = run()
+    try {
+      warning = vault.keep(r, cabin.read(r, true), 'port') === 'session' ? checkpointWarning : ''
+    } catch {
+      warning = 'Checkpoint failed. The previous checkpoint is intact. Try Save / load.'
+    }
+  }
+  function firstPort() {
+    // Opening the freight office for a look must not erase a career.
+    if (!vault.entries().choices.some((e) => e.slot === 'port' && !e.invalid)) checkpoint()
+  }
+  function error(r) {
+    if (walk.climb || walk.air) return 'Finish the ladder or land before saving.'
+    return cannotSave(r)
+  }
+  // A stale manual save can predate a paid crossing. Show both slots
+  // with their ship time and account, and let the captain choose.
+  function routes() {
+    if (run()) return ''
+    list = vault.entries().choices
+    const available = ['voyage', 'port']
+      .map((slot) => list.find((e) => e.slot === slot && !e.invalid))
+      .filter(Boolean)
+    if (!available.length) return ''
+    const links = available.map(({ id, trip, slot, session }) => {
+      const place = trip.port
+        ? ports[trip.port].name
+        : ports[trip.to].name + ' · ' + distance(trip.fix.range)
+      const task = trip.job?.title || 'Moored'
+      const date = new Date(trip.clock.utcMs).toISOString()
+      const when = date.slice(8, 10) + '/' + date.slice(5, 7) + ' · ' + date.slice(11, 16) + ' UTC'
+      return `<button data-action="continue-${id}"><small>${slot === 'port' ? 'Port checkpoint' : 'Resume voyage'}${session ? ' · This tab' : ''}</small>
+        <b>${place} · ${trip.balance.toLocaleString('en-GB')} ℳ</b>
+        <span>${task} · ${when}</span></button>`
+    })
+    return `<div class="bookmarks">${links.join('')}</div>`
+  }
+  function leaving(r) {
+    const why = error(r)
+    return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${r.job.id}</div>
+      <h2>Leave this passage?</h2>
+      <section class="save-record live"><div>${description(r)}</div></section>
+      <p>${why || 'Save and exit replaces your voyage save and leaves the port checkpoint alone. You can resume from Fly Aurelia.'}</p>
+      <p class="terms">Leaving without saving discards changes since your last save.</p>
+      <div class="foot">
+        ${button('close', 'Back')}
+        ${button('discard', 'Leave without saving')}
+        ${why ? button('files', 'Saved passages') : button('write-exit', 'Save and exit', 'gold')}
+      </div>`
+  }
+  function render(r) {
+    const { choices, denied } = vault.entries()
+    list = choices
+    const reason = error(r)
+    const active = r?.kind === 'freight'
+    const help = denied ? 'Local storage unavailable. Export a file to keep your progress.' : warning
+    return `<div class="overline">Alpine Express &nbsp; / &nbsp; Captain’s log</div>
+      <h2>Saved passages</h2>
+      <p class="terms">A voyage save keeps your position. The port checkpoint updates after payment and fitting equipment.</p>
+      ${
+        active
+          ? `<section class="save-record live">
+        <div><small>Current passage</small>${description(r)}</div>
+        ${reason ? '<p>' + reason + '</p>' : '<div>' + button('write', 'Save voyage', 'gold') + button('export', 'Export JSON') + '</div>'}
+      </section>`
+          : ''
+      }
+      <p id="file-result" role="status"></p>
+      ${choices.map(line).join('')}
+      ${help ? '<p class="save-warning">' + help + '</p>' : ''}
+      <div class="foot">
+        ${button('import', 'Import JSON')}
+        <input hidden type="file" id="trip-import" accept=".json,application/json" />
+        ${button('close', 'Back')}
+      </div>`
+  }
+  function confirm() {
+    const r = pending.trip
+    return `<div class="overline">Captain’s log &nbsp; / &nbsp; ${caption(pending.slot)}</div>
+      <h2>Open saved passage?</h2>
+      <section class="save-record"><div>${description(r)}</div></section>
+      <p>This replaces the current passage on screen. Unsaved changes will be lost.</p>
+      <div class="foot">${button('cancel-read', 'Back')}${button('open-record', 'Open passage', 'gold')}</div>`
+  }
+  function feedback(text) {
+    const field = book.querySelector('#file-result')
+    if (!field) return
+    field.textContent = text
+    field.scrollIntoView({ block: 'nearest' })
+  }
+  function read(raw) {
+    try {
+      pending = vault.open(raw)
+    } catch (e) {
+      feedback(e.message + ' No changes made.')
+      return
+    }
+    if (!run()) open()
+    else show('load')
+  }
+  function open() {
+    const saved = pending
+    pending = null
+    warning = ''
+    restore(saved)
+  }
+  function back() {
+    if (current() === 'load') {
+      pending = null
+      return show('files')
+    }
+    show(origin)
+  }
+  let ticket = 0
+  book.addEventListener('change', async (e) => {
+    if (e.target.id !== 'trip-import') return
+    const input = e.target,
+      file = input.files[0]
+    input.value = ''
+    const token = ++ticket
+    if (!file) return
+    if (file.size > fileLimit) return feedback('Save file too large. No changes made.')
+    let raw
+    try {
+      raw = await file.text()
+    } catch {
+      return feedback('Unable to read this file. No changes made.')
+    }
+    if (token === ticket && input.isConnected && current() === 'files') read(raw)
+  })
+  function action(name) {
+    if (name.startsWith('continue-') && !run() && current() === 'practice') {
+      const entry = list.find((e) => e.id === name.slice(9))
+      if (entry?.trip) read(entry.raw)
+    } else if (name === 'files') {
+      origin = current()
+      show('files')
+    } else if (name === 'open-record' && pending) open()
+    else if (name === 'cancel-read') back()
+    else if (current() === 'leaving' && name === 'write-exit') {
+      const r = run()
+      const why = error(r)
+      if (why) {
+        show('leaving')
+        return true
+      }
+      try {
+        if (vault.keep(r, cabin.read(r)) === 'local') {
+          exit()
+          return true
+        }
+        // A tab-only copy would disappear if the captain closed the
+        // window. Stay aboard and offer an export after a failed write.
+        origin = 'leaving'
+        show('files')
+        feedback('Kept in this tab only. Export JSON before closing the viewer.')
+      } catch (e) {
+        origin = 'leaving'
+        show('files')
+        feedback(e.message + ' Existing saves unchanged.')
+      }
+    } else if (current() !== 'files') return false
+    else if (name === 'import') book.querySelector('#trip-import').click()
+    else if (name === 'export' || name === 'write') {
+      const r = run(),
+        why = error(r)
+      if (why) feedback(why)
+      else {
+        try {
+          const state = cabin.read(r)
+          if (name === 'export') download(vault.prepare(r, state), r)
+          else {
+            const msg =
+              vault.keep(r, state) === 'local'
+                ? 'Voyage saved locally. Port checkpoint unchanged.'
+                : 'Kept in this tab. Export JSON to keep it after closing.'
+            show('files')
+            feedback(msg)
+          }
+        } catch (e) {
+          feedback(e.message + ' Existing saves unchanged.')
+        }
+      }
+    } else if (name.startsWith('read-') || name.startsWith('copy-')) {
+      const entry = list.find((e) => e.id === name.slice(5))
+      if (!entry || entry.invalid) feedback('Slot unavailable.')
+      else if (name.startsWith('copy-')) download(entry.raw, entry.trip)
+      else read(entry.raw)
+    } else return false
+    return true
+  }
+  return {
+    checkpoint,
+    firstPort,
+    routes,
+    render,
+    leaving,
+    action,
+    back,
+    confirm,
+    get warning() {
+      return warning
+    },
+    reset() {
+      warning = ''
+    },
+  }
+}

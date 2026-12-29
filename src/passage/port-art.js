@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { masts, berthHeight } from './mooring.js'
+import { yardShade, yardSample } from './yard-shade.js'
+import { customs, goodsTrain, warehouse, weathering, windowBlue } from './depot.js'
 import { ramp } from './route.js'
 
 // Local x goes aft from the socket. +z points to port of a captured ship.
@@ -11,11 +13,12 @@ const iron = 0x344c53,
   amber = 0xe6a24c
 const up = new T.Vector3(0, 1, 0)
 
-function kit(parent) {
+export function yardKit(parent, yard) {
   const boxGeo = new T.BoxGeometry()
   const rodGeo = new T.CylinderGeometry(1, 1, 1, 10)
   const ball = new T.SphereGeometry(1, 10, 7)
   const metal = new T.MeshStandardMaterial({ roughness: 0.72, metalness: 0.16 })
+  if (yard) weathering(metal, yard)
   const bulbs = new T.MeshBasicMaterial()
   const batches = new Map()
   function place(geo, x, y, z, w, h, d, paint, q, material = metal) {
@@ -63,7 +66,7 @@ function kit(parent) {
 }
 
 function rampTower(frame, paint) {
-  const { box, rod, lamp, finish } = kit(frame)
+  const { box, rod, lamp, finish } = yardKit(frame)
   const height = berthHeight
   const side = (i, y) => {
     const r = 4.2 - y * 0.12
@@ -163,6 +166,7 @@ function pavement(root, uniforms) {
     shader.uniforms.aggregate = uniforms.grain
     shader.uniforms.raySun = uniforms.raySun
     shader.uniforms.powerSun = uniforms.solar
+    shader.uniforms.fieldMask = uniforms.fieldMask
     shader.vertexShader =
       'varying vec3 yard, inShip;\n' +
       shader.vertexShader.replace(
@@ -173,6 +177,7 @@ function pavement(root, uniforms) {
       #include <project_vertex>`,
       )
     shader.fragmentShader =
+      yardSample +
       'varying vec3 yard, inShip; uniform sampler2D aggregate; uniform vec3 raySun; uniform float powerSun;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
@@ -194,7 +199,8 @@ function pavement(root, uniforms) {
         float occlusion=1.-smoothstep(.87,1.08,separation);
         float tower=length(st-vec2(-130.,0.));
         float contact=(1.-smoothstep(0.,12.,tower))*.34 + .29*(1.-smoothstep(1.,2.,length(p)));
-        diffuseColor.rgb *= max(.19,1.-contact-.57*occlusion*powerSun);
+        float works=groundShadow(st+vec2(122.,0.));
+        diffuseColor.rgb *= max(.19,1.-contact-.57*max(occlusion,works)*powerSun);
         `,
       )
   }
@@ -206,7 +212,8 @@ function pavement(root, uniforms) {
 function portScene(site, uniforms) {
   const root = new T.Group()
   const frame = new T.Group()
-  const { box, rod, lamp, finish } = kit(root)
+  const kit = yardKit(root, uniforms)
+  const { box, rod, lamp, finish } = kit
   const alpine = site.id === 'valdora'
   const paint = alpine ? tile : 0x1d5265
   const side = alpine ? -1 : 1
@@ -290,12 +297,12 @@ function portScene(site, uniforms) {
   }
   box(-96, 3.7, hangarZ, 224, 9, 68, paint)
   for (const dz of [-34, 34]) {
-    box(-96, 7.6, hangarZ + dz, 224, 2.2, 0.64, 0x344c53)
+    box(-96, 7.6, hangarZ + dz, 224, 2.2, 0.64, windowBlue)
     for (let x = -206; x <= 16; x += 7) box(x, 7.6, hangarZ + dz, 0.26, 2.35, 0.8, ivory)
   }
   for (let i = -6; i <= 6; i++) {
     box(16.22, 10, hangarZ + 4 * i, 0.38, 21, 3.88, i % 2 ? paint : truss)
-    box(16.46, 15, hangarZ + 4 * i, 0.14, 3.8, 3.66, 0x293d45)
+    box(16.46, 15, hangarZ + 4 * i, 0.14, 3.8, 3.66, windowBlue)
   }
   depotSign(root, site, 16.54, 24, hangarZ)
   for (const z of [-1, 1])
@@ -308,8 +315,9 @@ function portScene(site, uniforms) {
         const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), sign * 0.31)
         box(sx, h + 1.6, sz + 4.55 * sign, 41, 0.52, 9.73, alpine ? tile : truss, q)
       }
-      box(sx, h * 0.54, sz + 8.59 * side, 37, 2, 0.24, iron)
+      box(sx, h * 0.54, sz + 8.59 * side, 37, 2, 0.24, windowBlue)
       for (let j = -8; j < 9; j++) box(sx + j * 2.2, h * 0.54, sz + 8.75 * side, 0.23, 2.1, 0.12, ivory)
+      warehouse(kit, sx, h, sz, side, alpine)
       box(sx + 13, h * 0.77, sz + 3, 1.3, h, 1.3, iron)
     }
   // Low freight yard, water tank, siding and signal lamps.
@@ -322,31 +330,29 @@ function portScene(site, uniforms) {
   for (let i = 0; i <= 6; i++)
     rod([-86, 18 + i * 1.3, -68 * side], [-86, 18.19 + i * 1.3, -68 * side], 7.2, ivory)
   lamp(-86, 26.8, -68 * side, 0.43, 0xff5523)
-  for (const z of [-0.9, 0.9]) box(55, -0.34, side * 71 + z, 635, 0.34, 0.19, iron)
-  for (let i = 0; i < 9; i++) {
-    const x = 40 + i * 15
-    box(x, 2.42, side * 71, 13, 3.42, 3.8, i % 2 ? tile : truss)
-    box(x, 4.12, side * 71, 13.4, 0.28, 4.1, iron)
-    for (const z of [-1, 1])
-      for (const u of [-4, 4])
-        rod([x + u, 0.21, side * 71 + z], [x + u, 0.21, side * 71 + 1.54 * z], 0.77, iron)
-  }
+  goodsTrain(kit, side)
+  const animate = customs(root, kit, side, paint)
   finish()
-  return { root, frame }
+  return { root, frame, animate }
 }
 
-export function portArt(parent, uniforms) {
+export function portArt(parent, uniforms, renderer) {
   const fields = Object.values(masts).map((m) => {
-    const { root, frame } = portScene(m, uniforms)
+    const { root, frame, animate } = portScene(m, uniforms)
     parent.add(root)
     root.rotation.y = m.dir === 1 ? 0 : Math.PI
-    return { m, root, frame }
+    return { m, root, frame, animate }
   })
-  return (a) => {
-    for (const { m, root, frame } of fields) {
+  const shadow = yardShade(renderer, uniforms, fields)
+  return (a, utc, seconds) => {
+    let nearest
+    for (const field of fields) {
+      const { m, root, frame } = field
       const range = Math.hypot(a.s - m.s, a.t)
       root.visible = range < 18000
       if (!root.visible) continue
+      if (range < 8000) nearest = field
+      field.animate(utc, seconds)
       root.position.set(a.s - m.s, m.ground - a.altitude, a.t)
       // Collapse the telescoping head into the pit on a low overrun. It
       // must never sweep through the occupied ship during an unsafe pass.
@@ -355,5 +361,6 @@ export function portArt(parent, uniforms) {
       frame.position.y =
         -30 * proximity * (1 - ramp(26, 64, a.altitude - m.ground)) * (1 - ramp(29, 48, Math.abs(a.t)))
     }
+    shadow(nearest)
   }
 }

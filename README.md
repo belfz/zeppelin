@@ -1,14 +1,29 @@
 # Aurelia · LZ 131
 
-A 250 m rigid airship built in Blender and explored with Three.js. This first iteration focuses on the hull, livery, engines, tail and deck volumes. The viewer uses the airship as its reference frame beneath a time-dependent sky above the Alps. During a scout sortie, Aurelia cruises at 108 km/h. The propellers turn independently.
+Fly a 250 m rigid airship across the Alps in 1936. Take a freight order, trim the load and cast off at dawn. The landscape keeps moving when you leave the wheel to walk the passenger decks. Built in Blender and Three.js, playable offline.
+
+![Aurelia in the first light over Lake Constance](docs/passage/lake-dawn.jpg)
+
+Run `npm ci` and `npm run build` with Node 24, then open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). The ship, chart, terrain, sky, sounds and fonts work offline. For live development run `npm run dev` and open the local address it prints.
 
 ## Fly Aurelia
 
-Choose **Fly Aurelia** in Exterior to cross a 300 km Alpine corridor. Take the wheel, correct for wind and leave the bridge to explore while underway. See [the captain’s guide](docs/passage/README.md) for flight controls or [carry freight to the far mast](docs/passage/delivery.md) and take a return job.
+Choose **Fly Aurelia → Seeburg → Freight office → Calm** in Exterior. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
+
+At the freight hatch, **E** operates the hoist. **B** takes the helm and **K** handles departure. During flight **E** leaves the wheel, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **P** to pause, save or return to the viewer. Touch controls follow the same steps.
+
+- [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
+- [Load a case, cast off and catch the line](docs/passage/delivery.md)
+- [Learn to fly in airborne practice](docs/passage/README.md)
+- [Repair the gyropilot](docs/passage/maintenance.md) and [save or resume a crossing](docs/passage/saves.md)
+- [Try one of seven saved passages](docs/passage/bookmarks/README.md) to practise just the final approach or jump straight to the repair
+- [Read the measured flight trials](docs/passage/trials.md) or [run a first-player test](docs/passage/first-watch.md)
+
+After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card and seven saves into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
 
 ## Explore
 
-Open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). It contains the ship, textures, sounds, fonts and alpine background and works offline. To run from the source checkout, use Node 24, run `npm ci`, then `npm run dev` and open the local address it prints.
+The starting viewer keeps the ship available for inspection, Lark flights and independent pirate raids. During freight passages, **3** takes you to the pilots’ cabin. Return to the viewer for the following controls.
 
 | View | Controls |
 | --- | --- |
@@ -43,11 +58,13 @@ Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained
 
 ## Voyage clock
 
-Press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
+Every new Alpine passage starts at 04:30 UTC on 1 June 1936. The ship’s position and time set the sky. At cruise the clock advances 20 seconds for each real second and eases down to 1× near the masts. A save restores the same instant. **T** opens the chart or freight office.
 
-The fictional starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. The clock accepts updated observer positions and serializes both position and time for a later voyage save.
+In the inspection viewer press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
 
-The clock panel also shows [solar and lunar altitude, illumination and phase](docs/astronomy.md). Open **Help** to see the voyage date and time in UTC. Each launch starts at noon on 1 June 1936, a fictional departure shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure.
+The inspection starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. Both modes share the same observer and astronomical calculations.
+
+The clock panel also shows [solar and lunar altitude, illumination and phase](docs/astronomy.md). Open **Help** to see the voyage date and time in UTC. Inspection starts at noon on 1 June 1936, shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure.
 
 For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, press **T**, then choose a **Lake Constance · 1936** preset. Each preset sets the same location and 168° heading, then pauses at a different instant. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **T** or **Esc**.
 
@@ -67,9 +84,11 @@ The [lounge lighting study](docs/lounge/lighting/README.md) includes the three o
 
 Enter **Interior** to start the ambience. Listen near the promenade windows, move into a cabin, then visit the cargo hold and turn toward the engines. Airflow is strongest by the glass and in the pilots’ cabin. The passenger cabins muffle engine noise and the exposed frame creaks more prominently in the working areas.
 
-Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. Leaving the interior fades the mix out. Hiding the tab pauses it.
+Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. In inspection, leaving the interior fades the mix out. In flight, outside views have their own mix. Hiding the tab pauses the sound.
 
-The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. The engine sounds represent steady cruise. Future throttle and airspeed controls can drive the mix independently.
+The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. Inspection uses steady cruise.
+
+In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Listen for a passing locomotive at the windows, the yard waking up at dawn and the line winding in. The [gyropilot bell](docs/passage/maintenance.md) and the two approach chimes also have visible cues. The mute button and volume setting cover the entire passage.
 
 ## Model and scope
 
@@ -77,12 +96,13 @@ The [Web Audio mixer](src/ambience.js) uses original effects generated with Open
 - **public/aurelia.glb** is the GLB with embedded textures. Independent rotor nodes pivot about their shafts. The application adds lighting, sky, a fabric shading pass and the walking camera.
 - **public/deck.json** contains the walkable widths, partitions, rail boundaries, furniture footprints and hull profile. One scene unit is one metre. Station 0 is the bow. At station s and transverse coordinate t the Blender point is (s − 125, t, height) and the Three.js point is (s − 125, height, −t).
 - The **Port lounge** collection includes linked chairs and cabinets, a tea service, a radio, books, flowers and framed artwork. See the [material study and close-ups](docs/lounge/materials/README.md) for texture scales, reflections and performance. The generator measures each chair and cabinet as a rotated rectangle and the table as a circle for the 0.28 m player radius.
-- The upper walkway runs from stations 48 to 174 at −16 m. A ladder at station 47.5 connects it to the control car at −20.64 m. Engine interiors and gas cells are outside the walkable area. Flight controls, terrain and a map are future work.
+- The upper walkway runs from stations 48 to 174 at −16 m. A ladder at station 47.5 connects it to the control car at −20.64 m. Engine interiors and gas cells are outside the walkable area. The Alpine game uses the existing bridge controls and hoist. Its [simulation](src/passage/freight.js) and [terrain](model/relief.py) cover two fictional mast sites and the 300 km corridor between them.
 
 ## Rebuild and verify
 
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
-- `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including all four bathrooms and showers and every cabin.
+- `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including all four bathrooms and showers and every cabin. It also checks flight, mooring, loading, fuse work, accounts and saves.
+- `node scripts/freight-trial.mjs` takes two orders in the offline game at normal speed. Use `--served` for the production site or `--wave` for a separate missed approach. See the [run sheet](docs/passage/trials.md).
 - `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.
 - `node scripts/entry-review.mjs` starts the offline build in exterior view, checks mouse capture at Scout bay and times the first run through the service walkway to the cabins. It checks for new shader programs along that route.

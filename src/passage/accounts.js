@@ -1,0 +1,81 @@
+import { limits, winds } from './airship.js'
+import { route, clamp } from './route.js'
+import { balance } from './trim.js'
+import { passages } from './gyropilot.js'
+
+// Fictional tariff. Money is always integral marks. The meter integrates
+// kilograms continuously. Bill the nearest kg, then the nearest mark once
+// per invoice line. No up-front deposit, interest or time penalty.
+export const tariff = Object.freeze({ fuelPer100: 18, cartridge: 18, bench: 12 })
+const tank = balance.fuel
+export const reserveKg = 500
+export function flow(rpm, payload) {
+  const propeller = clamp(rpm, 0, 1)
+  return (21 + 322 * propeller ** 2) * (1 + clamp(payload, 0, 3000) / 30000)
+}
+export function fuelCharge(kg, rates = tariff) {
+  return Math.round((Math.round(kg) * rates.fuelPer100) / 100)
+}
+export function estimate(offer, scenario, rates = tariff) {
+  const passage = passages[scenario]
+  const wind = winds[passage.weather]
+  const speed =
+    Math.sqrt(route.cruise ** 2 - wind.t ** 2) + (offer.origin === 'seeburg' ? wind.s : -wind.s)
+  const hours = route.length / speed / 3600
+  const kg = Math.round(hours * flow(route.cruise / limits.ahead, offer.mass))
+  const fuel = fuelCharge(kg, rates)
+  // Assume a complete pair and a repair aboard if the fuse is selected.
+  const parts = passage.tripAfter ? rates.cartridge : 0
+  const bonus = offer.bonus
+  return { kg, fuel, parts, bonus, net: offer.fee + bonus - fuel - parts }
+}
+export function agreement(offer, run) {
+  return {
+    rates: { ...tariff },
+    opening: run.balance,
+    fuel: tank,
+    scenario: run.scenario,
+    expected: estimate(offer, run.scenario),
+  }
+}
+export function consume(run, voyage) {
+  const demand = flow(run.ship.rpm, run.job.mass)
+  run.fuel = Math.max(0, run.fuel - (demand * voyage) / 3600)
+  if (run.fuel === 0 && run.phase !== 'hauling' && run.phase !== 'secured') {
+    run.transition('stranded')
+    run.pause(true)
+  }
+}
+export function invoice(run, accepted) {
+  const { job, gyropilot: part } = run
+  const { rates, expected, opening, fuel } = job.terms
+  const count = accepted.length
+  const complete = count === job.lots.length
+  const kg = Math.round(fuel - run.fuel)
+  const bunker = fuelCharge(kg, rates)
+  const fee = Math.round((job.fee * count) / job.lots.length)
+  const bonus = complete ? job.bonus : 0
+  const yard = !['healthy', 'powered'].includes(part.state)
+  // A replacement fitted but not yet energized still needs only one
+  // cartridge. A manual arrival with an intact spare needs yard labour.
+  const parts = part.used || yard ? rates.cartridge : 0
+  const labour = yard ? rates.bench : 0
+  const net = fee + bonus - bunker - parts - labour
+  const relief = Math.max(0, -(opening + net))
+  return {
+    rates: { ...rates },
+    expected: { ...expected },
+    opening,
+    agreed: job.fee,
+    complete,
+    kg,
+    bunker,
+    parts,
+    labour,
+    fee,
+    bonus,
+    net,
+    relief,
+    balance: opening + net + relief,
+  }
+}

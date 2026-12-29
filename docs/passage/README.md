@@ -2,6 +2,8 @@
 
 Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). A [blown gyropilot fuse](maintenance.md) is optional.
 
+You can [save a voyage or recover a checkpoint](saves.md). To try just one manoeuvre, [import a sample passage](bookmarks/README.md) at the mast, on final, or in the lounge a few seconds before the warning bell.
+
 ![Plotting a passage between the two masts](route.jpg)
 
 ### Try the wind
@@ -9,6 +11,22 @@ Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswi
 Start in Seeburg with a beam wind. Over the first minute the bow holds 122° true while the ground track reads 126.6°. The wind pushes the ship almost 3 km right of course. Press **C** to set a heading into wind. The amber mark is the destination bearing, the green mark is the ground track. Match the two. Press **T** to unfold the chart at any time.
 
 ![Bridge in a crosswind](outbound.jpg)
+
+### Read the chart table
+
+Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index below it tracks your altitude against the terrain along the centre of the corridor. Mountains off that line can be higher.
+
+Use **E** or tap **Read the chart** for a closer look. The green line shows where your current ground speed and track would take you in 15 voyage minutes. Check the difference between track and heading when the wind picks up. The ship keeps moving while the chart is open. At the mast, the same shelf opens the freight office.
+
+During a freight crossing at steady cruise, the chart estimates **real playing time** until the 35 km approach bell. It follows the present ground track. A turn, a throttle change or a new drift changes the estimate. A course that misses the beacon or leaves the chart gets a warning instead. The note below it describes the next view from the ship, including which side it should pass on. At first light try the railway arches near Rosenfeld, then look across to the reservoirs.
+
+With the chart open, use **C** at the wheel to set the indicated heading, **B** from elsewhere to return to the wheel, or **P** to pause. If a fuse opens, the chart replaces the heading control with a route to **Forward service**. The fault still needs a visit in person.
+
+![The approach countdown and next landmark on a live chart](clock-fix.jpg)
+
+| The plotting carriage | Return crossing |
+| --- | --- |
+| ![Position, heading and height](shelf.jpg) | ![Track and bearing in a beam wind](home-chart.jpg) |
 
 | Control | At the wheel |
 | --- | --- |
@@ -30,7 +48,25 @@ On touch screens hold the large pairs of controls and tap the labelled orders. U
 | --- | --- |
 | ![Silver Pass](pass-orbit.jpg) | ![Promenade](pass-window.jpg) |
 
+From the lounge, watch for the lake packet off Seeburg. The trains cross the river near km 37, 105, 184 and 252 measured from Seeburg. Both the trains and ferries use the voyage clock. You can fly the route in either direction and miss a train while it is in a tunnel.
+
+| Railway at the Needles | Lake Constance |
+| --- | --- |
+| ![Express on the stone arches](railway2.jpg) | ![Paddle steamer and wake](packet.jpg) |
+
+These are detail views from the scenery review camera. Run `node scripts/wayside-review.mjs` to see the clearance over the railway, boat wakes and sight lines in both directions. The three packet circuits stay at least 240 m from the nearest shore. Four rail decks sit within the existing clearance margin. All use the same local terrain grid as the chart. The broken cloud banks are decorative and never change wind, visibility limits or flight controls.
+
+### Listen on the way
+
+The mooring field is busiest at first light. Its sound fades as you climb or the sun sets. A locomotive can whistle when it clears a tunnel and passes within 2.55 km. Try a promenade window, then step back into a cabin. The bridge glass and interior partitions soften the whistle. You can cross a valley while the engine is underground and hear nothing.
+
+The yard and steam whistle are original Sound effects, filtered, levelled and encoded for offline playback. The yard loop crossfades at the seam. The whistle uses the rendered train’s position for stereo direction and the ship’s uncompressed speed for pitch. These are ambient cues. The double bell at 35 km and the urgent gyropilot bell have separate visual signals.
+
+`node scripts/valley-audio-review.mjs` checks the audio graph, pause, a muted flyover and the pitch and pan of a passing train. It saves three short recordings of the game mix in `artifacts/lounge/valley-audio`.
+
 ### Simulation notes
+
+For a map of the code, [follow a tick, an order and a restore](development.md).
 
 - The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.
 - Controls, machinery and walking advance in real seconds. The route and UTC integrate a common fractional multiplier in 60 Hz simulation steps. At 20×, 60 real seconds at 30 m/s cover 36 km. Navigation and lighting use the same observer. Pausing, hiding the page or changing between inspection and passage disconnects the previous frame timestamp.
@@ -42,5 +78,6 @@ On touch screens hold the large pairs of controls and tap the labelled orders. U
 Run `npm test`, `npm run build` and `npm run test:browser`. Then run the following.
 
 - `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
-- `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. In one measured walk the ship advanced 3,223 m while 5.4 real seconds advanced UTC by 108 s. At departure the ship was 1,944 m along, 119 m right and 2,071 m high. On return those figures were 5,167 m, 128 m and 2,063 m as the height hold settled.
-- `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. The latter measured 16.7 / 16.8 / 16.8 / 16.8 ms median, p95, p99 and max after warm-up at 1440 × 900, 1× in Chromium on M1 Max. Median 76 draws included all passes. Browser and hardware affect these readings.
+- `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. On the [recorded walk](runs/walk.json), 5.35 real seconds advanced UTC by 107.00 s. The ship covered 3,193 m along the route, drifted from 102 to 112 m right of course and settled from 2,071 m to 2,063 m as the height hold took effect.
+- `node scripts/pilotage-test.mjs` compares the forecast with actual entry into both radio circles. `node scripts/pilotage-review.mjs` and `node scripts/pilotage-review.mjs --touch` check a blown fuse while reading the chart and returning to the wheel.
+- `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. `node scripts/mast-profile.mjs` measures departure, the first walk, the pass and both ends of a capture. Add `--density=2` for the high-density display. `node scripts/passage-resources.mjs` checks repeated crossings, hold changes and returns to the viewer in one browser. See [flight trials](trials.md) for timings, frame intervals, draw counts and both sets of receipts.

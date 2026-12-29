@@ -1,0 +1,475 @@
+import { FreightRun } from './freight.js'
+import { Passage, route, ports, otherPort, tick, observerAt } from './route.js'
+import { limits, equip } from './airship.js'
+import { alongside, voyageRate } from './mooring.js'
+import { chartEdge } from './navigation.js'
+import { fuse, nextOperation, passages, progress } from './gyropilot.js'
+import { agreement, invoice } from './accounts.js'
+import { equipment } from './trim-assist.js'
+import { quotation, offers, matches } from './logistics.js'
+import { assignCargo, preview, marks } from './stowage.js'
+import { balance, weigh } from './trim.js'
+import { Circuits } from '../circuits.js'
+import { validTimes } from './journey.js'
+
+export const format = 'aurelia.alpine'
+export const version = 1
+export const fileLimit = 4 * 1024 * 1024
+const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
+const number = (x, lo = 0, hi = Number.MAX_SAFE_INTEGER) => Number.isFinite(x) && x >= lo && x <= hi
+const whole = (x, lo, hi) => Number.isSafeInteger(x) && number(x, lo, hi)
+const flag = (x) => typeof x === 'boolean'
+const date = (x, latest = Date.UTC(2200, 0)) => whole(x, Date.UTC(1900, 0), latest)
+const key = (list, k) => typeof k === 'string' && Object.hasOwn(list, k)
+const validPort = (k) => key(ports, k)
+const close = (a, b) => Math.abs(a - b) < 1e-8
+const fields = (src, names) => Object.fromEntries(names.map((k) => [k, src[k]]))
+function check(ok, part) {
+  if (!ok) throw Error('Invalid ' + part + ' in this save.')
+}
+// Check the complete record, independently of JSON key order. Unknown or
+// obsolete fields are never assigned onto live simulation objects.
+function same(x, y) {
+  if (x === y) return true
+  if (Array.isArray(y))
+    return Array.isArray(x) && x.length === y.length && y.every((v, i) => same(x[i], v))
+  if (!isObject(y) || !isObject(x)) return false
+  return (
+    Object.keys(x).length === Object.keys(y).length &&
+    Object.keys(y).every((k) => Object.hasOwn(x, k) && same(x[k], y[k]))
+  )
+}
+const orderId = (n) => 'AL-' + String(n).padStart(4, '0')
+const manifest = (id, offer) => offer.lots.map((_, i) => id + '-' + (i + 1))
+
+export function cannotSave(run, handling) {
+  if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
+  if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
+  switch (run.phase) {
+    case 'cruise':
+    case 'berth':
+      return ''
+    case 'casting':
+      return 'Wait for the departure lines to clear before saving.'
+    case 'circuit':
+      return 'Wait for the helm to return after the circuit.'
+    case 'hauling':
+    case 'secured':
+      return 'Wait for the mast winch and the receipt. The yard then saves a checkpoint.'
+    default:
+      return 'Recover at a port or load a previous voyage.'
+  }
+}
+
+const sailing = [
+  'from',
+  'to',
+  'ship',
+  'clock',
+  'rate',
+  'fractionMs',
+  'elapsed',
+  'remainder',
+  'steps',
+  'weather',
+  'phase',
+  'helm',
+  'openDeckSeconds',
+  'distance',
+  'assisting',
+  'kind',
+  'serial',
+  'balance',
+  'fuel',
+  'ballast',
+  'receipts',
+  'upgrades',
+  'job',
+  'freight',
+  'port',
+  'gyropilot',
+  'scenario',
+  'sealed',
+  'phaseTime',
+  'passes',
+]
+export function encode(run, cabin, slot = 'voyage') {
+  const reason = cannotSave(run)
+  if (reason) throw Error(reason)
+  if (slot === 'port' && (!run.port || run.job)) throw Error('A checkpoint needs a clear berth.')
+  const state = { ...fields(run, sailing), miss: run.miss || '', paused: false }
+  if (slot === 'port') state.helm = false
+  return JSON.stringify({ format, version, slot, state, cabin })
+}
+
+function validatePart(run) {
+  const g = run.gyropilot,
+    a = run.ship
+  check(isObject(g), 'gyropilot')
+  const good = g.state === 'healthy',
+    on = g.state === 'powered'
+  check(a.gyro === (good || on) && (a.gyro || (!a.holdHeading && !a.holdAltitude)), 'hold state')
+  if (good) return check(same(g, fuse()), 'unused fuse')
+  check(
+    run.scenario === 'fuse' &&
+      run.phase === 'cruise' &&
+      ['blown', 'isolated', 'replaced', 'powered'].includes(g.state),
+    'fault scenario',
+  )
+  const used = Number(on || g.state === 'replaced')
+  check(
+    g.used === used &&
+      g.spares === 1 - used &&
+      flag(g.acknowledged) &&
+      (g.acknowledged || (g.state === 'blown' && !g.action)),
+    'fuse supply',
+  )
+  check(
+    whole(g.failedStep, run.job.step, run.steps) &&
+      date(g.failedAt, run.clock.utcMs) &&
+      g.failedAt - run.job.departed >= passages.fuse.tripAfter * 1000,
+    'failure time',
+  )
+  check(
+    on ? date(g.restoredAt, run.clock.utcMs) && g.restoredAt >= g.failedAt : g.restoredAt === null,
+    'restore time',
+  )
+  if (g.action !== null) {
+    check(
+      isObject(g.action) &&
+        !on &&
+        g.action.key === nextOperation(g) &&
+        whole(g.action.step, g.failedStep, run.steps) &&
+        progress(run) < 1,
+      'repair stroke',
+    )
+    check(same(g.action, fields(g.action, ['step', 'key'])), 'repair action')
+  }
+  check(same(g, fields(g, Object.keys(fuse()))), 'circuit state')
+}
+
+function validateFlight(r, elevation) {
+  const docked = r.phase === 'berth',
+    a = r.ship
+  check(
+    r.kind === 'freight' &&
+      validPort(r.from) &&
+      r.to === otherPort(r.from) &&
+      (docked ? r.port === r.from : r.port === null && r.phase === 'cruise' && r.sealed),
+    'route',
+  )
+  check(key(passages, r.scenario) && r.weather === passages[r.scenario].weather, 'forecast')
+  check([r.helm, r.assisting, r.sealed].every(flag) && r.paused === false, 'controls')
+  check(
+    whole(r.steps) &&
+      number(r.remainder, 0, tick) &&
+      number(r.fractionMs, -0.500001, 0.500001) &&
+      number(r.elapsed, 0, r.steps * tick * route.compression + 0.01) &&
+      number(r.phaseTime, 0, r.steps * tick + 0.01) &&
+      number(r.openDeckSeconds, 0, r.steps * tick + 0.01),
+    'timing',
+  )
+  check(number(r.distance) && whole(r.passes) && whole(r.serial, 0, 1e9) && whole(r.balance), 'logbook')
+  check(typeof r.miss === 'string' && r.miss.length < 128 && !/[<>]/.test(r.miss), 'approach warning')
+  check(
+    number(r.fuel, 0, balance.fuel) &&
+      r.fuel > 0 &&
+      (!docked || r.fuel === balance.fuel) &&
+      same(r.ballast, []),
+    'stores',
+  )
+  const expected = equip(alongside(r.from), 0)
+  check(
+    isObject(a) && !Object.keys(a).some((k) => !Object.hasOwn(expected, k) && k !== 'pitchRate'),
+    'bridge',
+  )
+  check(
+    number(a.s, -22000, route.length + 22000) &&
+      number(a.t, -29000, 29000) &&
+      number(a.altitude, 0, 5500) &&
+      number(a.heading, 0, 360) &&
+      number(a.pitch, -12, 12) &&
+      number(a.roll, -14, 14),
+    'position',
+  )
+  check(
+    number(a.airspeed, limits.astern, limits.ahead) &&
+      number(a.order, limits.astern, limits.ahead) &&
+      number(a.rpm, 0, 1) &&
+      number(a.turn, -11, 11) &&
+      number(a.climb, -30, 30) &&
+      (!Object.hasOwn(a, 'pitchRate') || number(a.pitchRate, -700, 700)),
+    'motion',
+  )
+  check(
+    flag(a.holdHeading) &&
+      flag(a.holdAltitude) &&
+      flag(a.gyro) &&
+      number(a.setHeading, 0, 360) &&
+      number(a.setAltitude, 0, limits.ceiling),
+    'holds',
+  )
+  check(chartEdge(a) > 0 && close(r.rate, voyageRate(a)), 'chart scale')
+  if (docked) {
+    check(Object.keys(expected).every((k) => a[k] === expected[k]) && !a.pitchRate, 'mooring')
+  } else {
+    check(a.altitude >= elevation(a.s, a.t) && r.job !== null, 'altitude or manifest')
+  }
+  check(isObject(r.clock) && date(r.clock.utcMs) && r.clock.rate === 1, 'voyage clock')
+  const obs = observerAt(a)
+  check(
+    isObject(r.clock.observer) && Object.keys(obs).every((k) => close(r.clock.observer[k], obs[k])),
+    'observer',
+  )
+}
+
+// Rebuild every invoice from the applicable tariff and accepted cases.
+// Account for the one equipment transaction at the correct point between
+// orders. Replaying a receipt is never a way to increase the balance.
+function validateBooks(r) {
+  const { receipts, upgrades } = r
+  check(
+    Array.isArray(receipts) && receipts.length <= r.serial && same(upgrades, { trim: upgrades?.trim }),
+    'accounts',
+  )
+  const purchase = upgrades.trim
+  let cash = 0,
+    last = 0,
+    previousTime = -Infinity,
+    port = null,
+    installed = false
+  for (const d of receipts) {
+    check(
+      isObject(d) &&
+        typeof d.id === 'string' &&
+        key(offers, d.key) &&
+        validPort(d.origin) &&
+        key(passages, d.scenario),
+      'receipt',
+    )
+    const n = Number(d.id.slice(3))
+    check(whole(n, last + 1, r.serial) && d.id === orderId(n), 'receipt sequence')
+    if (port) check(port === d.origin, 'departure port')
+    const offer = quotation(d.key, d.origin)
+    const cases = manifest(d.id, offer)
+    check(
+      Array.isArray(d.manifest) &&
+        d.manifest.length > 0 &&
+        same(
+          d.manifest,
+          cases.filter((m) => d.manifest.includes(m)),
+        ),
+      'discharged cases',
+    )
+    check(
+      date(d.utc, r.clock.utcMs) &&
+        date(d.captured, d.utc) &&
+        date(d.departed, d.captured) &&
+        date(d.booked, d.departed) &&
+        d.booked >= previousTime &&
+        number(d.seconds) &&
+        number(d.away, 0, d.seconds + 0.001) &&
+        number(d.metres) &&
+        whole(d.passes),
+      'receipt times',
+    )
+    check(
+      whole(d.kg, 0, balance.fuel) &&
+        ['healthy', 'blown', 'isolated', 'replaced', 'powered'].includes(d.fuse) &&
+        (d.fuse === 'healthy' || d.scenario === 'fuse'),
+      'receipt supplies',
+    )
+    const terms = agreement(offer, { balance: cash, scenario: d.scenario })
+    const part = { state: d.fuse, used: Number(['powered', 'replaced'].includes(d.fuse)) }
+    const totals = invoice(
+      { job: { ...offer, terms }, gyropilot: part, fuel: balance.fuel - d.kg },
+      d.manifest,
+    )
+    const valid = {
+      ...fields(d, [
+        'id',
+        'manifest',
+        'booked',
+        'departed',
+        'captured',
+        'utc',
+        'seconds',
+        'away',
+        'metres',
+        'passes',
+        'scenario',
+        'fuse',
+      ]),
+      origin: offer.origin,
+      destination: offer.destination,
+      title: offer.title,
+      key: offer.key,
+      sparesUsed: part.used,
+      mass: offer.lots.reduce((sum, l, i) => sum + (d.manifest.includes(cases[i]) ? l.mass : 0), 0),
+      ...totals,
+    }
+    if (Object.hasOwn(d, 'timings')) {
+      check(validTimes(d.timings, Math.round(d.seconds / tick)), 'passage timings')
+      valid.timings = d.timings
+    }
+    check(same(d, valid), 'invoice')
+    cash = totals.balance
+    port = offer.destination
+    previousTime = d.utc
+    last = n
+    if (purchase?.after === d.id) {
+      check(
+        date(purchase.utc, r.clock.utcMs) &&
+          purchase.utc >= previousTime &&
+          cash >= equipment.trim &&
+          same(purchase, {
+            after: d.id,
+            price: equipment.trim,
+            port,
+            utc: purchase.utc,
+            opening: cash,
+            balance: cash - equipment.trim,
+          }),
+        'upgrade payment',
+      )
+      installed = true
+      cash = purchase.balance
+      previousTime = purchase.utc
+    }
+  }
+  check((purchase === null || installed) && r.balance === cash, 'balance')
+  if (port) check(r.from === port, 'last port')
+  check(!r.job || r.serial > last, 'active order number')
+  return previousTime
+}
+
+function validateOrder(r, plan, last) {
+  const j = r.job
+  if (!j) return check(j === null && r.port && !r.sealed && same(r.freight, []), 'idle berth')
+  check(
+    isObject(j) &&
+      key(offers, j.key) &&
+      j.id === orderId(r.serial) &&
+      r.serial > 0 &&
+      whole(j.step, 0, r.steps) &&
+      number(j.away, 0, r.openDeckSeconds + 0.001) &&
+      date(j.booked, r.clock.utcMs) &&
+      j.booked >= last,
+    'order',
+  )
+  const offer = quotation(j.key, r.from)
+  const expected = {
+    ...offer,
+    terms: agreement(offer, r),
+    id: j.id,
+    manifest: manifest(j.id, offer),
+    booked: j.booked,
+    step: j.step,
+    away: j.away,
+  }
+  if (Object.hasOwn(j, 'timings')) {
+    check(validTimes(j.timings, r.steps - j.step), 'active passage timings')
+    expected.timings = j.timings
+  }
+  if (!r.port) {
+    check(date(j.departed, r.clock.utcMs) && j.departed >= j.booked, 'departure')
+    expected.departed = j.departed
+  }
+  check(same(j, expected), 'signed terms')
+  check(Array.isArray(r.freight) && r.freight.length === j.manifest.length, 'manifest')
+  const checked = []
+  for (const [i, id] of j.manifest.entries()) {
+    const item = r.freight[i],
+      lot = offer.lots[i]
+    check(isObject(item) && item.id === id, 'cargo ID')
+    const original = assignCargo(plan, id, r.to, lot.asset, lot.mass)
+    if (item.bay === null) {
+      check(!r.sealed && r.port && same(item, original), 'warehouse inventory')
+      checked.push(original)
+    } else {
+      check(marks.includes(item.bay) && matches(j, item, i), 'secured load')
+      const proposal = preview(plan, [...checked, original], id, item.bay, item.rotation)
+      check(!proposal.error && same(item, proposal.candidate), 'cargo footprint')
+      checked.push(proposal.candidate)
+    }
+  }
+  if (r.sealed) check(weigh(checked, balance.fuel, r.ballast).safe, 'departure trim')
+}
+
+function validateCabin(data, r, nav, checkpoint) {
+  check(
+    isObject(data) && ['helm', 'interior', 'exterior', 'cutaway', 'office'].includes(data.mode),
+    'view',
+  )
+  check((data.mode === 'office') === checkpoint && (data.mode === 'helm') === r.helm, 'helm access')
+  const w = data.walk
+  if (data.mode === 'interior') {
+    check(
+      isObject(w) &&
+        number(w.x, 0, 250) &&
+        number(w.y, -25, 25) &&
+        number(w.yaw, -1e8, 1e8) &&
+        number(w.pitch, -1.49, 1.49) &&
+        flag(w.onBridge) &&
+        [null, 'galley', 'landing', 'boarding', 'stage', 'stair'].includes(w.level),
+      'player position',
+    )
+    check(
+      !w.level || (!w.onBridge && ((r.port && !r.sealed) || !['boarding', 'stage'].includes(w.level))),
+      'deck access',
+    )
+  } else check(w === null, 'view position')
+  check(Array.isArray(data.doors) && data.doors.length === nav.doors.length, 'doors')
+  for (const [i, d] of data.doors.entries())
+    check(
+      isObject(d) &&
+        d.number === nav.doors[i].number &&
+        number(d.phase, -0.24, 1) &&
+        [-0.24, 0, 1].includes(d.goal),
+      'door travel',
+    )
+  const lights = new Circuits(nav.electrical)
+  const c = data.lights
+  check(
+    isObject(c) &&
+      isObject(c.levels) &&
+      Object.keys(c.levels).length === lights.groups.size &&
+      Object.values(c.levels).every((v) => number(v, 0.001, 1)),
+    'switchboard',
+  )
+  lights.restore(c)
+  check(whole(data.rows, 0, lights.cargoRows.length) && number(data.delay, -2, 2), 'hold relays')
+}
+
+export function decode(raw, { plan, elevation, nav }) {
+  if (typeof raw !== 'string' || raw.length > fileLimit) throw Error('Save file missing or too large.')
+  let packet
+  try {
+    packet = JSON.parse(raw, (k, v) => {
+      if (['__proto__', 'constructor', 'prototype'].includes(k)) throw Error()
+      return v
+    })
+  } catch {
+    throw Error('Unreadable file. Choose an Aurelia JSON save.')
+  }
+  if (packet?.format !== format) throw Error('This is not an Alpine freight save.')
+  if (packet.version !== version)
+    throw Error('Unsupported save version. Choose another file or a port checkpoint.')
+  const { slot, state: r, cabin } = packet
+  check(
+    ['voyage', 'port'].includes(slot) &&
+      isObject(r) &&
+      same(r, fields(r, [...sailing, 'miss', 'paused'])),
+    'save structure',
+  )
+  check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
+  validateFlight(r, elevation)
+  const last = validateBooks(r)
+  validateOrder(r, plan, last)
+  validatePart(r)
+  validateCabin(cabin, r, nav, slot === 'port')
+  // Recreate private terrain and clock bindings, leaving no animation,
+  // audio or wall-clock handles in the file.
+  const trip = Object.assign(new FreightRun({ from: r.from }, elevation), Passage.restore(r))
+  return { trip, cabin, slot }
+}

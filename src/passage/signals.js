@@ -2,6 +2,7 @@
 // short inharmonic modes of a struck casting. The chain uses the onboard
 // contactor recording and a damped bass resonance. All delays are real time.
 export function signals(ambience) {
+  let paper
   function sound(name, level = 1) {
     const { context: ctx, master } = ambience
     if (!ctx || !ambience.audible || ctx.state !== 'running') return
@@ -29,7 +30,42 @@ export function signals(ambience) {
       o.connect(v).connect(master)
       o.start(now + delay)
     }
-    if (name === 'fault') {
+    if (name === 'paper') {
+      // The leading edge lifts, two creases unfold and the sheet lands
+      // on the shelf. Reuse the short rustle on later visits to the chart.
+      if (!paper) {
+        paper = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.41), ctx.sampleRate)
+        const samples = paper.getChannelData(0)
+        let previous = 0
+        const bump = (x) => Math.exp(-x * x)
+        for (let i = 0; i < samples.length; i++) {
+          const x = i / ctx.sampleRate
+          const drag = 0.38 * bump((x - 0.069) / 0.036) + 0.58 * bump((x - 0.2) / 0.08)
+          const fold = bump((x - 0.102) / 0.004) + 0.66 * bump((x - 0.263) / 0.007)
+          const grain = Math.random() - 0.5
+          samples[i] = (grain - 0.72 * previous) * (drag + fold) * (0.8 + 0.2 * Math.sin(x * 118))
+          previous = grain
+        }
+      }
+      const source = ctx.createBufferSource(),
+        edge = ctx.createBiquadFilter(),
+        v = ctx.createGain()
+      source.buffer = paper
+      edge.type = 'lowpass'
+      edge.frequency.setValueAtTime(6600, now)
+      edge.frequency.exponentialRampToValueAtTime(1630, now + 0.38)
+      v.gain.value = 0.21 * level
+      source.connect(edge).connect(v).connect(master)
+      source.start(now)
+      ring(129, 0.049, 0.12, 0.292, 0.008, -38)
+    } else if (name === 'stamp') {
+      // A spring-loaded die on the receipt. Match the recoil of .stamp.
+      knock(1.41, 0.14, 0.12)
+      knock(0.65, 0.39, 0.245)
+      ring(103, 0.122, 0.31, 0.248, 0.01, -57)
+      ring(262, 0.041, 0.19, 0.245, 0.004, -125)
+      knock(1.86, 0.125, 0.36)
+    } else if (name === 'fault') {
       // The service bell has a fast interrupter and a much smaller cup
       // than the low-pitched bells at the radio beacons.
       for (const dt of [0, 0.119, 0.243, 0.364, 0.49, 0.617]) {

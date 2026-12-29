@@ -64,6 +64,28 @@ export async function captain(page, out, errors, touch = false) {
     await advance(44)
     assert.equal(await page.evaluate(() => lounge.passage.trip.phase), 'cruise')
   }
+  const closer = async (target) => {
+    await page.evaluate((range) => {
+      const r = lounge.passage.trip
+      for (let i = 0; i < 12000 && r.approach.along > range; i++)
+        r.advance(0.1, (dt, v) => r.step(dt, v, {}))
+      if (r.approach.along > range) throw Error('Approach stalled')
+      r.clock.disconnect()
+    }, target)
+    await advance(0)
+  }
+  const receive = async () => {
+    if (!(await page.evaluate(() => lounge.passage.trip.helm))) await click('#to-helm')
+    await closer(28500)
+    await click('[data-landing=pattern]')
+    await closer(388)
+    await click('[data-landing=slow]')
+    await advance(4.5, { lift: -1 })
+    await closer(57)
+    await click('[data-landing=line]')
+    await advance(21)
+    await page.waitForSelector('.invoice')
+  }
   const stop = async (name) => {
     await click('#location')
     const entry = page.locator('#list').getByText(name, { exact: true })
@@ -71,5 +93,20 @@ export async function captain(page, out, errors, touch = false) {
     else await entry.click()
     await page.evaluate(() => lounge.walk.releaseMouse())
   }
-  return { advance, click, action, load, use, shot, press, wait, lift, begin, depart, stop }
+  return {
+    advance,
+    click,
+    action,
+    load,
+    use,
+    shot,
+    press,
+    wait,
+    lift,
+    begin,
+    depart,
+    stop,
+    closer,
+    receive,
+  }
 }

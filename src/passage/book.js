@@ -1,5 +1,7 @@
-import { clockTime, degrees, distance, duration, kmh, side } from './readings.js'
-import { otherPort, ports } from './route.js'
+import { chartWatch } from './pilotage.js'
+import { flow, fuelCharge } from './accounts.js'
+import { clockTime, degrees, distance, duration, kmh, print, side } from './readings.js'
+import { otherPort, ports, tick } from './route.js'
 
 export function button(action, label, style = '') {
   return `<button data-action="${action}" class="${style}">${label}</button>`
@@ -7,11 +9,12 @@ export function button(action, label, style = '') {
 export const map =
   '<canvas class="strip" aria-label="Alpine strip chart from Seeburg through Silver Pass to Valdora"></canvas>'
 
-export function training({ from, weather }) {
+export function training({ from, weather }, routes) {
   return `
     <div class="overline">Aurelia &nbsp; / &nbsp; Alpine express &nbsp; · &nbsp; 1936</div>
     <h2>Fly the Alps</h2>
-    <p>Carry freight between two Alpine masts, or start airborne for a practice crossing.</p>
+    ${routes || '<p>Carry freight between two Alpine masts, or start airborne for a practice crossing.</p>'}
+    ${routes ? '<p class="terms">A new freight log starts empty. Settling or releasing a new order replaces the port checkpoint. Your voyage save stays separate.</p>' : ''}
     ${map}
     <div class="choices"><div>
       <h3>Departure</h3>
@@ -25,22 +28,44 @@ export function training({ from, weather }) {
         ${button('crosswind', 'Crosswind', weather === 'crosswind' ? 'chosen' : '')}</div>
       <p>${weather === 'calm' ? 'A quiet passage at first light.' : 'Wind shifts the track. Use C to correct it.'}</p>
     </div></div>
-    <div class="foot">${button('close', 'Back to viewer')}
+    <div class="foot">${button('close', 'Back to viewer')}${button('files', 'Saved passages')}
       ${button('start', 'Airborne practice')}
-      ${button('freight', 'Freight office &nbsp; →', 'gold')}</div>`
+      ${button('freight', routes ? 'New freight log &nbsp; →' : 'Freight office &nbsp; →', 'gold')}</div>`
 }
 export function chartPage(trip) {
   return `
     <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind passage'}</div>
     <h2>${ports[trip.from].name} → ${ports[trip.to].name}</h2>
     ${map}
+    <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
     <div class="numbers" id="chart-fix"></div>
-    <p>${trip.ship.gyro ? 'The gyropilot holds the bow steady. Wind still moves the ship sideways. Plot again after a turn or a change of speed.' : 'The gyropilot has lost power. Steer by hand toward the suggested heading, or visit Forward service to repair it.'}</p>
+    ${trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
+    <p class="chart-key">The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind. Travel continues while the chart is open.</p>
     <div class="foot">${button('close', 'Fold chart')}
-      ${trip.helm ? (trip.ship.gyro ? button('plot', 'Set heading &nbsp; C', 'gold') : button('close', 'Steer by hand', 'gold')) : button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
+      ${button('find-board', 'Forward service &nbsp; I')}
+      ${button('plot', 'Set heading &nbsp; C', 'gold')}
+      ${button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
 }
-export function chartFix(trip) {
-  const nav = trip.fix
+export function chartReadings(book, trip, nav = trip.fix) {
+  const fix = book.querySelector('#chart-fix')
+  const rows = chartFix(trip, nav)
+  if (!fix.childElementCount)
+    fix.innerHTML = rows.map(([k]) => '<div><small>' + k + '</small><strong></strong></div>').join('')
+  rows.forEach(([, v], i) => print(fix.children[i].lastChild, v))
+  const status = book.querySelector('#chart-watch')
+  const [title, detail] = chartWatch(trip, nav)
+  print(status.firstChild, title)
+  print(status.lastChild, detail)
+  const fault = !trip.ship.gyro && trip.phase === 'cruise'
+  status.classList.toggle('fault', fault)
+  const manual = ['practice', 'cruise'].includes(trip.phase)
+  const plot = book.querySelector('[data-action=plot]')
+  plot.hidden = !trip.helm || !manual || fault
+  plot.disabled = nav.steer == null
+  book.querySelector('[data-action=find-board]').hidden = !fault
+  book.querySelector('[data-action=bridge]').hidden = trip.helm || !manual
+}
+function chartFix(trip, nav) {
   return [
     ['Distance', distance(nav.range)],
     ['Bearing', degrees(nav.course)],
@@ -51,16 +76,38 @@ export function chartFix(trip) {
     ['Steer', degrees(nav.steer)],
     ['Order', kmh(trip.ship.order) + ' km/h'],
     ['UTC', clockTime(trip.clock.utcMs)],
+    ...(trip.job
+      ? [
+          ['Tank', Math.round(trip.fuel) + ' kg'],
+          ['Fuel rate', Math.round(flow(trip.ship.rpm, trip.job.mass)) + ' kg/h'],
+          ['Fuel used', fuelCharge(trip.job.terms.fuel - trip.fuel, trip.job.terms.rates) + ' ℳ'],
+        ]
+      : []),
   ]
-    .map(([k, v]) => '<div><small>' + k + '</small><strong>' + v + '</strong></div>')
-    .join('')
 }
 export function pausePage(trip) {
-  const end = ['arrived', 'outside'].includes(trip.phase)
+  const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)
+  const retry = trip.job && !['secured', 'hauling'].includes(trip.phase)
+  // Keep the existing account when resuming business at a mast. An
+  // order on the winch can only be discarded through the exit warning.
+  const next =
+    trip.kind !== 'freight'
+      ? button('practice', 'New passage')
+      : !trip.job
+        ? button('dispatch', 'Freight office')
+        : retry
+          ? button('abandon', end ? 'Recover at port' : 'Release order', end ? 'gold' : '')
+          : ''
+  const underway = trip.job ? trip.realSeconds - trip.job.step / 60 : trip.realSeconds
+  const away = trip.job?.timings
+    ? trip.job.timings.offHelm * tick
+    : trip.openDeckSeconds - (trip.job?.away || 0)
   return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(trip.clock.utcMs)} UTC</div>
-    <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : 'Beyond the chart'}</h2>
+    <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : trip.phase === 'stranded' ? 'Fuel exhausted' : 'Beyond the chart'}</h2>
     ${map}
-    <p>${distance(trip.distance)} flown in ${duration(trip.realSeconds)} · ${duration(trip.openDeckSeconds)} off the helm</p>
+    <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
+    ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
+    ${retry && end ? '<p>Return to the departure mast for a fresh order and full tanks at no charge.</p>' : ''}
     ${
       end
         ? ''
@@ -73,6 +120,6 @@ export function pausePage(trip) {
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
-    <div class="foot">${button('viewer', 'Exit to viewer')}${button('practice', 'New passage')}
-      ${!end ? button('close', 'Resume', 'gold') : button('start', 'Fly again', 'gold')}</div>`
+    <div class="foot">${button('viewer', 'Exit to viewer')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${next}
+      ${!end ? button('close', 'Resume', 'gold') : retry ? '' : button('start', 'Fly again', 'gold')}</div>`
 }

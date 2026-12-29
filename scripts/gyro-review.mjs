@@ -124,6 +124,7 @@ await review(
     assert.equal(await strikes(), touch ? 0 : 12)
     await click('#halt')
     await action('viewer')
+    await action('discard')
     assert.equal(
       await page.evaluate(() => lounge.walk.nav.furniture.some((f) => f.name === 'Gyropilot')),
       false,

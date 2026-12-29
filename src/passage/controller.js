@@ -1,28 +1,37 @@
+import { dockCamera } from './camera.js'
+import { cabinState } from './resume.js'
+import { saveDesk } from './files.js'
+import { fit } from './trim-assist.js'
+import { workshop } from './outfitter.js'
+import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
 import { changePassage } from './gyropilot.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
+import { valleyAudio } from './valley-audio.js'
 import { signals } from './signals.js'
 import { approachDisplay, landingKeys } from './beacon.js'
 import { FreightRun, castTime } from './freight.js'
-import { dispatchPage, receiptPage, refusedPage } from './manifest-view.js'
-import { settle, surrender } from './settlement.js'
+import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
+import { settle, surrender, recover } from './settlement.js'
 import { ports } from './route.js'
 import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
 import { countryside } from './terrain.js'
 import { stripChart } from './chart.js'
+import { plotter } from './plotter.js'
 import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
 import { clockTime, distance, print } from './readings.js'
-import { chartFix, chartPage, pausePage, training } from './book.js'
+import { chartReadings, chartPage, pausePage, training } from './book.js'
 import './passage.css'
 
 const $ = (selector) => document.querySelector(selector)
 export function passageControl({
   world,
+  renderer,
   walk,
   ambience,
   flight,
@@ -31,11 +40,15 @@ export function passageControl({
   touch,
   camera,
   controls,
+  doors,
+  view,
 }) {
   const { access, scene, nav } = world
   const rig = bridgeRig(world.ship)
   const rope = hawser(scene)
+  const cameraRun = dockCamera(camera, controls)
   const audio = signals(ambience)
+  const valley = valleyAudio(ambience, walk, camera)
   const ui = document.createElement('section')
   ui.id = 'passage'
   ui.innerHTML = `
@@ -70,7 +83,7 @@ export function passageControl({
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const beacon = approachDisplay(dock, command, touch)
-  let trip, relief, terrain, chart, page, preview, message, until, lastChart, loading
+  let trip, relief, terrain, chart, table, page, preview, message, until, lastChart, loading
   const panel = serviceStation({
     world,
     walk,
@@ -81,6 +94,20 @@ export function passageControl({
     release,
     setMode,
     trip: () => trip,
+  })
+  const cabin = cabinState({ world, doors, walk, view, setMode })
+  const files = saveDesk({
+    plan: world.freightArt.plan,
+    nav,
+    elevation: (s, t) => relief.elevation(s, t),
+    cabin,
+    walk,
+    book,
+    restore: (saved) => begin(true, saved),
+    run: () => trip,
+    current: () => page,
+    exit,
+    show,
   })
   const patch = { from: 'seeburg', weather: 'calm' }
   const routeName = $('#route-card strong'),
@@ -125,25 +152,40 @@ export function passageControl({
     page = next
     pauseClock(!['chart', 'receipt', 'dispatch'].includes(next))
     const render = {
+      files: files.render,
+      load: files.confirm,
+      leaving: files.leaving,
       dispatch: dispatchPage,
+      assist: workshop,
       chart: chartPage,
       pause: pausePage,
       receipt: receiptPage,
       refusal: refusedPage,
+      abandon: abandonPage,
     }
-    book.innerHTML = next === 'practice' ? training(patch) : render[next](trip)
+    book.innerHTML = next === 'practice' ? training(patch, files.routes()) : render[next](trip)
+    if (files.warning && ['receipt', 'dispatch'].includes(next)) {
+      const note = document.createElement('p')
+      note.className = 'save-warning'
+      note.textContent = files.warning
+      book.querySelector('.foot').before(note)
+    }
+    book.scrollTop = 0
     if (!book.open) {
       document.body.append(book)
       book.showModal()
     }
     const canvas = book.querySelector('canvas.strip')
-    if (canvas) chart?.(canvas, next === 'practice' ? null : trip?.ship)
+    if (canvas)
+      chart?.(canvas, next === 'practice' ? null : trip?.ship, next === 'chart' ? trip.fix.ground : null)
     if (next === 'chart') {
+      audio.sound('paper')
       lastChart = trip.steps
-      $('#chart-fix').innerHTML = chartFix(trip)
+      chartReadings(book, trip)
     }
   }
   function standDown() {
+    cameraRun.cancel()
     if (!trip) return
     trip.helm = false
     document.body.classList.remove('at-wheel')
@@ -172,30 +214,48 @@ export function passageControl({
   }
   function displayGame(enabled) {
     document.body.classList.toggle('on-passage', enabled)
+    $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
+    $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
+    valley.reset()
     ambience.passage = enabled
     ambience.sync()
     if (!enabled) rope(null)
     dock.hidden = pause.hidden = !enabled
     sail.hidden = $('#clock-toggle').hidden = enabled
     terrain.root.visible = enabled
+    table.active(enabled)
     $('#berth').disabled = $('#hoist').disabled = enabled
     scene.updateMatrixWorld()
   }
-  function begin(freight = false) {
+  function begin(freight = false, saved = null) {
     if (!relief) return
     standDown()
+    fold()
+    files.reset()
     until = 0
-    if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop }
+    if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop, fittings: cabin.fittings() }
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
     panel.mount(freight)
-    gearArt.dock(freight)
+    trip =
+      saved?.trip ||
+      (freight ? new FreightRun(patch, relief.elevation) : new Crossing(patch, relief.elevation))
+    const moored = !!trip.port && !trip.sealed
+    gearArt.dock(moored)
     access.express(freight)
-    access.apply(freight, 5, {})
-    trip = freight ? new FreightRun(patch, relief.elevation) : new Crossing(patch, relief.elevation)
+    access.apply(moored, 5, {})
     displayGame(true)
     if (freight) {
       gearArt.sync(trip.freight)
+      if (saved) {
+        const valid = cabin.restore(saved.cabin)
+        if (saved.cabin.mode === 'office') return show('dispatch')
+        if (saved.cabin.mode === 'helm') helm()
+        trip.clock.disconnect()
+        if (!valid) report('Position obstructed · Returned to pilots’ cabin')
+        else report('Voyage resumed · ' + (trip.job?.id || ports[trip.port].name), 2.3)
+        return
+      }
       setMode('exterior')
       show('dispatch')
       return
@@ -225,6 +285,7 @@ export function passageControl({
     displayGame(false)
     rig(null)
     access.apply(preview.moored, preview.stop, {})
+    cabin.restoreFittings(preview.fittings)
     setMode('exterior')
   }
   function checkGear() {
@@ -261,6 +322,7 @@ export function passageControl({
       const reason = trip.leave(gear)
       if (reason) return report(reason)
       setMode('exterior')
+      cameraRun.start(trip)
       report('Line away · Turning under differential power', 6)
     }
   }
@@ -277,20 +339,18 @@ export function passageControl({
     ambience.click({ x: walk.x - 125, z: -walk.y }, walk, true)
     if (action === 'wave' || action === 'line') {
       setMode('exterior')
-      if (action === 'line') {
-        const x = -125 - trip.approach.along * 0.49
-        controls.target.set(x, -5, 0)
-        camera.position.set(x - 34, 12, 95)
-        controls.update()
-      }
+      if (action === 'line') cameraRun.start(trip)
       until = 0
     }
     if (action === 'plot') report('Wind correction set · Heading hold engaged')
   }
 
   function cancel() {
+    if (page === 'files' || page === 'load') return files.back()
+    if (page === 'assist') return show('dispatch')
     if (page === 'refusal') return
-    if (page === 'pause' && ['arrived', 'outside'].includes(trip.phase)) return
+    if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
+    if (page === 'abandon' || page === 'leaving') return show('pause')
     if (page === 'practice' && trip) return show('pause')
     fold()
   }
@@ -302,22 +362,51 @@ export function passageControl({
     const action = e.target.closest('[data-action]')?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
-    if (action === 'viewer') return exit()
+    if (files.action(action)) return
+    if (action === 'viewer') return trip?.job ? show('leaving') : exit()
+    if (page === 'leaving' && action === 'discard') return exit()
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
     if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
+    if (action === 'assist') return show('assist')
+    if (action === 'buy-trim') {
+      const problem = fit(trip)
+      if (problem) return show('assist')
+      files.checkpoint()
+      show('dispatch')
+      audio.sound('lock', 0.59)
+      audio.sound('ding', 0.7)
+      return
+    }
     if (action === 'receipt' || action === 'dispatch') return show(action)
+    if (action === 'pause' || action === 'abandon') return show(action)
+    if (action === 'recover' && recover(trip)) {
+      until = 0
+      standDown()
+      access.apply(true, 5, {})
+      gearArt.sync(trip.freight)
+      gearArt.dock(true)
+      setMode('exterior')
+      files.checkpoint()
+      return show('dispatch')
+    }
     if (action === 'surrender' && surrender(trip)) {
       gearArt.sync(trip.freight)
+      files.checkpoint()
       return show('dispatch')
     }
     if (action === 'accept' || action === 'machinery') {
+      files.firstPort()
       const reason = trip.book(action === 'accept' ? 'optics' : 'machinery', world.freightArt.plan)
       if (reason) return report(reason)
       return hatch()
     }
     if (action === 'hatch') return hatch()
     if (action === 'bridge') return helm()
+    if (action === 'find-board') {
+      fold()
+      return panel.keydown('KeyI')
+    }
     if (action === 'plot') {
       fold()
       return command('plot')
@@ -335,9 +424,10 @@ export function passageControl({
     try {
       if (!relief) {
         const data = await fetchRelief()
-        terrain = countryside(scene, data)
+        terrain = countryside(scene, data, renderer)
         terrain.root.visible = false
         chart = stripChart(data)
+        table = plotter(world.ship, nav, data, chart)
         relief = data
       }
       if (!flight.active && !flight.raid && !help.open) show('practice')
@@ -365,6 +455,15 @@ export function passageControl({
     if (loadingBay.keydown(event)) return true
     const code = event.code
     if (book.open) {
+      if (!event.repeat && page === 'chart') {
+        const name = { KeyC: 'plot', KeyB: 'bridge', KeyI: 'find-board' }[code]
+        const button = name && book.querySelector('[data-action="' + name + '"]')
+        if (button && !button.hidden && !button.disabled) button.click()
+        if (code === 'KeyP') {
+          show('pause')
+          return true
+        }
+      }
       if (
         !event.repeat &&
         ((code === 'KeyT' && (page === 'chart' || page === 'dispatch')) ||
@@ -419,12 +518,15 @@ export function passageControl({
   function interact() {
     if (panel.interact(trip)) return
     if (byHoist()) return loadingBay.open(trip)
+    if (table.aimed(walk)) return show('chart')
     return helm()
   }
   function prompt() {
     if (byHoist()) return 'Operate hoist'
     const action = panel.prompt(trip)
     if (action) return action
+    if (trip && !trip.helm && table.aimed(walk))
+      return trip.phase === 'berth' ? 'Freight office' : 'Read the chart'
     if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
   }
   function beforeFrame(time) {
@@ -437,7 +539,11 @@ export function passageControl({
       pauseClock(true)
     }
     const phase = trip.phase
-    if (!document.hidden) trip.update(time, keys.read())
+    if (!document.hidden) {
+      const input = keys.read()
+      input.onDeck = walk.active && !walk.onBridge
+      trip.update(time, input)
+    }
     loadingBay.advance()
     if (phase === 'casting' && trip.phase === 'cruise') {
       if (!walk.active && !page) helm()
@@ -457,13 +563,15 @@ export function passageControl({
         const { error } = settle(trip, trip.job.id)
         if (!error) {
           gearArt.sync(trip.freight)
-          audio.sound('ding')
+          audio.sound('stamp')
         }
         standDown()
+        if (!error) files.checkpoint()
         show(error ? 'refusal' : 'receipt')
       }
     }
-    if (['arrived', 'outside'].includes(trip.phase) && (!page || page === 'chart')) show('pause')
+    if (['arrived', 'outside', 'stranded'].includes(trip.phase) && (!page || page === 'chart'))
+      show('pause')
     return trip.clock
   }
   function refresh(sky) {
@@ -471,14 +579,17 @@ export function passageControl({
     const nav = trip.fix
     const a = trip.ship
     rig(a)
-    terrain.update(a, sky, trip.realSeconds)
+    table.update(a)
+    const locomotive = terrain.update(trip, sky)
     rope(trip, terrain.root.quaternion)
+    cameraRun.update(trip)
     audio.update(trip)
+    valley.update(trip, sky, locomotive)
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
-      chart(book.querySelector('canvas'), a)
-      $('#chart-fix').innerHTML = chartFix(trip)
+      chart(book.querySelector('canvas'), a, nav.ground)
+      chartReadings(book, trip, nav)
     }
     if (trip.helm) draw(trip, nav)
     quay.hidden = trip.phase !== 'berth' || (byHoist() && !!loadingProblem(trip))
@@ -508,18 +619,20 @@ export function passageControl({
         (trip.port ? '×   ·   Freight' : '×   ·   Chart'),
     )
     const caution =
-      chartEdge(a) < 8500
-        ? 'Edge of chart · Steer back toward ' + nav.destination.name
-        : trip.assisting
-          ? 'Rising ground · Reserve lift assisting'
-          : nav.past
-            ? 'Past the mast · Plot a return bearing'
-            : Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
-              ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
-              : ''
+      trip.fuel < reserveKg
+        ? 'Low fuel · ' + Math.ceil(trip.fuel) + ' kg · Pause to recover'
+        : chartEdge(a) < 8500
+          ? 'Edge of chart · Steer back toward ' + nav.destination.name
+          : trip.assisting
+            ? 'Rising ground · Reserve lift assisting'
+            : nav.past
+              ? 'Past the mast · Plot a return bearing'
+              : Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
+                ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
+                : ''
     const casting =
       trip.phase === 'circuit'
-        ? 'Going around · Return to the approach'
+        ? 'Going around · ' + distance(trip.loop.length - trip.loop.at) + ' to handover'
         : trip.phase === 'casting'
           ? 'Under tow · ' + Math.ceil(castTime - trip.phaseTime) + ' s to handover'
           : null
@@ -544,6 +657,7 @@ export function passageControl({
   }
   return {
     orbitFloor,
+    cancelShot: cameraRun.cancel,
     target() {
       loadingBay.look()
       if (trip) beacon.target(trip, camera, terrain.root)

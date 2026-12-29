@@ -519,3 +519,84 @@
     display: none;
   }
 }
+body:not(.on-passage) #field-guide,
+.on-passage :is(.inspection-only, dt.inspection-only + dd),
+#field-guide:not(.freight) .freight-only {
+  display: none;
+}
+#field-guide details {
+  border-bottom: 1px solid #ffffff27;
+}
+#field-guide summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+}
+#field-guide summary:hover,
+#field-guide details[open] summary,
+#field-guide b {
+  color: #ffdb9c;
+}
+#field-guide details p {
+  margin: 0 0 10px;
+}
+
+#logbook .sailing-note {
+  padding: 11px 14px;
+  background: #0c202a9c;
+  border-inline-start: 3px solid #86d8cf;
+  color: #e9f4f3;
+  font-size: 13px;
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .sailing-note b {
+  color: #97e3d8;
+  display: block;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+#logbook .sailing-note.fault {
+  border-color: #ffc572;
+  background: #473029;
+}
+#logbook .sailing-note.fault b {
+  color: #ffd59c;
+}
+#logbook #chart-fix {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  row-gap: 12px;
+}
+#logbook #chart-fix div {
+  width: auto;
+  min-width: 0;
+}
+#logbook #chart-fix small {
+  letter-spacing: 0.1em;
+}
+#logbook #chart-fix strong {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#logbook .chart-key {
+  font-size: 13px;
+  color: #c5d5dc;
+}
+@media (max-width: 670px) {
+  #logbook #chart-fix {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  #logbook #chart-fix {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #logbook #chart-fix strong {
+    font-size: 12px;
+  }
+  #logbook .sailing-note {
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+}

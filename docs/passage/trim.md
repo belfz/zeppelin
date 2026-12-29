@@ -15,3 +15,19 @@ The ship balances on full tanks. Each moving mass contributes its mass times the
 The 0.72 scale express skids use the linked optics and machine loads. The 1.77 × 1.30 m pallets rise through the 2.00 × 1.80 m well lengthwise. Each receiving pad has a 2.10 × 1.55 m bed, some rotated across the ship. Keep the 4.4 m central lane clear. The eight positions leave the outer stores, the Lark and the S04 receiving space alone.
 
 A legal load can still list up to 1.25° and change pitch by up to 0.84°. At rated payload it takes up to 12% off acceleration and braking, 9.5% off rudder authority and 14% off climb rate. The same responses apply under the gyropilot. The yard eases the bow level on final. These are play values for the fictional airship. Tuning lives in [trim.js](../../src/passage/trim.js).
+
+## Trim assist
+
+After a delivery, visit **Trim assist** from the stamped slip or freight office. Fit it for **280 ℳ** before accepting the next order. The first routine optics delivery covers the price. Having no money left never prevents a departure.
+
+![The instrument works at Valdora](assist-shop.jpg)
+
+At S04, **✓** marks a fit in the current orientation, **↻** means turn first, **★** marks the recommendation and **−** marks an unavailable or unbalanceable placement. **F** or the suggestion button selects the proposed bed and orientation. Use **E** or the normal buttons to raise and secure.
+
+The two gauges show the immediate effect of the selected move. The line underneath forecasts the **completed** load using the recommendation. A single turbine bearing takes a needle outside the band. With the second case still on the quay, a good first choice must leave a way to balance the pair. For example, try turning the first bearing across. P05 can be paired with S03. You can also use the controls to choose other beds and correct your own mistakes.
+
+![Recommended receiving bed for the second case](assist-load.jpg)
+
+The planner checks every marked footprint, both turns, the crew position, fixed stores and the remaining load with the real placement validator. It scores safe combinations by three times the larger absolute needle deflection plus the sum of both absolute deflections. Ties favour a secured case in place, the current orientation and then stable mark order. Releasing a bed, a different fuel state or a change of case causes a fresh calculation. Neither purchase nor advice bypasses the stowage and departure checks.
+
+Run `node scripts/assist-test.mjs` for ownership, tie order, invalid loads and 280 projected moves against real placements. `node scripts/assist-review.mjs` and `--touch` buy after receiving the outward job and load a heavy return.

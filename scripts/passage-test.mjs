@@ -12,7 +12,8 @@ import {
 import { equip, fly, hold, motion, steering, winds } from '../src/passage/airship.js'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { readRelief } from '../src/passage/relief.js'
+import { DataUtils } from 'three'
+import { grid, readRelief } from '../src/passage/relief.js'
 import { chartEdge, clearance, fix } from '../src/passage/navigation.js'
 import { Crossing } from '../src/passage/crossing.js'
 
@@ -131,6 +132,20 @@ console.log(
 
 const terrain = readRelief(gunzipSync(readFileSync('public/relief.bin')))
 assert.throws(() => readRelief(new Uint8Array(10)))
+// Hit every possible source code, including 256 m boundaries and negative
+// depths. The GPU gets metres, so interpolation crosses those boundaries.
+{
+  const packed = new Uint8Array(grid.width * grid.height * 2)
+  for (let i = 0; i < 256; i++) packed[i * 2] = packed[i * 2 + 1] = i
+  const chart = readRelief(packed)
+  const map = chart.textureData(DataUtils.toHalfFloat)
+  assert.equal(map.byteLength, grid.width * grid.height * 4)
+  for (let i = 0; i < 256; i++) {
+    const s = grid.s + i * grid.step
+    near(DataUtils.fromHalfFloat(map[2 * i]), chart.elevation(s, grid.t))
+    near(DataUtils.fromHalfFloat(map[2 * i + 1]), chart.waterline(s, grid.t))
+  }
+}
 near(terrain.elevation(0, 0), 416)
 near(terrain.elevation(300000, 0), 832)
 assert.ok(terrain.waterline(73000, -1200) < 0)
@@ -186,3 +201,22 @@ for (const from of Object.keys(ports)) {
   assert.ok(Math.abs(p.ship.t) < 275)
 }
 console.log('Verified a two-way corrected crossing with both holds and an off-helm interval.')
+
+import { crossings, sailings } from '../src/passage/wayside.js'
+for (const [s, t, k, h, left, right] of crossings) {
+  const floor = (v) => terrain.elevation(s + k * v, t + v)
+  // Tunnel portals conceal the full height of a coach before it recycles.
+  assert.ok(floor(left - 60) > h + 7 && floor(right + 60) > h + 7)
+  assert.ok(terrain.waterline(s, t) < 0)
+  for (let v = left; v <= right; v += 5) assert.ok(h - floor(v) < 52)
+}
+for (const [s, t, x, z, h] of sailings) {
+  for (let i = 0; i < 720; i++) {
+    const a = (i * Math.PI) / 360
+    const u = s + x * Math.cos(a),
+      v = t + z * Math.sin(a)
+    near(terrain.elevation(u, v), h)
+    assert.ok(terrain.waterline(u, v) < -240)
+  }
+}
+console.log('Verified railway abutments and clearance, lake steamer routes and wake margins.')

@@ -1,3 +1,6 @@
+import { chronometer } from './journey.js'
+import { agreement } from './accounts.js'
+import { dockService } from './gyropilot.js'
 import { assignCargo } from './stowage.js'
 import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
@@ -8,6 +11,7 @@ export const offers = {
     title: 'Survey optics',
     client: 'Alpine Survey Office',
     fee: 480,
+    bonus: 0,
     lots: [{ asset: 'P01-A', mass: 420 }],
     instructions: 'Light. One lift. Any marked bed with the right orientation.',
   },
@@ -16,6 +20,7 @@ export const offers = {
     title: 'Turbine bearings',
     client: 'Rheinwerke Electric',
     fee: 840,
+    bonus: 60,
     lots: [
       { asset: 'P03-A', mass: 1400 },
       { asset: 'S02-A', mass: 1200 },
@@ -41,12 +46,19 @@ export function reserve(run, key, plan) {
   const freight = offer.lots.map(({ asset, mass }, i) =>
     assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass),
   )
+  // The receiving yard stocks the return flight on account. Settle
+  // only fuel consumed on this contract, even on a hardship restart.
+  const terms = agreement(offer, run)
+  run.fuel = terms.fuel
+  dockService(run)
   run.serial++
   run.job = {
     ...offer,
+    terms,
     id,
     manifest: freight.map((item) => item.id),
     booked: run.clock.utcMs,
+    timings: chronometer(),
     step: run.steps,
     away: run.openDeckSeconds,
   }

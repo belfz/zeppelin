@@ -1,0 +1,54 @@
+import { decode, encode, format, version } from './snapshot.js'
+
+// One atomic write per slot. Never delete the previous port to make room
+// for a new one. On denial or quota failure, the local copy (if readable)
+// and the newer in-memory copy remain separately loadable and exportable.
+export const storageKey = (slot) => format + '.v' + version + '.' + slot
+export function archive(config, storage = () => localStorage) {
+  const memory = new Map()
+  function prepare(trip, cabin, slot = 'voyage') {
+    const raw = encode(trip, cabin, slot)
+    decode(raw, config)
+    return raw
+  }
+  function keep(trip, cabin, slot = 'voyage') {
+    const raw = prepare(trip, cabin, slot)
+    try {
+      storage().setItem(storageKey(slot), raw)
+      memory.delete(slot)
+      return 'local'
+    } catch {
+      memory.set(slot, raw)
+      return 'session'
+    }
+  }
+  function entries() {
+    const choices = []
+    let denied = false
+    function append(slot, raw, session) {
+      const choice = { id: (session ? 'session-' : '') + slot, slot, session, raw }
+      try {
+        const result = decode(raw, config)
+        if (result.slot !== slot) throw Error()
+        choice.trip = result.trip
+      } catch {
+        choice.invalid = true
+      }
+      choices.push(choice)
+    }
+    for (const slot of ['voyage', 'port']) {
+      if (memory.has(slot)) append(slot, memory.get(slot), true)
+      try {
+        const raw = storage().getItem(storageKey(slot))
+        if (raw !== null) append(slot, raw, false)
+      } catch {
+        denied = true
+      }
+    }
+    return { choices, denied }
+  }
+  function open(raw) {
+    return decode(raw, config)
+  }
+  return { prepare, keep, entries, open }
+}

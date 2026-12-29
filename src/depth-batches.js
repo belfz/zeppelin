@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 // Material boundaries are irrelevant in a depth pass. Group small fixed parts
 // per 12 m section and per manual-lighting layer. Reuse large vertex buffers
 // and instance the seven linked freight shapes. Never modify the source GLB.
-export function depthBatches(ship, blockers, opaque) {
+export function depthBatches(ship, blockers, opaque, include) {
   for (const mesh of blockers.children) {
     if (mesh.isInstancedMesh) mesh.dispose()
     if (mesh.userData.ownsGeometry) mesh.geometry.dispose()
@@ -22,12 +22,20 @@ export function depthBatches(ship, blockers, opaque) {
     blockers.add(mesh)
   }
   for (const root of ship.children) {
+    if (!include(root)) continue
     // Exclude the travelling leaves in the enclosed passage from static joins.
-    if (root.userData.flightEffect || root.userData.slidingDoor || root.userData.doorBolt) continue
+    if (
+      root.userData.flightEffect ||
+      root.userData.movingInstrument ||
+      root.userData.slidingDoor ||
+      root.userData.doorBolt
+    )
+      continue
     // Keep the parked hatch as the static occluder. Never bake the moving aircraft.
     const part = root.userData.scoutPart
     if (part && !part.startsWith('shell') && !part.startsWith('deck')) continue
-    if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor')) continue
+    if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor'))
+      continue
     root.traverse((node) => {
       if (!node.isMesh || node.material.transparent) return
       const matrix = new T.Matrix4().multiplyMatrices(inverse, node.matrixWorld)

@@ -1,0 +1,332 @@
+import * as T from 'three'
+
+const steel = 0x3e5557,
+  cream = 0xffebbe,
+  pitch = 0x24353d,
+  ochre = 0xe9aa4d,
+  enamel = 0x8c4033,
+  zinc = 0x839495,
+  walnut = 0x7d452a
+
+export const windowBlue = 0x396270
+
+// Customs yards. Local +x points toward the approach. Mirror the service
+// tracks and warehouses between ports, leaving the two stages unobstructed.
+export function goodsTrain({ box, rod }, side) {
+  const track = side * 71
+  for (const z of [-0.86, 0.86]) box(55, -0.34, track + z, 635, 0.34, 0.19, steel)
+  for (let i = 0; i < 221; i++) box(i * 1.24 - 46, -0.43, track, 0.33, 0.23, 2.95, walnut)
+  for (let i = 0; i < 9; i++) {
+    const x = 40 + i * 15
+    const paint = i % 2 ? enamel : steel
+    box(x, 0.83, track, 13.8, 0.46, 3.54, pitch)
+    box(x, 0.57, track, 15, 0.25, 0.58, steel)
+    for (const sign of [-1, 1]) {
+      const z = track + 1.79 * sign
+      for (const u of [-4.3, 4.3]) {
+        rod([x + u, 0.31, track + 0.74 * sign], [x + u, 0.31, track + 1.71 * sign], 0.74, pitch)
+        rod([x + u, 0.31, z - 0.13 * sign], [x + u, 0.31, z + 0.1 * sign], 0.33, zinc)
+        box(x + u, 0.73, z, 2.75, 0.28, 0.24, steel)
+      }
+      if (i === 2 || i === 3) continue
+      box(x, 2.64, z, 4.64, 3.12, 0.15, walnut)
+      for (let j = -3; j <= 3; j++) box(x + 0.62 * j, 2.64, z + 0.1 * sign, 0.56, 3.1, 0.09, paint)
+      for (const j of [-3, -2, -1, 1, 2, 3])
+        box(x + 2.18 * j, 2.64, z + 0.19 * sign, 0.15, 3.23, 0.17, pitch)
+      for (const h of [1.18, 3.98]) box(x, h, z + 0.19 * sign, 13.3, 0.16, 0.13, pitch)
+      for (const a of [-1, 1]) {
+        const mid = z + 0.23 * sign
+        box(x + a * 4.15, 3.12, mid, 1.6, 0.66, 0.08, cream)
+        rod([x + a * 2.18, 3.98, mid], [x + a * 6.54, 1.18, mid], 0.077, pitch)
+        rod([x + 0.42 * a, 1.9, mid], [x + 0.42 * a, 2.68, mid], 0.08, ochre)
+      }
+    }
+    if (i === 2 || i === 3) {
+      // Riveted kerosene tanks and their filling domes.
+      rod([x - 6.1, 2.57, track], [x + 6.1, 2.57, track], 1.61, cream)
+      rod([x, 3.63, track], [x, 4.58, track], 0.75, steel)
+      rod([x, 4.57, track], [x, 4.81, track], 0.89, enamel)
+      for (const j of [-6, -5, -3, 3, 5, 6]) {
+        rod(
+          [x + j - 0.112, 2.57, track],
+          [x + j + 0.112, 2.57, track],
+          1.67,
+          Math.abs(j) === 3 ? enamel : pitch,
+        )
+      }
+    } else {
+      box(x, 2.58, track, 13, 3.23, 3.55, paint)
+      box(x, 4.24, track, 13.7, 0.32, 4.18, pitch)
+    }
+  }
+}
+
+function barrow({ box, rod }, x, z, j) {
+  box(x, 0.52, z, 3.88, 0.21, 1.98, steel)
+  for (const a of [-1, 1]) {
+    for (const b of [-1, 1]) {
+      const axle = x + 1.37 * b
+      rod([axle, 0.13, z + a * 0.75], [axle, 0.13, z + a * 1.07], 0.42, pitch)
+      rod([axle, 0.13, z + a * 1.07], [axle, 0.13, z + a * 1.12], 0.19, ochre)
+    }
+    rod([x - 1.6, 0.43, z + 0.74 * a], [x - 3.35, 0.35, z], 0.05, steel)
+    const u = x + 0.93 * a
+    const h = 0.93 + 0.32 * ((j + a + 1) % 3)
+    box(u, 0.62 + h / 2, z, 1.7, h, 1.76, j % 2 ? 0xa57444 : 0xc39858)
+    for (const side of [-0.61, 0.61]) box(u + side, 0.62 + h / 2, z, 0.088, h + 0.03, 1.79, walnut)
+  }
+}
+
+export function warehouse(kit, x, h, z, side, alpine) {
+  const { box, rod } = kit
+  const paint = alpine ? enamel : steel
+  const front = (d) => z + side * d
+  box(x, 0.58, z, 40.5, 2.16, 17.4, 0x89765a)
+  box(x, 0.06, front(10.3), 39, 1.08, 3.43, 0x887b64)
+  box(x, 0.53, front(12), 39.1, 0.16, 0.14, cream)
+  for (const sign of [-1, 1]) {
+    const u = x + sign * 20.067
+    box(u, h * 0.66, z, 0.24, h * 0.35, 10.6, windowBlue)
+    for (let i = -2; i <= 2; i++)
+      box(u + sign * 0.16, h * 0.66, z + i * 1.88, 0.13, h * 0.36, 0.16, cream)
+    for (const level of [0.49, 0.83]) box(u + sign * 0.16, h * level, z, 0.16, 0.28, 10.9, cream)
+    box(u, h * 0.21, z, 0.28, h * 0.4, 4.85, paint)
+    box(u + sign * 0.17, h * 0.21, z, 0.08, h * 0.4, 0.116, ochre)
+    for (const v of [-1, 1]) box(u + sign * 0.1, h * 0.49, z + v * 8.15, 0.29, h, 0.37, steel)
+  }
+  // Canopy posts, loading doors and louvres.
+  const roof = Math.min(5.96, h * 0.49)
+  box(x, roof, front(10.73), 39.7, 0.24, 4.81, steel)
+  box(x, roof, front(13.13), 39.82, 0.31, 0.16, paint)
+  for (let i = -3; i <= 3; i++) {
+    const u = x + i * 6.34
+    box(u, 1.94, front(8.76), 5.24, 2.72, 0.24, paint)
+    box(u, 1.95, front(8.91), 0.11, 2.64, 0.13, cream)
+    rod([u - 2.95, 0.36, front(11.45)], [u - 2.95, roof, front(11.45)], 0.11, pitch)
+    rod([u - 2.95, h * 0.82, front(8.53)], [u - 2.95, roof, front(12.95)], 0.08, steel)
+  }
+  if (Math.abs(x) < 180) {
+    for (let i = 0; i < 3; i++) barrow(kit, x + (i - 1) * 8.5, front(14.86), i)
+  }
+}
+
+function clockFace(root, x, y, z, side) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const c = canvas.getContext('2d')
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const mat = new T.MeshStandardMaterial({
+    map,
+    emissiveMap: map,
+    emissive: 0xffcb71,
+    emissiveIntensity: 0.42,
+    roughness: 0.5,
+  })
+  const face = new T.Mesh(new T.CircleGeometry(3.43, 40), mat)
+  face.position.set(x, y, z)
+  face.rotation.y = side > 0 ? 0 : Math.PI
+  face.name = 'Valdora · station clock'
+  root.add(face)
+  c.translate(128, 128)
+  const bar = (angle, width, start, end) => {
+    c.save()
+    c.rotate(angle)
+    c.fillRect(-width / 2, -end, width, end - start)
+    c.restore()
+  }
+  let previous
+  return (utc) => {
+    const minutes = Math.floor(utc / 60000) % 720
+    if (previous === minutes) return
+    previous = minutes
+    c.fillStyle = '#efe4c2'
+    c.fillRect(-128, -128, 256, 256)
+    c.strokeStyle = c.fillStyle = '#222b30'
+    c.lineWidth = 7
+    c.beginPath()
+    c.arc(0, 0, 122, 0, Math.PI * 2)
+    c.stroke()
+    for (let i = 0; i < 60; i++) bar((i * Math.PI) / 30, i % 5 ? 2.7 : 8, i % 5 ? 104 : 88, 115)
+    bar((minutes * Math.PI) / 360, 13, -17, 69)
+    bar((minutes * Math.PI) / 30, 8, -11, 97)
+    c.fillStyle = '#8c2c20'
+    c.beginPath()
+    c.arc(0, 0, 10, 0, Math.PI * 2)
+    c.fill()
+    map.needsUpdate = true
+  }
+}
+
+// A stepped lakeside watch room at Seeburg and a clock tower at Valdora.
+// The face follows the voyage clock even on a saved overnight crossing.
+export function customs(root, kit, side, paint) {
+  const { box, rod, lamp } = kit
+  const x = 0,
+    z = -81 * side
+  const wall = side > 0 ? 0xe4d8b8 : 0xe9ba7b
+  const cap = side > 0 ? 19 : 31
+  box(x, 2.75, z, 28, 6.45, 17, wall)
+  for (const s of [-1, 1]) {
+    box(x, 3.69, z + s * 8.61, 27, 0.99, 0.3, windowBlue)
+    for (let i = -6; i <= 6; i++) box(x + i * 2, 3.69, z + s * 8.79, 0.16, 1.24, 0.17, cream)
+    box(x + s * 14.1, 3.7, z, 0.3, 1.15, 15, windowBlue)
+  }
+  box(x, 6.09, z, 29.3, 0.51, 18.3, paint)
+  box(x, cap * 0.5, z, 10.5, cap, 10.5, wall)
+  box(x, 9.65, z + 6 * side, 13, 1.09, 2.78, cream)
+  box(x, 4.7, z + 7 * side, 10.5, 9.2, 4.31, paint)
+  for (let i = -2; i <= 2; i++) {
+    box(x + i * 1.91, 3.45, z + 9.2 * side, 1.55, 6, 0.22, windowBlue)
+    box(x + i * 1.91, 5.51, z + 9.45 * side, 1.64, 0.18, 0.4, cream)
+  }
+  for (const sign of [-1, 1]) {
+    box(x + sign * 9.85, 0.13, z + 10.92 * side, 6, 0.88, 3.84, steel)
+    barrow(kit, x + sign * 9.85, z + 14.54 * side, 0)
+    for (const edge of [-1, 1]) {
+      box(x + sign * 5.22, cap * 0.5, z + edge * 5.22, 0.43, cap, 0.43, paint)
+      box(x + sign * 5.22, cap - 1, z + edge * 5.22, 0.51, 2, 0.51, cream)
+    }
+  }
+  if (side < 0) {
+    for (const h of [11.51, 20.36, 28.87, 31.12]) box(x, h, z, 11.67, 0.63, 11.67, cream)
+    const roof = new T.Mesh(
+      new T.ConeGeometry(9.38, 7.3, 4),
+      new T.MeshStandardMaterial({ color: paint, roughness: 0.7, flatShading: true }),
+    )
+    roof.position.set(x, 35.04, z)
+    roof.rotation.y = Math.PI / 4
+    root.add(roof)
+    box(x, 31.43, z, 13.43, 0.34, 13.43, paint)
+    for (const i of [-1, 1])
+      for (const j of [-1, 1]) rod([x + 6.6 * i, 31.52, z + 6.6 * j], [x, 38.74, z], 0.081, steel)
+    rod([x, 37, z], [x, 40, z], 0.164, steel)
+    lamp(x, 40, z, 0.24, ochre)
+    for (let i = -1; i <= 1; i++) {
+      box(x + 2.46 * i, 15.95, z + side * 5.33, 1.27, 5.7, 0.18, windowBlue)
+      for (const s of [-1, 1]) {
+        box(x + 5.33 * s, 24.51, z + 2.26 * i, 0.18, 5.32, 1.21, windowBlue)
+        box(x + 5.33 * s, 15.95, z + 2.26 * i, 0.18, 5.7, 1.34, windowBlue)
+      }
+    }
+    return clockFace(root, x, 24.6, z + 5.3 * side, side)
+  }
+  for (const h of [12, 14, 18.9]) box(x, h, z, 14.14, 0.47, 14.14, paint)
+  box(x, 16.5, z, 12.4, 4.45, 12.4, windowBlue)
+  for (const s of [-1, 1]) {
+    for (let i = -3; i <= 3; i++) {
+      box(x + i * 2, 16.54, z + s * 6.28, 0.19, 4.56, 0.19, cream)
+      box(x + s * 6.28, 16.54, z + i * 2, 0.19, 4.56, 0.19, cream)
+    }
+    for (const h of [15.32, 17.71]) {
+      box(x, h, z + s * 6.28, 12.6, 0.13, 0.19, steel)
+      box(x + s * 6.28, h, z, 0.19, 0.13, 12.6, steel)
+    }
+  }
+  rod([x, 18.86, z], [x, 23, z], 0.68, steel)
+  rod([x, 21.1, z], [x, 21.4, z], 2.08, ochre)
+  // Two opposed lenses, each with a dark hood and an amber reflector.
+  const head = new T.Group()
+  head.name = 'Seeburg · rotating beacon'
+  head.position.set(x, 23, z)
+  const hood = new T.Mesh(
+    new T.CylinderGeometry(0.9, 0.9, 3.85, 16),
+    new T.MeshStandardMaterial({ color: pitch }),
+  )
+  hood.rotation.z = Math.PI / 2
+  head.add(hood)
+  for (const sign of [-1, 1]) {
+    const lens = new T.Mesh(
+      new T.CircleGeometry(0.82, 18),
+      new T.MeshBasicMaterial({ color: sign > 0 ? 0xffefb4 : 0x5ef3cd }),
+    )
+    lens.position.x = sign * 1.94
+    lens.rotation.y = (sign * Math.PI) / 2
+    head.add(lens)
+  }
+  root.add(head)
+  return (_, seconds) => {
+    head.rotation.y = seconds * 1.23
+  }
+}
+
+// Uneven runoff on stucco, corrugations on the hangar skin and
+// contrasting sill wear. Sample at fixed yard coordinates in all views.
+export function weathering(material, { grain, diffuse }) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.soot = grain
+    shader.uniforms.skylight = diffuse
+    shader.uniforms.jamb = { value: new T.Color(windowBlue) }
+    shader.vertexShader =
+      'varying vec3 yardPost; varying float roofSheet, pane; uniform vec3 jamb;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+        yardPost=(instanceMatrix*vec4(transformed,1.)).xyz;
+        pane=1.-step(.002,distance(instanceColor,jamb));
+        roofSheet = step(180.,length(instanceMatrix[0].xyz))*step(7.,yardPost.y);
+        #include <project_vertex>`,
+      )
+    shader.fragmentShader =
+      'varying vec3 yardPost; varying float roofSheet, pane; uniform float skylight; uniform sampler2D soot;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        vec2 st=vec2(yardPost.x+yardPost.z*.41,yardPost.y+yardPost.z*.63);
+        vec3 run=texture2D(soot,st*vec2(.0025,.00047)).rgb;
+        float fleck=texture2D(soot,st*.015).r-.5;
+        float dirt=1.-smoothstep(-.4,.74+run.g,yardPost.y);
+        float seam=sin(23.4*yardPost.x)*(1.-smoothstep(.07,.22,fwidth(yardPost.x)));
+        diffuseColor.rgb *= 1.+(run.r-.5)*.24+fleck*.21-.26*dirt+.17*roofSheet*seam;
+      `,
+      )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+        if(pane > .5){
+          vec2 coords = vec2((yardPost.x+yardPost.z)*.49,yardPost.y*.84);
+          vec2 rim=abs(fract(coords)-.5);
+          float sash = 1.-smoothstep(.41,.498,max(rim.x,rim.y));
+          float glowing = step(.26,fract(dot(floor(coords),vec2(.385,.57))));
+          float dusk = 1.-smoothstep(.01,.58,skylight);
+          float curtains = (.42+.58*glowing)*(.84+.21*run.b)*(.64+.36*sash);
+          outgoingLight += vec3(.95,.595,.24) * (dusk*curtains);
+          outgoingLight += vec3(.14,.226,.255)*skylight*sash*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+        }
+        #include <opaque_fragment>`,
+    )
+  }
+  material.customProgramCacheKey = () => 'railway paint'
+}
+
+// Roads converge on the customs gate, fading into cultivated ground.
+export const serviceYard = /* glsl */ `
+  float area(vec2 d,vec2 extent,float blur){
+    vec2 gap=abs(d)-extent;
+    return 1.-smoothstep(-.4,blur,max(gap.x,gap.y));
+  }
+  vec3 serviceRoads(vec3 soil,vec2 p,vec4 turf,vec4 nearGrain,float spanM){
+    // x follows the landing direction at each port. Railway lies on +z.
+    vec2 q=vec2((p.x-fieldSite.x)*-fieldSite.y,p.y);
+    float fan = area(q-vec2(123.,0.),vec2(183.,61.5),4.);
+    float station = area(q-vec2(119.,-81.),vec2(155.,19.),3.8);
+    float link = area(q-vec2(-55.,-78.),vec2(91.,7.),6.);
+    float quayside = area(q-vec2(-69.,-103.),vec2(81.,25.),3.5);
+    float shed = area(q-vec2(-50.,135.),vec2(166.,41.),3.);
+    float reach = area(q-vec2(123.,89.),vec2(133.,8.),10.);
+    float terminus = max(station,max(quayside,max(link,max(reach,shed))));
+    float concrete = max(terminus,fan);
+    float light = turf.r*.24+nearGrain.b*.11+.8;
+    vec3 surface = mix(soil,vec3(.415,.382,.318)*light,concrete*(.93-.16*turf.b));
+    vec2 curb = abs(fract((q-.26)/vec2(8.,6.))-.5);
+    surface *= 1.-.19*smoothstep(.45,.5,max(curb.x,curb.y))*concrete*(1.-smoothstep(250.,750.,spanM));
+    float path=area(q-vec2(12.,-69.),vec2(284.,3.8),6.);
+    path=max(path, area(q-vec2(159.,96.),vec2(4.,38.),4.));
+    float access=abs(q.x-43.7+32.*sin(q.y*.02));
+    float road = (1.-smoothstep(3.,6.,access))*smoothstep(83.,105.,-q.y)*(1.-smoothstep(240.,500.,-q.y));
+    surface=mix(surface,vec3(.54,.473,.371)*light,max(path,road));
+    float ballast=area(q-vec2(55.,71.),vec2(320.,3.9),3.7);
+    return mix(surface,vec3(.315,.30,.286)*(.52+.92*nearGrain.r),ballast);
+  }
+`

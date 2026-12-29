@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { catchLimits as limits, patternHeight, radioRange, refusal } from './approach.js'
 import { masts } from './mooring.js'
-import { print, distance } from './readings.js'
+import { degrees, print, distance } from './readings.js'
 import { clamp } from './route.js'
 import './beacon.css'
 
@@ -20,8 +20,11 @@ function instruction(r, nav, f, touch) {
   if (f.along < 300 && f.vertical > limits.height)
     return 'Hold ↓ until the height difference is under 7 m'
   if (f.along < 62) return refusal(f)
-  if (f.along < 2100 && Math.abs(nav.turn) > 0.8 && Math.abs(a.turn) < 0.4)
-    return a.gyro ? 'Sheltered field · ' + steer + ' to align the bow' : 'Steer toward the amber bearing'
+  if (f.along < 2100 && Math.abs(nav.turn) > 0.5 && Math.abs(a.turn) < 0.4) {
+    if (!a.gyro) return 'Steer ' + (nav.turn < 0 ? 'left' : 'right') + ' toward ' + degrees(nav.steer)
+    if (f.along > 1375 && r.weather === 'crosswind') return steer + ' · Check again at 1.2 km'
+    return steer + ' to align the bow'
+  }
   if (f.along < 550 && f.vertical > limits.height)
     return slow ? 'Lower the bow with ↓' : 'Lower the bow with ↓ · Brake at 400 m'
   if (f.along < 1500 && f.vertical > limits.height)
@@ -121,10 +124,10 @@ export function approachDisplay(parent, command, touch) {
       f.heading / limits.heading,
       Math.abs(f.heading) <= limits.heading,
     )
-    print(
-      status,
-      valid && r.helm ? instruction(r, nav, f, touch) : override || instruction(r, nav, f, touch),
-    )
+    // A previous order confirmation must never cover the braking,
+    // alignment, capture or missed-approach prompts on short final.
+    const urgent = f.along < 550 || r.miss || auto
+    print(status, !urgent && override ? override : instruction(r, nav, f, touch))
     buttons.pattern.hidden =
       auto || close || !r.ship.gyro || (Math.abs(r.ship.setAltitude - high) < 1 && r.ship.holdAltitude)
     print(buttons.pattern, 'Hold ' + Math.round(high) + ' m' + (touch ? '' : ' · G'))
