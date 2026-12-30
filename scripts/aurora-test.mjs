@@ -24,14 +24,15 @@ function sample(name, run, cabin) {
   // Independently validate the distributed file. Allow the last few bits
   // of floating point motion to vary across runtimes and architectures.
   const reduce = (raw) => JSON.parse(raw, (_, n) => (typeof n === 'number' ? +n.toFixed(7) : n))
-  assert.deepEqual(reduce(stored), reduce(file))
-  return decode(stored, { terrain, nav, plan })
+  const restored = decode(stored, { terrain, nav, plan })
+  assert.deepEqual(reduce(encode(restored.trip, restored.cabin)), reduce(file))
+  return restored
 }
 const { trip } = sample('northern-pass', run, cabin)
 assert.equal(trip.clock.utcMs, Date.parse('1936-06-18T23:59:56.000Z'))
 assert.equal(trip.skySeed, 211)
 
-// Fly the opposite direction on the same night, looking northwest at
+// Fly the opposite direction on the same night, looking west at
 // Seeburg. This second save leaves about half a minute to order Slow.
 const inbound = prepared({
   from: 'valdora',

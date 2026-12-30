@@ -1,10 +1,10 @@
 // All locations on the shipping Alpine chart. The first three are also
 // used in the camera review and the portable save-file playtest.
 export const hazards = {
-  ground: { s: -825, t: -545, altitude: 477, heading: 122, airspeed: 28, descend: true },
-  water: { s: -4200, t: 7700, altitude: 465, heading: 114, airspeed: 34, descend: true },
-  ridge: { s: 151000, t: 1825, altitude: 2050, heading: 212, airspeed: 30 },
-  drift: { s: 151000, t: 1750, altitude: 2000, heading: 122, airspeed: 0 },
+  ground: { s: -825, t: -545, altitude: 477, heading: 90, airspeed: 28, descend: true },
+  water: { s: -4200, t: 7700, altitude: 465, heading: 82, airspeed: 34, descend: true },
+  ridge: { s: 151000, t: 1825, altitude: 2050, heading: 180, airspeed: 30 },
+  drift: { s: 151000, t: 1750, altitude: 2000, heading: 90, airspeed: 0 },
 }
 
 export function hazard({ r, h, rate = 1 }) {

@@ -8,12 +8,13 @@
 
 Load [the departure save](bookmarks/01-departure.json) from **Saved passages**, press **K** twice and wait for the bell. You can orbit during the release or switch to **Bridge**. At the bell, increase power, turn toward the amber bearing and climb. The two holds are independent. Engage them when ready. Pause and resume during the countdown to see the line and camera stay in step.
 
-The yard eases the ship back 20 m and lifts the centre 22.63 m. Both fields shelter the mast from the crosswind. With controls untouched for another eight seconds the ship moves less than 10 cm without reserve lift. Both holds remain disengaged.
+The yard eases the ship back 20 m and lifts the centre 22.63 m. All three fields shelter the mast from the crosswind. With controls untouched for another eight seconds the ship moves less than 10 cm without reserve lift. Both holds remain disengaged.
 
 | Departure | Handover | Bow gap along field | Altitude ASL | Heading | Airspeed | Destination |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Seeburg | 10.00 s | 20.00 m | 463.41 m | 302° | 0 km/h | Valdora 122° |
-| Valdora | 10.00 s | 20.00 m | 879.41 m | 122° | 0 km/h | Seeburg 302° |
+| Seeburg | 10.00 s | 20.00 m | 463.41 m | 270° | 0 km/h | Valdora 090° |
+| Valdora | 10.00 s | 20.00 m | 879.41 m | 090° | 0 km/h | Seeburg 270° |
+| Falkenau | 10.00 s | 20.00 m | 1,007.41 m | 000° | 0 km/h | Bergtor 180° |
 
 These handovers match across 420 kg optics and 2,600 kg bearings, calm and crosswind, and 20, 30, 60 and 144 frames per second. `node scripts/departure-test.mjs` pauses four seconds into each release, applies held inputs during assistance, waits after handover and tests direct control. Its test pilot flies turns in both directions, including at 1×.
 

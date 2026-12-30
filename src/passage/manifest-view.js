@@ -44,7 +44,9 @@ export function dispatchPage(trip) {
       : 'Freight aboard · Stow the stairs and close the freight hatch')
   return (
     header +
+    '<div class="map-spread">' +
     map +
+    '<div>' +
     `
     <article class="waybill">
      <div><small>${request.client} &nbsp; · &nbsp; ${request.id}</small>
@@ -53,7 +55,7 @@ export function dispatchPage(trip) {
      <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${kg(request.terms.expected.kg)} fuel &nbsp; · &nbsp; ${request.site ? fieldBrief(request.site) : request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : 'One case'}</span>
      ${trip.freight.map((f, i) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + (request.site ? ' · ' + marks(request.lots[i].fee) : '') + '</span>').join('')}
     </article>
-    <p>${passages[trip.scenario].name} · ${stage}</p>
+    <p>${passages[trip.scenario].name} · ${stage}</p></div></div>
     <div class="foot">${inspect}${!trip.sealed ? button('hatch', 'Freight hatch', problem ? 'gold' : '') : ''}
     ${!problem ? button('bridge', 'Take the helm', 'gold') : ''}</div>`
   )

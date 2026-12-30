@@ -11,7 +11,7 @@ import { chartEdge } from './navigation.js'
 import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.js'
 import { agreement, invoice } from './accounts.js'
 import { equipment, instruments } from './catalogue.js'
-import { quotation, offers, matches, missionWinds } from './logistics.js'
+import { quotation, offers, matches, forecastFor } from './logistics.js'
 import { assignCargo, preview, marks } from './stowage.js'
 import { balance, weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
@@ -169,7 +169,10 @@ function validateFlight(r, elevation) {
   check(
     r.kind === 'freight' &&
       validPort(r.from) &&
-      (!docked && r.job?.site ? validPort(r.to) : r.to === otherPort(r.from)) &&
+      validPort(r.to) &&
+      (r.job && !r.job.site
+        ? r.to !== r.from
+        : (r.job?.site && !docked) || r.to === otherPort(r.from)) &&
       (docked ? r.port === r.from : r.port === null && r.phase === 'cruise' && r.sealed),
     'route',
   )
@@ -203,8 +206,8 @@ function validateFlight(r, elevation) {
     'bridge',
   )
   check(
-    number(a.s, -22000, route.length + 22000) &&
-      number(a.t, -29000, 29000) &&
+    Number.isFinite(a.s) &&
+      Number.isFinite(a.t) &&
       number(a.altitude, 0, 5500) &&
       number(a.heading, 0, 360) &&
       number(a.pitch, -12, 12) &&
@@ -305,7 +308,9 @@ function validateBooks(r) {
     const n = Number(d.id.slice(3))
     check(whole(n, last + 1, r.serial) && d.id === orderId(n), 'receipt sequence')
     if (port) check(port === d.origin, 'departure port')
-    const offer = quotation(d.key, d.origin)
+    if (!offers[d.key].site)
+      check(validPort(d.destination) && d.destination !== d.origin, 'invoice route')
+    const offer = quotation(d.key, d.origin, offers[d.key].site ? undefined : d.destination)
     const recovered = d.captured === null
     if (offer.site) {
       check(validPort(d.destination), 'return airport')
@@ -338,7 +343,7 @@ function validateBooks(r) {
     check(
       whole(d.kg, 0, balance.fuel) &&
         ['healthy', 'blown', 'isolated', 'replaced', 'powered'].includes(d.fuse) &&
-        (!passages[d.scenario].incidents || d.scenario === missionWinds[d.key]) &&
+        (!passages[d.scenario].incidents || d.scenario === forecastFor(offer)) &&
         (d.fuse === 'healthy' || (delay && (d.captured ?? d.utc) - d.departed >= delay * 1000)),
       'receipt supplies',
     )
@@ -535,8 +540,8 @@ function validateOrder(r, plan, { last, cash }) {
       j.booked >= last,
     'order',
   )
-  if (passages[r.scenario].incidents) check(r.scenario === missionWinds[j.key], 'mission forecast')
-  const offer = quotation(j.key, r.from)
+  const offer = quotation(j.key, r.from, offers[j.key].site ? undefined : r.to)
+  if (passages[r.scenario].incidents) check(r.scenario === forecastFor(offer), 'mission forecast')
   const expected = {
     ...offer,
     terms: agreement(offer, { balance: cash, scenario: r.scenario }),
@@ -646,6 +651,43 @@ function validateCabin(data, r, nav, checkpoint) {
   check(whole(data.rows, 0, lights.cargoRows.length) && number(data.delay, -2, 2), 'hold relays')
 }
 
+// v1 flew the same local relief on a 122° true course. Rotate headings,
+// including orders and separated loads, without changing any local metre,
+// manoeuvre, clock tick or fee. Verify the old observer before replacing it.
+function orientLegacy(r) {
+  const a = r.ship,
+    old = 122
+  function rotate(value) {
+    check(number(value, 0, 360), 'legacy bearing')
+    return wrap(value + route.course - old)
+  }
+  check(
+    isObject(a) && isObject(r.clock?.observer) && ['seeburg', 'valdora'].includes(r.from),
+    'legacy flight',
+  )
+  const before = observerAt(a, old)
+  check(
+    Object.keys(before).every((k) => close(before[k], r.clock.observer[k])),
+    'observer',
+  )
+  a.heading = rotate(a.heading)
+  a.setHeading = rotate(a.setHeading)
+  r.clock.observer = observerAt(a)
+  if (r.job?.site) {
+    const site = r.job.site
+    check(key(offers, r.job.key) && offers[r.job.key].site, 'legacy field')
+    const expected = quotation(r.job.key, r.from).site
+    check(
+      close(rotate(site.bearing), expected.bearing) && rotate(site.from) === expected.from,
+      'legacy field bearings',
+    )
+    site.bearing = expected.bearing
+    site.from = expected.from
+    check(Array.isArray(r.freight), 'legacy cargo')
+    for (const f of r.freight) if (f?.drop) f.drop.heading = rotate(f.drop.heading)
+  }
+}
+
 export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav }) {
   const packet = readPacket(raw)
   const { slot, state: r, cabin, savedAt } = packet
@@ -665,6 +707,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     'save structure',
   )
   check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
+  if (packet.version === 1) orientLegacy(r)
   validateFlight(r, elevation)
   const books = validateBooks(r)
   validateOrder(r, plan, books)

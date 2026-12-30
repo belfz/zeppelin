@@ -27,11 +27,15 @@ import { FreightRun, castTime } from './freight.js'
 import { inbound } from './drop/inbound.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
 import { settle, surrender, recover } from './settlement.js'
-import { ports, voyageRates } from './route.js'
+import { otherPort, ports, voyageRates } from './route.js'
 import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
 import { countryside } from './terrain.js'
-import { stripChart } from './chart.js'
+import { winds } from './airship.js'
+import { legHint } from './pilotage.js'
+import { regionalChart } from './chart.js'
+import { activeProfile } from './profile.js'
+import { airway, voyagePath } from './airway.js'
 import { plotter } from './plotter.js'
 import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
@@ -269,19 +273,29 @@ export function passageControl({
       return
     }
     const canvas = book.querySelector('canvas.strip')
-    if (canvas)
-      chart?.(
-        canvas,
-        next === 'practice' ? null : trip?.ship,
-        next === 'chart' ? trip.fix.ground : null,
-        trip?.job?.site,
-        trip?.returnPort,
-      )
+    if (canvas && chart) {
+      if (next === 'practice') drawPractice(canvas)
+      else drawChart(canvas, next === 'chart' ? trip.fix : null)
+    }
     if (next === 'chart') {
       audio.sound('paper')
       lastChart = trip.steps
       chartReadings(book, trip, trip.fix, touch)
     }
+  }
+  function drawPractice(canvas) {
+    chart(canvas, airway(ports[patch.from], ports[otherPort(patch.from)]), { wind: winds[patch.weather] })
+  }
+  function drawChart(canvas, nav) {
+    const path = voyagePath(trip)
+    chart(canvas, path, {
+      ship: trip.ship,
+      ground: nav?.ground,
+      wind: trip.wind,
+      site: trip.job?.site,
+      returning: trip.delivery?.direct,
+    })
+    activeProfile(book.querySelector('.profile'), path, trip.ship, relief)
   }
   function canVisit() {
     return atMarket(trip) && (!page || page === 'dispatch' || page === 'receipt')
@@ -556,6 +570,7 @@ export function passageControl({
   book.onchange = (e) => {
     if (page === 'practice' && e.target.id === 'practice-wind') {
       patch.weather = e.target.value
+      drawPractice(book.querySelector('canvas.strip'))
       return
     }
     if (page !== 'pause' || e.target.name !== 'pace') return
@@ -597,7 +612,7 @@ export function passageControl({
       if (missions.browse(action, trip, chart)) return
       if (action === 'accept' && control.dataset.mission === missions.key) {
         files.firstPort()
-        const reason = trip.book(missions.key, world.freightArt.plan)
+        const reason = trip.book(missions.key, world.freightArt.plan, missions.destination)
         if (reason) return report(reason)
         missions.reset()
         return hatch()
@@ -668,7 +683,7 @@ export function passageControl({
       if (!terrain) {
         terrain = countryside(scene, relief, renderer)
         terrain.root.visible = false
-        chart = stripChart(relief)
+        chart = regionalChart(relief)
         table = plotter(world.ship, nav, relief, chart)
       }
       if (flight.active || flight.raid || help.open) return false
@@ -900,7 +915,7 @@ export function passageControl({
     }
     hadLock = !!lockOf(trip)
     rig(a)
-    table.update(a, trip.job?.site, trip.returnPort)
+    table.update(trip)
     const locomotive = terrain.update(trip, sky)
     const loads = canopies(trip, terrain.root)
     watch.frame(trip, terrain.root, loads, view() === 'exterior')
@@ -916,7 +931,7 @@ export function passageControl({
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
-      chart(book.querySelector('canvas'), a, nav.ground, trip.job?.site, trip.returnPort)
+      drawChart(book.querySelector('canvas.strip'), nav)
       chartReadings(book, trip, nav, touch)
     }
     if (trip.helm) draw(trip, nav, walk.active)
@@ -943,7 +958,7 @@ export function passageControl({
       routeName,
       trip.port
         ? ports[trip.port].name + '  ·  Docked'
-        : nav.destination.name + '  ·  ' + distance(nav.range),
+        : nav.target.name + '  ·  ' + distance(nav.legRange),
     )
     print(clock, clockTime(trip.clock.utcMs) + ' UTC')
     print(speed, paceReading(trip))
@@ -960,9 +975,10 @@ export function passageControl({
             ? 'Rising ground · Reserve lift assisting'
             : nav.past
               ? 'Past the mast · Plot a return bearing'
-              : Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
-                ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
-                : ''
+              : legHint(trip, nav) ||
+                (Math.abs(nav.cross) > 1600 && Math.abs(nav.turn) > 0.35
+                  ? 'Off course · ' + (trip.helm ? 'Set the suggested heading' : 'Return to the helm')
+                  : '')
     const casting =
       trip.phase === 'circuit'
         ? 'Going around · ' + distance(trip.loop.length - trip.loop.at) + ' to handover'
@@ -1001,7 +1017,7 @@ export function passageControl({
   }
   function departureHint(nav) {
     if (trip.phase !== 'cruise' || trip.distance > 10000 || !trip.helm) return ''
-    const destination = nav.destination.name + ' ' + degrees(nav.course)
+    const destination = nav.target.name + ' ' + degrees(nav.course)
     if (trip.phaseTime < 7) return 'You have control · Climb to 2,050 m ASL and turn for ' + destination
     const a = trip.ship
     if (a.order <= 1)

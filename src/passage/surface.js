@@ -1,19 +1,21 @@
 import { groundStep as step } from './relief.js'
-import { masts } from './mooring.js'
+import { fromYard, masts } from './mooring.js'
 import { apron } from './apron.js'
 
 // Same slab as port-art. Exclude buildings, ladders and the retracting mast.
 const pads = Object.values(masts).map((m) => ({
-  s: m.s - m.dir * apron.concrete.centre,
+  ...fromYard(m, -apron.concrete.centre),
+  half: (m.axis.s ? apron.concrete.length : apron.concrete.width) / 2,
+  span: (m.axis.s ? apron.concrete.width : apron.concrete.length) / 2,
   height: m.ground + apron.surface,
 }))
-const half = apron.concrete.length / 2
-const span = apron.concrete.width / 2
 
 // A swept point intersects the slab if it is inside both horizontal
 // intervals and below the top for any common part of the step.
 function slab(pad, s, t, y, ds, dt, dy) {
+  const { half, span } = pad
   const x = s - pad.s
+  t -= pad.t
   if (Math.abs(x) > half + Math.abs(ds) || Math.abs(t) > span + Math.abs(dt)) return Infinity
   let enter = 0,
     leave = 1
@@ -68,8 +70,8 @@ export function groundSurface(relief) {
   }
   function height(s, t) {
     let y = triangle(s, t)
-    if (Math.abs(t) <= span)
-      for (const p of fields) if (Math.abs(s - p.s) <= half) y = Math.max(y, p.height)
+    for (const p of fields)
+      if (Math.abs(s - p.s) <= p.half && Math.abs(t - p.t) <= p.span) y = Math.max(y, p.height)
     return y
   }
 
@@ -91,8 +93,8 @@ export function groundSurface(relief) {
         for (let z = j * 2 - 2; z <= j * 2 + 4; z++) peak = Math.max(peak, post(x, z))
       for (const field of fields)
         if (
-          Math.abs((i + 0.5) * tile - field.s) <= half + 1.5 * tile &&
-          Math.abs((j + 0.5) * tile) <= span + 1.5 * tile
+          Math.abs((i + 0.5) * tile - field.s) <= field.half + 1.5 * tile &&
+          Math.abs((j + 0.5) * tile - field.t) <= field.span + 1.5 * tile
         )
           peak = Math.max(peak, field.height)
       maxima[slot] = peak
@@ -108,9 +110,8 @@ export function groundSurface(relief) {
     let gap = y - triangle(s, t)
     if (gap <= 0) return 0
     let padHit = Infinity
-    if (Math.abs(t) <= span + Math.abs(dt))
-      for (const pad of fields)
-        if (Math.min(y, y + dy) <= pad.height) padHit = Math.min(padHit, slab(pad, s, t, y, ds, dt, dy))
+    for (const pad of fields)
+      if (Math.min(y, y + dy) <= pad.height) padHit = Math.min(padHit, slab(pad, s, t, y, ds, dt, dy))
     const limit = Math.min(1, padHit)
     let x = next(s, ds),
       z = next(t, dt),
@@ -151,7 +152,8 @@ export function groundSurface(relief) {
       for (let x = l; x <= r; x += step)
         for (let z = n; z <= f; z += step) high = Math.max(high, post(x / step, z / step))
     for (const p of fields)
-      if (l <= p.s + half && r >= p.s - half && n <= span && f >= -span) high = Math.max(high, p.height)
+      if (l <= p.s + p.half && r >= p.s - p.half && n <= p.t + p.span && f >= p.t - p.span)
+        high = Math.max(high, p.height)
     return high
   }
 

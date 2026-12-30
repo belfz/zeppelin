@@ -18,13 +18,13 @@ await review(
     await page.evaluate(() => {
       const r = lounge.passage.trip
       r.pause(true)
-      Object.assign(r.ship, { s: 118000, t: 0, heading: 122, altitude: 2050 })
+      Object.assign(r.ship, { s: 118000, t: 0, heading: 90, altitude: 2050 })
       r.clock.setObserver({
         ...r.clock.observer,
         altitude: 2050,
         latitude: 47.15,
         longitude: 10.7,
-        heading: 122,
+        heading: 90,
       })
       lounge.lighting.update({ automatic: true })
     })

@@ -16,7 +16,7 @@ await review(
     await page.keyboard.press('1')
     await page.addStyleTag({ content: 'body > :not(canvas) {display:none!important}' })
     async function still(name, s, t, altitude, elapsed, cam, target = [0, 0, 0], hour = 7) {
-      const position = { s, t, altitude, pitch: 0, roll: 0, heading: 122 }
+      const position = { s, t, altitude, pitch: 0, roll: 0, heading: 90 }
       await page.evaluate(
         ({ position, observer, elapsed, cam, target, hour }) => {
           const {

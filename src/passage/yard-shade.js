@@ -1,13 +1,17 @@
 import * as T from 'three'
 
-// Both fields share a single 8-bit imprint. Project the actual rail cars,
+// The fields share a single 8-bit imprint. Project the actual rail cars,
 // roof ribs and mast trusses onto the flat yard along today's solar ray.
 // It survives changes to the ship frame and can sit still for many seconds.
 const size = new T.Vector2(704, 384)
 const tile = new T.Vector2(64, 0)
 export const yardSample = /* glsl */ `
   uniform sampler2D fieldMask;
-  uniform vec2 fieldSite;
+  uniform vec4 fieldSite;
+  vec2 yardFrame(vec2 p){
+    vec2 d = fieldSite.xy-p;
+    return vec2(dot(d,fieldSite.zw),dot(d,vec2(-fieldSite.w,fieldSite.z)));
+  }
   float groundShadow(vec2 yardPos){
     vec2 uvYard = (yardPos-vec2(${tile.x}.,0.)) / vec2(${size.x}.,${size.y}.) + .5;
     float edgeYard=max(abs(uvYard.x-.5),abs(uvYard.y-.5));
@@ -81,7 +85,7 @@ export function yardShade(renderer, uniforms, fields) {
   const next = new T.Vector2()
   return (field) => {
     if (!field) {
-      uniforms.fieldSite.value.set(-10000, 0)
+      uniforms.fieldSite.value.set(0, 0, 0, 0)
       return
     }
     const {
@@ -89,8 +93,9 @@ export function yardShade(renderer, uniforms, fields) {
       frame,
       shadow: { tower },
     } = field
-    uniforms.fieldSite.value.set(m.s, m.dir)
-    next.set(lamp.x, lamp.z).multiplyScalar(m.dir / Math.max(0.15, lamp.y))
+    const { s, t } = m.axis
+    uniforms.fieldSite.value.set(m.s, m.t, s, t)
+    next.set(lamp.x * s + lamp.z * t, lamp.z * s - lamp.x * t).divideScalar(Math.max(0.15, lamp.y))
     if (
       field === previous &&
       Math.abs(tower.position.y - frame.position.y) < 0.075 &&

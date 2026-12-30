@@ -105,7 +105,7 @@ for (const scenario of ['quiet', 'wind']) {
     { altitude: 1400 },
     { turn: 4 },
     { airspeed: 10 },
-    { t: 20000 },
+    { t: 70000 },
   ]) {
     Object.assign(r.ship, { s: 92000, t: 100, airspeed: 29, altitude: 1750, turn: 0 }, bad)
     watch(r)

@@ -85,7 +85,11 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
         150 +
         lead *
           ((input.throttle || turn ? limits.ahead * 2 : Math.abs(a.order - a.airspeed)) +
-            (site ? 2 * site.gust + Math.abs(wind.t) : freight ? Math.abs(wind.t) : 0))
+            (site
+              ? 2 * site.gust + Math.hypot(wind.s, wind.t)
+              : freight
+                ? Math.hypot(wind.s, wind.t)
+                : 0))
       const fall = input.lift < 0 ? -limits.climb * (load?.lift ?? 1) : Math.min(a.climb, 0)
       const base = a.holdAltitude ? Math.min(a.altitude, a.setAltitude) : a.altitude
       if (

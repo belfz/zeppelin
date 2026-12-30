@@ -1,14 +1,16 @@
-import { radioRange } from './approach.js'
+import { basinApproach, radioRange, ridgeTurn } from './approach.js'
+import { stationLimits } from './drop/station.js'
 import { chartEdge } from './navigation.js'
 import { landmarks } from './landmarks.js'
-import { ports, vector } from './route.js'
-import { distance, duration } from './readings.js'
+import { vector } from './route.js'
+import { degrees, distance, duration } from './readings.js'
 
 // The chart is live. Intersect the actual ground track with the 35 km
 // radio circle. Dividing range by closing speed would give an ETA even
 // when the wind will carry us clear of the field altogether.
 export function arrivalEstimate(run, nav) {
   const { ground, closing, range } = nav
+  if (nav.target && nav.target !== nav.destination) return null
   if (range <= radioRange) return 0
   if (closing <= 0 || ground.speed < 0.1) return null
   const forward = (range * closing) / ground.speed
@@ -35,16 +37,15 @@ const sights = [
 export function lookout(run, nav) {
   const { ship } = run,
     v = nav.ground
-  const dir = run.dropTarget ? -ports[run.from].dir : ports[run.to].dir
-  if (v.s * dir < 1 || Math.abs(ship.turn) > 0.35) return null
+  if (v.speed < 1 || Math.abs(ship.turn) > 0.35) return null
   const axis = vector(ship.heading)
-  if (axis.s * dir < 0.7) return null
+  if (nav.leg && axis.s * nav.leg.s + axis.t * nav.leg.t < 0.7) return null
   let nearest = Infinity,
     sight
   for (const [index, s, t, detail] of sights) {
-    const ahead = (s - ship.s) * dir
+    const ahead = ((s - ship.s) * v.s + (t - ship.t) * v.t) / v.speed
     if (ahead < -700 || ahead > 47500 || ahead > nearest) continue
-    const cross = (t - ship.t - (v.t * (s - ship.s)) / v.s) * axis.s
+    const cross = ((t - ship.t) * v.s - (s - ship.s) * v.t) / v.speed
     if (Math.abs(cross) > 11000) continue
     const side = Math.abs(cross) < 450 ? 'below' : cross > 0 ? 'to starboard' : 'to port'
     nearest = ahead
@@ -53,13 +54,46 @@ export function lookout(run, nav) {
   return sight
 }
 
+// The gyropilot holds a heading. Each turn and the correction after it
+// still need the captain at the wheel, including when leaving the ridge.
+export function legHint(run, nav) {
+  if (!['practice', 'cruise'].includes(run.phase)) return ''
+  const a = run.ship
+  if (run.delivery?.direct) {
+    const distance = run.station.range
+    if (distance < stationLimits.approach)
+      return a.order <= run.job.site.wind + 1
+        ? 'Return · V to cruise · Climb to 2,050 m · C to steer'
+        : 'Leaving the field wind · Check heading again at 8.2 km'
+    if (distance < 18000 && nav.steer != null && Math.abs(nav.turn) > 0.35 && Math.abs(a.turn) < 0.35)
+      return (
+        'Clear of the field wind · ' +
+        (run.helm
+          ? (a.gyro ? 'C · Steer ' : 'Steer by hand · ') + degrees(nav.steer)
+          : 'Return to the helm')
+      )
+  }
+  // Leave the first ten kilometres to the climb and handover cues.
+  if (!nav.regional || nav.steer == null || (run.kind === 'freight' && run.distance < 10000)) return ''
+  if (Math.abs(nav.turn) > 1.2 && Math.abs(a.turn) < 0.35) {
+    if (!run.helm) return 'Return to the helm · Turn for ' + nav.target.name
+    const action = a.gyro ? 'C · Steer ' : 'Steer by hand · '
+    return action + degrees(nav.steer) + ' to ' + nav.target.name + ' · Check again after turning'
+  }
+  if (nav.next && nav.legRange < 15000)
+    return (
+      nav.target.name + ' ahead · Next turn for ' + nav.next.end.name + ' · ' + degrees(nav.next.course)
+    )
+  return ''
+}
+
 export function chartWatch(run, nav) {
   const a = run.ship
   if (run.phase === 'casting')
     return [
       'Clearing the mast',
       'The yard will hand over at low speed. Order power, climb to 2,050 m ASL and turn for ' +
-        nav.destination.name +
+        nav.target.name +
         '.',
     ]
   if (run.phase === 'circuit')
@@ -74,6 +108,18 @@ export function chartWatch(run, nav) {
     return [
       'Gyropilot fuse',
       'Both holds are out. Steer by hand or visit the switchboard in Forward service.',
+    ]
+  if (run.delivery?.direct && run.station.range < 12000 && legHint(run, nav))
+    return ['Next stop · ' + nav.target.name, legHint(run, nav)]
+  if (nav.target !== nav.destination && nav.next)
+    return [
+      'Next turn · ' + nav.target.name,
+      legHint(run, nav) ||
+        'Hold the course to ' +
+          nav.target.name +
+          '. When the bearing changes, set a new heading for ' +
+          nav.next.end.name +
+          '.',
     ]
   if (run.dropTarget) {
     const site = run.dropTarget
@@ -101,6 +147,16 @@ export function chartWatch(run, nav) {
     return ['Mast astern', 'Return to the helm and order a go-around for another pass.']
   if (run.kind !== 'freight' && nav.past)
     return ['Mast astern', 'Compare bearing and track, then turn back toward the destination.']
+  if (run.kind === 'freight' && basinApproach(run) && nav.range <= radioRange)
+    return nav.range > ridgeTurn
+      ? [
+          'Hochgrat · 000° approach',
+          'Hold 1,940 m ASL. Brake to 68 km/h by the ridge. Start down at 6.7 km.',
+        ]
+      : [
+          'Falkenau · 000° final',
+          'Descend to 1,090 m ASL. Set circuit height at 1.55 km. Go straight over the mast for a second pass.',
+        ]
   if (run.kind === 'freight' && nav.range <= radioRange)
     return ['Inside the 35 km beacon', 'Return to the helm for the descent and manual capture.']
   if (run.assisting)

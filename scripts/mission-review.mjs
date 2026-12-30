@@ -109,10 +109,11 @@ async function exercise(offline, from) {
       await page.getAttribute('.mission-sheet .strip', 'aria-label'),
       `Route from ${ports[from].name} to ${destination}`,
     )
-    if (routes.has(destination))
-      assert.ok(routes.get(destination) === desk.map, 'Route changed on revisit')
+    // The same route has two distinct sheets for calm and crosswind.
+    const forecast = destination + '/' + wind
+    if (routes.has(forecast)) assert.ok(routes.get(forecast) === desk.map, 'Route changed on revisit')
     if (illustrations.has(type)) assert.ok(illustrations.get(type) === desk.art)
-    routes.set(destination, desk.map)
+    routes.set(forecast, desk.map)
     illustrations.set(type, desk.art)
     const details = await read('.mission-sheet')
     for (const lot of q.lots) {
@@ -158,7 +159,7 @@ async function exercise(offline, from) {
       else await press('ArrowLeft')
       await check(i, 'backward')
     }
-    assert.equal(new Set(routes.values()).size, 4)
+    assert.equal(new Set(routes.values()).size, 5)
     assert.equal(new Set(illustrations.values()).size, 2)
     await page.focus('[data-action=accept]')
     await press('ArrowLeft')
@@ -219,7 +220,7 @@ async function exercise(offline, from) {
       name,
       format,
       from,
-      '· five sheets both directions, four maps, two illustrations, market return, five waybills and hoists.',
+      '· five sheets both directions, five forecast maps, two illustrations, market return, five waybills and hoists.',
     )
   } catch (e) {
     await capture('problem')

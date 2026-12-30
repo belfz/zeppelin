@@ -77,7 +77,7 @@ try {
     }
     await checkCruise()
     await shot('helm')
-    assert.equal(before, mobile ? '302.0°' : '122.0°')
+    assert.equal(before, mobile ? '270.0°' : '090.0°')
     const change = () => use('[data-order=camera]')
     await change()
     await page.waitForSelector('nav [data-mode=exterior][aria-pressed=true]', { state: 'attached' })

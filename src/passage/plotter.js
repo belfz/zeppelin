@@ -1,87 +1,74 @@
 import * as T from 'three'
-import { chartPosition, width } from './chart.js'
+import { chartPosition, width, height } from './chart.js'
 import { yardKit } from './port-art.js'
-import { route, clamp, wrap } from './route.js'
+import { airway, voyagePath } from './airway.js'
+import { ports } from './route.js'
+import { printProfile, profileCursor } from './profile.js'
 import { masts } from './mooring.js'
 
 // The chart on the starboard shelf is 1.15 × .538 m. Its UVs use the
 // lower half of the same Blender atlas as the compass and telegraphs.
-const sheetHeight = 629
-const top = 70
-const altitudeMark = (h) => 572 - h * 0.035
-const toX = (pixel) => 1.15 * (pixel / width - 0.5)
+const sheetHeight = 629,
+  sheetWidth = 1344
+const scale = 658 / width
+const toX = (pixel) => 1.15 * (pixel / sheetWidth - 0.5)
 const toZ = (pixel) => 0.538 * (pixel / sheetHeight - 0.5)
+export function shelfPosition(a) {
+  const pos = chartPosition(a)
+  return {
+    x: toX(24 + pos.x * scale),
+    z: toZ((sheetHeight - height * scale) / 2 + pos.y * scale),
+    angle: pos.angle,
+  }
+}
 
-function print(chart, relief, site, arrival) {
+function print(chart, relief, path, site, returning) {
   const page = document.createElement('canvas'),
     map = document.createElement('canvas')
-  page.width = width
+  page.width = sheetWidth
   page.height = sheetHeight
   const p = page.getContext('2d')
-  chart(map, null, null, site, arrival)
-  const ink = '#253941'
+  chart(map, path, { site, returning, compact: true })
+  const ink = '#293c42'
   const rust = '#903a23'
-  const ground = p.createLinearGradient(0, 0, width, sheetHeight)
-  ground.addColorStop(0, '#c7af84')
-  ground.addColorStop(0.42, '#f3e5c4')
-  ground.addColorStop(1, '#d7c49c')
-  p.fillStyle = ground
-  p.fillRect(0, 0, width, sheetHeight)
-  p.drawImage(map, 0, top)
-  p.fillStyle = ink
-  p.font = 'bold 25px Georgia, serif'
-  p.fillText('ALPINE EXPRESS', 41, 53)
+  p.fillStyle = '#e2d0aa'
+  p.fillRect(0, 0, sheetWidth, sheetHeight)
+  p.drawImage(map, 24, (sheetHeight - height * scale) / 2, width * scale, height * scale)
+  p.translate(702, 0)
   p.textAlign = 'center'
-  p.font = 'bold 21px monospace'
-  p.fillText(
-    'SEEBURG   ' + route.course + '°  →    /    ←  ' + wrap(route.course + 180) + '°   VALDORA',
-    width / 2,
-    53,
-  )
-  p.textAlign = 'right'
-  p.fillText('LZ 131   /   VI', width - 41, 53)
-
-  // Longitudinal section down the chart's nominal course. At a large
-  // cross-track offset the terrain directly underneath can be different.
-  const x = (s) => chartPosition({ s, t: 0, heading: route.course }).x
-  const start = x(0),
-    end = x(route.length)
-  p.font = 'bold 19px monospace'
   p.fillStyle = ink
-  p.strokeStyle = '#716542'
-  for (let h = 0; h <= 4000; h += 1000) {
-    const y = altitudeMark(h)
-    p.fillText(h + ' m', start - 12, y + 6)
-    p.fillRect(start, y, end - start, 1)
-  }
-  p.beginPath()
-  p.moveTo(start, altitudeMark(0))
-  for (let i = 0; i <= 1200; i++) {
-    const s = (i * route.length) / 1200
-    p.lineTo(x(s), altitudeMark(relief.elevation(s, 0)))
-  }
-  p.lineTo(end, altitudeMark(0))
-  p.fillStyle = '#537069'
-  p.strokeStyle = '#253e3c'
-  p.lineWidth = 2
-  p.fill()
-  p.stroke()
-  p.textAlign = 'center'
-  p.font = 'bold 17px monospace'
-  for (let km = 0; km <= 300; km += 25) {
-    const u = x(1000 * km)
-    p.fillStyle = '#6745276e'
-    p.fillRect(u, altitudeMark(4000), 1, 140)
-    p.fillStyle = ink
-    p.fillText(km + ' km', u, 595)
+  p.font = 'bold 35px Georgia, serif'
+  p.fillText(path.points[0].name + '  →  ' + path.points.at(-1).name, 306, 81)
+  p.font = 'bold 23px monospace'
+  for (const [i, leg] of path.legs.entries()) {
+    p.textAlign = 'left'
+    p.fillText(leg.start.name + ' – ' + leg.end.name, 20, 131 + i * 34)
+    p.textAlign = 'right'
+    p.fillText(
+      Math.round(leg.distance / 1000) +
+        ' km    ' +
+        String(Math.round(leg.course)).padStart(3, '0') +
+        '°',
+      589,
+      131 + i * 34,
+    )
   }
   p.fillStyle = rust
-  p.fillRect(start, altitudeMark(2050), end - start, 2)
-  p.fillText('2050', end + 49, altitudeMark(2050) + 6)
-  for (const field of Object.values(masts)) {
-    const u = x(field.s)
-    p.fillRect(u - 2, altitudeMark(field.altitude), 4, 0.035 * field.altitude)
-  }
+  p.textAlign = 'center'
+  const dest = path.points.at(-1)
+  const note =
+    dest.id === 'falkenau'
+      ? '000°  /  HOCHGRAT  1,940 m  ·  68 km/h'
+      : dest.id
+        ? 'MAST   ' +
+          String(masts[dest.id].heading).padStart(3, '0') +
+          '°    ·    ' +
+          Math.round(masts[dest.id].altitude) +
+          ' m ASL'
+        : 'S04   ·   ' + dest.radius + ' m   ·   ' + dest.low + '–' + dest.high + ' m ASL'
+  p.fillText(note, 306, 253)
+  p.translate(0, 285)
+  printProfile(p, path, relief)
   const mapTexture = new T.CanvasTexture(page)
   mapTexture.colorSpace = T.SRGBColorSpace
   mapTexture.anisotropy = 8
@@ -98,7 +85,8 @@ export function plotter(ship, nav, relief, chart) {
   material.defines = { ...base.defines }
   material.onBeforeCompile = base.onBeforeCompile
   material.customProgramCacheKey = base.customProgramCacheKey
-  material.map = material.emissiveMap = print(chart, relief)
+  let path = airway(ports.seeburg, ports.valdora)
+  material.map = material.emissiveMap = print(chart, relief, path)
   const frame = new T.Group(),
     slide = new T.Group()
   frame.name = 'Helm_route_plotter'
@@ -136,7 +124,8 @@ export function plotter(ship, nav, relief, chart) {
   const spindle = new T.Mesh(new T.CylinderGeometry(0.007, 0.009, 0.014, 14), bronze)
   cursor.add(rim, pointer, spindle)
   const index = new T.Mesh(new T.BoxGeometry(0.035, 0.008, 0.006), enamel)
-  slide.add(cursor, index)
+  slide.add(cursor)
+  frame.add(index)
   frame.traverse((n) => (n.layers.mask = sheet.layers.mask))
   ship.add(frame)
 
@@ -144,20 +133,27 @@ export function plotter(ship, nav, relief, chart) {
     frame.visible = enabled
     sheet.material = enabled ? material : base
   }
-  let lastSite, lastArrival
-  function update(a, site, arrival) {
-    if (lastSite !== site || lastArrival !== arrival) {
+  let lastSite, lastFrom, lastTo, lastReturn
+  function update(run) {
+    const { from, to, ship: a } = run,
+      site = run.job?.site,
+      returning = run.delivery?.direct
+    if (lastSite !== site || from !== lastFrom || to !== lastTo || returning !== lastReturn) {
       lastSite = site
-      lastArrival = arrival
+      lastFrom = from
+      lastTo = to
+      lastReturn = returning
+      path = voyagePath(run)
       material.map.dispose()
-      material.map = material.emissiveMap = print(chart, relief, site, arrival)
+      material.map = material.emissiveMap = print(chart, relief, path, site, returning)
     }
     material.emissiveIntensity = base.emissiveIntensity
-    const point = chartPosition(a)
-    slide.position.x = toX(point.x)
-    cursor.position.set(0, 0.019, toZ(top + point.y))
+    const point = shelfPosition(a)
+    slide.position.x = point.x
+    cursor.position.set(0, 0.019, point.z)
     cursor.rotation.y = -point.angle
-    index.position.set(0, 0.018, toZ(altitudeMark(clamp(a.altitude, 0, 4000))))
+    const bar = profileCursor(path, a)
+    index.position.set(toX(702 + bar.x), 0.018, toZ(285 + bar.y))
   }
   // Match the flat map with a little allowance for touch and walking bob.
   function aimed(w) {

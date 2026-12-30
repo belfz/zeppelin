@@ -2,17 +2,17 @@
 
 Use a keyboard and mouse. These instructions cover the desktop game, both served and offline. On a phone you can [explore the ship and export both saves](../viewer/README.md). A tablet with external controls can opt into the full download from **ⓘ → Full game options**. Touch gameplay is experimental.
 
-Choose **New Game** on the main menu. Select Seeburg or Valdora, choose a practice wind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). Each mission has a forecast. A [blown gyropilot fuse](maintenance.md) can interrupt any freight run.
+Choose **New Game** on the main menu. Select Seeburg, Valdora or Falkenau, choose a practice wind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). Each mission has a forecast. A [blown gyropilot fuse](maintenance.md) can interrupt any freight run.
 
 You can [save a voyage or recover a checkpoint](saves.md). To try just one manoeuvre, [import a sample passage](bookmarks/README.md) at the mast, on final, or in the lounge a few seconds before the warning bell.
 
 For a night crossing, import [Northern Pass](../aurora/northern-pass.json). Look through the port windows as the UTC clock turns to midnight. **B** gives you a closer look at the [northern lights](../aurora/README.md). **H** takes you back to the wheel.
 
-![Plotting a passage between the two masts](route.jpg)
+![Choosing a departure and checking the forecast across all three masts](route.jpg)
 
 ### Try the wind
 
-Start in Seeburg with a beam wind. Over the first minute the bow holds 122° true while the ground track reads 126.6°. The wind pushes the ship almost 3 km right of course. Press **C** to set a heading into wind. The amber mark is the destination bearing, the green mark is the ground track. Match the two. Press **T** to unfold the chart at any time.
+Start in Seeburg with a beam wind. Over the first minute the bow holds 090° true while the ground track reads 094.6°. The wind pushes the ship almost 3 km right of course. Press **C** to set a heading into wind. The amber mark is the destination bearing, the green mark is the ground track. Match the two. Press **T** to unfold the chart at any time.
 
 The lower helm bar shows how far Aurelia has drifted across the route. [**Offset: 1.6 km left**](offset.jpg) means the ship is 1.6 km left of course, looking toward the destination. The top-left route card shows the distance remaining.
 
@@ -26,7 +26,7 @@ The lower helm bar shows how far Aurelia has drifted across the route. [**Offset
 
 **ASL** means altitude above sea level. **J** holds the smaller ASL reading. Fly level toward the mountains and you’ll see AGL fall while ASL stays steady and the climb rate reads zero.
 
-On final, use **High** at the top to [line up the bow with the mast](delivery.md#fly-the-last-mile). At **High 0 m** with the ship level and docked, the centre is **24.6 m AGL** at both airports. The same instrument reads **441 m ASL** at Seeburg and **857 m ASL** at Valdora.
+On final, use **High** at the top to [line up the bow with the mast](delivery.md#fly-the-last-mile). At **High 0 m** with the ship level and docked, the centre is **24.6 m AGL** at each airport. The same instrument reads **441 m ASL** at Seeburg, **857 m ASL** at Valdora and **985 m ASL** at Falkenau.
 
 ### Fly from outside
 
@@ -34,23 +34,23 @@ At the wheel use **1** or tap **Exterior**. Drag to orbit and zoom as usual. Fly
 
 On foot, press **1** to orbit or **2** for Cutaway. Choose **Interior** or press **3** to return to [the same spot on deck](../walkthrough/README.md#return-to-a-walk), facing the same way as before. Pressing **3** again while inside leaves you where you are. Use **H** to take the helm.
 
-![Piloting Aurelia from outside on final at Valdora](exterior-helm.jpg)
+![Crossing Hochgrat on the approach to Falkenau](falkenau/ridge.jpg)
 
 ### Read the chart table
 
-Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index below it tracks your altitude above sea level against the terrain along the centre of the corridor. Mountains off that line can be higher.
+Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index on the right tracks your altitude above sea level against the terrain along the plotted route. Mountains off that line can be higher.
 
 Use **E** or tap **Read the chart** for a closer look. The green line shows where your current ground speed and track would take you in 15 voyage minutes. Check the difference between track and heading when the wind picks up. The ship keeps moving while the chart is open. At the mast, the same shelf opens the freight office.
 
-During a freight crossing at steady cruise, the chart estimates **real playing time** until the 35 km approach bell. It follows the present ground track. A turn, a throttle change or a new drift changes the estimate. A course that misses the beacon or leaves the chart gets a warning instead. The note below it describes the next view from the ship, including which side it should pass on. At first light try the railway arches near Rosenfeld, then look across to the reservoirs.
+On a multi-leg route, check the next waypoint and turn before setting a new heading. On the last leg of a freight crossing at steady cruise, the chart estimates **real playing time** until the 35 km approach bell. It follows the present ground track. A turn, a throttle change or a new drift changes the estimate. A course that misses the beacon or leaves the chart gets a warning instead. The note below it describes the next view from the ship, including which side it should pass on. At first light try the railway arches near Rosenfeld, then look across to the reservoirs.
 
 With the chart open, use **C** at the wheel to set the indicated heading, **H** from elsewhere to return to the wheel, or **P** to pause. If a fuse opens, the chart replaces the heading control with a route to **Forward service**. The fault still needs a visit in person.
 
-![The approach countdown and next landmark on a live chart](clock-fix.jpg)
+![Next turn at Bergtor and the full flight profile on the live chart](falkenau/chart.jpg)
 
-| The plotting carriage | Return crossing |
+| The plotting carriage | Crosswind practice |
 | --- | --- |
-| ![Position, heading and height](shelf.jpg) | ![Track and bearing in a beam wind](home-chart.jpg) |
+| ![Position, heading and height](shelf.jpg) | ![Track and bearing in a beam wind](crosswind-chart.jpg) |
 
 | Control | At the wheel |
 | --- | --- |
@@ -76,7 +76,7 @@ Press **`<`** for slower time and **`>`** for faster time. On a US keyboard thes
 
 The [pause controls](pace/start.jpg) also work on a [touch screen](pace/touch.jpg). The selected rate is a maximum. **20×** is the default. **1×** keeps real time even on a go-around. Freight flights slow smoothly near the mast. The route card shows the current rate and highlights your choice after a change. For example, [**1× · max 10×** on final](pace/final.jpg) means real time now and 10× once clear. You can also change the limit [during a go-around](pace/wave.jpg). Return orders, both save slots and exported files remember the maximum.
 
-The route is always 300 km. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. A minute of open cruise covers 1.8 km at 1×, 9 km at 5×, 18 km at 10× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
+The direct Seeburg–Valdora route is 300 km. The [northern routes](falkenau/README.md) run about 212 km via Bergtor. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. A minute of open cruise covers 1.8 km at 1×, 9 km at 5×, 18 km at 10× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
 
 ### Choose the risk
 
@@ -108,9 +108,9 @@ The yard and steam whistle are original Sound effects, filtered, levelled and en
 
 For a map of the code, [follow a tick, an order and a restore](development.md).
 
-- The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m southeast from Lake Constance on 122° true, t points right of that fixed course. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.
+- The ship stays at the origin of its local metre frame. The bow points down −X, starboard down −Z and Y is up. On the chart, s runs 300,000 m due east from Lake Constance. Positive t points south. The local tangent approximation supplies latitude and longitude to the existing astronomy code. Inverse attitude and heading transform the landscape into the ship frame.
 - Controls, machinery and walking advance in real seconds. The route and UTC integrate a common fractional multiplier in 60 Hz simulation steps. At 20×, 60 real seconds at 30 m/s cover 36 km. Navigation and lighting use the same observer. Pausing, hiding the page or changing between inspection and passage disconnects the previous frame timestamp.
-- The fictional terrain uses a local 128 m elevation and water grid. Rebuild with `.venv/bin/python model/relief.py`. Seven rings share vertices as they recenter. Trees and settlements are instanced by valley. No map tiles, location services or network are needed. In No crash mode, reserve lift protects against terrain without steering. The edge of the training strip ends the exercise after a warning.
+- The fictional terrain uses a local 128 m elevation and water grid. Rebuild with `.venv/bin/python model/relief.py`. Seven rings share vertices as they recenter. Trees and settlements are instanced by valley. No map tiles, location services or network are needed. In No crash mode, reserve lift protects against terrain without steering. The edge of the regional chart ends the exercise after a warning.
 - Engine order, climb and turn rates are tuned for play. The helmsman's needles use the Blender pivots and original scale artwork. The chart and sky are live. Fine terrain, buildings, water and landing areas are scenic approximations.
 
 ### Checks

@@ -18,6 +18,7 @@ export const limits = Object.freeze({
 export const winds = {
   calm: { s: 0, t: 0 },
   crosswind: { s: 0, t: 2.4 },
+  foehn: { s: 1.92, t: 1.44 },
 }
 
 export function equip(ship, speed = route.cruise) {

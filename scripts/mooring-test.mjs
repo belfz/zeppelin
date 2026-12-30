@@ -4,6 +4,8 @@ import { equip, fly, winds } from '../src/passage/airship.js'
 import { Passage, relativeToShip, route } from '../src/passage/route.js'
 import {
   masts,
+  fromYard,
+  yardPosition,
   alongside,
   approach,
   berthHeight,
@@ -20,10 +22,11 @@ for (const [id, m] of Object.entries(masts)) {
   const a = equip(alongside(id), 0)
   const nose = bow(a)
   near(nose.s, m.s)
+  near(nose.t, m.t)
   near(nose.altitude, m.altitude)
   near(a.altitude + deck.access.ground, m.ground)
-  near(relativeToShip(a, m.s, 0).x, -pin)
-  near(relativeToShip(a, m.s, 0).z, 0)
+  near(relativeToShip(a, m.s, m.t).x, -pin)
+  near(relativeToShip(a, m.s, m.t).z, 0)
   near(approach(a, id, winds.calm).range, 0)
   near(voyageRate(a), 1)
   a.pitch = 3
@@ -35,38 +38,39 @@ for (const [id, m] of Object.entries(masts)) {
     const p = new Passage()
     Object.assign(p.ship, equip(alongside(id)))
     const b = p.ship
-    b.s = m.s - 6100 * m.dir
+    Object.assign(b, fromYard(m, -6100))
+    const along = () => yardPosition(m, b).x
     let previous = 20
     const changes = []
     p.advance(85, (dt, v) => {
-      const wind = { s, t: 0 }
-      const speed = 30 + s * m.dir
-      const before = b.s
+      const wind = { s: s * m.axis.s, t: s * m.axis.t }
+      const speed = 30 + s
+      const before = along()
       fly(b, {}, wind, dt, v)
-      near((b.s - before) * m.dir, speed * v)
+      near(along() - before, speed * v)
       const now = voyageRate(b)
       assert.ok(Math.abs(now - previous) < 0.09)
       if (Math.floor(previous) !== Math.floor(now)) changes.push(Math.floor(now))
       previous = p.rate = now
       const fix = approach(b, id, wind, now)
       near(fix.closing, speed)
-      near(fix.along, (m.s - b.s) * m.dir - pin)
-      if (Math.abs(b.s - m.s) <= zone.local) near(now, 1)
-      if (Math.abs(b.s - m.s) <= zone.lee) near(localWind(b, winds.crosswind).t, 0)
+      near(fix.along, -along() - pin)
+      if (Math.abs(along()) <= zone.local) near(now, 1)
+      if (Math.abs(along()) <= zone.lee) near(localWind(b, winds.crosswind).t, 0)
     })
-    near(b.s, m.s - 6100 * m.dir + p.elapsed * (30 * m.dir + s), 1e-4)
+    near(along(), -6100 + p.elapsed * (30 + s), 1e-4)
     assert.ok(changes.includes(1))
     assert.ok(approach(b, id, winds.calm).along < 0)
   }
   for (const end of [zone.cruise, zone.local]) {
     for (let i = 0; i < 60; i++) {
-      a.s = m.s + m.dir * (end + Math.sin(i) * 3)
+      Object.assign(a, fromYard(m, end + Math.sin(i) * 3))
       near(voyageRate(a), end === zone.local ? 1 : 20, 0.00004)
     }
   }
 }
 console.log(
-  'Verified both bow sockets, access datum, approach blend, wind and reversal through both boundaries.',
+  'Verified all bow sockets, access datum, approach blend, wind and reversal through both boundaries.',
 )
 
 import { refusal, catchLimits } from '../src/passage/approach.js'

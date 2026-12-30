@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { advance, checks, elevation, nav, plan } from './dispatch-fixture.mjs'
 import { decode, encode } from '../src/passage/snapshot.js'
+import { observerAt, wrap } from '../src/passage/route.js'
 import { settle } from '../src/passage/settlement.js'
 
 function open(name) {
@@ -11,6 +12,11 @@ function open(name) {
   const { trip, cabin, slot, savedAt } = decode(raw, { plan, nav, elevation })
   const expected = JSON.parse(raw)
   // These files predate the pause-menu switch, including the 1× finals.
+  expected.version = 2
+  const { ship, clock } = expected.state
+  ship.heading = wrap(ship.heading - 32)
+  ship.setHeading = wrap(ship.setHeading - 32)
+  clock.observer = observerAt(ship)
   expected.state.compression = 20
   expected.state.crash = false
   expected.state.skySeed = 0

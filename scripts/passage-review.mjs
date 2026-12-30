@@ -101,7 +101,7 @@ await review('passage', async (page, out, errors) => {
     await page.evaluate((s) => {
       const t = lounge.passage.trip
       const a = t.ship
-      Object.assign(a, { s, t: 0, heading: 122, setHeading: 122, altitude: 2050, setAltitude: 2050 })
+      Object.assign(a, { s, t: 0, heading: 90, setHeading: 90, altitude: 2050, setAltitude: 2050 })
       t.clock.utcMs = Date.UTC(1936, 5, 1, 4, 30) + Math.round((s * 1000) / 30)
     }, s)
     await press('h')
@@ -123,7 +123,7 @@ await review('passage', async (page, out, errors) => {
   await click('[data-action=valdora]')
   await page.selectOption('#practice-wind', 'calm')
   await click('[data-action=start]')
-  assert.equal((await reading()).yaw, 302)
+  assert.equal((await reading()).yaw, 270)
   await shot('homebound')
   await page.evaluate(() => {
     lounge.passage.trip.ship.s = 1200

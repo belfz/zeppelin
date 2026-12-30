@@ -1,9 +1,11 @@
 // The portable envelope is independent of the deck, ship and terrain.
 // Only the game's decode() may turn its contents into a running voyage.
 export const format = 'aurelia.alpine'
-export const version = 1
+export const version = 2
 export const fileLimit = 4 * 1024 * 1024
-export const storageKey = (slot) => format + '.v' + version + '.' + slot
+// The browser slot names predate the regional chart. Keep reading the
+// existing slots even as the file carried inside them changes versions.
+export const storageKey = (slot) => format + '.v1.' + slot
 
 export function readPacket(raw) {
   if (typeof raw !== 'string' || raw.length > fileLimit) throw Error('Save file missing or too large.')
@@ -17,7 +19,7 @@ export function readPacket(raw) {
     throw Error('Unreadable file. Choose an Aurelia JSON save.')
   }
   if (packet?.format !== format) throw Error('This is not an Alpine freight save.')
-  if (packet.version !== version)
+  if (packet.version !== 1 && packet.version !== version)
     throw Error('Unsupported save version. Choose another file or a port checkpoint.')
   const { savedAt } = packet
   // v1 files can predate local wall-clock timestamps.

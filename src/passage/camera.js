@@ -1,5 +1,5 @@
 import { castTime } from './freight.js'
-import { masts, pin } from './mooring.js'
+import { pin } from './mooring.js'
 import { mix, ramp } from './route.js'
 
 // Let the orbit follow a moving target during the two yard operations.
@@ -30,7 +30,7 @@ export function dockCamera(camera, controls, reduced = matchMedia('(prefers-redu
       -pin - gap.along * 0.47,
       -2.85 + u * 1.25,
       mix(94, 54, u),
-      masts[run.to].dir > 0 ? Math.PI - azimuth : azimuth,
+      run.to === 'valdora' ? Math.PI - azimuth : azimuth,
       mix(0.35, 0.105, u),
       gap.offset * 0.36,
     )
@@ -50,7 +50,7 @@ export function dockCamera(camera, controls, reduced = matchMedia('(prefers-redu
         -113 * (1 - rise),
         mix(-4.2, 0, rise),
         mix(76, wide, rise),
-        masts[run.from].dir > 0 ? Math.PI - azimuth : azimuth,
+        run.from === 'valdora' ? Math.PI - azimuth : azimuth,
         0.17 + 0.22 * rise - 0.135 * swing,
       )
     } else {

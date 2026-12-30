@@ -1,6 +1,6 @@
 # A freight delivery
 
-Start from **New Game → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Try **Survey optics** for a calm first crossing. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
+Start from **New Game → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km due east. For a mountain flight, select [Falkenau](falkenau/README.md) above the mission sheet. It lies 120 km north of Silver Pass. Try **Survey optics** for a calm first crossing. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
 
 For a quick reference beside the keyboard, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
 
@@ -10,7 +10,7 @@ Turn the sheets with **← / →** or **Previous / Next**. The map, cruise wind 
 
 ![Turbine bearings for Valdora, with approach heading and the two case weights](mast-mission.jpg)
 
-**Survey optics** and **Valley supplies** have calm air in cruise. **Turbine bearings**, **Alpine post** and **Ridge clinic** have a 2.4 m/s crosswind. Wind eases near the masts. For [airdrops](../parachute/README.md), read the separate field wind, gusts, radius and altitude before accepting. A [gyropilot fuse](maintenance.md) can fail on any of these trips. The estimate assumes a healthy circuit.
+**Survey optics** and **Valley supplies** have calm air in cruise. **Turbine bearings**, **Alpine post** and **Ridge clinic** have a 2.4 m/s crosswind. On either route to or from Falkenau the bearings travel in a Föhn that blows southeast across the final approach. Wind eases near the masts. For [airdrops](../parachute/README.md), read the separate field wind, gusts, radius and altitude before accepting. A [gyropilot fuse](maintenance.md) can fail on any of these trips. The estimate assumes a healthy circuit.
 
 ![Alpine post for Lindenpass, with field limits and fees per case](airdrop-mission.jpg)
 
@@ -75,7 +75,7 @@ Press **K** once to stow the stairs and close the freight hatch. Press it again 
 You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag at any point to take over the camera. The yard gear keeps working.
 
 1. Order **V** (Cruise) or increase power with **W**. Hold **↑** or the **+** beside the altimeter to climb. The bow initially faces away from the destination.
-2. Turn either way with **A / D** or the steering arrows. Follow the BRG reading, about **122°** for Valdora or **302°** for Seeburg. The rudder keeps turning briefly after you release it.
+2. Turn either way with **A / D** or the steering arrows. Follow the BRG reading, about **090°** for Valdora or **270°** for Seeburg. When flying the mountain routes, follow the named waypoint and check **C** again as you roll out of each turn. The rudder keeps turning briefly after you release it.
 3. Use **C** (Steer) when nearly lined up. The gyropilot holds this heading. Check green track against amber bearing again 5 km beyond the sheltered field and press **C** again if needed.
 4. Ease off the climb just before **2,050 m ASL** and press **J** (Hold ASL). Leave the helm with **E** and walk to the lounge. **H** brings you straight back.
 
@@ -118,7 +118,7 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 ## Airship Equipment Market
 
-While docked at either airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
+While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
 
 **Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while docked.
 
@@ -134,7 +134,7 @@ A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim a
 
 ## Check the run
 
-- `npm test` exercises both mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
+- `npm test` exercises all three mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
 - `node scripts/go-around-test.mjs` rejoins from 32 early and late requests including headings away from the pin, astern motion, high entries and a badly missed track. It checks every tangent, the speed of the turn, the load at handover and the manual return to the line.
 - `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.

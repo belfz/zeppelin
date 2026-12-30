@@ -7,6 +7,7 @@ We decode before filtering. The same field drives navigation and rendering.
 import gzip
 from pathlib import Path
 import numpy as np
+from highlands import expand
 
 W, H = 3072, 640
 S, T = np.meshgrid(np.arange(W) * 128 - 46080., np.arange(H) * 128 - 40960.)
@@ -85,6 +86,8 @@ for s, h in [(0, 416), (300000, 832)]:
 # A narrow channel uses the nearest cell even at quite shallow crossings.
 encoded = np.minimum(ground, 1024) / 8 + np.maximum(ground - 1024, 0) / 16
 data = np.stack([encoded, 128 + water / 6], axis=-1).round().clip(0, 255).astype('uint8')
+data = expand(data)
+H = data.shape[0]
 out = Path(__file__).resolve().parents[1] / 'public' / 'relief.bin'
 out.write_bytes(gzip.compress(data.tobytes(), compresslevel=9, mtime=0))
 print(f'{W} × {H} terrain posts · {out.stat().st_size:,} bytes')

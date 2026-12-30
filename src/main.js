@@ -246,10 +246,12 @@ async function start() {
     controls.enableDamping = true
     controls.target.set(0, 0, 0)
     const cut = mode === 'cutaway'
+    const trip = passage?.trip
+    const basin = trip?.helm && trip.to === 'falkenau' && !trip.dropTarget
     camera.position.setFromSphericalCoords(
       homeDistance,
-      Math.PI / 2 + (passage?.trip ? (cut ? -.09 : -.24) : cut ? 0.058 : 0.151),
-      cut ? -0.21 : passage?.trip?.helm ? 2.18 : -0.75,
+      Math.PI / 2 + (trip ? (cut ? -.09 : basin ? -.2 : -.24) : cut ? 0.058 : 0.151),
+      cut ? -0.21 : basin ? 1.65 : trip?.helm ? 2.18 : -0.75,
     )
     controls.update()
   }

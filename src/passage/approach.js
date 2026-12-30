@@ -18,13 +18,21 @@ export const catchLimits = Object.freeze({
 export const slowAhead = 5
 export const patternHeight = 24
 export const radioRange = 35000
+export const ridgeSpeed = 19
+export const ridgeTurn = 6700
+export const basinApproach = (r) => r.to === 'falkenau' && !r.dropTarget
+export const ridgeBrake = (r, range = r.approach.range) =>
+  basinApproach(r) && range <= radioRange && range > ridgeTurn
 
 // With reserve lift off a direct descent to circuit height at the outer
 // beacon would go through the foothills. Publish three levels along each
 // approach. Each is a single explicit order. The captain still chooses
 // when to descend, corrects the track and takes over for the last metres.
 export function approachHeight(run, range = run.approach.range) {
-  if (run.crash) {
+  if (basinApproach(run)) {
+    if (range > ridgeTurn) return ports.falkenau.descent[0]
+    if (range > 1550) return ports.falkenau.descent[1]
+  } else if (run.crash) {
     if (range > 15000) return ports[run.to].descent[0]
     if (range > 1550) return ports[run.to].descent[1]
   }

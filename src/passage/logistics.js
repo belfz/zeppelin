@@ -43,27 +43,38 @@ export const missionWinds = {
   ridge: 'crosswind',
 }
 
-export function quotation(key, origin) {
+export function forecastFor(offer) {
+  if (offer.key === 'machinery' && [offer.origin, offer.destination].includes('falkenau')) return 'foehn'
+  return missionWinds[offer.key]
+}
+
+export function quotation(key, origin, destination = otherPort(origin)) {
   const offer = offers[key]
-  if (!offer || !ports[origin]) throw Error('Order unavailable')
+  if (!offer || !ports[origin] || !Object.hasOwn(ports, destination) || origin === destination)
+    throw Error('Order unavailable')
   const lots = structuredClone(offer.lots)
   const mass = lots.reduce((m, l) => m + l.mass, 0)
-  const quote = { ...offer, lots, mass, origin, destination: otherPort(origin) }
+  const quote = { ...offer, lots, mass, origin, destination }
+  if (!offer.site && [origin, destination].includes('falkenau')) {
+    quote.fee = key === 'optics' ? 415 : 740
+  }
   if (offer.site) quote.site = approachSite(offer.site, origin)
   return quote
 }
 
-export function reserve(run, key, plan) {
+export function reserve(run, key, plan, destination) {
   if (run.job) return 'One consignment is already booked.'
   if (run.phase !== 'berth' || !run.port) return 'Contracts are issued at the mast.'
   if (!Object.hasOwn(offers, key)) return 'Order unavailable.'
-  const offer = quotation(key, run.port)
+  if (destination !== undefined && (!Object.hasOwn(ports, destination) || destination === run.port))
+    return 'Choose a different receiving mast.'
+  const offer = quotation(key, run.port, offers[key].site ? undefined : destination)
   if (offer.site && !safeSite(offer.site, run.terrain)) return 'Field unavailable. No safe clearance.'
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
   const freight = offer.lots.map(({ asset, mass, rig }, i) =>
     assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass, rig),
   )
-  if (!changePassage(run, missionWinds[key])) return 'Forecast unavailable.'
+  if (!changePassage(run, forecastFor(offer))) return 'Forecast unavailable.'
   // The receiving yard stocks the return flight on account. Settle
   // only fuel consumed on this contract, even on a hardship restart.
   const terms = agreement(offer, run)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { encode, decode } from '../src/passage/snapshot.js'
+import { observerAt } from '../src/passage/route.js'
 import { storageKey } from '../src/save-file.js'
 import { service } from '../src/passage/gyropilot.js'
 import { advance, plan, nav, terrain } from './dispatch-fixture.mjs'
@@ -294,6 +295,13 @@ async function desktop(browser, base, files, offline) {
           buffer: Buffer.from(raw),
         })
       const expected = JSON.parse(files[slot]).state
+      // The chooser exports v1 verbatim. Only a full import rotates the Valdora berth.
+      if (slot === 'port') {
+        assert.equal(JSON.parse(files[slot]).version, 1)
+        assert.equal(expected.ship.heading, 122)
+        expected.ship.heading = expected.ship.setHeading = 90
+        expected.clock.observer = observerAt(expected.ship)
+      }
       const tampered = JSON.parse(files[slot])
       tampered.state.balance += 1000
       await file(JSON.stringify(tampered))

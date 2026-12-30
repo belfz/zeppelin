@@ -15,10 +15,15 @@ export function cloudbank(root, uniforms, relief) {
   geo.attributes = plane.attributes
   const p = [],
     dims = []
-  for (let i = 0; i < 290; i++) {
+  for (let i = 0; i < 525; i++) {
     const s = rand() * 336000 - 18000
-    const t = (i % 2 === 0 ? -1 : 1) * (2950 + rand() ** 1.5 * 17000)
-    const high = rand() < 0.38
+    const t =
+      i < 290
+        ? (i % 2 === 0 ? -1 : 1) * (2950 + rand() ** 1.5 * 17000)
+        : i % 3
+          ? -21000 - rand() * 122000
+          : 21000 + rand() * 52000
+    const high = rand() < 0.38 || (i >= 290 && relief.elevation(s, t) < 2160)
     const h = high ? 3080 + rand() * 1050 : relief.elevation(s, t) + 160 + rand() * 440
     const width = 1100 + rand() * 2180
     for (let n = 0; n < 6; n++) {
