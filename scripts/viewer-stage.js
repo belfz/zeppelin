@@ -12,7 +12,6 @@ const canvas = document.querySelector('canvas')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
 renderer.toneMapping = T.LinearToneMapping
 const camera = new T.PerspectiveCamera(30, canvas.width / canvas.height, 0.08, 1700)
-const sky = skyAt(new VoyageClock())
 const [world, ship, interior] = await Promise.all([
   makeWorld(renderer, {}),
   viewingModel('exterior'),
@@ -80,7 +79,8 @@ function compare(mesh) {
   }
 }
 scene.add(ship, interior)
-window.draw = ({ eye, aim = [0, 0, 0], width, open = false, kind }) => {
+window.draw = ({ eye, aim = [0, 0, 0], width, open = false, kind, utcMs }) => {
+  const sky = skyAt(new VoyageClock({ utcMs }))
   camera.position.fromArray(eye)
   camera.near = camera.position.length() > 150 ? 0.55 : 0.08
   const target = new T.Vector3().fromArray(aim)

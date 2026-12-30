@@ -200,6 +200,19 @@ verifyClearances()
 function imageName(texture) {
   return gltf.images[gltf.textures[texture.index].source].name
 }
+// A texture edit must also reach the embedded GLB used by the game and portable build.
+for (const [name, atlas] of Object.entries({
+  'Doped linen': 'envelope',
+  'Rudder fabric': 'rudder',
+  'Elevator fabric': 'elevator',
+})) {
+  const { baseColorTexture } = gltf.materials.find((m) => m.name === name).pbrMetallicRoughness
+  const image = gltf.images[gltf.textures[baseColorTexture.index].source]
+  assert.equal(image.name, atlas)
+  const view = gltf.bufferViews[image.bufferView]
+  const start = 28 + glb.readUInt32LE(12) + (view.byteOffset || 0)
+  assert.ok(glb.subarray(start, start + view.byteLength).equals(readFileSync('model/' + atlas + '.jpg')), atlas)
+}
 for (const [name, texture] of Object.entries({
   Velour: 'carpet',
   'Lagoon moquette': 'moquette',
