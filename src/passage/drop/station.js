@@ -14,7 +14,7 @@ export const stationLimits = Object.freeze({
 })
 export const settlingTicks = Math.round(stationLimits.seconds / tick)
 export function station(plan) {
-  return { direct: false, hatch: [...plan.loading], localTicks: 0, settled: 0 }
+  return { direct: false, hatch: [...plan.loading], localTicks: 0, settled: 0, heave: 0 }
 }
 
 // Include both tips at any heading, the S04 offset and one full terrain

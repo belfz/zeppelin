@@ -43,6 +43,8 @@ function unload(run, job) {
   run.freight = run.freight.filter((item) => !job.manifest.includes(item.id))
   run.job = null
   run.delivery = null
+  delete run.ship.slip
+  delete run.airCrane
   dockService(run)
   run.fuel = balance.fuel
   run.from = run.port

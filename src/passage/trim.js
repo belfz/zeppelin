@@ -22,12 +22,13 @@ export function weigh(freight, fuel = balance.fuel, water = [], tuning = balance
   let payload = 0
   function include(item) {
     mass += item.mass
-    longitudinal += (item.x - station) * item.mass
-    lateral += item.y * item.mass
+    const point = item.location === 'hook' ? item.suspension : item
+    longitudinal += (point.x - station) * item.mass
+    lateral += point.y * item.mass
   }
   for (const tank of water) include(tank)
   for (const item of freight) {
-    if (item.location !== 'secured') continue
+    if (item.location !== 'secured' && item.location !== 'hook') continue
     include(item)
     payload += item.mass
   }

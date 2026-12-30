@@ -1,0 +1,141 @@
+import { project } from './station.js'
+import { tick } from '../route.js'
+import { weigh } from '../trim.js'
+
+// Separation is t=0. Scoring includes the final tick of inflation. Both
+// the photo camera and the instruments read this clock, never advance it.
+export const riskTicks = 312
+export const riskSeconds = riskTicks * tick
+export const dropFloor = -26.4
+export const underway = (r) => r.freight.find((item) => item.location === 'falling')
+export const remaining = (r) =>
+  r.freight.filter((item) => item.location === 'secured' || item.location === 'hook')
+export const latestDrop = (r) =>
+  r.freight.reduce((last, f) => (f.drop && (!last || f.drop.start > last.drop.start) ? f : last), null)
+export const age = (r, item) => (r.steps - item.drop.start) * tick
+export const feeFor = (job, id) => job.lots[job.manifest.indexOf(id)]?.fee ?? 0
+export const earned = (r) =>
+  r.freight.reduce((n, f) => n + (f.location === 'delivered' ? feeFor(r.job, f.id) : 0), 0)
+
+// Keep the original bed reserved for a cancelled traverse. Only the single
+// suspension point moves in the mass model, independent of the art's sway.
+export function suspend(r, item, pose) {
+  if (
+    !r.delivery ||
+    r.phase !== 'cruise' ||
+    !item?.rig ||
+    !r.freight.includes(item) ||
+    !['secured', 'hook'].includes(item.location) ||
+    r.freight.some((f) => f !== item && f.location === 'hook')
+  )
+    return false
+  item.location = 'hook'
+  item.suspension = { x: pose.x, y: pose.y }
+  return true
+}
+export function secure(item) {
+  if (item?.location !== 'hook') return false
+  item.location = 'secured'
+  delete item.suspension
+  return true
+}
+export function without(r, item) {
+  return weigh(
+    r.freight.filter((f) => f !== item),
+    r.fuel,
+    r.ballast,
+  )
+}
+export function interlock(r) {
+  const h = r.airCrane
+  if (!r.delivery || r.phase !== 'cruise' || r.helm || r.port || !r.sealed || r.rate !== 1 || r.impact)
+    return 'Visit S04 at the field.'
+  if (underway(r)) return 'Wait for full inflation.'
+  if (!h || h.stage !== 'staged' || h.door !== 1) return 'Open the doors and lower through S04.'
+  const { item, pose: p } = h
+  const i = r.freight.indexOf(item)
+  if (
+    i < 0 ||
+    !item.rig ||
+    item.location !== 'hook' ||
+    item.id !== r.job.manifest[i] ||
+    item.mass !== r.job.lots[i].mass ||
+    item.asset !== r.job.lots[i].asset ||
+    item.drop
+  )
+    return 'Attach a rigged case from this order.'
+  const [x, y] = r.delivery.hatch
+  if (
+    p.turn !== 0 ||
+    p.sling !== 1 ||
+    Math.hypot(p.x - x, p.y - y, p.z - dropFloor) > 0.002 ||
+    Math.hypot(item.suspension.x - x, item.suspension.y - y) > 0.002
+  )
+    return 'Align the load below the hull.'
+  const obs = r.station
+  return obs.parked ? '' : obs.status
+}
+export function requestRelease(r) {
+  if (r.paused || r.airCrane?.pending) return 'Wait for the catch.'
+  const reason = interlock(r)
+  if (reason) return reason
+  r.airCrane.pending = true
+  return ''
+}
+
+function separate(r, h) {
+  const { item, pose: p } = h
+  const { ship: a, station: obs } = r
+  item.drop = {
+    start: r.steps,
+    origin: project(a, [p.x, p.y, p.z]),
+    heading: a.heading,
+    pitch: a.pitch,
+    roll: a.roll,
+    velocity: { s: obs.ground.s, t: obs.ground.t, up: a.climb },
+    failure: null,
+  }
+  item.location = 'falling'
+  item.bay = null
+  item.x = item.y = item.z = null
+  item.rotation = 0
+  delete item.suspension
+  // Releasing load increases excess lift until the crew re-trims. This is
+  // a transient climb demand, not an instantaneous altitude adjustment.
+  r.delivery.heave += item.mass * 0.0046
+}
+
+export function advanceRelease(r) {
+  const h = r.airCrane
+  if (h?.pending) {
+    // Consume this edge even on refusal. A later lull never trips a
+    // catch armed by a previous key press or interrupted operation.
+    h.pending = false
+    h.reason = interlock(r)
+    if (!h.reason) separate(r, h)
+  }
+  const item = underway(r)
+  if (!item) return
+  const { drop } = item
+  const fault = r.station.error
+  if (!drop.failure && fault) drop.failure = { ...fault, step: r.steps }
+  if (r.steps - drop.start >= riskTicks) {
+    item.location = drop.failure ? 'lost' : 'delivered'
+    drop.end = r.steps
+    if (!remaining(r).length) r.delivery.direct = true
+  }
+}
+
+// A large asymmetry induces a small sideways slip. The bounded lift
+// correction bleeds away over several seconds, even if the captain walks.
+export function unloadResponse(r, load, seconds) {
+  const d = r.delivery
+  if (!d) return load
+  const heave = d.heave
+  d.heave = heave < 1e-5 ? 0 : heave * Math.exp(-seconds / 7.6)
+  // The departure trim is compensated at the mast. Only a new load
+  // distribution needs to be balanced while making little headway.
+  const changed = r.freight.some((f) => f.location !== 'secured')
+  const leeway = changed ? load.list * 0.16 * Math.max(0, 1 - Math.abs(r.ship.airspeed) / 24) : 0
+  return { ...load, heave, leeway }
+}
