@@ -2,7 +2,7 @@
 
 The village at Auenhof has no mast. Bring Aurelia to a standstill over the village, leave the wheel and walk back to the freight hatch. By the time the first crate is hanging under the keel the wind may have turned.
 
-**Start a run** in the [desktop game](../../README.md#fly-aurelia) with **New Game → Seeburg → Freight office → Calm → Drop · Valley → Load at S04**. Allow about 16 minutes at the default 20× setting if you continue to Valdora. Flying back to Seeburg is shorter. The game returns to 1× at the field.
+**Start a run** in the [desktop game](../../README.md#fly-aurelia) with **New Game → Seeburg → Freight office**. Press **→** twice for **Valley supplies**. Choose **Accept mission** to start at S04. Allow about 16 minutes at the default 20× setting if you continue to Valdora. Flying back to Seeburg is shorter. The game returns to 1× at the field.
 
 **Just try the crane** with [02 · Parked](bookmarks/02-parked.json). Use **Load Game → Import JSON**. Press **E** to leave the wheel. Use **Tab** to free the cursor, choose **Freight hatch** from the location list and press **E** at the stand. All three cases are on board.
 
@@ -12,11 +12,13 @@ The village at Auenhof has no mast. Bring Aurelia to a standstill over the villa
 
 ## Pick a contract
 
-| Office tab | Field | Radius | Altitude above sea level | Wind | Fees in manifest order | Suggested equipment |
+The [mission sheet](../passage/delivery.md#choose-a-mission) shows your cruise wind above the paper. These are the local winds and gusts at the drop itself.
+
+| Mission | Field | Radius | Altitude above sea level | Field wind | Fees in manifest order | Suggested equipment |
 | --- | --- | ---: | --- | --- | --- | --- |
-| Drop · Valley | Auenhof | 350 m | 1,500–1,600 m | 3–5 m/s | 180 + 220 + 260 ℳ | Stock |
-| Drop · Post | Lindenpass | 120 m | 1,520–1,590 m | 6–10 m/s | 320 + 400 + 480 ℳ | Mk I |
-| Drop · Clinic | Adlergrat | 35 m | 1,540–1,580 m | 10–16 m/s | 600 + 720 + 840 ℳ | Mk II |
+| Valley supplies | Auenhof | 350 m | 1,500–1,600 m | 3–5 m/s | 180 + 220 + 260 ℳ | Stock |
+| Alpine post | Lindenpass | 120 m | 1,520–1,590 m | 6–10 m/s | 320 + 400 + 480 ℳ | Mk I |
+| Ridge clinic | Adlergrat | 35 m | 1,540–1,580 m | 10–16 m/s | 600 + 720 + 840 ℳ | Mk II |
 
 Each field accepts three cases. With the parachutes fitted they weigh 600, 480 and 400 kg. The lightest, most valuable case is number three. You can send it first. You can also lift a staged case back aboard and change the order when the plot looks bad.
 

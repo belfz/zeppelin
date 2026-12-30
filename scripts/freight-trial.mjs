@@ -1,3 +1,4 @@
+import { browseTo, freightOffice } from './mission-fixture.mjs'
 import { airmail } from './airmail-trial.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
@@ -353,10 +354,10 @@ async function approach(index) {
 }
 async function leg(index) {
   const name = index ? 'Return current' : 'Morning glass'
-  await action(index ? 'scene-fuse' : 'scene-quiet')
+  await browseTo(page, action, index ? 'machinery' : 'optics')
   await event(name)
   const start = Date.now()
-  await action(index ? 'machinery' : 'accept')
+  await action('accept')
   await prompt('Operate hoist')
   await press('e')
   await page.waitForSelector('#loading-desk[open]')
@@ -446,6 +447,9 @@ async function leg(index) {
   assert.ok(validTimes(receipt.timings, Math.round(receipt.seconds * 60)))
   assert.equal(receipt.passes, !index && wave ? 1 : 0)
   assert.equal(receipt.mass, index ? 2600 : 420)
+  assert.equal(state.skySeed, 7270)
+  assert.equal(receipt.scenario, index ? 'crosswind' : 'calm')
+  assert.equal(receipt.expected.parts, 0)
   assert.equal(receipt.parts, index ? 18 : 0)
   assert.equal(receipt.labour, 0)
   assert.equal(receipt.fuse, index ? 'powered' : 'healthy')
@@ -493,7 +497,7 @@ try {
   await page.goto(address)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await click('#sail')
-  await action('freight')
+  await freightOffice(page, action, drop ? 0 : 2)
   if (drop) {
     await airmail({
       page,

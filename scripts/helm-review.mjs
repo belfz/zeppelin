@@ -97,7 +97,7 @@ await review(
       // flight let the wind carry us right through a camera change.
       for (const weather of ['calm', 'crosswind']) {
         await click('#sail')
-        await action(weather)
+        await page.selectOption('#practice-wind', weather)
         await action('start')
         await check(true)
         if (weather === 'calm') {

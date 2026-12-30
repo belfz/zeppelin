@@ -57,7 +57,7 @@
   <small>00 &nbsp; Preparation</small>
   <h2>One new captain</h2>
   <p>Ask permission to take anonymous notes. Reserve 35–45 minutes. Keep this sheet out of the player’s view. Use paper or a second device during flight. The game stops when its tab is hidden.</p>
-  <p>Use a fresh profile with <b>New Game → Seeburg → Freight office → Calm</b>. Give only this goal. Let the player explore, ask for help or stop at any point.</p>
+  <p>Use a fresh profile with <b>New Game → Seeburg → Freight office</b>. Give only this goal. Let the player explore, ask for help or stop at any point.</p>
   <blockquote>“You’re in Seeburg. Deliver the survey optics to Valdora.”</blockquote>
   <div class="grid">
     <label>Build or commit<input id="build" placeholder="Build identifier" maxlength="130"></label>
@@ -109,8 +109,8 @@
 <section>
   <small>03 &nbsp; Return current</small>
   <h2>Valdora to Seeburg</h2>
-  <p>After recording the choice, offer the turbine bearings on <b>Crosswind + fuse</b>. Use the Valdora checkpoint if a different job is active. Respect a refusal. Note any setup help or changes to the preset.</p>
-  <p class="note">The fixed 2.4 m/s wind blows left on the return. The fuse opens one voyage hour after release, deferred until safe cruise. Let the player choose how to respond.</p>
+  <p>After recording the choice, offer the turbine bearings in a crosswind. Use the Valdora checkpoint if a different job is active. Respect a refusal. Note any setup help.</p>
+  <p class="note">The fixed 2.4 m/s wind blows left on the return. A fuse may blow on either trip. Let the player choose how to respond.</p>
   <div class="actions watch" id="inward"></div>
   <label>What did they think caused the drift? How did they correct it?
     <textarea id="drift"></textarea>
@@ -214,7 +214,7 @@
   function describe(r) {
     const ports = {seeburg:'Seeburg', valdora:'Valdora'}
     const jobs = {optics:'Survey optics', machinery:'Turbine bearings'}
-    const weather = {quiet:'Calm', wind:'Crosswind', fuse:'Crosswind + fuse'}
+    const weather = {calm:'Calm', crosswind:'Crosswind', quiet:'Calm', wind:'Crosswind', fuse:'Crosswind'}
     for (const [table, key] of [[ports,r.origin],[ports,r.destination],[jobs,r.key],[weather,r.scenario]])
       check(typeof key === 'string' && Object.hasOwn(table,key))
     check(r.origin !== r.destination)

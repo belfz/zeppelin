@@ -1,3 +1,4 @@
+import { browseTo, freightOffice } from './mission-fixture.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
 // Drive the same portable file as a player. Only the time supplied to
@@ -66,9 +67,10 @@ try {
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await use('#sail')
   if (mobile) await action('valdora')
-  await action('freight')
+  await freightOffice(page, action)
+  await browseTo(page, action, mobile ? 'machinery' : 'optics')
   await shot('offer')
-  await action(mobile ? 'machinery' : 'accept')
+  await action('accept')
   await use('#ladder')
   await page.waitForTimeout(760)
   await shot('hoist')
@@ -104,7 +106,15 @@ try {
   await until(31000)
   await shot('arrive')
   await use('[data-landing=pattern]')
-  await until(450, 650)
+  // The turbine order now brings a crosswind. Replot as it falls away
+  // in the lee of the airport, using the same helm control as the pilot.
+  if (mobile) {
+    for (const range of [1950, 1190, 640]) {
+      await until(range, 230)
+      await use('[data-order=plot]')
+    }
+  }
+  await until(450, 350)
   await use('[data-landing=slow]')
   const down = '[data-axis=descend]'
   const session = await page.context().newCDPSession(page)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { nav, terrain, checks, plan, advance } from './dispatch-fixture.mjs'
+import { nav, terrain, checks, plan, advance, legacyBooking } from './dispatch-fixture.mjs'
 import { dropFloor, suspend } from '../src/passage/drop/release.js'
 import { Circuits } from '../src/circuits.js'
 import { FreightRun } from '../src/passage/freight.js'
@@ -20,7 +20,7 @@ export function consignment({
 } = {}) {
   const r =
     carrier ?? new FreightRun({ from, scenario, skySeed: 1647, compression, crash, utcMs }, terrain)
-  assert.equal(r.book(key, plan), '')
+  assert.equal(legacyBooking(r, key, scenario), '')
   for (const [i, id] of r.job.manifest.entries()) {
     const pad = plan.stations[pads[i]]
     assert.equal(commitPlacement(plan, r, id, pad.id, Number(pad.depth > pad.width)), '')

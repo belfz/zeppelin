@@ -1,3 +1,4 @@
+import { freightOffice } from './mission-fixture.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
 // A round trip through two fresh file:// contexts with persistent storage
@@ -71,8 +72,7 @@ async function exportFile(name) {
 }
 try {
   await fresh()
-  await action('freight')
-  await action('scene-fuse')
+  await freightOffice(page, action, 1)
   await action('accept')
   await tap('#ladder')
   await crane(page, true).lift()

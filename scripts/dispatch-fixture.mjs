@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 import { readRelief } from '../src/passage/relief.js'
+import { agreement } from '../src/passage/accounts.js'
+import { passages } from '../src/passage/gyropilot.js'
 import { FreightRun } from '../src/passage/freight.js'
 import { holdPlan, commitPlacement } from '../src/passage/stowage.js'
 import { masts } from '../src/passage/mooring.js'
@@ -12,9 +14,21 @@ export const terrain = readRelief(gunzipSync(readFileSync('public/relief.bin')))
 export const { elevation } = terrain
 export const checks = { aboard: true, lashings: true, hatch: true }
 export const advance = (r, s, keys = {}) => r.advance(s, (dt, v) => r.step(dt, v, keys))
+
+// Replay signed orders from before forecasts belonged to missions. Keep
+// the old preset combinations in fixtures only, including the fixed fault.
+export function legacyBooking(run, key, scenario = run.scenario) {
+  const err = run.book(key, plan)
+  if (err || run.scenario === scenario) return err
+  run.scenario = scenario
+  run.weather = passages[scenario].weather
+  run.job.terms = agreement(run.job, run)
+  return ''
+}
+
 export function prepared({ from = 'seeburg', scenario = 'fuse', job = 'optics', utcMs, skySeed } = {}) {
   const run = new FreightRun({ from, scenario, utcMs, skySeed }, terrain)
-  assert.equal(run.book(job, plan), '')
+  assert.equal(legacyBooking(run, job, scenario), '')
   run.job.manifest.forEach((id, i) =>
     assert.equal(commitPlacement(plan, run, id, i ? 'S05' : 'P03', 0), ''),
   )

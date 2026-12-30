@@ -1,3 +1,4 @@
+import { freightOffice } from './mission-fixture.mjs'
 import { climb } from './departure-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
 import assert from 'node:assert/strict'
@@ -45,7 +46,7 @@ await review('delivery', async (page, out, errors) => {
   }
   await press('1')
   await page.click('#sail')
-  await action('freight')
+  await freightOffice(page, action)
   await shot('offer')
   await asset(false)
   await action('close')

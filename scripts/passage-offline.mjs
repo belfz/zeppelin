@@ -37,7 +37,7 @@ try {
       page.screenshot({ path: out + (mobile ? 'touch-' : 'desktop-') + name + '.jpg', quality: 90 })
     const read = (field) => page.locator('[data-value=' + field + ']').textContent()
     await use('#sail')
-    await use('[data-action=crosswind]')
+    await page.selectOption('#practice-wind', 'crosswind')
     if (mobile) await use('[data-action=valdora]')
     await shot('menu')
     await use('[data-action=start]')

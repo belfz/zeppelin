@@ -61,10 +61,17 @@ try {
     assert.equal(await page.textContent('#legs'), '')
   }
   await upload(sample)
-  await page.waitForFunction(() =>
-    document.querySelector('#legs').textContent.includes('Crosswind + fuse'),
-  )
+  const leg = 'Valdora → Seeburg · Turbine bearings · Crosswind'
+  await page.waitForFunction(text => document.querySelector('#legs').textContent.includes(text), leg)
+  const legacy = await page.textContent('#legs')
+  sample.state.receipts[0].scenario = 'calm'
+  sample.state.receipts[1].scenario = 'crosswind'
+  await upload({ ...sample, state: { receipts: [] } })
+  await page.waitForSelector('#result.warning')
+  await upload(sample)
+  await page.waitForFunction(text => document.querySelector('#legs').textContent.includes(text), leg)
   const copy = await page.textContent('#legs')
+  assert.equal(copy, legacy)
   assert.match(copy, /Seeburg → Valdora · Survey optics · Calm/)
   assert.match(copy, /Valdora → Seeburg · Turbine bearings/)
   assert.match(copy, /On foot beyond bridge/)

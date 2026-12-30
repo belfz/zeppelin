@@ -1,87 +1,25 @@
 import { earned } from './drop/release.js'
 import { infringement } from './drop/station.js'
 import { marketButton } from './market.js'
-import { estimate, tariff } from './accounts.js'
+import { tariff } from './accounts.js'
+import { missionDesk } from './missions.js'
 import './accounts.css'
 import { passages } from './gyropilot.js'
 import { clockTime, distance, duration, marks } from './readings.js'
 import { button, map } from './book.js'
-import { outposts, rigMass, fieldBrief } from './drop/outposts.js'
-import { quotation, stowageProblem } from './logistics.js'
+import { outposts, fieldBrief } from './drop/outposts.js'
+import { stowageProblem } from './logistics.js'
 import { ports, tick } from './route.js'
 import { masts } from './mooring.js'
 import { breakdown } from './journey.js'
 
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 
-function bid(trip, key) {
-  const q = quotation(key, trip.port)
-  const cost = estimate(q, trip.scenario)
-  const light = key === 'optics'
-  return `<article class="bid">
-     <small>${q.client}</small>
-     <strong>${q.title}</strong>
-     <div><b>${marks(q.fee)} fee</b><span>${kg(q.mass)}</span></div>
-     <p>${q.instructions}</p>
-     <dl class="quote">
-       ${q.bonus ? '<dt>Matched pair</dt><dd>+' + marks(q.bonus) + '</dd>' : ''}
-       <dt>Fuel · ${kg(cost.kg)}</dt><dd>${marks(-cost.fuel)}</dd>
-       ${cost.parts ? '<dt>Replacement fuse</dt><dd>' + marks(-cost.parts) + '</dd>' : ''}
-       <dt>Est. net</dt><dd>${marks(cost.net)}</dd>
-     </dl>
-     ${button(light ? 'accept' : 'machinery', light ? 'Take optics' : 'Take bearings', light ? 'gold' : '')}
-  </article>`
-}
-
-function orders(trip, key) {
-  const tab = (id, title) => button('list-' + id, title, (key || 'mast') === id ? 'chosen' : '')
-  const tabs = `<div class="selector order-tabs" role="group" aria-label="Delivery">
-      ${tab('mast', 'Mast freight')}${Object.values(outposts)
-        .map((o) =>
-          tab(
-            o.key,
-            o.key === 'valley' ? 'Drop · Valley' : o.key === 'alpine' ? 'Drop · Post' : 'Drop · Clinic',
-          ),
-        )
-        .join('')}
-    </div>`
-  if (!key) return tabs + `<div class="bids">${bid(trip, 'optics')}${bid(trip, 'machinery')}</div>`
-  const q = quotation(key, trip.port)
-  const s = q.site
-  const cost = estimate(q, trip.scenario)
-  return (
-    tabs +
-    `<article class="bid airbill">
-    <section>
-      <small>${s.grade} · ${s.name} &nbsp; / &nbsp; ${Math.round(s.distance / 1000)} km</small>
-      <strong>${q.title}</strong>
-      <p>${q.client} · ${s.advice}</p>
-      <dl class="quote">
-        <dt>Approach</dt><dd>${Math.round(s.bearing)}° · ${s.radius} m radius</dd>
-        <dt>Altitude</dt><dd>${s.low}–${s.high} m ASL</dd>
-        <dt>Wind from ${s.from}°</dt><dd>${s.wind} m/s · gusts to ${s.gust}</dd>
-        <dt>Return to</dt><dd>Any airport</dd>
-      </dl>
-      <p>Hold S04 inside both limits until each canopy opens. Get paid for successes after the last drop.</p>
-    </section>
-    <section>
-      <small>3 parachute cases · ${kg(q.mass)}</small>
-      <strong>${marks(q.fee)} maximum</strong>
-      <dl class="quote">
-      ${q.lots.map((l, i) => `<dt><i style="--cloth:#${l.rig.colour.toString(16)}"></i> ${i + 1} · ${kg(l.mass)}</dt><dd>${marks(l.fee)}</dd>`).join('')}
-        <dt>Guaranteed</dt><dd>0 ℳ</dd>
-      </dl>
-      <p>${kg(rigMass)} of rigging per case. Est. net ${marks(cost.net)} for all three if you land at ${ports[q.destination].name}.</p>
-      ${button('consign', 'Load at S04 &nbsp; →', 'gold')}
-    </section>
-  </article>`
-  )
-}
-export function dispatchPage(trip, key = null) {
+export function dispatchPage(trip) {
   const request = trip.job
   const port = masts[trip.port]
   const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
-    <div class="dispatch-title"><h2>Freight for ${request?.site?.name || outposts[key]?.site.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong>${marketButton}</div>`
+    <div class="dispatch-title"><h2>Freight for ${request?.site?.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong>${marketButton}</div>`
   const inspect =
     button('close', 'Inspect port') +
     (!trip.sealed ? button('apron', 'Walk outside') : '') +
@@ -90,21 +28,13 @@ export function dispatchPage(trip, key = null) {
   if (!request)
     return (
       header +
-      map +
+      missionDesk +
       `
-    <p class="terms">${key ? 'Drop over the marked field · Return to any airport' : '300 km via Silver Pass'} · Load at S04 · No deposit or deadline</p>
-    <div class="selector scenario" role="group" aria-label="Passage conditions">
-      ${Object.entries(passages)
-        .map(([key, option]) =>
-          button('scene-' + key, option.name, key === trip.scenario ? 'chosen' : ''),
-        )
-        .join('')}
-    </div>
-    ${orders(trip, key)}
+    <div class="dispatch-bottom">
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
-      <p>Parachute fees are paid together when the last canopy clears. An early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ. There are no penalties. Fuel estimates use the selected wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
+      <p>Parachute fees are paid together when the last canopy clears. An early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ. There are no penalties. Fuel estimates use the route wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
-    <div class="foot">${inspect}</div>`
+    <div class="foot">${inspect}</div></div>`
     )
   const problem = stowageProblem(trip)
   const stage =
@@ -145,6 +75,7 @@ function comparison(r) {
     )
   if (r.labour) lines.push('The yard finished the repair.')
   if (r.parts < r.expected.parts) lines.push('No replacement fuse needed.')
+  if (r.parts > r.expected.parts) lines.push('The gyropilot needed a new fuse.')
   if (r.relief) lines.push('The yard covered the shortfall. No debt remains.')
   const preface =
     delta === 0

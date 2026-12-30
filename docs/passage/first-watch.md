@@ -12,7 +12,7 @@ For an offline session, the standard-library script `python3 scripts/playtest-pa
 
 1. Use a fresh browser profile so nobody's saves are replaced. In the extracted trial pack open `Aurelia.html`. From a checkout, use `dist/Aurelia.html` after `npm run build` or the served build. Keep the game tab visible. Switching tabs pauses the simulation.
 2. Open the [observer’s notebook](first-watch.html) on a second device or use paper. The standalone HTML also works offline. Leave the captain’s guide, timing results and notebook out of the player's view.
-3. Choose **New Game → Seeburg → Freight office → Calm**. Leave the survey optics order visible and unsigned. Let the player have the controls.
+3. Choose **New Game → Seeburg → Freight office**. Leave the survey optics order visible and unsigned. Let the player have the controls.
 
 Give only this goal.
 
@@ -24,7 +24,7 @@ Give only this goal.
 
 **At the desk** · Stay quiet while they read the receipt and decide what to do. Do they understand the expenses? Did they buy the trim assist? Did they accept another order on their own? Record the sequence *before* mentioning the purchase or return flight. Looking through the freight list does not count as taking work. If they stop, respect that choice.
 
-**Return current** · Once the choice is recorded, offer to try the turbine bearings from Valdora with **Crosswind + fuse**. If they accepted a different job, offer to keep it in the voyage slot and reopen the Valdora checkpoint. Record what you changed. Observe how they interpret drift, notice the alarm, locate the circuit and respond. Flying manually is a valid choice. Keep any separate invitation to try a missed approach until after these trips.
+**Return current** · Once the choice is recorded, offer to try the turbine bearings from Valdora in a crosswind. If they accepted a different job, offer to keep it in the voyage slot and reopen the Valdora checkpoint. Record what you changed. Observe how they interpret drift. If a fuse blows on either leg, watch how they notice the alarm, locate the circuit and respond. Flying manually is a valid choice. Keep any separate invitation to try a missed approach until after these trips.
 
 ## Debrief
 

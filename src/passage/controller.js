@@ -10,7 +10,7 @@ import { binnacle } from './drop/binnacle.js'
 import { fitted, lockOf } from './drop/boreas.js'
 import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
-import { changePassage } from './gyropilot.js'
+import { missionStack } from './missions.js'
 import { watchLoads } from './drop/watch.js'
 import { cargoSound } from './drop/audio.js'
 import { fallingLoads } from './drop/flight-art.js'
@@ -25,8 +25,6 @@ import { prepareImpact } from './impact-audio.js'
 import { approachDisplay, landingKeys } from './approach-display.js'
 import { FreightRun, castTime } from './freight.js'
 import { inbound } from './drop/inbound.js'
-import { outposts } from './drop/outposts.js'
-import { quotation } from './logistics.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
 import { settle, surrender, recover } from './settlement.js'
 import { ports, voyageRates } from './route.js'
@@ -144,7 +142,7 @@ export function passageControl({
   const beacon = approachDisplay(dock, command, touch)
   const shot = incident({ ambience, controls, touch, skip: skipImpact })
   let lastSave
-  let listing = null
+  const missions = missionStack(book, audio)
   let trip, relief, terrain, chart, table, page, preview, message, until, lastChart, loading
   const panel = serviceStation({
     world,
@@ -239,7 +237,7 @@ export function passageControl({
       files: files.render,
       load: files.confirm,
       leaving: files.leaving,
-      dispatch: (r) => dispatchPage(r, listing),
+      dispatch: dispatchPage,
       market: marketPage,
       chart: chartPage,
       pause: trip?.impact ? impactSheet : pausePage,
@@ -265,13 +263,18 @@ export function passageControl({
       const id = previousPage === 'files' ? 'files' : previousPage === next ? previousAction : 'import'
       book.querySelector('[data-action="' + id + '"]')?.focus()
     }
+    if (next === 'dispatch' && !trip.job) {
+      missions.display(trip, chart)
+      book.querySelector('[data-action=next]').focus({ preventScroll: true })
+      return
+    }
     const canvas = book.querySelector('canvas.strip')
     if (canvas)
       chart?.(
         canvas,
         next === 'practice' ? null : trip?.ship,
         next === 'chart' ? trip.fix.ground : null,
-        trip?.job?.site || (next === 'dispatch' && listing ? quotation(listing, trip.port).site : null),
+        trip?.job?.site,
         trip?.returnPort,
       )
     if (next === 'chart') {
@@ -306,7 +309,7 @@ export function passageControl({
       if (origin.looking) walk.lookAround({ afterEscape: key === 'Escape' })
       return
     }
-    // Refresh the account while preserving the office tab, open terms
+    // Refresh the account while preserving the mission sheet, open terms
     // or passage log, reading position and original keyboard control.
     show(origin.page)
     if (origin.expanded) book.querySelector('details').open = true
@@ -368,6 +371,8 @@ export function passageControl({
   }
   function begin(freight = false, saved = null, practice = patch) {
     if (!relief) return
+    const nextTrip = saved?.trip ||
+      (freight ? new FreightRun({ from: patch.from }, relief) : new Crossing(practice, relief))
     if (!trip) play()
     clearIncident()
     standDown()
@@ -378,8 +383,8 @@ export function passageControl({
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
     panel.mount(freight)
-    listing = null
-    trip = saved?.trip || (freight ? new FreightRun(patch, relief) : new Crossing(practice, relief))
+    missions.reset()
+    trip = nextTrip
     const moored = !!trip.port && !trip.sealed
     gearArt.dock(moored || !!trip.delivery)
     access.delivery(!!trip.delivery)
@@ -549,6 +554,10 @@ export function passageControl({
     cancel()
   }
   book.onchange = (e) => {
+    if (page === 'practice' && e.target.id === 'practice-wind') {
+      patch.weather = e.target.value
+      return
+    }
     if (page !== 'pause' || e.target.name !== 'pace') return
     trip.setCompression(Number(e.target.value))
     print($('#pace-detail'), paceDetail(trip))
@@ -584,7 +593,16 @@ export function passageControl({
     if (page === 'leaving' && action === 'discard') return exit()
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
-    if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
+    if (page === 'dispatch' && !trip.job) {
+      if (missions.browse(action, trip, chart)) return
+      if (action === 'accept' && control.dataset.mission === missions.key) {
+        files.firstPort()
+        const reason = trip.book(missions.key, world.freightArt.plan)
+        if (reason) return report(reason)
+        missions.reset()
+        return hatch()
+      }
+    }
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'pause' || action === 'abandon') return show(action)
     if (action === 'recover') {
@@ -608,10 +626,6 @@ export function passageControl({
       files.checkpoint()
       return show('dispatch')
     }
-    if (action.startsWith('list-') && !trip.job) {
-      listing = Object.hasOwn(outposts, action.slice(5)) ? action.slice(5) : null
-      return show('dispatch')
-    }
     if (page === 'chart' && action.startsWith('port-') && trip.selectPort(action.slice(5))) {
       show('chart')
       book.querySelector('.port-options [aria-pressed=true]')?.focus({ preventScroll: true })
@@ -620,16 +634,6 @@ export function passageControl({
     if (action === 'target' && trip.delivery) {
       trip.toggleTarget()
       return show('chart')
-    }
-    if (action === 'accept' || action === 'machinery' || (action === 'consign' && listing)) {
-      files.firstPort()
-      const reason = trip.book(
-        action === 'consign' ? listing : action === 'accept' ? 'optics' : 'machinery',
-        world.freightArt.plan,
-      )
-      if (reason) return report(reason)
-      listing = null
-      return hatch()
     }
     if (action === 'apron' && trip?.phase === 'berth' && nav.access.field) {
       fold()
@@ -648,7 +652,6 @@ export function passageControl({
       return command('plot')
     }
     if (Object.hasOwn(ports, action)) patch.from = action
-    if (action === 'calm' || action === 'crosswind') patch.weather = action
     show('practice')
   }
   async function latestSave() {
@@ -716,6 +719,7 @@ export function passageControl({
       return true
     }
     if (book.open) {
+      if (page === 'dispatch' && !trip.job) missions.keydown(event)
       if (!event.repeat && page === 'chart') {
         const name = { KeyC: 'plot', KeyH: event.shiftKey ? null : 'bridge', KeyI: 'find-board' }[code]
         const button = name && book.querySelector('[data-action="' + name + '"]')

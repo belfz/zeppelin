@@ -1,3 +1,5 @@
+import { sample } from './seed.js'
+
 // A voyage carries one seed. Indexing the sequence by local night also
 // works when a captain jumps over days or scrubs the Sandbox clock back.
 export const defaultChance = 35
@@ -25,13 +27,8 @@ export function nightOf({ utcMs, observer }) {
 // A repeatable 32-bit mixer. Separate samples for selection and appearance
 // keep faint, active and quiet nights equally likely at every threshold.
 export function nightPattern(seed, night) {
-  function sample(channel) {
-    let v = seed ^ Math.imul(night, 0x9e3779b1) ^ Math.imul(channel, 0x6d2b79f5)
-    v = Math.imul(v ^ (v >>> 16), 0x7feb352d)
-    v = Math.imul(v ^ (v >>> 15), 0x846ca68b)
-    return ((v ^ (v >>> 16)) >>> 0) / 0x100000000
-  }
-  return { draw: sample(1), shape: sample(2), phase: sample(3), vigour: sample(4) }
+  const draw = (channel) => sample(seed, night, channel)
+  return { draw: draw(1), shape: draw(2), phase: draw(3), vigour: draw(4) }
 }
 
 function ease(x) {

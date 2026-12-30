@@ -1,3 +1,4 @@
+import { browseTo } from './mission-fixture.mjs'
 import assert from 'node:assert/strict'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
@@ -56,11 +57,10 @@ export async function airmail({
   const begin = Date.now()
   const h = crane(page),
     pads = ['P03', 'S05', 'P06']
-  await action('scene-quiet')
-  await action('list-valley')
+  await browseTo(page, action, 'valley')
   await event('Booking and loading')
   await shot('quote')
-  await action('consign')
+  await action('accept')
   await prompt('Operate hoist')
   await press('e')
   await wait('#loading-desk[open]')

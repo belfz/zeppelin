@@ -2,7 +2,7 @@ import { flyDeparture } from './departure-fixture.mjs'
 // Endurance check. Keep one account, the same ship and a continuous UTC
 // through repeated crossings. All steering goes through the normal axes.
 import assert from 'node:assert/strict'
-import { advance, checks, elevation, manualApproach, nav, plan } from './dispatch-fixture.mjs'
+import { advance, checks, elevation, legacyBooking, manualApproach, nav, plan } from './dispatch-fixture.mjs'
 import { Circuits } from '../src/circuits.js'
 import { FreightRun } from '../src/passage/freight.js'
 import { changePassage, service } from '../src/passage/gyropilot.js'
@@ -38,7 +38,7 @@ for (let i = 0; i < 10; i++) {
   if (i === 4) {
     // Drop a job after we have earned money and bought the equipment.
     // A retry can leave gaps between invoice numbers, never phantom fees.
-    assert.equal(run.book('optics', plan), '')
+    assert.equal(legacyBooking(run, 'optics'), '')
     assert.equal(commitPlacement(plan, run, run.freight[0].id, 'P03', 0), '')
     run.helm = run.sealed = true
     assert.equal(run.leave(checks), '')
@@ -47,7 +47,7 @@ for (let i = 0; i < 10; i++) {
     reload('port')
   }
   const heavy = i % 4 === 1 || i % 4 === 2
-  assert.equal(run.book(heavy ? 'machinery' : 'optics', plan), '')
+  assert.equal(legacyBooking(run, heavy ? 'machinery' : 'optics'), '')
   const id = run.job.id
   for (const lot of run.job.manifest) {
     const suggested = advice(plan, run, lot, i % 2)?.best

@@ -67,7 +67,8 @@ await review(
     await wait('isolated')
     await shot('open')
     await bridge()
-    await advance(13)
+    // Allow the balanced machinery load to drift with the holds released.
+    await advance(30)
     await visit()
     assert.equal((await part()).state, 'isolated')
     await use()

@@ -1,3 +1,4 @@
+import { browseTo } from './mission-fixture.mjs'
 import assert from 'node:assert/strict'
 import { crane } from './crane-fixture.mjs'
 import { review } from './review.mjs'
@@ -29,8 +30,8 @@ await review(
       assert.match(await page.innerText('.plate[data-state=installed]'), /Trim assist/)
       await action('close')
       await action('dispatch')
-      await action('scene-fuse')
-      await action('machinery')
+      await browseTo(page, action, 'machinery')
+      await action('accept')
       await use()
       await shot('assisted')
       const { raise, travel, turn, lower } = crane(page, touch, advance)

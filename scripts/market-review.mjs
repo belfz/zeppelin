@@ -1,5 +1,6 @@
 // Both shipping entry points, with normal import, purchase and Continue
 // controls. No debugging API or changes to the captain's account.
+import { browseTo } from './mission-fixture.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -112,7 +113,7 @@ async function exercise(offline) {
     await boot()
     await load(seeburg)
     await wait('.dispatch-title')
-    await action('list-alpine')
+    await browseTo(page, action, 'alpine')
     const office = await page.textContent('.dispatch-title h2')
     await page.focus('[data-action=market]')
     await press('Enter')

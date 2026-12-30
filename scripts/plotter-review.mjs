@@ -20,7 +20,7 @@ await review(
     await click('nav button[data-mode="exterior"]')
     await click('#sail')
     if (touch) await action('valdora')
-    await action('crosswind')
+    await page.selectOption('#practice-wind', 'crosswind')
     await action('start')
     assert.notEqual(await texture(), original)
     await advance(230)

@@ -1,3 +1,4 @@
+import { browseTo } from './mission-fixture.mjs'
 import { climb } from './departure-fixture.mjs'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
@@ -34,8 +35,8 @@ await review('saves', async (page, out, errors) => {
     assert.equal((await record('port')).state.balance, 62)
     await action('close')
     await action('dispatch')
-    await action('scene-fuse')
-    await action('machinery')
+    await browseTo(page, action, 'machinery')
+    await action('accept')
     await use()
     await lift('P03')
     await load('close')

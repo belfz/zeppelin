@@ -1,8 +1,8 @@
 # The gyropilot bell
 
-In the freight office choose **Crosswind + fuse** before signing. **Calm** and **Crosswind** have no scheduled faults. Airborne practice also stays quiet.
+Each new freight order has a one-in-four chance of a gyropilot fuse failure. It can happen on a calm run, in a crosswind or on a parachute job. Airborne practice stays quiet.
 
-Use the departure guide in [Mooring and delivery](delivery.md). Take a walk in the lounge a few minutes after release. Listen for a short rattling bell, quite different from the two slow approach chimes. Watch for the amber **Gyropilot fuse** warning and the lamp over the rudder wheel. They work with the sound off. **N** or **Silence bell** acknowledges the warning. The lamp stays amber.
+For a guaranteed drill, import [05 · Lounge](bookmarks/05-lounge.json) from **Load Game**. Listen for a short rattling bell, quite different from the two slow approach chimes. Watch for the amber **Gyropilot fuse** warning and the lamp over the rudder wheel. They work with the sound off. **N** or **Silence bell** acknowledges the warning. The lamp stays amber.
 
 ![A warning reaches the lounge](service-bell.jpg)
 
@@ -24,8 +24,11 @@ You can aim at the part itself. Trying the wrong one explains the interlock. Wal
 
 ## Reproduce the test
 
-The fuse opens after one **voyage** hour from release, once safely in cruise. On the fixture this is a little over four real minutes after undocking. A ship close to terrain or the chart edge, turning hard, low, slow or near either mast defers the fault. The bell repeats every fifteen **real** seconds until acknowledged. The isolator, fuse and closing stroke take about 0.73, 2.08 and 0.83 real seconds respectively. Pausing freezes all three.
+A new order that draws a fault schedules it 45–90 **voyage** minutes after undocking. It waits for open cruise, clear of the masts, drop field and chart edge. Flying low, turning hard or moving slowly also postpones it. A short trip can finish before the fault occurs. Each order has at most one failure. Saving and reopening the voyage preserves the outcome and time.
 
+Previously signed orders keep their weather and service terms. The lounge practice file still uses its original one-hour fault. The bell repeats every fifteen **real** seconds until acknowledged. The isolator, fuse and closing stroke take about 0.73, 2.08 and 0.83 real seconds respectively. Pausing freezes all three.
+
+- `node scripts/mission-test.mjs` checks both airports, fuse timing across 10,000 seeds, deferral near the field, replay after saving, and actual repair bills.
 - `npm test` checks the same trigger at 20, 30, 60 and 144 frames per second, pause, unpowered and powered approaches, invalid actions, single spare consumption, both manual arrivals and a quiet passage.
 - `node scripts/gyro-review.mjs` leaves the bridge, trips the fuse in the lounge, counts bell strikes on the Web Audio graph, tries a live socket, interrupts and resumes work, checks the forward lighting circuit and traverses the aisle. Add `--touch` for the muted tap repair. Both advance the test clock between events and run the actual repair at human speed.
 - The period panel is a local assembly over the shared Blender model. The same traveller can use the service switches and ladder in inspection without the freight hardware. Pirate alerts are separate from the freight game.
