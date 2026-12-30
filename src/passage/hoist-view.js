@@ -15,7 +15,17 @@ export function loadingProblem(trip) {
   return stowageProblem(trip)
 }
 
-export function cargoStation({ world, walk, ambience, audio, touch, helm, release, pauseClock }) {
+export function cargoStation({
+  world,
+  walk,
+  ambience,
+  audio,
+  touch,
+  helm,
+  release,
+  pauseClock,
+  openSaves,
+}) {
   const {
     freightArt: { plan },
     nav,
@@ -251,11 +261,30 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
   }
   function use(code) {
     if (!h) return
+    const canExit = h.airborne && h.stage === 'idle' && !h.attached && !h.pending && !h.door
+    if (code === 'files' && h.run.paused && canExit) {
+      ui.pause(false)
+      close()
+      if (!h) openSaves()
+      return
+    }
     if (['pause', 'resume'].includes(code) || (h.run.paused && code === 'close')) {
       input.clear()
       drive(null)
       h.stop()
       pauseClock(!h.run.paused)
+      const note = $('.crane-pause p')
+      note.hidden = !h.airborne
+      button('files').hidden = !canExit
+      if (h.airborne)
+        print(
+          note,
+          canExit
+            ? 'You can save here and resume on foot beside S04.'
+            : h.attached
+              ? 'Finish the lift or press Esc after resuming to return the case. Then pause to save.'
+              : 'Resume and wait for the canopy to open and the hook to return. Then pause to save.',
+        )
       ui.pause(h.run.paused)
       return
     }

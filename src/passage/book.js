@@ -1,3 +1,5 @@
+import { earned, remaining } from './drop/release.js'
+import { infringement } from './drop/station.js'
 import { chartWatch } from './pilotage.js'
 import { flow, fuelCharge } from './accounts.js'
 import { clockTime, degrees, distance, duration, kmh, print, side, paceReading } from './readings.js'
@@ -32,6 +34,23 @@ export function training({ from, weather }, routes) {
       ${button('start', 'Airborne practice')}
       ${button('freight', routes ? 'New freight log &nbsp; →' : 'Freight office &nbsp; →', 'gold')}</div>`
 }
+function airbill(trip) {
+  const job = trip.job
+  const lines = trip.freight.map((f, i) => {
+    const text = f.drop ? (f.drop.failure ? infringement(f.drop.failure) : 'Delivered') : f.bay || 'Quay'
+    const amount = f.drop?.failure ? 0 : job.lots[i].fee
+    return `<li class="${f.location}"><b>${i + 1}</b><span>${text}</span><strong>${amount} ℳ</strong></li>`
+  })
+  return `<div class="drop-tally">
+    <strong>${job.id} · ${job.site.name}</strong><b>${earned(trip)} ℳ due at ${ports[job.destination].name}</b>
+    <ol>${lines.join('')}</ol></div>`
+}
+function routing(trip) {
+  const count = remaining(trip).length
+  if (!count) return 'All cases released. Take the line at the mast to collect your fees.'
+  return 'You can return to the field until you take the line. Undropped cargo goes back to the yard for 0 ℳ.'
+}
+
 export function chartPage(trip) {
   return `
     <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind passage'}</div>
@@ -39,10 +58,10 @@ export function chartPage(trip) {
     ${map}
     <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
     <div class="numbers" id="chart-fix"></div>
-    ${trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
-    <p class="chart-key">The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind. Travel continues while the chart is open.</p>
+    ${trip.delivery ? airbill(trip) : trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
+    <p class="chart-key">${trip.delivery ? routing(trip) : 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'} Travel continues while the chart is open.</p>
     <div class="foot">${button('close', 'Fold chart')}
-      ${trip.delivery ? button('target', 'Plot ' + (trip.dropTarget ? ports[trip.to].name + ' mast' : trip.job.site.name)) : ''}
+      ${trip.delivery && trip.phase === 'cruise' && remaining(trip).length ? button('target', 'Plot ' + (trip.dropTarget ? ports[trip.to].name + ' mast' : trip.job.site.name)) : ''}
       ${button('find-board', 'Forward service &nbsp; I')}
       ${button('plot', 'Set heading &nbsp; C', 'gold')}
       ${button('bridge', 'Take the helm &nbsp; H', 'gold')}</div>`
@@ -169,6 +188,7 @@ export function pausePage(trip) {
     ${map}
     <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
     ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
+    ${trip.delivery && !trip.port && !trip.impact ? airbill(trip) : ''}
     ${retry && end ? '<p>Return to the departure mast for a fresh order and full tanks at no charge.</p>' : ''}
     ${
       end

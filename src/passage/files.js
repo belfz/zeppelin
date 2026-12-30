@@ -1,3 +1,4 @@
+import { earned, remaining } from './drop/release.js'
 import { cannotSave, fileLimit } from './snapshot.js'
 import { caption, download, stamp } from '../save-file.js'
 import { archive } from './storage.js'
@@ -11,12 +12,14 @@ function description(r) {
     ? ports[r.port].name + ' · Moored'
     : r.fix.destination.name + ' · ' + distance(r.fix.range) + ' left'
   const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
+  const due =
+    r.delivery && !r.port ? ' · ' + earned(r) + ' ℳ due · ' + remaining(r).length + ' aboard' : ''
   const status = !r.ship.gyro ? ' · Gyropilot off' : ''
   const fitted = r.upgrades.trim ? ' · Trim assist' : ''
   const date = new Date(r.clock.utcMs).toISOString().slice(0, 10)
   return `<strong>${loc}</strong>
     <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${fitted}</p>
-    <p>${goods}${status}</p>`
+    <p>${goods}${due}${status}</p>`
 }
 function line({ id, trip, session, invalid, slot, savedAt }) {
   const title =

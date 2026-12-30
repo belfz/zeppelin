@@ -53,7 +53,9 @@ export function invoice(run, accepted) {
   const complete = count === job.lots.length
   const kg = Math.round(fuel - run.fuel)
   const bunker = fuelCharge(kg, rates)
-  const fee = Math.round((job.fee * count) / job.lots.length)
+  const fee = job.site
+    ? job.lots.reduce((sum, lot, i) => sum + (accepted.includes(job.manifest[i]) ? lot.fee : 0), 0)
+    : Math.round((job.fee * count) / job.lots.length)
   const bonus = complete ? job.bonus : 0
   const yard = !['healthy', 'powered'].includes(part.state)
   // A replacement fitted but not yet energized still needs only one

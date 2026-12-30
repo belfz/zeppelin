@@ -1,3 +1,5 @@
+import { earned } from './drop/release.js'
+import { infringement } from './drop/station.js'
 import { shop } from './outfitter.js'
 import { estimate, tariff } from './accounts.js'
 import './accounts.css'
@@ -101,7 +103,7 @@ export function dispatchPage(trip, key = null) {
     </div>
     ${orders(trip, key)}
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
-      <p>Each delivered case earns its share of the fee. The complete pair adds 60 ℳ. No penalties. Fuel estimates use the selected wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
+      <p>Each delivered case earns its share of the fee. The complete pair of turbine bearings adds 60 ℳ. There are no penalties. Fuel estimates use the selected wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
     <div class="foot">${inspect}${shop(trip)}</div>`
     )
@@ -133,6 +135,7 @@ function comparison(r) {
   const lines = []
   if (!r.complete && !outposts[r.key])
     lines.push('Only the delivered case earned its share. No pair bonus.')
+  if (r.cases && !r.complete) lines.push('Lost and returned cases earn zero. No penalty applies.')
   const kgDiff = r.kg - r.expected.kg
   if (kgDiff !== 0)
     lines.push(
@@ -154,10 +157,11 @@ function comparison(r) {
         ' estimate.'
   return [preface, ...lines].join(' ')
 }
-function logEntries(r) {
+function logEntries(r, extra = '') {
   if (!r.timings) return ''
   return `<details class="terms journey">
-    <summary>Passage log · ${passages[r.scenario].name}</summary>
+    <summary>Passage log · ${passages[r.scenario].name}${extra ? ' · ' + distance(r.metres) + ' · ' + duration(r.seconds) : ''}</summary>
+    ${extra}
     <p>Released ${clockTime(r.departed)} · Secured ${clockTime(r.captured)} UTC</p>
     <dl>${breakdown(r.timings)
       .map(([label, seconds]) => `<dt>${label}</dt><dd>${duration(seconds)}</dd>`)
@@ -165,20 +169,39 @@ function logEntries(r) {
     <p>Active time from acceptance to payment. Approach starts at the 35 km signal. Off helm covers time in flight, including orbit and cutaway.</p>
     </details>`
 }
+function caseTable(cases) {
+  return `<thead><tr><th>Case &amp; outcome</th><th>Agreed</th><th>Earned</th></tr></thead>
+  <tbody>${cases
+    .map((c) => {
+      const reason = c.failure
+        ? 'Lost · ' + infringement(c.failure)
+        : c.state === 'returned'
+          ? 'Returned to yard'
+          : 'Delivered'
+      return `<tr class="slip-case ${c.state}"><th>${c.id} &nbsp; ${reason}</th><td>${marks(c.quoted)}</td><td>${marks(c.earned)}</td></tr>`
+    })
+    .join('')}</tbody>`
+}
 export function receiptPage(trip) {
   const r = trip.receipts.at(-1)
   const destination = ports[r.destination].name
+  const numbers = `<div class="numbers">
+     <div><small>Distance</small><strong>${distance(r.metres)}</strong></div>
+     <div><small>Elapsed</small><strong>${duration(r.seconds)}</strong></div>
+     <div><small>Off helm</small><strong>${duration(r.timings ? r.timings.offHelm * tick : r.away)}</strong></div>
+     <div><small>Go-arounds</small><strong>${r.passes}</strong></div>
+    </div>`
   const row = (name, amt, style = '') =>
-    `<tr class="${style}"><th>${name}</th><td>${marks(amt)}</td></tr>`
+    `<tr class="${style}"><th colspan="${r.cases ? 2 : 1}">${name}</th><td>${marks(amt)}</td></tr>`
   return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${clockTime(r.utc)} UTC</div>
     <h2>${r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${destination}</small>
         <strong>${r.title}</strong></div>
-      <i class="stamp">PAID</i>
-      <span>Discharged ${kg(r.mass)} &nbsp; · &nbsp; ${r.manifest.join(' &nbsp; · &nbsp; ')}</span>
-      <table class="invoice"><tbody>
-        ${row(outposts[r.key] ? 'Parachute fees' : r.complete ? 'Freight fee' : 'One of two cases', r.fee)}
+      <i class="stamp">${r.cases && !r.fee ? 'CLOSED' : 'PAID'}</i>
+      <span>${r.cases ? outposts[r.key].site.name + ' · ' + r.manifest.length + ' of ' + r.cases.length + ' delivered · ' + kg(r.mass) : 'Discharged ' + kg(r.mass) + ' &nbsp; · &nbsp; ' + r.manifest.join(' &nbsp; · &nbsp; ')}</span>
+      <table class="invoice">${r.cases ? caseTable(r.cases) : ''}<tbody>
+        ${r.cases ? row('Gross parachute fees', r.fee, 'gross') : row(r.complete ? 'Freight fee' : 'One of two cases', r.fee)}
         ${r.bonus ? row('Matched pair bonus', r.bonus) : ''}
         ${row('Fuel · ' + kg(r.kg) + ' at ' + r.rates.fuelPer100 + ' ℳ / 100 kg', -r.bunker)}
         ${r.parts ? row(r.sparesUsed ? 'Replenish spare fuse' : 'New fuse', -r.parts) : ''}
@@ -190,14 +213,8 @@ export function receiptPage(trip) {
       </tbody></table>
       <div class="difference">${comparison(r)}</div>
     </article>
-    <div class="numbers">
-     <div><small>Distance</small><strong>${distance(r.metres)}</strong></div>
-     <div><small>Elapsed</small><strong>${duration(r.seconds)}</strong></div>
-     <div><small>Off helm</small><strong>${duration(r.timings ? r.timings.offHelm * tick : r.away)}</strong></div>
-     <div><small>Go-arounds</small><strong>${r.passes}</strong></div>
-    </div>
-    ${logEntries(r)}
-    <p>Hold clear · Tanks full · One spare fuse</p>
+    ${r.cases && r.timings ? logEntries(r, numbers) : numbers + logEntries(r)}
+    <p class="yard-ready">Hold clear · Tanks full · One spare fuse</p>
     <div class="foot">${button('close', 'Stay in port')}${!trip.sealed ? button('apron', 'Walk outside') : ''}
       ${!trip.job ? shop(trip) : ''}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }
@@ -205,6 +222,7 @@ export function abandonPage(trip) {
   return `<div class="overline">Alpine Express · ${trip.job.id}</div>
     <h2>Return to ${ports[trip.from].name}?</h2>
     <p>Release this order and start again at the departure mast. No fee or costs will be booked. Your ${marks(trip.balance)} and equipment will stay aboard.</p>
+    ${trip.delivery && earned(trip) ? '<p>You will forfeit ' + marks(earned(trip)) + ' in unpaid fees. Take the line at ' + ports[trip.to].name + ' instead to collect them.</p>' : ''}
     <div class="foot">${button('pause', 'Keep order')}${button('recover', 'Release order and return', 'gold')}</div>`
 }
 export function refusedPage() {

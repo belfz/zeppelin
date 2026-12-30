@@ -76,13 +76,11 @@ export function reserve(run, key, plan) {
   return ''
 }
 
-export function matches(job, item, index) {
+export function matchesLot(job, item, index) {
   const lot = job.lots[index]
   return (
     !!lot &&
     item.id === job.manifest[index] &&
-    item.bay &&
-    item.location === 'secured' &&
     item.destination === job.destination &&
     item.asset === lot.asset &&
     item.mass === lot.mass &&
@@ -90,6 +88,9 @@ export function matches(job, item, index) {
     item.rig?.height === lot.rig?.height &&
     item.rig?.colour === lot.rig?.colour
   )
+}
+export function matches(job, item, index) {
+  return !!item.bay && item.location === 'secured' && matchesLot(job, item, index)
 }
 export function stowageProblem(run) {
   const { job, freight } = run
