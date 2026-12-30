@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
-import { aglReading, altitudeASL } from '../src/passage/readings.js'
+import { aglReading, altitudeASL, degrees, kmh, side } from '../src/passage/readings.js'
 import { storageKey } from '../src/passage/storage.js'
 
 const touch = process.argv.includes('--touch')
@@ -12,14 +12,26 @@ await review(
     const { click, press, shot, action, advance, closer, stop } = await captain(page, out, errors, touch)
     const flip = () => click('[data-order=camera]')
     let positions
-    async function altimeter() {
+    async function instruments() {
       // Read the live fix and the HUD in one frame, including on a moving approach.
       const dial = await page.evaluate(() => {
         const r = lounge.passage.trip
         const field = (name) => document.querySelector('[data-value=' + name + ']')
+        const bar = document.querySelector('#quadrant .bridge-line')
+        const { cross, past, ground } = r.fix
         const agl = field('agl')
         const asl = field('altitude')
         return {
+          offset: field('offset').textContent,
+          cross,
+          past,
+          ground,
+          fuel: r.fuel,
+          instruments: ['order', 'airspeed', 'track'].map((name) => field(name).textContent),
+          controls: [...bar.children]
+            .filter((el) => el.offsetWidth)
+            .map((el) => el.dataset.order || el.dataset.value),
+          fits: bar.scrollWidth <= bar.clientWidth,
           readings: [agl.textContent, asl.textContent, field('holdAltitude').textContent],
           height: r.heightAGL,
           ship: r.ship,
@@ -30,7 +42,16 @@ await review(
           }),
         }
       })
-      const { ship } = dial
+      const { ship, cross, past, ground, fuel } = dial
+      assert.ok(dial.fits)
+      assert.deepEqual(dial.controls, ['camera', 'offset', ...(fuel == null ? [] : ['tank']), 'leave'])
+      assert.deepEqual(dial.instruments, [
+        kmh(ship.order) + ' km/h',
+        String(kmh(ship.airspeed)),
+        degrees(ground.track),
+      ])
+      const label = Math.abs(cross) < 1 ? 'On track' : 'Offset: ' + side(cross)
+      assert.equal(dial.offset, past ? 'Past mast' : label)
       assert.deepEqual(dial.readings, [
         aglReading(dial.height),
         String(Math.round(ship.altitude)),
@@ -39,7 +60,7 @@ await review(
       assert.ok(dial.sizes[0] > dial.sizes[1] && dial.positions[0][1] < dial.positions[1][1])
       positions ??= dial.positions
       assert.deepEqual(dial.positions, positions)
-      return dial.readings
+      return dial
     }
     async function check(inside) {
       await page.waitForFunction(
@@ -60,7 +81,7 @@ await review(
             () => lounge.walk.onBridge && lounge.walk.x === 42.12 && !lounge.walk.climb,
           ),
         )
-      return altimeter()
+      return (await instruments()).readings
     }
     async function importStage(name) {
       const active = await page.evaluate(() => !!lounge.passage.trip)
@@ -69,7 +90,45 @@ await review(
       if (active) await action('open-record')
       await check(true)
     }
+    assert.equal(await page.locator('#quadrant [data-value=velocity]').count(), 0)
     await press('1')
+    if (!touch) {
+      // Fly parallel to the route from the left in calm air. On the second
+      // flight let the wind carry us right through a camera change.
+      for (const weather of ['calm', 'crosswind']) {
+        await click('#sail')
+        await action(weather)
+        await action('start')
+        await check(true)
+        if (weather === 'calm') {
+          assert.equal((await instruments()).offset, 'On track')
+          // Keep the two turns in one browser frame so stalls between
+          // commands cannot change how far we fly to the left.
+          await page.evaluate(() => {
+            const r = lounge.passage.trip
+            for (const steer of [-1, 1]) r.advance(5.8, (dt, v) => r.step(dt, v, { steer }))
+          })
+          await advance(4)
+          assert.equal((await instruments()).offset, 'Offset: 1.6 km left')
+        } else await advance(6)
+        await shot('practice-' + weather)
+        const inside = await instruments()
+        await flip()
+        await check(false)
+        if (weather === 'crosswind') {
+          await advance(28)
+          const outside = await instruments()
+          assert.match(outside.offset, /^Offset: .* km right$/)
+          assert.ok(outside.cross > inside.cross && outside.ground.speed > outside.ship.airspeed)
+        }
+        await page.mouse.move(0, 0)
+        await shot('orbit-' + weather)
+        await flip()
+        await check(true)
+        await press('p')
+        await action('viewer')
+      }
+    }
     await click('#sail')
     await importStage('03-final')
     await flip()
@@ -123,6 +182,8 @@ await review(
     await press('l')
     assert.equal(await page.evaluate(() => lounge.passage.trip.phase), 'cruise')
     assert.equal(await page.evaluate(() => lounge.passage.trip.receipts.length), 0)
+    await advance(6)
+    assert.equal((await instruments()).offset, 'Past mast')
     await click('#halt')
     await action('files')
     await action('read-voyage')
@@ -133,7 +194,7 @@ await review(
     await closer(400)
     await click('[data-landing=slow]')
     await closer(58)
-    const level = await altimeter()
+    const level = (await instruments()).readings
     assert.deepEqual(level.slice(0, 2), ['24.6', '857'])
     assert.equal(await page.textContent('.deviations > div:nth-child(4) b'), '0 m')
     await shot('line')
