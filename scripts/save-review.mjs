@@ -70,6 +70,7 @@ await review('saves', async (page, out, errors) => {
     await action('files')
     await action('write')
     await shot('saved')
+    assert.equal(await page.textContent('.save-record:has([data-action=read-port]) strong'), 'Valdora · Docked')
     const v = await record('voyage')
     assert.equal(v.state.gyropilot.action.key, 'replace')
     assert.ok(v.cabin.lights.off.includes('lounge'))
@@ -113,7 +114,7 @@ await review('saves', async (page, out, errors) => {
       await page.locator('[data-action=continue-voyage] time').getAttribute('datetime'),
       new Date(v.savedAt).toISOString(),
     )
-    assert.match(await page.textContent('[data-action=continue-port]'), /Valdora · 62/)
+    assert.match(await page.textContent('[data-action=continue-port]'), /Valdora · 62 ℳ\s*Docked/)
     await action('continue-voyage')
     await shot('replacement')
     const view = await page.evaluate(() => {

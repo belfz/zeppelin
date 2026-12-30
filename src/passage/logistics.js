@@ -108,11 +108,11 @@ export function stowageProblem(run) {
 }
 
 export function ready(run, { aboard, lashings, hatch }) {
-  if (run.phase !== 'berth' || run.port !== run.from) return 'Already away from the loading mast.'
+  if (run.phase !== 'berth' || run.port !== run.from) return 'You must be docked at the loading mast.'
   if (!run.job) return 'Choose a freight order at this port.'
-  if (!aboard) return 'Return aboard before casting off.'
+  if (!aboard) return 'Return aboard before undocking.'
   if (!lashings) return 'Raise the S04 hook and secure the tackle.'
   if (!hatch) return 'Stow the boarding stairs and seal the hatch.'
-  if (!run.helm) return 'Take the helm before casting off.'
+  if (!run.helm) return 'Take the helm before undocking.'
   return stowageProblem(run)
 }

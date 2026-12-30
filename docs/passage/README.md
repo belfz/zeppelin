@@ -26,7 +26,7 @@ The lower helm bar shows how far Aurelia has drifted across the route. [**Offset
 
 **ASL** means altitude above sea level. **J** holds the smaller ASL reading. Fly level toward the mountains and you’ll see AGL fall while ASL stays steady and the climb rate reads zero.
 
-On final, use **High** at the top to [line up the bow with the mast](delivery.md#fly-the-last-mile). At **High 0 m** with the ship level and moored, the centre is **24.6 m AGL** at both airports. The same instrument reads **441 m ASL** at Seeburg and **857 m ASL** at Valdora.
+On final, use **High** at the top to [line up the bow with the mast](delivery.md#fly-the-last-mile). At **High 0 m** with the ship level and docked, the centre is **24.6 m AGL** at both airports. The same instrument reads **441 m ASL** at Seeburg and **857 m ASL** at Valdora.
 
 ### Fly from outside
 
@@ -68,7 +68,7 @@ With the chart open, use **C** at the wheel to set the indicated heading, **H** 
 | Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the main menu. |
 | R / M | Centre view or mute. Click the glass to look around and use Tab for the cursor without pausing. |
 
-On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and moored inspection are in Sandbox Mode.
+On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and docked inspection are in Sandbox Mode.
 
 ### Choose the pace
 

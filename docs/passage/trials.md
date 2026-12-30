@@ -19,13 +19,13 @@ Start with a fresh browser profile. Leave the game visible. The keyboard route b
 ### Morning glass
 
 1. **New Game → Seeburg → Freight office → Calm**. The first clock reading is 1 June 1936, 04:30 UTC. Take the survey optics, 420 kg. Use **E** at S04, **E** to raise, **WASD** to move over P03 and **E** to lower. Use **H**, then **K** twice to seal the doors and release.
-2. At the ten-second bell, [fly the departure](delivery.md#cast-off). Order cruise with **V**, hold **↑** and turn with **D** toward 122°. Release the turn and use **C**. Ease off the climb near 2,050 m ASL, hold altitude with **J** and check **C** once more. Use **3** to return to the bridge. Use **P** to pause, **T** to read the chart and **M** to check mute. At 290 km remaining leave with **E**, walk aft, climb the ladder to Forward service and walk into the cabins. Visit the lounge, dining room and starboard windows. At 222 km and 186 km remaining try **1** and **2**. Return to the windows with **3** and the location menu. Take the helm with **H** over Silver Pass.
+2. At the ten-second bell, [fly the departure](delivery.md#undock). Order cruise with **V**, hold **↑** and turn with **D** toward 122°. Release the turn and use **C**. Ease off the climb near 2,050 m ASL, hold altitude with **J** and check **C** once more. Use **3** to return to the bridge. Use **P** to pause, **T** to read the chart and **M** to check mute. At 290 km remaining leave with **E**, walk aft, climb the ladder to Forward service and walk into the cabins. Visit the lounge, dining room and starboard windows. At 222 km and 186 km remaining try **1** and **2**. Return to the windows with **3** and the location menu. Take the helm with **H** over Silver Pass.
 3. At the 35 km signal, set the suggested ASL target with **G**. The script does this at 31.3 km. Check the course with **C**. Use **C** again near 2 km and 1.2 km, as the field shelters the ship from wind.
 4. Inside the last kilometre use **↓** to bring the **High** reading below 3 m. Check **C** at 640 m. Use **Z** around 400 m to order slow ahead. Take the line with **L** near 54 m at about 5 m/s. Watch the cable draw the bow to the socket. Read the slip.
 
 ### Return current
 
-1. Fit [trim assist](trim.md) for 280 ℳ. Choose **Crosswind + fuse** and take the two turbine bearings, 2,600 kg, from Valdora. Lift at S04 with **E**, drive to the star with **WASD**, turn with **R** if needed and lower with **E**. Drive back to S04 for the second case. Cast off as before.
+1. Fit [trim assist](trim.md) for 280 ℳ. Choose **Crosswind + fuse** and take the two turbine bearings, 2,600 kg, from Valdora. Lift at S04 with **E**, drive to the star with **WASD**, turn with **R** if needed and lower with **E**. Drive back to S04 for the second case. Undock as before.
 2. The steady 2.4 m/s beam wind now pushes the ground track left. Correct with **C** at 290 km remaining. At 224 km remaining visit the lounge. The fixed trigger is one voyage hour from release, deferred until safe cruise. There is no random roll or second fault.
 3. At the bell, use **N** to acknowledge, **I** to visit Forward service and **E** to isolate the gyropilot. Use **P → Save / load → Save voyage**, reload the whole page and resume the voyage. Fit the spare and close the isolator with **E**. Use **H**, **C**, **J** to take the helm and set both holds again. Follow the same manual final into Seeburg.
 4. Check the fee and costs. Reopening **Last slip** must leave the account unchanged. The separate port checkpoint should now contain two receipts and the upgrade.
@@ -57,7 +57,7 @@ These measurements and the rendering samples below describe the linked #104 buil
 | Flown · km | 299.750 | 299.778 | 299.750 | 299.778 |
 | Booked · UTC | 04:30:01 | 07:18:29 | 04:30:01 | 07:18:29 |
 | Released · UTC | 04:30:24 | 07:19:12 | 04:30:24 | 07:19:12 |
-| Moored · UTC | 07:18:25 | 10:07:44 | 07:18:25 | 10:07:44 |
+| Docked · UTC | 07:18:25 | 10:07:44 | 07:18:25 | 10:07:44 |
 | Paid · UTC | 07:18:28 | 10:07:47 | 07:18:28 | 10:07:46 |
 | Fuel · kg | 765 | 822 | 765 | 822 |
 | Fuel · ℳ | 138 | 148 | 138 | 148 |
@@ -71,7 +71,7 @@ In both runs the optics fee was 480 ℳ. After paying 138 ℳ for fuel, the firs
 
 Wall time runs from the command to accept the order until the invoice is visible. It includes the pause checks, reading and the return-leg page reload. Active time sums 60 Hz simulation ticks. Cruise runs from the end of assisted departure to the first entry into the 35 km radio circle. Approach ends when the captain takes the line. Departure, winching and unloading are additional stages. Off-helm time includes exterior, cutaway and assisted shots during flight. The on-foot subset excludes the bridge and time at the mast. The counters overlap.
 
-The chart measures to the ship’s centre. The mast gauges use the bow 125 m ahead. The two sockets are 300 km apart. At each end the centre of a moored ship is 125 m inside the corridor. The meter includes any additional manoeuvring.
+The chart measures to the ship’s centre. The mast gauges use the bow 125 m ahead. The two sockets are 300 km apart. At each end the centre of a docked ship is 125 m inside the corridor. The meter includes any additional manoeuvring.
 
 ### Deliberate miss
 

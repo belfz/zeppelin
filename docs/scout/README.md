@@ -4,7 +4,7 @@ This branch prototypes [#44](https://github.com/belfz/zeppelin/issues/44). Keep 
 
 ## First flight
 
-1. Set the ship to **In flight** in Help if it is moored. Choose **Interior** or press **3**. If you were exploring elsewhere, select **Scout bay** from the location menu. Face the red scout and press **E** to board.
+1. Set the ship to **In flight** in Help if it is docked. Choose **Interior** or press **3**. If you were exploring elsewhere, select **Scout bay** from the location menu. Face the red scout and press **E** to board.
 2. Watch the floor panels retract, the outer leaves swing down and the trapeze lower. The engine runs up before the hook releases. Wait for the speed dial.
 3. **↑** lowers the nose, **↓** raises it and **A/D** bank and turn. Tap for a small correction. For a sustained turn, use partial stick travel, repeat short presses or use yaw. Hold **A** or **D** or push the stick all the way sideways for a continuous roll. Steering is gentler at approach speed. Drag upward or push the touch stick up to climb. Ease off early and let the nose coast. Tap the opposite direction for a quicker correction. Cruise speed is 167 km/h. Hold **W** to boost up to 286 km/h or **S** to brake. **Q/E** yaw left/right with level wings. The touch controls are **Yaw L** and **Yaw R**. **M** mutes the mix.
 4. **C** starts or cancels an optional timed course on your current heading. Each of five practice rings is 64 m across. Start clear of the ship. Press **R** at any time to abandon the run and turn for home.
@@ -64,7 +64,7 @@ The [Smithsonian aircraft record](https://www.si.edu/object/curtiss-f9c-2-sparro
 
 - The 6.14 × 7.74 × 3.38 m scout has a 2.43 m propeller disc. The blade tips, tail and gear all stay inside the swept box. The nose and tail have about 0.75 m and 1.11 m longitudinal margins. The wheels clear the floor by 2.21 m, leaving 55 cm above the walking camera.
 - The upper hook seats on the crossbar at station 142.25, 1.87 m above the aircraft datum. Four falls pay out 20 m. The floor drops 34 cm and slides apart fore and aft. The outer leaves reuse the ship's cloth UVs and hinge outboard. Walking is disabled until the well is closed. The outer skin, backing, three stringers, diagonal bracing, markings and lamp at 143 were adjusted. Rings, gas cells, engines, service pipes and HOLD + AFT stay in place.
-- Four of 32 nominal skid positions are reserved. The 23 sample loads still fit. P07-A machinery moved to P03-A, S07-A mail to S06-A and S08-A trunks to P05-B. P08-A was vacant. S04 keeps its independent moored loading hatch. The two hatches cannot operate in the same mode.
+- Four of 32 nominal skid positions are reserved. The 23 sample loads still fit. P07-A machinery moved to P03-A, S07-A mail to S06-A and S08-A trunks to P05-B. P08-A was vacant. S04 keeps its independent docked loading hatch. The two hatches cannot operate in the same mode.
 - Assume helium, ventilation and a pre-fuelled scout with no fuel transfer aboard. Releasing a mass aft of station 125 removes a stern-down mass moment of 17.25 m times that mass. Recovery restores it. Crew trim, dynamic hook loads, structural reinforcement, fire safety and real service clearances have not been engineered. The trapeze is a visual suspension rig with a simplified latch.
 
 ## Simulation and review

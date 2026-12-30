@@ -493,7 +493,7 @@ export function passageControl({
       access.delivery(!!trip.delivery)
       trip.sealed = true
       audio.sound('lock')
-      report('Stairs stowed · Freight doors dogged', 3)
+      report('Stairs stowed · Freight hatch sealed', 3)
     } else {
       const reason = trip.leave(gear)
       if (reason) return report(reason)
@@ -929,7 +929,7 @@ export function passageControl({
           : !trip.helm
             ? 'Return to helm'
             : trip.sealed
-              ? 'Cast off'
+              ? 'Undock'
               : 'Stow stairs & seal hatch'
       print(quay, label + (touch ? '' : '  ·  K'))
     }
@@ -938,7 +938,7 @@ export function passageControl({
     print(
       routeName,
       trip.port
-        ? ports[trip.port].name + '  ·  Moored'
+        ? ports[trip.port].name + '  ·  Docked'
         : nav.destination.name + '  ·  ' + distance(nav.range),
     )
     print(clock, clockTime(trip.clock.utcMs) + ' UTC')
@@ -963,7 +963,7 @@ export function passageControl({
       trip.phase === 'circuit'
         ? 'Going around · ' + distance(trip.loop.length - trip.loop.at) + ' to handover'
         : trip.phase === 'casting'
-          ? (trip.phaseTime < 2.4 ? 'Easing astern' : 'Line away') +
+          ? (trip.phaseTime < 2.4 ? 'Undocking · Reversing' : 'Undocking · Line released') +
             ' · ' +
             Math.ceil(castTime - trip.phaseTime) +
             ' s to handover'

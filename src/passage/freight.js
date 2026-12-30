@@ -137,7 +137,7 @@ export class FreightRun extends Crossing {
 
   order(action) {
     if (this.phase !== 'cruise')
-      return this.phase === 'berth' ? 'Release the mast first.' : 'The winches have control.'
+      return this.phase === 'berth' ? 'Undock first.' : 'The winches have control.'
     if (!this.helm) return 'Take the helm in the pilots’ cabin.'
     const a = this.ship
     if (action === 'boreas') return switchBoreas(this)

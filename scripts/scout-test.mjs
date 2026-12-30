@@ -79,7 +79,9 @@ export function verifyScout(nav, gltf, glb) {
   assert.equal(boardPrompt({ x, y, yaw, pitch, nav }), 'Fly the Lark')
   assert.ok(!boardPrompt({ x, y, yaw: yaw + Math.PI, pitch, nav }))
   assert.ok(!boardPrompt({ x: 110, y, yaw, pitch, nav }))
-  assert.ok(!new Sortie({ ...nav, access: { moored: true } }).launch())
+  const docked = { ...nav, access: { moored: true } }
+  assert.equal(boardPrompt({ x, y, yaw, pitch, nav: docked }), 'Scout grounded · Docked')
+  assert.ok(!new Sortie(docked).launch())
   for (const fps of [20, 60, 144]) {
     for (const sign of [1, -1]) {
       const controls = new Sortie(nav)

@@ -85,6 +85,7 @@ try {
     await use('#to-helm')
     await use('#quay')
     await shot('denied')
+    assert.equal(await page.innerText('#route-card strong'), 'Valdora · Docked')
     assert.match(await page.locator('#orders').textContent(), /Port heavy/)
     await use('#ladder')
     await hook.travel('P05')

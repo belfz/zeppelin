@@ -26,7 +26,7 @@ export function boardPrompt(walk) {
   const distance = Math.hypot(dx, dy)
   if (walk.level || distance > 6.85 || walk.pitch < -0.24) return
   if (distance > 1.65 && dx * Math.sin(walk.yaw) + dy * Math.cos(walk.yaw) < distance * 0.48) return
-  return access.moored ? 'Scout grounded · Moored' : 'Fly the Lark'
+  return access.moored ? 'Scout grounded · Docked' : 'Fly the Lark'
 }
 
 export class Sortie {

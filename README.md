@@ -1,6 +1,6 @@
 # Aurelia · LZ 131
 
-Fly a 250 m rigid airship across the Alps in 1936. Take a freight order, trim the load and cast off at dawn. The landscape keeps moving when you leave the wheel to walk the passenger decks. Built in Blender and Three.js, playable offline.
+Fly a 250 m rigid airship across the Alps in 1936. Take a freight order, trim the load and undock at dawn. The landscape keeps moving when you leave the wheel to walk the passenger decks. Built in Blender and Three.js, playable offline.
 
 ![Aurelia in the first light over Lake Constance](docs/passage/lake-dawn.jpg)
 
@@ -20,7 +20,7 @@ To choose before downloading either model, add `?experience=choose` to the site 
 
 The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an item. **Continue** resumes the most recent valid game. **Load Game** opens [both save slots and JSON import](docs/passage/saves.md). **Settings** applies to passages and Sandbox alike. Press **Esc** to go back.
 
-Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. While moored, press **O** for the [Airship Equipment Market](docs/passage/delivery.md#airship-equipment-market). Spend 280 ℳ on Trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
+Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. While docked, press **O** for the [Airship Equipment Market](docs/passage/delivery.md#airship-equipment-market). Spend 280 ℳ on Trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
 For a [parachute delivery](docs/parachute/README.md), choose **Drop · Valley** at the freight office. Load three cases, bring the ship to a stop over Auenhof and walk back to S04. Taking the crane opens the guarded hatch. Each catch starts a 5.2-second window until the canopy fills. The last result pays all successful drops. Choose any airport on the slip or chart and settle operating costs there. Spend the proceeds on the Boreas Gyrostat or try the next job by hand. [Nine practice saves](docs/parachute/README.md#nine-practice-files) let you start at the field or recover a partial delivery.
 
@@ -28,9 +28,9 @@ Press **B** for [7× binoculars](docs/passage/optics/README.md) at the wheel or 
 
 Choose **Walk outside** at either freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **T** or the route card reopens the office.
 
-At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **H** takes the helm and **K** handles departure.
+At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **H** takes the helm. Press **K** to stow the stairs and seal the hatch, then **K** again to undock.
 
-The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m ASL. [See the departure guide](docs/passage/delivery.md#cast-off).
+The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m ASL. [See the departure guide](docs/passage/delivery.md#undock).
 
 While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading. The [altimeter](docs/passage/README.md#read-the-altimeter) shows height above ground in large type and altitude above sea level below. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
@@ -39,7 +39,7 @@ The default **No crash** mode gives you reserve lift over rising ground. Choose 
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
-- [Load a case, cast off and catch the line](docs/passage/delivery.md)
+- [Load a case, undock and catch the line](docs/passage/delivery.md)
 - [Learn to fly in airborne practice](docs/passage/README.md)
 - [Repair the gyropilot](docs/passage/maintenance.md) and [save or resume a crossing](docs/passage/saves.md)
 - [Try one of seven saved passages](docs/passage/bookmarks/README.md) to practise just the final approach or jump straight to the repair
@@ -76,7 +76,7 @@ See [the first evening aboard](docs/evening/README.md) for the crossing papers, 
 
 Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and on to the [aft inspection gallery](docs/inspection/README.md). Inspect the [freight bays and loading plan](docs/freight/README.md), including the empty bay S04. Compare the [working lights and freight shadows](docs/hold-light/README.md) at noon and midnight. Use the location menu at the top to jump between areas. Choosing **Interior** or pressing **3** while already inside has no effect. Press **R** inside to return to Scout bay. A cutaway pin takes you directly to its marked location.
 
-At the aft end of the lounge, descend **Saloon stairs** to B Deck. Select **Help → Ship state → Moored preview** to walk down to the boarding platform. At **Freight hatch**, use **[** and **]** or the hoist slider in Help to inspect loading bay S04. See the [boarding route, ship sections and hoist clearances](docs/boarding/README.md).
+At the aft end of the lounge, descend **Saloon stairs** to B Deck. Select **Help → Ship state → Docked preview** to walk down to the boarding platform. At **Freight hatch**, use **[** and **]** or the hoist slider in Help to inspect loading bay S04. See the [boarding route, ship sections and hoist clearances](docs/boarding/README.md).
 
 Walk straight across the B Deck landing from the foot of the stairs into the **Galley**. The switch inside the door powers the whole kitchen. Upstairs the **Serving pantry** is beside the dining sideboard. See [the kitchen, service lift and sections](docs/galley/README.md).
 

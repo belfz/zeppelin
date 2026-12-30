@@ -14,7 +14,7 @@ Look for the revolving beacon in the lakeside watch room at Seeburg. The clock o
 
 ## Walk around the ship
 
-Before casting off or after a paid arrival, choose **Walk outside** from the office or receipt. You start between the handrails facing down. Hold **W** or push the joystick forward to descend the stairs, cross the timber platform and walk down the ramp. Turn around to board again. Hold **Shift** to run. The ropes mark the airport perimeter and protect the mast, wheel stands and freight platform. You can go all the way around the tail and back along the other side. **1** gives you an orbit view and **3** returns you to the same spot.
+Before undocking or after a paid arrival, choose **Walk outside** from the office or receipt. You start between the handrails facing down. Hold **W** or push the joystick forward to descend the stairs, cross the timber platform and walk down the ramp. Turn around to board again. Hold **Shift** to run. The ropes mark the airport perimeter and protect the mast, wheel stands and freight platform. You can go all the way around the tail and back along the other side. **1** gives you an orbit view and **3** returns you to the same spot.
 
 | From the nose at Seeburg | Last light at Valdora |
 | --- | --- |
@@ -52,11 +52,13 @@ Drive back to **S04** for the next case. To change a placement, move over a secu
 
 For a worked heavy run, put the first in P03, then turn the second across in P05. Try to depart. The ship is 250% of the port limit. Change the second to S05 lengthwise and the port reading drops to 19%. The manifest records the change once the new clamps are fastened.
 
-## Cast off
+## Undock
 
-Press **K** once to stow the stairs and close the freight hatch. Press it again to cast off. Touch players use the button above the helm. The line falls away as the yard eases Aurelia astern and lifts her clear of the mast. After **10 seconds** a bell gives you control. The engines are at stop and both holds are off. Take a moment to get your bearings.
+Press **K** once to stow the stairs and close the freight hatch. Press it again to undock. Touch players use the button above the helm. The line falls away as the yard eases Aurelia astern and lifts her clear of the mast. After **10 seconds** a bell gives you control. The engines are at stop and both holds are off. Take a moment to get your bearings.
 
-![Clearing the yard at dawn](aft.jpg)
+| Docked at Seeburg | Clearing the yard at dawn |
+| --- | --- |
+| ![Undock appears when the stairs are stowed and the hatch is sealed](undock.jpg) | ![The yard lifts Aurelia clear of the mast](aft.jpg) |
 
 You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag at any point to take over the camera. The yard gear keeps working.
 
@@ -104,9 +106,9 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 ## Airship Equipment Market
 
-While moored at either airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
+While docked at either airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
 
-**Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while moored.
+**Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while docked.
 
 After a purchase, **Equipped** opens with the new fitting, the price paid and the airport where it was installed. When Mk II replaces Mk I, only Mk II stays in service. Select **Market** to keep shopping. With the keyboard, use **Tab** or **Shift + Tab** to focus the tabs, then **← / →** to switch.
 
@@ -125,6 +127,6 @@ A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim a
 - `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.
 - `node scripts/stowage-review.mjs` checks the linked meshes against the measured bounds, collision and work-shadow updates. `node scripts/hoist-review.mjs` checks a cancelled lift, re-entering, an invalid orientation, a complete lift, restow and release. `npm run test:working` checks the inspection hold.
-- After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. The touch run also tries an unsafe cast-off and then restows the heavy load. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
+- After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. The touch run also tries an unsafe departure and then restows the heavy load. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
 - The preloaded optics order remains a deterministic fixture in `scripts/delivery-test.mjs`. The normal game uses the hatch. The slider and the test skid belong only to inspection. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.
 - `node scripts/apron-review.mjs` walks the stairs at both masts, saves on the ground, tries to seal the hatch while ashore, then delivers and disembarks again. Add `--touch` for the joystick or `--lap` for a full circuit of both shipside paths at each port.
