@@ -11,12 +11,13 @@ export function consignment({
   key = 'valley',
   from = 'seeburg',
   scenario = 'quiet',
+  utcMs,
   pads = bays,
   compression = 20,
   crash = false,
   docked = false,
 } = {}) {
-  const r = new FreightRun({ from, scenario, skySeed: 1647, compression, crash }, terrain)
+  const r = new FreightRun({ from, scenario, skySeed: 1647, compression, crash, utcMs }, terrain)
   assert.equal(r.book(key, plan), '')
   for (const [i, id] of r.job.manifest.entries()) {
     const pad = plan.stations[pads[i]]

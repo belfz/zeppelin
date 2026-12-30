@@ -372,6 +372,8 @@ function validateDrop(r, item, original) {
       isObject(d) &&
       whole(d.start, r.job.step + 1, r.steps - riskTicks) &&
       d.end === d.start + riskTicks &&
+      number(d.separatedAt, d.start * tick - 1e-4, r.elapsed - riskTicks * tick + 1e-4) &&
+      whole(d.weatherTick, 1, r.delivery.localTicks) &&
       number(d.heading, 0, 360) &&
       number(d.pitch, -12, 12) &&
       number(d.roll, -14, 14) &&
@@ -397,7 +399,16 @@ function validateDrop(r, item, original) {
       ...original,
       location: fault ? 'lost' : 'delivered',
       drop: {
-        ...fields(d, ['heading', 'roll', 'pitch', 'failure', 'start', 'end']),
+        ...fields(d, [
+          'heading',
+          'roll',
+          'pitch',
+          'failure',
+          'start',
+          'end',
+          'separatedAt',
+          'weatherTick',
+        ]),
         origin: fields(d.origin, ['s', 't', 'altitude']),
         velocity: fields(d.velocity, ['s', 't', 'up']),
       },

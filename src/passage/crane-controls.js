@@ -17,6 +17,7 @@ const actions = {
   KeyF: 'suggest',
   KeyM: 'mute',
   KeyP: 'pause',
+  Space: 'skip',
   Escape: 'close',
 }
 
@@ -72,6 +73,7 @@ export function craneControls(desk, use) {
   document.addEventListener('visibilitychange', clear)
   function keydown(event) {
     const { code, repeat } = event
+    if (code === 'Space' && !desk.classList.contains('air-crane')) return
     if (directions[code] || actions[code]) {
       event.preventDefault()
       if (repeat || (code === 'KeyH' && event.shiftKey)) return

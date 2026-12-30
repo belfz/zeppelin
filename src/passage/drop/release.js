@@ -88,6 +88,8 @@ function separate(r, h) {
   const { ship: a, station: obs } = r
   item.drop = {
     start: r.steps,
+    separatedAt: r.elapsed,
+    weatherTick: r.delivery.localTicks,
     origin: project(a, [p.x, p.y, p.z]),
     heading: a.heading,
     pitch: a.pitch,

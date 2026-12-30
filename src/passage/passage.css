@@ -1,5 +1,6 @@
 #passage #sail,
 #route-card,
+#watch-loads,
 #to-helm,
 #orders {
   position: fixed;
@@ -80,6 +81,16 @@
   top: max(97px, calc(env(safe-area-inset-top) + 72px));
   padding: 8px 18px;
 }
+#watch-loads {
+  left: 3%;
+  top: max(149px, calc(env(safe-area-inset-top) + 124px));
+  padding: 8px 18px;
+}
+#watch-loads[aria-pressed=true] {
+  border-color: #efc285;
+  color: #ffedc8;
+}
+#watch-loads kbd,
 #to-helm kbd {
   font: inherit;
   font-size: 12px;

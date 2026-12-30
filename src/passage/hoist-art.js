@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { gantry, dockLights } from './gantry.js'
-import { age, dropFloor } from './drop/release.js'
+import { framing } from './drop/lens.js'
+import { age, riskSeconds, underway } from './drop/release.js'
 import { ramp } from './route.js'
 import { bench, brass, steel, ebony, enamel, ivory, red } from './hardware.js'
 function strikingPlates(stations) {
@@ -160,13 +161,7 @@ export function cargoGear(world) {
       body.position.set(p.x - 125 + p.swayX, p.hook, -p.y - p.swayY)
       const elapsed = h.released ? age(h.run, h.released) : Infinity
       gate.rotation.z = 1.62 * ramp(0, 0.1, elapsed) * (1 - ramp(0.39, 0.64, elapsed))
-      if (elapsed < 1.2) {
-        const [x, y] = h.run.delivery.hatch
-        freightArt.move(h.released, { x, y, z: dropFloor - 4.905 * elapsed ** 2, turn: 0 })
-      } else if (h.released) {
-        h.released = null
-        freightArt.sync(h.run.freight)
-      }
+      if (elapsed > riskSeconds + 0.85) h.released = null
     }
     access.tackle(p, item)
     crane.draw(p)
@@ -195,6 +190,8 @@ export function hoistCamera() {
   const eye = new T.Vector3(),
     focus = new T.Vector3(),
     target = new T.Vector3()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let tracking = false
   let narrow = false,
     below = false
   function frame(rect, width, height, inset = 0) {
@@ -211,6 +208,17 @@ export function hoistCamera() {
     )
   }
   function follow(h, dt) {
+    const fall = h.airborne && underway(h.run)
+    const show = h.airborne && h.released
+    if (show && !fall && (h.attached || h.pose.travel)) h.skipped = show.id
+    const active = !!(show && !reduced.matches && h.skipped !== show.id)
+    if (active !== tracking) dt = null
+    tracking = active
+    if (tracking) {
+      below = true
+      framing(camera, h.run, show)
+      return
+    }
     const p = h.pose
     const x = (p.x - 125.5) * 0.91 + 0.5
     const close = 1 - ramp(-16.5, -12.1, p.hook)
@@ -222,7 +230,7 @@ export function hoistCamera() {
     target.set(x, -13.55 - close * 1.44, -p.y * 0.93)
     // Cut cleanly across the skin. A continuous camera path through a
     // two-metre well would pass through the sling and deck plating.
-    const bottom = !!h.airborne && h.door === 1 && p.hook < -17.75
+    const bottom = !!h.airborne && !fall && h.door === 1 && p.hook < -17.75
     if (bottom) {
       eye.set(-2.8, -24.75, -9.6)
       target.set(1, Math.max(-25.05, p.hook - 1.08), -4.55)
@@ -237,6 +245,9 @@ export function hoistCamera() {
     camera,
     frame,
     follow,
+    get tracking() {
+      return tracking
+    },
     get below() {
       return below
     },

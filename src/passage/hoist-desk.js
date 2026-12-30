@@ -61,6 +61,7 @@ export function instruments(plan, view, touch) {
     <div class="crane-use">
       <button data-load="rotate"><span>↻ Turn</span><kbd>R</kbd></button>
       <button data-load="operate"><span></span><kbd>E</kbd></button>
+      <button data-load="skip" hidden>Skip view <kbd>Space</kbd></button>
       <button data-load="bridge">Bridge <kbd>H</kbd></button>
       <div class="axis-readings">
         <span role="meter" aria-label="Frame" aria-valuemin="114.6" aria-valuemax="136.4"></span>
