@@ -1,6 +1,6 @@
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
-import { Passage, route, ports, otherPort, tick, observerAt } from './route.js'
+import { Passage, route, voyageRates, ports, otherPort, tick, observerAt } from './route.js'
 import { limits, equip } from './airship.js'
 import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
@@ -213,7 +213,9 @@ function validateFlight(r, elevation) {
   )
   check(flag(r.crash), 'collision mode')
   check(
-    flag(r.compression) && chartEdge(a) > 0 && close(r.rate, r.compression ? voyageRate(a) : 1),
+    voyageRates.includes(r.compression) &&
+      chartEdge(a) > 0 &&
+      close(r.rate, docked ? 1 : Math.min(r.compression, voyageRate(a))),
     'chart scale',
   )
   if (docked) {
@@ -457,9 +459,10 @@ function validateCabin(data, r, nav, checkpoint) {
 export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav }) {
   const packet = readPacket(raw)
   const { slot, state: r, cabin, savedAt } = packet
-  // Original v1 voyages always used automatic compression, even at 1×.
+  // A 1× approach reveals nothing about the old automatic setting.
   if (isObject(r)) {
-    if (!Object.hasOwn(r, 'compression')) r.compression = true
+    if (!Object.hasOwn(r, 'compression') || r.compression === true) r.compression = route.compression
+    else if (r.compression === false) r.compression = 1
     if (!Object.hasOwn(r, 'crash')) r.crash = false
   }
   check(

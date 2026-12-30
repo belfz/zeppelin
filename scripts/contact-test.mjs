@@ -229,10 +229,10 @@ assert.ok(low.assisting && low.ship.altitude > altitude)
 // Radio capture, assisted go-arounds and departures are independent of
 // the switch. Diving after the 10 s handover is the captain's risk.
 for (const from of Object.keys(masts))
-  for (const auto of [true, false]) {
+  for (const rate of [1, 5, 10, 20]) {
     const r = prepared({ from, scenario: 'wind' })
     r.setCrash(true)
-    r.setCompression(auto)
+    r.setCompression(rate)
     advance(r, 10)
     assert.equal(r.phase, 'cruise')
     assert.ok(!r.impact && !r.warning)
@@ -247,7 +247,7 @@ for (const from of Object.keys(masts))
     assert.equal(r.balance, 0)
     assert.equal(r.job, null)
     assert.equal(r.receipts.length, 0)
-    assert.equal(r.compression, auto)
+    assert.equal(r.compression, rate)
   }
 
 function open(bookmark) {

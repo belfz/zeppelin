@@ -65,7 +65,7 @@ You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag
 3. Use **C** (Steer) when nearly lined up. The gyropilot holds this heading. Check green track against amber bearing again 5 km beyond the sheltered field and press **C** again if needed.
 4. Ease off the climb just before **2,050 m** and press **J** (Hold altitude). Leave the helm with **E** and walk to the lounge. **H** brings you straight back.
 
-**Esc → Time compression** selects automatic pacing or [1× throughout the flight](README.md#choose-the-pace). At automatic pace, watch the altimeter as the ship accelerates out of the field. Climbing covers more metres each second.
+Use **`<`** and **`>`** or **Esc → Time compression** to [choose the maximum pace](README.md#choose-the-pace). Above 1×, watch the altimeter as the ship accelerates out of the field. Climbing covers more metres each second.
 
 ## Fly the last mile
 

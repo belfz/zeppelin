@@ -19,7 +19,7 @@ await review(
     const resume = () => (touch ? action('close') : press('p'))
     await pause()
     await action('collision')
-    await action('compression')
+    await click('input[name=pace][value="1"]')
     await shot('collision')
     await resume()
     let baseline

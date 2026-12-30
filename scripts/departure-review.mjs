@@ -47,7 +47,7 @@ await review(
       assert.equal(frozen[0], 'casting')
       await advance(25)
       assert.deepEqual(await position(), frozen)
-      if (cabin) await action('compression')
+      if (cabin) await click('input[name=pace][value="1"]')
       await action('close')
       if (!touch) {
         await page.keyboard.down('d')
@@ -77,7 +77,7 @@ await review(
       await action('files')
       await action('write')
       const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storageKey('voyage'))
-      assert.equal(saved.state.compression, !cabin)
+      assert.equal(saved.state.compression, cabin ? 1 : 20)
       assert.ok(saved.state.helm)
       assert.equal(saved.cabin.camera || 'interior', cabin ? 'interior' : 'exterior')
       await action('close')

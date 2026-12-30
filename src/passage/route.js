@@ -3,6 +3,11 @@ import { origin, VoyageClock } from '../voyage-clock.js'
 // Chart axes in metres. s increases from Seeburg to Valdora, t to the
 // right of that course. Both stay fixed when the captain turns for home.
 export const route = Object.freeze({ length: 300000, course: 122, cruise: 30, compression: 20 })
+export const voyageRates = Object.freeze([1, 5, 10, route.compression])
+function checkedRate(value) {
+  if (!voyageRates.includes(value)) throw new RangeError('Invalid voyage rate')
+  return value
+}
 export const ports = {
   seeburg: { id: 'seeburg', name: 'Seeburg', region: 'Lake Constance', s: 0 },
   valdora: { id: 'valdora', name: 'Valdora', region: 'Southern Alps', s: route.length },
@@ -53,14 +58,17 @@ export const tick = 1 / 60
 // The inspection clock retains its own rate and position. A passage runs
 // in fixed human-time steps, integrating fractional voyage rates once.
 export class Passage {
-  constructor({ from = 'seeburg', utcMs = Date.UTC(1936, 5, 1, 4, 30), compression = true } = {}) {
+  constructor({
+    from = 'seeburg',
+    utcMs = Date.UTC(1936, 5, 1, 4, 30),
+    compression = route.compression,
+  } = {}) {
     const heading = wrap(route.course + (from === 'seeburg' ? 0 : 180))
     this.from = from
     this.to = otherPort(from)
     this.ship = { s: ports[from].s, t: 0, altitude: 2050, heading, pitch: 0, roll: 0 }
     this.clock = new VoyageClock({ rate: 1, utcMs, observer: observerAt(this.ship) })
-    this.compression = compression
-    this.rate = compression ? route.compression : 1
+    this.compression = this.rate = checkedRate(compression)
     this.steps = this.remainder = this.elapsed = this.fractionMs = 0
     this.paused = false
   }
@@ -69,15 +77,15 @@ export class Passage {
     return this.steps * tick
   }
 
-  // The chosen pace is independent of the effective scale. Both read
-  // 1× at a mast. Change the next tick only, including during a circuit.
-  automaticRate() {
-    return route.compression
+  // Keep the captain's choice through a forced 1× phase. Never rescale
+  // the remainder or the elapsed voyage when changing the next tick.
+  effectiveRate() {
+    return this.compression
   }
 
-  setCompression(enabled) {
-    this.compression = enabled
-    this.rate = enabled ? this.automaticRate() : 1
+  setCompression(value) {
+    this.compression = checkedRate(value)
+    this.rate = this.effectiveRate()
   }
 
   pause(paused) {

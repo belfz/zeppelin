@@ -70,8 +70,11 @@ export class FreightRun extends Crossing {
     return approach(this.ship, this.to, this.wind, this.rate)
   }
 
-  automaticRate() {
-    return this.phase === 'circuit' ? circuitRate(this.ship, this.loop) : voyageRate(this.ship)
+  effectiveRate() {
+    if (this.compression === 1) return 1
+    if (this.phase === 'circuit') return Math.min(this.compression, circuitRate(this.ship, this.loop))
+    if (this.phase === 'cruise') return Math.min(this.compression, voyageRate(this.ship))
+    return 1
   }
 
   book(key, plan) {
@@ -179,6 +182,6 @@ export class FreightRun extends Crossing {
     this.distance += Math.hypot(a.s - s, a.t - t)
     if (this.impact) return
     if (underway) consume(this, voyage)
-    if (this.compression) this.rate = this.automaticRate()
+    this.rate = this.effectiveRate()
   }
 }

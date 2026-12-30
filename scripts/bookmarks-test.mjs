@@ -11,7 +11,7 @@ function open(name) {
   const { trip, cabin, slot, savedAt } = decode(raw, { plan, nav, elevation })
   const expected = JSON.parse(raw)
   // These files predate the pause-menu switch, including the 1× finals.
-  expected.state.compression = true
+  expected.state.compression = 20
   expected.state.crash = false
   assert.deepEqual(JSON.parse(encode(trip, cabin, slot, savedAt)), expected)
   return trip

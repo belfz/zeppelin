@@ -1,7 +1,7 @@
 import { radioRange } from './approach.js'
 import { chartEdge } from './navigation.js'
 import { landmarks } from './landmarks.js'
-import { route, vector } from './route.js'
+import { vector } from './route.js'
 import { distance, duration } from './readings.js'
 
 // The chart is live. Intersect the actual ground track with the 35 km
@@ -17,7 +17,7 @@ export function arrivalEstimate(run, nav) {
   const seconds = (forward - Math.sqrt(reach)) / ground.speed
   if (chartEdge({ s: run.ship.s + ground.s * seconds, t: run.ship.t + ground.t * seconds }) <= 0)
     return null
-  return run.compression === false ? seconds : seconds / route.compression
+  return seconds / run.compression
 }
 
 // Each viewing point belongs to a feature of the relief, in metres in
@@ -97,7 +97,7 @@ export function chartWatch(run, nav) {
     ]
   const view = lookout(run, nav)
   const title =
-    run.kind === 'freight' && (run.rate === route.compression || run.compression === false)
+    run.kind === 'freight' && run.rate === run.compression
       ? 'Approach bell · ~' + duration(eta) + ' in real time'
       : 'On this track'
   const note = view

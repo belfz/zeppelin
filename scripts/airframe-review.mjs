@@ -19,7 +19,7 @@ await review(
         controls,
       } = lounge
       controls.minDistance = 5
-      trip.setCompression(false)
+      trip.setCompression(1)
       trip.clock.setTime(Date.UTC(1936, 5, 1, 7, 30))
       Object.assign(trip.ship, { s: 110000, t: 0, order: 0, airspeed: 0, rpm: 0 })
     })
@@ -142,7 +142,7 @@ await review(
     assert.ok((await pose()).every((v) => Math.abs(v) < 0.025))
     await page.evaluate(() => {
       const r = lounge.passage.trip
-      r.setCompression(true)
+      r.setCompression(20)
       Object.assign(r.ship, {
         setHeading: r.ship.heading + 60,
         setAltitude: 3200,

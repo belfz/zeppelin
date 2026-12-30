@@ -49,7 +49,7 @@ for (const [from, m] of Object.entries(masts))
         advance(r, 0.5, { steer: sign, lift: 1, throttle: 1 })
         assert.ok(a.climb > 0 && a.airspeed > 0 && a.turn * sign > 0)
         if (fps === 20 || fps === 60) {
-          if (fps === 20) r.setCompression(false)
+          if (fps === 20) r.setCompression(1)
           flyDeparture(r, sign)
           assert.ok(a.holdAltitude && a.holdHeading)
           assert.ok(Math.abs(angle(a.heading - r.fix.course)) < 1)
