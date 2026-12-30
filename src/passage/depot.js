@@ -307,8 +307,8 @@ export const serviceYard = /* glsl */ `
     return 1.-smoothstep(-.4,blur,max(gap.x,gap.y));
   }
   vec3 serviceRoads(vec3 soil,vec2 p,vec4 turf,vec4 nearGrain,float spanM){
-    // x follows the landing direction at each port. Railway lies on +z.
-    vec2 q=vec2((p.x-fieldSite.x)*-fieldSite.y,p.y);
+    // Mirror the railway at Valdora to match the customs yard.
+    vec2 q=vec2(p.x,fieldSite.z>0. ? -p.y : p.y);
     float fan = area(q-vec2(123.,0.),vec2(183.,61.5),4.);
     float station = area(q-vec2(119.,-81.),vec2(155.,19.),3.8);
     float link = area(q-vec2(-55.,-78.),vec2(91.,7.),6.);

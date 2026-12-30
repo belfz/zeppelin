@@ -1,3 +1,4 @@
+import { airway } from '../airway.js'
 import { bearing, ports, route, wrap } from '../route.js'
 
 // Gross weights include the pack, bridle and release gear. All share the
@@ -73,6 +74,10 @@ export const outposts = {
 }
 
 export function approachSite(site, origin) {
+  if (origin === 'falkenau') {
+    const { legs, length } = airway(ports[origin], site)
+    return { ...site, bearing: legs[0].course, distance: length, from: Math.round(legs.at(-1).course) }
+  }
   const ds = site.s - ports[origin].s
   return {
     ...site,

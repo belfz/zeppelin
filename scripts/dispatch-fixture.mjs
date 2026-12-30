@@ -17,8 +17,8 @@ export const advance = (r, s, keys = {}) => r.advance(s, (dt, v) => r.step(dt, v
 
 // Replay signed orders from before forecasts belonged to missions. Keep
 // the old preset combinations in fixtures only, including the fixed fault.
-export function legacyBooking(run, key, scenario = run.scenario) {
-  const err = run.book(key, plan)
+export function legacyBooking(run, key, scenario = run.scenario, to) {
+  const err = run.book(key, plan, to)
   if (err || run.scenario === scenario) return err
   run.scenario = scenario
   run.weather = passages[scenario].weather
@@ -26,9 +26,16 @@ export function legacyBooking(run, key, scenario = run.scenario) {
   return ''
 }
 
-export function prepared({ from = 'seeburg', scenario = 'fuse', job = 'optics', utcMs, skySeed } = {}) {
+export function prepared({
+  from = 'seeburg',
+  scenario = 'fuse',
+  job = 'optics',
+  utcMs,
+  skySeed,
+  to,
+} = {}) {
   const run = new FreightRun({ from, scenario, utcMs, skySeed }, terrain)
-  assert.equal(legacyBooking(run, job, scenario), '')
+  assert.equal(legacyBooking(run, job, scenario, to), '')
   run.job.manifest.forEach((id, i) =>
     assert.equal(commitPlacement(plan, run, id, i ? 'S05' : 'P03', 0), ''),
   )

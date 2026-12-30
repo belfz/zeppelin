@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { prepared, elevation, advance, manualApproach } from './dispatch-fixture.mjs'
-import { masts, voyageRate } from '../src/passage/mooring.js'
+import { masts, voyageRate, fromYard } from '../src/passage/mooring.js'
 import { angle, bearing, vector, wrap } from '../src/passage/route.js'
 import { circuitPoint } from '../src/passage/circuit.js'
 
@@ -25,21 +25,22 @@ const starts = [
   [260, 3500, 0, 34, 2050],
   [0, 20, 0, 32, 3900],
 ]
-for (const from of Object.keys(masts))
+for (const to of Object.keys(masts))
   for (const [x, z, yaw, speed = 28, height = 0] of starts) {
-    const r = prepared({ from, scenario: 'wind', job: from === 'seeburg' ? 'optics' : 'machinery' })
+    const from = to === 'seeburg' ? 'valdora' : 'seeburg'
+    const r = prepared({ from, to, scenario: 'wind', job: from === 'seeburg' ? 'optics' : 'machinery' })
     advance(r, 10)
     const m = masts[r.to],
       a = r.ship
     const heading = wrap(m.heading + yaw)
     const ground = (d) => {
       const v = vector(heading, d)
-      return elevation(m.s + m.dir * x + v.s, m.dir * z + v.t)
+      const q = fromYard(m, x, z)
+      return elevation(q.s + v.s, q.t + v.t)
     }
     Object.assign(a, {
       heading,
-      t: m.dir * z,
-      s: m.s + m.dir * x,
+      ...fromYard(m, x, z),
       pitch: 0,
       turn: 0,
       altitude: Math.max(
@@ -51,7 +52,7 @@ for (const from of Object.keys(masts))
       order: speed,
     })
     r.rate = voyageRate(a)
-    const context = [from, x, z, yaw, speed, a.altitude].join('/')
+    const context = [to, x, z, yaw, speed, a.altitude].join('/')
     const cargo = JSON.stringify(r.freight)
     const begin = r.steps
     assert.equal(r.order('wave'), '', context)
@@ -93,6 +94,6 @@ for (const from of Object.keys(masts))
   }
 console.log(
   'Verified',
-  starts.length * 2,
+  starts.length * Object.keys(masts).length,
   'circuit entries, tangent joins, stable handover, intact loads and manual second passes.',
 )

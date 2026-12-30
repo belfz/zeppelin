@@ -4,6 +4,8 @@ Press **Esc**, **P** or the pause icon, then **Save / load**. In the freight off
 
 **Load Game** shows the voyage and the last port separately. **Continue** picks the newest actual save, including a tab-only copy. A newer paid port wins over a voyage made before payment. Dated games come first. The voyage wins when the times are equal or both absent. A damaged slot never hides a usable one. **Saved** uses your local date and time. **UTC** is the ship’s clock in 1936. A manual save can predate a completed job. Older files without a timestamp say **Save time unavailable**. Exporting an existing slot preserves its date, even if you open it in a different time zone.
 
+Two-port saves reopen on the north-up chart. The importer rotates the old 122° course and any active compass orders together. Local position, height, elapsed time, wind relative to the valley, receipts and drop results carry over. The sky follows the new latitude and longitude at the saved UTC. Loading does not rewrite the old file.
+
 **New freight log** starts a fresh account. Your previous port checkpoint remains available until you settle or release a new order. **Saved passages** opens both records with import and export tools.
 
 When an order is active, **P → Main Menu** lets you save before leaving. **Save and exit** replaces the voyage slot. If the browser declines the write, the game stays open so you can export a copy. **Leave without saving** preserves both previous saves.

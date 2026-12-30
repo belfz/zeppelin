@@ -37,6 +37,18 @@
   min-height: 36px;
   padding: 8px 14px;
 }
+.freight-bound:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#logbook .freight-bound button[aria-pressed='true'] {
+  color: #142f3e;
+  background: #ffe3af;
+  border-color: #ffe8b9;
+}
 .dispatch-wind {
   display: flex;
   align-items: center;
@@ -110,9 +122,9 @@
 .mission-sheet {
   position: relative;
   display: grid;
-  grid-template-columns: 215px minmax(0, 1fr) 30%;
+  grid-template-columns: 32% minmax(0, 1fr) 30%;
   /* Reserve space for the longest field notice so the pager stays put. */
-  grid-template-rows: 1fr max-content;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-height: 471px;
   gap: 16px 21px;
   padding: 24px;
@@ -151,33 +163,37 @@
   display: block;
 }
 .mission-info {
-  border-right: 1px solid #80624059;
-  padding-right: 19px;
-  text-align: center;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 10px;
+  grid-column: 1;
+  grid-row: 2;
 }
 .mission-kind {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 42% auto;
+  align-items: end;
+  column-gap: 9px;
 }
 .mission-kind svg {
-  display: block;
+  grid-column: 1;
+  grid-row: 1/3;
   width: 100%;
   height: auto;
-  max-height: 107px;
-  margin: 6px auto;
+  align-self: center;
+}
+.mission-brief {
+  grid-column: 2;
+  grid-row: 1/3;
+  border-left: 1px solid #80624059;
+  padding-left: 19px;
 }
 .mission-kind strong {
+  align-self: start;
   font:
     bold 19px/1.12 Georgia,
     serif;
 }
 .mission-danger {
-  padding-top: 10px;
+  margin-top: 7px;
+  padding-top: 7px;
   border-top: 3px double #80624070;
   display: flex;
   align-items: baseline;
@@ -238,10 +254,11 @@
   font-weight: 800;
 }
 #logbook .mission-sheet .strip {
-  grid-column: 1/3;
+  grid-column: 1;
+  grid-row: 1;
   display: block;
   width: 100%;
-  align-self: end;
+  align-self: center;
   margin: 0;
   border-radius: 1px;
   box-shadow: 0 1px 5px #68421155;
@@ -341,17 +358,14 @@
   .mission-sheet {
     padding: 19px;
     gap: 12px 17px;
-    grid-template-columns: 198px minmax(0, 1fr) 30%;
+    grid-template-columns: 32% minmax(0, 1fr) 30%;
     min-height: 439px;
   }
-  .mission-kind svg {
-    max-height: 91px;
+  .mission-brief {
+    padding-left: 15px;
   }
   .mission-kind strong {
     font-size: 18px;
-  }
-  .mission-info {
-    padding-right: 16px;
   }
   #logbook .mission-sheet p {
     font-size: 13px;
@@ -394,6 +408,11 @@
     margin-top: 23px;
   }
 }
+@media (max-width: 1000px) {
+  .dispatch-tools {
+    flex-wrap: wrap;
+  }
+}
 @media (max-width: 900px) {
   #logbook:has(.mission-stack) {
     padding: 18px;
@@ -413,6 +432,9 @@
   }
   .mission-brief {
     grid-row: 2;
+    grid-column: 1;
+    padding: 0;
+    border: 0;
   }
   .freight-ledger {
     grid-column: 2;

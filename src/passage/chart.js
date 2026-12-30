@@ -1,234 +1,277 @@
-import { landmarks } from './landmarks.js'
-import { angle, clamp, deg, ports, route } from './route.js'
+import { bergtor, chartEdge, highlands, joins, sheet } from './airway.js'
+import { angle, chartCoordinates, clamp, deg, geographic, ports } from './route.js'
 
-// Include the full 22 km turn-back allowance past either terminal, with
-// enough paper remaining for the marker at the very edge of the chart.
-export const width = 1344,
-  height = 336,
-  metresPerPixel = 275
-const x = (s) => width / 2 + (s - route.length / 2) / metresPerPixel
-const y = (t) => height / 2 + t / metresPerPixel
+// A centred, equal-scale projection shared by the paper, the physical
+// plotter and the field inset. Marker geometry points along +x before yaw.
+export const width = 1080,
+  height = 756,
+  metresPerPixel = 355
+const east = (sheet.west + sheet.east) / 2
+const north = (sheet.north + sheet.south) / 2
+export const rotation = (heading) => angle(heading - 90) * deg
 export function chartPosition(ship) {
-  return { x: x(ship.s), y: y(ship.t), angle: angle(ship.heading - route.course) * deg }
-}
-
-// The symbol is intentionally larger than the true radius at strip scale.
-// Its centre stays on the surveyed point at every display size.
-function field(c, site, arrival) {
-  const u = x(site.s),
-    v = y(site.t)
-  c.save()
-  c.lineWidth = 3
-  c.strokeStyle = '#9b2b1d'
-  c.fillStyle = '#fff2d6'
-  c.beginPath()
-  c.moveTo(u, v)
-  c.lineTo(u + 32, 269)
-  c.stroke()
-  c.beginPath()
-  c.arc(u, v, 14, 0, 2 * Math.PI)
-  c.fill()
-  c.stroke()
-  c.fillStyle = c.strokeStyle
-  c.fillRect(u - 9, v - 3, 18, 6)
-  c.fillRect(u - 3, v - 9, 6, 18)
-  const title = arrival ? site.name : site.name + '  /  ' + Math.round(site.bearing) + '°'
-  c.font = 'bold 24px Georgia, serif'
-  c.textAlign = 'center'
-  const w = c.measureText(title).width + 26
-  c.fillRect(u + 32 - w / 2, 268, w, 38)
-  c.fillStyle = '#fff2d6'
-  c.fillText(title, u + 32, 295)
-  c.restore()
-}
-
-// Pencil the return leg onto both charts. The pilot's actual ground
-// track can point the other way until the turn is made.
-function returnLeg(c, site, arrival) {
-  const dx = x(arrival.s) - x(site.s)
-  const dy = y(arrival.t) - y(site.t)
-  const length = Math.hypot(dx, dy)
-  c.save()
-  c.translate(x(arrival.s), y(arrival.t))
-  c.rotate(Math.atan2(dy, dx))
-  c.strokeStyle = '#175079'
-  c.fillStyle = '#fff4db'
-  c.lineWidth = 5
-  c.beginPath()
-  c.arc(0, 0, 17, 0, 2 * Math.PI)
-  c.fill()
-  c.stroke()
-  c.fillStyle = c.strokeStyle
-  c.beginPath()
-  c.arc(0, 0, 6, 0, 2 * Math.PI)
-  c.fill()
-  if (length > 80) {
-    c.beginPath()
-    c.moveTo(-length, 0)
-    c.lineTo(-17, 0)
-    c.stroke()
-    c.translate(-length / 2, 0)
-    c.beginPath()
-    c.moveTo(14, 0)
-    c.lineTo(-10, -12)
-    c.lineTo(-10, 12)
-    c.closePath()
-    c.fill()
+  const pos = geographic(ship)
+  return {
+    x: width / 2 + (pos.east - east) / metresPerPixel,
+    y: height / 2 + (north - pos.north) / metresPerPixel,
+    angle: rotation(ship.heading ?? 0),
   }
-  c.restore()
 }
 
-// Share the relief, hatch marks and paper tint with the field enlargement.
 export function reliefInk(elevation, waterline, s, t, i, j) {
   const h = elevation(s, t)
   const slope = elevation(s + 260, t + 260) - elevation(s - 260, t - 260)
-  const shadow = clamp(slope * 0.105, -48, 32) + (((i * 539 + j * 3137) % 11) - 5)
-  const shade = shadow - (h % 350 < 28 ? 24 : 0)
+  const noise = ((i * 539 + j * 3137) % 11) - 5
+  const shade = clamp(slope * 0.119, -54, 41) + noise - (h % 350 < 22 ? 18 : 0)
   const ink =
     waterline(s, t) < 80
-      ? [101, 158, 168]
-      : h > 2190
-        ? [244, 229, 199]
-        : h > 1600
-          ? [197, 168, 127]
-          : h > 1150
-            ? [204, 191, 148]
-            : [204, 204, 163]
+      ? [97, 158, 169]
+      : h > 2360
+        ? [247, 235, 214]
+        : h > 1760
+          ? [204, 171, 135]
+          : h > 1280
+            ? [213, 194, 152]
+            : h > 810
+              ? [204, 204, 163]
+              : [182, 198, 160]
   return ink.map((n) => n + shade)
 }
 
-// Print a hill-shaded strip chart from the exact terrain posts once.
-// Subsequent fixes only copy the sheet and draw the moving compass rose.
-export function stripChart({ elevation, waterline }) {
+const ink = '#263b40',
+  paper = '#fff2d6',
+  vermilion = '#a22d1e',
+  blue = '#1f5365'
+const circle = (p, x, y, r, colour, border = ink, line = 3) => {
+  p.beginPath()
+  p.arc(x, y, r, 0, Math.PI * 2)
+  p.fillStyle = colour
+  p.fill()
+  p.strokeStyle = border
+  p.lineWidth = line
+  p.stroke()
+}
+function label(p, text, x, y, size, colour = ink) {
+  p.font = 'bold ' + size + 'px Georgia, serif'
+  p.fillStyle = colour
+  p.textAlign = 'center'
+  p.strokeStyle = '#fbefd2ec'
+  p.lineJoin = 'round'
+  p.lineWidth = size * 0.23
+  p.strokeText(text, x, y)
+  p.fillText(text, x, y)
+}
+function rule(p, x, y, u, v, colour, line = 2) {
+  p.strokeStyle = colour
+  p.lineWidth = line
+  p.beginPath()
+  p.moveTo(x, y)
+  p.lineTo(u, v)
+  p.stroke()
+}
+
+function atlas({ elevation, waterline }) {
   const page = document.createElement('canvas')
   page.width = width
   page.height = height
   const p = page.getContext('2d')
-  const sheet = p.createImageData(width, height)
+  const im = p.createImageData(width, height)
   for (let j = 0, k = 0; j < height; j++)
     for (let i = 0; i < width; i++, k += 4) {
-      const s = route.length / 2 + (i - width / 2) * metresPerPixel,
-        t = (j - height / 2) * metresPerPixel
-      const ink = reliefInk(elevation, waterline, s, t, i, j)
-      for (let n = 0; n < 3; n++) sheet.data[k + n] = ink[n]
-      sheet.data[k + 3] = 255
+      const pos = chartCoordinates(
+        east + (i - width / 2) * metresPerPixel,
+        north + (height / 2 - j) * metresPerPixel,
+      )
+      const edge = chartEdge(pos)
+      if (edge > 0) {
+        im.data.set(reliefInk(elevation, waterline, pos.s, pos.t, i, j), k)
+      } else {
+        const d = edge > -840 ? -109 : ((i + j) % 18 < 2 ? -15 : 0) + ((i * 97 + j * 23) % 7) - 3
+        im.data.set([235 + d, 219 + d, 184 + d], k)
+      }
+      im.data[k + 3] = 255
     }
-  p.putImageData(sheet, 0, 0)
-  p.fillStyle = '#fff0d04d'
-  p.fillRect(0, 0, width, height)
-  p.fillStyle = '#544d3238'
-  for (let i = 0; i < width; i += 48) p.fillRect(i, 0, 1, height)
-  for (let j = 0; j < height; j += 48) p.fillRect(0, j, width, 1)
-  p.strokeStyle = '#28383a'
-  p.strokeRect(9.5, 9.5, width - 19, height - 19)
-  p.strokeRect(13.5, 13.5, width - 27, height - 27)
-  p.strokeStyle = '#8b452a'
-  p.lineWidth = 3
-  p.setLineDash([9, 5])
-  p.beginPath()
-  p.moveTo(x(0), y(0))
-  p.lineTo(x(route.length), y(0))
-  p.stroke()
-  p.setLineDash([])
-  // Airports own their marker even when they share a landmark's position.
-  // Label them from the same registry as the captain's return choices.
-  const airfields = Object.values(ports)
-  const sights = landmarks
-    .map(([s, name], i) => ({ s, t: 0, name, above: i % 2 === 0 }))
-    .filter(({ s }) => !airfields.some((port) => port.s === s && port.t === 0))
-  for (const point of [...sights, ...airfields]) {
-    const { s, t, name } = point
-    const above = point.above ?? t <= 0
-    const airport = !!point.id
-    p.textAlign = s <= 0 ? 'left' : s >= route.length ? 'right' : 'center'
-    p.lineWidth = 2
-    p.fillStyle = '#f1dda5'
-    p.strokeStyle = '#8e4029'
+  p.putImageData(im, 0, 0)
+  // 50 km graticule. Keep a ruled margin for the extent of the survey.
+  for (let i = -5; i <= 6; i++) {
+    const { x, y } = chartPosition(chartCoordinates(i * 50000, i * 50000))
+    rule(p, x, 14, x, height - 14, '#41341a45')
+    rule(p, 14, y, width - 14, y, '#41341a45')
+  }
+  p.strokeStyle = '#4b4534'
+  for (const d of [6, 14]) {
+    p.lineWidth = d === 6 ? 4 : 1.75
+    p.strokeRect(d, d, width - 2 * d, height - 2 * d)
+  }
+  // Compass card and survey scale.
+  p.save()
+  p.translate(930, 170)
+  circle(p, 0, 0, 58, '#fcf1d29e', ink, 2)
+  for (let i = 0; i < 32; i++) {
+    rule(p, 0, -58, 0, i % 4 === 0 ? -45 : -51, ink, i % 4 === 0 ? 3 : 1.5)
+    p.rotate(Math.PI / 16)
+  }
+  for (let i = 0; i < 4; i++) {
     p.beginPath()
-    p.moveTo(x(s), above ? 114 : 222)
-    p.lineTo(x(s), y(t))
-    p.stroke()
-    p.beginPath()
-    p.arc(x(s), y(t), airport ? 10 : 5, 0, Math.PI * 2)
+    p.moveTo(-10, 0)
+    p.lineTo(0, i === 0 ? -63 : -45)
+    p.lineTo(10, 0)
+    p.lineTo(0, 12)
+    p.closePath()
+    p.fillStyle = i === 0 ? vermilion : ink
     p.fill()
-    p.stroke()
-    p.font = airport ? 'bold 29px Georgia, serif' : 'bold 22px Georgia, serif'
-    p.strokeStyle = '#ecdfc3'
-    p.lineWidth = 5
-    p.lineJoin = 'round'
-    p.fillStyle = '#23353b'
-    p.strokeText(name, x(s), above ? 102 : 245)
-    p.fillText(name, x(s), above ? 102 : 245)
+    p.rotate(Math.PI / 2)
   }
-  p.fillStyle = '#443720'
-  p.textAlign = 'left'
-  p.font = 'bold 16px monospace'
-  p.fillText('BODENSEE   /   ALPENPOST     ·     1936', 42, 45)
-  p.fillRect(50, 278, 50000 / metresPerPixel, 2)
-  for (const km of [0, 25, 50]) {
-    const u = 50 + (km * 1000) / metresPerPixel
-    p.fillRect(u, 274, 2, 10)
-    p.fillText(km + (km === 50 ? ' km' : ''), u - 5, 304)
-  }
-  p.translate(1260, 265)
-  p.rotate((90 - route.course) * deg)
-  p.beginPath()
-  p.moveTo(0, -29)
-  p.lineTo(-10, 21)
-  p.lineTo(0, 11)
-  p.lineTo(10, 21)
-  p.closePath()
-  p.fill()
-  p.textAlign = 'center'
-  p.fillText('N', 0, -34)
+  circle(p, 0, 0, 7, paper)
+  label(p, 'N', 0, -74, 40)
+  p.restore()
+  const scale = 50000 / metresPerPixel
+  p.fillStyle = ink
+  p.fillRect(86, 630, scale / 2, 13)
+  p.lineWidth = 3
+  p.strokeRect(86, 630, scale, 13)
+  for (const [x, km] of [
+    [86, '0'],
+    [86 + scale, '50 km'],
+  ])
+    label(p, km, x, 686, 30)
+  return page
+}
 
-  return (canvas, ship, ground, site, arrival) => {
+// Wind points downwind on the same compass as the ground track. Draw
+// the moving arrow after the atlas so gusts never rebuild the map.
+function windArrow(p, wind) {
+  const { east, north } = geographic(wind)
+  const speed = Math.hypot(east, north)
+  if (speed < 0.05) return
+  p.save()
+  p.translate(158, 167)
+  label(p, 'Wind', 0, -70, 35, blue)
+  circle(p, 0, 0, 56, '#fcf1d2c9', blue, 2)
+  p.rotate(Math.atan2(-north, east))
+  rule(p, -44, 0, 37, 0, blue, 7)
+  rule(p, 14, -17, 41, 0, blue, 7)
+  rule(p, 14, 17, 41, 0, blue, 7)
+  for (const x of [-39, -25]) rule(p, x, -16, x + 12, 0, blue, 5)
+  p.restore()
+}
+function routeLine(p, path, colour) {
+  for (const leg of path.legs) {
+    const { x, y } = chartPosition(leg.start),
+      tip = chartPosition(leg.end)
+    rule(p, x, y, tip.x, tip.y, paper, 14)
+    rule(p, x, y, tip.x, tip.y, colour, 7)
+    p.save()
+    p.translate((x + tip.x) / 2, (y + tip.y) / 2)
+    p.rotate(rotation(leg.course))
+    p.beginPath()
+    p.moveTo(18, 0)
+    p.lineTo(-11, -15)
+    p.lineTo(-11, 15)
+    p.closePath()
+    p.lineWidth = 3
+    p.strokeStyle = paper
+    p.stroke()
+    p.fillStyle = colour
+    p.fill()
+    p.restore()
+  }
+}
+function station(p, mark, dx, dy, size, colour = ink) {
+  const { x, y } = chartPosition(mark)
+  const h = size * 0.31
+  rule(p, x, y, x + dx, y + dy - h, ink, 3)
+  circle(p, x, y, size * 0.24, paper, colour, 4)
+  label(p, mark.name, x + dx, y + dy, size, colour)
+}
+function print(p, path, site, returning, compact) {
+  const colour = returning ? blue : vermilion
+  const northbound = path.points.includes(bergtor)
+  if (!compact) {
+    for (const [i, lake] of highlands.entries()) {
+      const { x, y } = chartPosition(lake)
+      label(p, lake.name, x + [-46, 36, 185][i], y + [34, 34, -17][i], 34, i === 1 ? ink : blue)
+    }
+    if (!site && !northbound) {
+      station(p, { s: 74800, t: 0, name: 'Twin Lakes' }, 28, -46, 27)
+      station(p, { s: 223000, t: 1600, name: 'Lago Verde' }, 20, -46, 27)
+    }
+  }
+  routeLine(p, path, colour)
+  if (northbound) {
+    station(p, bergtor, 124, 5, 34, colour)
+    if (path.points.includes(joins.seeburg)) station(p, joins.seeburg, 28, 93, 34, colour)
+    if (path.points.includes(joins.valdora)) station(p, joins.valdora, -43, 93, 34, colour)
+  }
+  if (!site) station(p, { s: 151000, t: 0, name: 'Silver Pass' }, 0, 69, compact ? 34 : 32)
+  for (const [mark, dx, dy] of [
+    [ports.seeburg, 29, -58],
+    [ports.falkenau, 0, -44],
+    [ports.valdora, -26, -58],
+  ]) {
+    const { x, y } = chartPosition(mark)
+    const active = path.points.includes(mark)
+    circle(p, x, y, active ? 19 : 13, paper, active ? colour : ink, 5)
+    circle(p, x, y, active ? 9 : 5, active ? colour : ink, active ? colour : ink, 1)
+    label(p, mark.name, x + dx, y + dy, active || compact ? 46 : 37, active ? colour : ink)
+  }
+  if (site) {
+    const { x, y } = chartPosition(site)
+    rule(p, x, y, x, y + 80, vermilion, 4)
+    circle(p, x, y, 20, paper, vermilion, 5)
+    rule(p, x - 11, y, x + 11, y, vermilion, 6)
+    rule(p, x, y - 11, x, y + 11, vermilion, 6)
+    label(p, site.name, x, y + 96, 40, vermilion)
+  }
+}
+
+// Route ink is cached separately from the overlay. Sampling nearly a
+// million shaded posts belongs to initial chart preparation only.
+export function regionalChart(relief) {
+  const page = atlas(relief)
+  const inked = document.createElement('canvas')
+  inked.width = width
+  inked.height = height
+  let last
+  return (canvas, path, { ship, ground, wind, site, returning = false, compact = false } = {}) => {
+    const key = [...path.points.map((m) => m.name), returning, compact].join('/')
+    if (last !== key) {
+      const p = inked.getContext('2d')
+      p.drawImage(page, 0, 0)
+      print(p, path, site, returning, compact)
+      last = key
+    }
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height
     }
-    const c = canvas.getContext('2d')
-    c.drawImage(page, 0, 0)
-    if (site && arrival) returnLeg(c, site, arrival)
-    if (site) field(c, site, arrival)
+    const p = canvas.getContext('2d')
+    p.drawImage(inked, 0, 0)
+    if (wind) windArrow(p, wind)
     if (!ship) return
-    const point = chartPosition(ship)
-    c.save()
-    c.beginPath()
-    c.rect(14, 14, width - 28, height - 28)
-    c.clip()
-    c.translate(point.x, point.y)
-    // Fifteen voyage minutes of present ground velocity. A heading change
-    // or a new wind changes the projection, never the existing fix.
+    const { x, y, angle } = chartPosition(ship)
+    p.save()
+    p.translate(x, y)
     if (ground?.track != null) {
-      const dx = (ground.s * 900) / metresPerPixel,
-        dy = (ground.t * 900) / metresPerPixel
-      c.beginPath()
-      c.moveTo(0, 0)
-      c.lineTo(dx, dy)
-      c.strokeStyle = '#fff5db'
-      c.lineWidth = 8
-      c.stroke()
-      c.strokeStyle = '#006757'
-      c.lineWidth = 4
-      c.stroke()
-      c.beginPath()
-      c.arc(dx, dy, 5, 0, Math.PI * 2)
-      c.fillStyle = '#006757'
-      c.fill()
+      const g = geographic(ground)
+      const dx = (g.east * 900) / metresPerPixel,
+        dy = (-g.north * 900) / metresPerPixel
+      rule(p, 0, 0, dx, dy, paper, 12)
+      rule(p, 0, 0, dx, dy, '#006757', 6)
+      circle(p, dx, dy, 7, '#006757', paper)
     }
-    c.rotate(point.angle)
-    c.fillStyle = '#163743'
-    c.strokeStyle = '#fff6dc'
-    c.lineWidth = 3.5
-    c.beginPath()
-    c.moveTo(27, 0)
-    c.lineTo(-16, -13)
-    c.lineTo(-10, 0)
-    c.lineTo(-16, 13)
-    c.closePath()
-    c.fill()
-    c.stroke()
-    c.restore()
+    p.rotate(angle)
+    p.fillStyle = '#132e3d'
+    p.strokeStyle = '#fff6dc'
+    p.lineWidth = 5
+    p.beginPath()
+    p.moveTo(36, 0)
+    p.lineTo(-23, -19)
+    p.lineTo(-14, 0)
+    p.lineTo(-23, 19)
+    p.closePath()
+    p.fill()
+    p.stroke()
+    p.restore()
   }
 }

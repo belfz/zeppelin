@@ -8,7 +8,7 @@ import { Crossing } from '../src/passage/crossing.js'
 import { groundSurface } from '../src/passage/surface.js'
 import { contactWatch, atContact } from '../src/passage/contact.js'
 import { envelope, radius } from '../src/passage/envelope.js'
-import { masts } from '../src/passage/mooring.js'
+import { masts, fromYard } from '../src/passage/mooring.js'
 import { decode, encode } from '../src/passage/snapshot.js'
 import { recover, settle } from '../src/passage/settlement.js'
 import { advance, elevation, nav, plan, prepared, terrain } from './dispatch-fixture.mjs'
@@ -74,9 +74,10 @@ assert.ok(tyre.fraction > 0.35 && tyre.fraction < 0.38)
 near(spike.clearance(atContact(before, after, tyre.fraction)), 0)
 const field = groundSurface(terrain)
 for (const m of Object.values(masts)) {
-  const s = m.s - 122 * m.dir
-  near(field.height(s, 0), m.ground - 0.2725)
-  near(field.sweep(s, 60, m.ground - 0.35, 0, -12, 0), 0.25)
+  const { s, t } = fromYard(m, -122)
+  near(field.height(s, t), m.ground - 0.2725)
+  const side = fromYard(m, -122, 60)
+  near(field.sweep(side.s, side.t, m.ground - 0.35, 12 * m.axis.t, -12 * m.axis.s, 0), 0.25)
 }
 
 // Compare the cached sweep against a separate, deliberately slow oracle.

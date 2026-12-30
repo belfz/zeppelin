@@ -1,5 +1,15 @@
 import { Vector3 } from 'three'
-import { approachHeight, catchLimits as limits, radioRange, refusal } from './approach.js'
+import {
+  approachHeight,
+  basinApproach,
+  catchLimits as limits,
+  radioRange,
+  refusal,
+  ridgeBrake,
+  ridgeSpeed,
+  ridgeTurn,
+} from './approach.js'
+import { legHint } from './pilotage.js'
 import { masts } from './mooring.js'
 import { altitudeASL, degrees, print, distance } from './readings.js'
 import { clamp } from './route.js'
@@ -16,9 +26,24 @@ function instruction(r, nav, f, touch) {
   if (r.phase === 'hauling') return 'Line fast · Winching in'
   if (!r.helm) return 'Approach · Return to the helm'
   if (!refusal(f)) return 'In range · Take the line now'
+  if (nav.regional && nav.range > 4000) {
+    const turn = legHint(r, nav)
+    if (turn) return turn
+  }
+  if (basinApproach(r) && f.range > ridgeTurn) {
+    if (a.altitude < 1890 && !(a.holdAltitude && a.setAltitude >= 1940))
+      return 'Climb now · Clear Hochgrat at 1,940 m ASL'
+    if (a.order > ridgeSpeed + 0.5 && f.range < 17200)
+      return 'Brake before Hochgrat · Z for 68 km/h · Recheck C'
+    if (a.altitude > 1970 && !(a.holdAltitude && a.setAltitude === 1940))
+      return '000° via Hochgrat · Hold 1,940 m ASL'
+    if (f.range < 9700) return 'Hold over the ridge · G to descend at 6.7 km'
+    if (a.order <= ridgeSpeed + 0.5) return 'Pass between the beacons · Ridge 1,792 m · Hold 1,940 m'
+    return '000° approach · Ridge 1,792 m · Brake by 16 km'
+  }
   if (f.along < 420 && !slow) return 'Brake now · Order slow ahead'
   if (
-    r.crash &&
+    (r.crash || basinApproach(r)) &&
     f.along > 550 &&
     a.altitude > level + 30 &&
     !(a.holdAltitude && Math.abs(a.setAltitude - level) < 1)
@@ -30,12 +55,12 @@ function instruction(r, nav, f, touch) {
   if (f.along < 62) return refusal(f)
   if (f.along < 2100 && Math.abs(nav.turn) > 0.5 && Math.abs(a.turn) < 0.4) {
     if (!a.gyro) return 'Steer ' + (nav.turn < 0 ? 'left' : 'right') + ' toward ' + degrees(nav.steer)
-    if (f.along > 1375 && r.weather === 'crosswind') return steer + ' · Check again at 1.2 km'
+    if (f.along > 1375 && r.weather !== 'calm') return steer + ' · Check again at 1.2 km'
     return steer + ' to align the bow'
   }
   if (f.along < 550 && f.vertical > limits.height)
     return slow ? 'Lower the bow with ↓' : 'Lower the bow with ↓ · Brake at 400 m'
-  if (r.crash && f.along < 1500 && f.along >= 550 && f.vertical > limits.height)
+  if ((r.crash || basinApproach(r)) && f.along < 1500 && f.along >= 550 && f.vertical > limits.height)
     return 'At 550 m out · Lower by hand to High 0 m'
   if (f.along < 1500 && f.vertical > limits.height)
     return 'Descend with ↓ · Aim for the chequered boards'
@@ -145,16 +170,22 @@ export function approachDisplay(parent, command, touch) {
     )
     // A previous order confirmation must never cover the braking,
     // alignment, capture or missed-approach prompts on short final.
-    const urgent = f.along < 550 || r.miss || auto
+    const ridge = ridgeBrake(r, f.range)
+    const urgent =
+      f.along < 550 || r.miss || auto || (basinApproach(r) && f.range < 17000 && f.range > 1550)
     panel.classList.toggle('danger', !!alert)
     print(status, alert || (!urgent && override ? override : instruction(r, nav, f, touch)))
     buttons.pattern.hidden =
       auto ||
-      (r.crash ? f.along < 550 || r.ship.altitude <= high + 1 : close) ||
+      (r.crash || basinApproach(r) ? f.along < 550 || (!ridge && r.ship.altitude <= high + 1) : close) ||
       !r.ship.gyro ||
       (Math.abs(r.ship.setAltitude - high) < 1 && r.ship.holdAltitude)
     print(buttons.pattern, 'Hold ' + altitudeASL(high) + (touch ? '' : ' · G'))
-    buttons.slow.hidden = auto || !close || f.along > 550 || f.along < 0 || r.ship.order === 5
+    const brake = ridge && f.range < 20500
+    print(buttons.slow, (brake ? '68 km/h' : 'Slow ahead') + (touch ? '' : ' · Z'))
+    buttons.slow.hidden =
+      auto ||
+      (brake ? r.ship.order <= ridgeSpeed : !close || f.along > 550 || f.along < 0 || r.ship.order === 5)
     buttons.wave.hidden = auto || (!r.miss && (!line || valid))
     buttons.line.hidden = auto || !line || f.along < 0
     buttons.line.disabled = !valid

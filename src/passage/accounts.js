@@ -1,5 +1,6 @@
 import { limits, winds } from './airship.js'
-import { route, clamp, ports, rangeToPort } from './route.js'
+import { airway } from './airway.js'
+import { route, clamp, ports } from './route.js'
 import { balance } from './trim.js'
 import { passages } from './gyropilot.js'
 
@@ -19,8 +20,19 @@ export function fuelCharge(kg, rates = tariff) {
 export function estimate(offer, scenario, rates = tariff) {
   const passage = passages[scenario]
   const wind = winds[passage.weather]
-  const speed = Math.sqrt(route.cruise ** 2 - wind.t ** 2) - ports[offer.origin].dir * wind.s
-  const hours = rangeToPort(ports[offer.origin], ports[offer.destination]) / speed / 3600
+  const from = ports[offer.origin],
+    to = ports[offer.destination]
+  // Keep the historic through-fare estimate on the two original drop
+  // sheets. From the basin, price the saddle and default return to port.
+  const legs =
+    offer.site && from.id === 'falkenau'
+      ? [...airway(from, offer.site).legs, ...airway(offer.site, to).legs]
+      : airway(from, to).legs
+  const hours = legs.reduce((time, leg) => {
+    const cross = leg.s * wind.t - leg.t * wind.s
+    const speed = Math.sqrt(route.cruise ** 2 - cross ** 2) + leg.s * wind.s + leg.t * wind.t
+    return time + leg.distance / speed / 3600
+  }, 0)
   const kg = Math.round(hours * flow(route.cruise / limits.ahead, offer.mass))
   const fuel = fuelCharge(kg, rates)
   // Preserve agreed costs on older scripted voyages. New orders only bill actual repairs.

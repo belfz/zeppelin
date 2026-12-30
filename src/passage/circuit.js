@@ -1,5 +1,5 @@
 import { damp, limits } from './airship.js'
-import { masts, voyageRate } from './mooring.js'
+import { fromYard, masts, voyageRate, yardPosition } from './mooring.js'
 import { angle, clamp, deg, mix, ramp, route, wrap } from './route.js'
 
 // A go-around is a requested yard manoeuvre. Join the current tangent
@@ -39,7 +39,7 @@ function tangent(p, heading, q, first, last) {
 }
 export function circuit(a, id, elevation) {
   const mast = masts[id]
-  const start = { x: (a.s - mast.s) * mast.dir, z: (a.t - mast.t) * mast.dir }
+  const start = yardPosition(mast, a)
   const heading = angle(a.heading - mast.heading) * deg
   const lead = Math.max(0, voyageRate(a) - lowRate) * 61
   const p = project(start, heading, lead)
@@ -98,7 +98,14 @@ function profile(plan, mast, height, elevation) {
     const p = circuitPoint(plan, at)
     const ground = (along) => {
       const q = project(p, p.yaw, along)
-      return elevation(mast.s + mast.dir * q.x, mast.t + mast.dir * q.z)
+      const point = fromYard(mast, q.x, q.z)
+      // Allow for the cathedral and hotel on the outer circuit. Keep
+      // the level centreline clear for the final intercept.
+      const town =
+        mast.id === 'falkenau'
+          ? 85 * ramp(220, 410, Math.abs(q.z)) * (1 - ramp(900, 1800, Math.hypot(q.x, q.z)))
+          : 0
+      return elevation(point.s, point.t) + town
     }
     const margin = 24.7 + 68 * ramp(0, 480, Math.min(at, plan.length - at))
     const safe = Math.max(ground(-125), ground(0), ground(125)) + margin
@@ -147,8 +154,7 @@ export function flyCircuit(a, plan, id, voyage, dt, elevation) {
   const p = circuitPoint(plan, plan.at)
   const s = a.s,
     t = a.t
-  a.s = m.s + m.dir * p.x
-  a.t = m.t + m.dir * p.z
+  Object.assign(a, fromYard(m, p.x, p.z))
   a.tow = { s: (a.s - s) / voyage, t: (a.t - t) / voyage }
   const target = wrap(m.heading + p.yaw / deg)
   const change = angle(target - a.heading)

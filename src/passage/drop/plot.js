@@ -1,19 +1,23 @@
 import { damp, limits, verticalSpeed } from '../airship.js'
 import { response } from '../trim.js'
 import { fitted, liftDemand, lockOf } from './boreas.js'
-import { angle, clamp, deg, route, tick } from '../route.js'
+import { clamp, geographic, tick } from '../route.js'
+export { rotation } from '../chart.js'
 import { breach, rangeTo, infringement, stationLimits } from './station.js'
 import { riskSeconds, latestDrop, feeFor, age, releaseLift, settleLift, without } from './release.js'
 
-// Same course-up paper and north as the bridge table, zoomed around
+// Same north-up paper and north as the bridge table, zoomed around
 // the actual field. Only S04 and the pencil marks are to scale.
 export const centre = 96,
   radius = 65,
   edge = 86
-export function pin(point, site) {
+export function offset(point, site) {
+  const d = geographic({ s: point.s - site.s, t: point.t - site.t })
   const k = radius / site.radius
-  const dx = (point.s - site.s) * k,
-    dy = (point.t - site.t) * k
+  return { dx: d.east * k, dy: -d.north * k }
+}
+export function pin(point, site) {
+  const { dx, dy } = offset(point, site)
   const fit = Math.max(Math.abs(dx), Math.abs(dy)) / edge
   return {
     x: centre + dx / Math.max(1, fit),
@@ -22,7 +26,6 @@ export function pin(point, site) {
     direction: Math.atan2(dy, dx),
   }
 }
-export const rotation = (heading) => angle(heading - route.course) * deg
 export const tape = (site, h) =>
   centre + clamp(((site.high + site.low - 2 * h) / (site.high - site.low)) * 54, -82, 82)
 // The last point alone can miss an excursion followed by a recovery.

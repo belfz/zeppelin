@@ -1,33 +1,43 @@
 import { project } from './drop/station.js'
 import { motion, steering } from './airship.js'
-import { angle, bearing, clamp, ports, route, vector } from './route.js'
+import { angle, bearing, clamp, ports, rangeToPort, vector } from './route.js'
+import { currentLeg, voyagePath } from './airway.js'
+export { chartEdge } from './airway.js'
 
 export function fix(passage, wind) {
   const { ship, to } = passage
   const destination = passage.dropTarget || ports[to]
   const origin = passage.dropTarget ? project(ship, passage.delivery.hatch) : ship
-  const ds = destination.s - origin.s
-  const dt = (destination.t ?? 0) - origin.t
-  const range = Math.hypot(ds, dt)
-  const course = range < 0.5 ? null : bearing(ds, dt)
+  const path = voyagePath(passage)
+  const leg = currentLeg(path, ship, passage.rate)
+  const target = leg.end
+  const ds = target.s - origin.s
+  const dt = target.t - origin.t
+  const range = rangeToPort(origin, destination)
+  const legRange = Math.hypot(ds, dt)
+  const course = legRange < 0.5 ? null : bearing(ds, dt)
   const ground = motion(ship, wind)
-  const dir = passage.dropTarget ? -ports[passage.from].dir : ports[to].dir
   const steer = course == null ? null : steering(course, ship.order, wind)
   return {
     destination,
+    target,
+    leg,
+    next: path.legs[path.legs.indexOf(leg) + 1],
+    regional: path.legs.length > 1,
+    legRange,
+    remaining: legRange + (path.length - leg.at - leg.distance),
     range,
     course,
     ground,
     steer,
-    cross: -dir * dt,
+    cross: leg.t * ds - leg.s * dt,
     turn: steer == null ? null : angle(steer - ship.heading),
-    past: !passage.dropTarget && ds * dir < 0,
-    closing: range < 0.5 ? 0 : (ground.s * ds + ground.t * dt) / range,
+    past:
+      !passage.dropTarget &&
+      target === destination &&
+      ds * destination.axis.s + dt * destination.axis.t < 0,
+    closing: legRange < 0.5 ? 0 : (ground.s * ds + ground.t * dt) / legRange,
   }
-}
-
-export function chartEdge(ship) {
-  return Math.min(29000 - Math.abs(ship.t), 22000 + ship.s, route.length + 22000 - ship.s)
 }
 
 // A bounded safety envelope rather than impact simulation. Look along the

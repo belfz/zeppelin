@@ -1,6 +1,8 @@
 import { clamp, mix } from './route.js'
 
-export const grid = { step: 128, width: 3072, height: 640, s: -46080, t: -40960 }
+import area from './region.json' with { type: 'json' }
+
+export const grid = area.grid
 // Spacing and diagonal of the full-detail ring under the ship. The GPU
 // samples relief at the vertices and draws two flat triangles per square.
 export const groundStep = 12

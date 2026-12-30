@@ -4,9 +4,11 @@ import { naturalLight } from '../natural-light.js'
 import { attitude } from '../ship-shadows.js'
 import { shipDirection } from '../voyage-clock.js'
 import { countrysideLayer, horizonLayer } from '../visibility.js'
-import { deg, route } from './route.js'
+import { deg, ports, route } from './route.js'
 import { serviceYard } from './depot.js'
+import { streets, townSurface } from './basin.js'
 import { yardSample } from './yard-shade.js'
+import { falkenau } from './falkenau.js'
 import { portArt } from './port-art.js'
 import { outpostArt } from './drop/field.js'
 import { villages } from './villages.js'
@@ -100,6 +102,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   ${common}
   ${yardSample}
+  ${townSurface}
   ${serviceYard}
   uniform float diffuse, solar, sunset, lunar, day, time;
   uniform vec4 bridge, packet;
@@ -144,7 +147,7 @@ const fragmentShader = /* glsl */ `
     float vegetation = 1.-smoothstep(1670.,2030.,height + mottle*730.);
     float snow = smoothstep(2040.,2240.,height + mottle*580. + 115.*n.x - 440.*grade + 132.*seam.g);
     float wood = vegetation * smoothstep(.24,.52,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
-    float field = (1. - smoothstep(.05,.24,grade))*vegetation;
+    float field = (1. - smoothstep(.05,.24,grade))*vegetation*(1.-smoothstep(1220.,1580.,height+180.*mottle));
     // The cultivated valley floor follows two oblique cadastral grids.
     vec2 uv = mat2(.88,.47,-.47,.88) * p / vec2(216.,92.) + wide.xy*.35;
     uv.x += texture2D(grain,vec2(.5,floor(uv.y)+.5)/512.).b * 2.;
@@ -184,8 +187,11 @@ const fragmentShader = /* glsl */ `
     float rail = abs(water - 57.);
     ground = mix(ground,vec3(.82,.745,.58),(1.-smoothstep(1.,11.,road))*angle*.74);
     ground *= 1. - (1.-smoothstep(1.,7.,rail))*angle*.51;
-    if(abs(p.x-fieldSite.x)<405. && abs(p.y)<505. && fieldSite.y!=0.)
-      ground=serviceRoads(ground,p,detail,speck,distanceM);
+    ${streets}
+    vec2 yard=yardFrame(p);
+    bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
+    if(atField && abs(yard.x)<405. && abs(yard.y)<505.)
+      ground=serviceRoads(ground,yard,detail,speck,distanceM);
     // Paint the pennants onto the actual relief, including ring seams.
     // The white perimeter is the surveyed limit. The orange disc is a
     // fixed-size aiming reference even on the introductory 350 m field.
@@ -206,15 +212,15 @@ const fragmentShader = /* glsl */ `
     }
     float sun = max(0., dot(n,lamp)) * vShadow;
     // High, broken shade drifts along the slopes. Leave the lamps and
-    // checkerboards at the two aerodromes under the same light as the ship.
-    float inland = smoothstep(2200.,9400.,min(abs(p.x),abs(p.x-300000.)));
+    // checkerboards at the aerodromes under the same light as the ship.
+    float inland = smoothstep(2200.,9400.,min(length(p-city),min(length(p),length(p-vec2(300000.,0.)))));
     vec4 cover = noiseAt(p+fold.ab*265.+vec2(.23,.18)*time, 2220.);
     float overcast = smoothstep(.35,.76,cover.g*.62+wide.g*.29+fold.a*.09);
     sun *= 1. - .62*overcast*inland;
     vec3 colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
     vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
     colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
-    colour += fieldLights * vec3(1.,.76,.39) * (1.-day);
+    colour += (fieldLights+streetLight) * vec3(1.,.76,.39) * (1.-day);
     // Keep the visible shoreline on the signed waterline used by the
     // contact probe. Mottling softens the transition on either bank.
     float rim = water * (.82 + .74*tuft.g + .32*detail.r);
@@ -259,8 +265,8 @@ const fragmentShader = /* glsl */ `
       float screen=(1.-smoothstep(8.,32.,keel))*(1.-smoothstep(23.,84.,here.y-height));
       colour*=1.-closeUp*.39*screen;
     }
-    if(abs(p.x-fieldSite.x) < 430. && abs(p.y) < 196. && fieldSite.y!=0.){
-      colour *= 1.-.52*solar*vShadow*groundShadow((p-vec2(fieldSite.x,0.))*(-fieldSite.y));
+    if(atField && abs(yard.x)<430. && abs(yard.y)<196.){
+      colour *= 1.-.52*solar*vShadow*groundShadow(yard);
     }
     // Moist air pools in the lower valleys, especially around sunrise.
     float basin = 1. - smoothstep(1170.,1970.,height+fold.a*160.);
@@ -276,21 +282,31 @@ const fragmentShader = /* glsl */ `
 
 export function countryside(scene, relief, renderer) {
   const { width, height, s, t, step } = grid
-  const data = new T.DataTexture(
-    relief.textureData(T.DataUtils.toHalfFloat),
+  // Keep the compact survey as the sole CPU copy. The renderer reads
+  // image.data on upload (also after context restoration). Release the
+  // 25 MiB staging array as soon as the half-float texture is resident.
+  const data = new T.DataTexture(null, width, height, T.RGFormat, T.HalfFloatType)
+  let staging
+  data.image = {
     width,
     height,
-    T.RGFormat,
-    T.HalfFloatType,
-  )
+    get data() {
+      return (staging ??= relief.textureData(T.DataUtils.toHalfFloat))
+    },
+  }
+  data.onUpdate = () => {
+    staging = null
+  }
   data.minFilter = data.magFilter = T.LinearFilter
   data.needsUpdate = true
   const root = new T.Group()
-  root.name = 'Lake Constance to Valdora'
+  root.name = 'Alpine districts'
   scene.add(root)
   const uniforms = {
     outpost: { value: new T.Vector3() },
-    fieldSite: { value: new T.Vector2() },
+    city: { value: new T.Vector2(ports.falkenau.s, ports.falkenau.t) },
+    basin: { value: null },
+    fieldSite: { value: new T.Vector4() },
     fieldMask: { value: null },
     grain: { value: grainMap() },
     atlas: { value: new T.Vector4(s - step / 2, t - step / 2, 1 / (width * step), 1 / (height * step)) },
@@ -316,6 +332,7 @@ export function countryside(scene, relief, renderer) {
   cloudbank(root, uniforms, relief)
   const field = outpostArt(root, relief, uniforms)
   const settlements = villages(root, relief, uniforms)
+  const skyline = falkenau(root, relief, uniforms)
   const fields = portArt(root, uniforms, renderer)
   const traffic = wayside(root, uniforms)
   root.traverse((node) => node.layers.set(countrysideLayer))
@@ -334,6 +351,7 @@ export function countryside(scene, relief, renderer) {
   ) {
     field(ship, job?.site, wind, voyage)
     settlements(ship)
+    skyline(ship, seconds)
     const locomotive = traffic(ship, voyage)
     const light = naturalLight(sky)
     const { sun } = sky

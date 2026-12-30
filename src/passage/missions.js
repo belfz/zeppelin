@@ -3,11 +3,12 @@ import { map } from './book.js'
 import { rigMass } from './drop/outposts.js'
 import { winds } from './airship.js'
 import { passages } from './gyropilot.js'
-import { missionWinds, offers, quotation } from './logistics.js'
+import { forecastFor, offers, quotation } from './logistics.js'
 import { missionArt } from './mission-art.js'
 import { masts } from './mooring.js'
 import { marks } from './readings.js'
-import { ports } from './route.js'
+import { airway } from './airway.js'
+import { otherPort, ports } from './route.js'
 import './missions.css'
 
 const keys = Object.keys(offers)
@@ -22,6 +23,7 @@ export const missionDesk = `
       </svg>
       Cruise wind <strong></strong>
     </div>
+    <div class="freight-bound" role="group" aria-label="Receiving mast"></div>
     <div class="leaf-controls" role="group" aria-label="Browse missions">
       <button data-action="previous" aria-keyshortcuts="ArrowLeft" title="Previous mission (←)"><span aria-hidden="true">←</span> Previous</button>
       <span class="leaf-counter" role="status" aria-atomic="true"></span>
@@ -34,7 +36,18 @@ function briefing(q) {
   const s = q.site
   const destination = ports[q.destination].name
   const mast = masts[q.destination]
-  const route = s ? `${Math.round(s.distance / 1000)} km · ${s.grade}` : '300 km via Silver Pass'
+  const path = airway(ports[q.origin], s || ports[q.destination])
+  const distance = Math.round(path.length / 1000)
+  const regional = path.legs.length > 1
+  const route = s
+    ? `${distance} km · ${s.grade}`
+    : `${distance} km via ${regional ? 'Bergtor' : 'Silver Pass'}`
+  const advice =
+    q.destination === 'falkenau'
+      ? 'Cross Hochgrat at 1,940 m ASL. Slow to 68 km/h before the saddle, then descend into the basin.'
+      : q.origin === 'falkenau'
+        ? 'Climb to 2,050 m ASL on departure. Follow the valley through Bergtor.'
+        : `Take the line at ${destination} for unloading and payment.`
   return `<section class="mission-brief">
     <small>${q.client}</small>
     <h3 id="freight-title">${q.title}</h3>
@@ -48,11 +61,11 @@ function briefing(q) {
       </dl>
       <p>${s.advice}. Keep S04 inside both limits until each canopy opens. Successful drops pay after the last case.</p>`
         : `<dl class="approach-brief">
-        <dt>Mast approach</dt><dd>${mast.heading}° · ${Math.round(mast.altitude)} m ASL</dd>
+        <dt>Mast approach</dt><dd>${String(mast.heading).padStart(3, '0')}° · ${Math.round(mast.altitude)} m ASL</dd>
         <dt>${q.lots.length > 1 ? 'Two lifts' : 'One lift'}</dt><dd>${q.lots.map((lot) => kg(lot.mass)).join(' + ')}</dd>
       </dl>
       <p>${q.lots.length > 1 ? 'Use opposite sides of the hold and balance the weight fore and aft.' : 'Use any marked bed. Turn the case to match its outline.'}</p>
-       <p>Take the line at ${destination} for unloading and payment.</p>`
+       <p>${advice}</p>`
     }
   </section>`
 }
@@ -90,7 +103,7 @@ function ledger(q, scenario) {
 }
 
 function sheet(q, scenario) {
-  const risks = q.dangers?.length ? q.dangers.join(' · ') : 'None'
+  const risks = [q.origin, q.destination].includes('falkenau') ? 'High saddle' : 'None'
   return `<article class="mission-sheet" aria-labelledby="freight-title">
     <div class="mission-info">
       <section class="mission-kind"><small>Kind</small>${missionArt(!!q.site)}<strong>${kind(q)}</strong></section>
@@ -105,15 +118,30 @@ function sheet(q, scenario) {
 // Only the front sheet owns controls. Keep the pager and the terms in the
 // DOM on a turn so focus, scroll and the open disclosure survive browsing.
 export function missionStack(book, audio) {
-  let index = 0
+  let index = 0,
+    selected
   function display(trip, chart, turn = 0) {
-    const q = quotation(keys[index], trip.port)
+    const mast = !offers[keys[index]].site
+    const to = selected && selected !== trip.port ? selected : otherPort(trip.port)
+    const q = quotation(keys[index], trip.port, mast ? to : undefined)
+    const receivers = book.querySelector('.freight-bound')
+    receivers.hidden = !mast
+    receivers.innerHTML = mast
+      ? 'To ' +
+        Object.values(ports)
+          .filter((p) => p.id !== trip.port)
+          .map(
+            (p) =>
+              `<button data-action="bound-${p.id}" aria-pressed="${p.id === to}">${p.name}</button>`,
+          )
+          .join('')
+      : ''
     const destination = q.site?.name || ports[q.destination].name
     const pile = book.querySelector('.mission-stack')
     book.querySelector('.dispatch-title h2').textContent = 'Freight for ' + destination
     book.querySelector('.leaf-counter').innerHTML =
       `${index + 1} of ${keys.length}<span> · ${q.title} · ${kind(q)} to ${destination}</span>`
-    const forecast = missionWinds[q.key]
+    const forecast = forecastFor(q)
     const { s, t } = winds[forecast]
     const speed = Math.hypot(s, t)
     book.querySelector('.dispatch-wind strong').textContent =
@@ -128,13 +156,25 @@ export function missionStack(book, audio) {
         .join('') + sheet(q, forecast)
     const canvas = pile.querySelector('.strip')
     canvas.setAttribute('aria-label', `Route from ${ports[q.origin].name} to ${destination}`)
-    chart(canvas, trip.ship, null, q.site)
+    chart(canvas, airway(ports[q.origin], q.site || ports[q.destination]), {
+      site: q.site,
+      wind: winds[forecast],
+      compact: true,
+    })
     if (turn) {
       pile.querySelector('.mission-sheet').classList.add(turn > 0 ? 'forward' : 'backward')
       audio.sound('paper', 0.48)
     }
   }
   function browse(action, trip, chart) {
+    if (action?.startsWith('bound-')) {
+      const id = action.slice(6)
+      if (!Object.hasOwn(ports, id) || id === trip.port) return false
+      selected = id
+      display(trip, chart, 1)
+      book.querySelector('[data-action="' + action + '"]').focus({ preventScroll: true })
+      return true
+    }
     if (action !== 'previous' && action !== 'next') return false
     const step = action === 'next' ? 1 : -1
     index = (index + step + keys.length) % keys.length
@@ -155,7 +195,11 @@ export function missionStack(book, audio) {
     display,
     browse,
     keydown,
+    get destination() {
+      return offers[keys[index]].site ? undefined : selected
+    },
     reset() {
+      selected = undefined
       index = 0
     },
     get key() {

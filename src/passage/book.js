@@ -10,16 +10,15 @@ import { otherPort, ports, tick, voyageRates } from './route.js'
 export function button(action, label, style = '') {
   return `<button data-action="${action}" class="${style}">${label}</button>`
 }
-export const map =
-  '<canvas class="strip" aria-label="Alpine strip chart from Seeburg through Silver Pass to Valdora"></canvas>'
+export const map = '<canvas class="strip" aria-label="North-up chart of the Alpine air routes"></canvas>'
 
 export function training({ from, weather }, routes) {
   return `
     <div class="overline">Aurelia &nbsp; / &nbsp; Alpine express &nbsp; · &nbsp; 1936</div>
     <h2>Fly the Alps</h2>
-    ${routes || '<p>Carry freight between two Alpine masts, or start airborne for a practice crossing.</p>'}
+    ${routes || '<p>Carry freight between three Alpine masts, or start airborne for a practice crossing.</p>'}
     ${routes ? '<p class="terms">A new freight log starts empty. Settling or releasing a new order replaces the port checkpoint. Your voyage save stays separate.</p>' : ''}
-    ${map}
+    <div class="map-spread training-chart">${map}
     <div class="choices"><div>
       <h3>Departure</h3>
       <div class="selector">${Object.values(ports)
@@ -33,7 +32,7 @@ export function training({ from, weather }, routes) {
         <option value="crosswind"${weather === 'crosswind' ? ' selected' : ''}>Crosswind</option>
       </select>
       <p>Freight missions have their own forecast.</p>
-    </div></div>
+    </div></div></div>
     <div class="foot">${button('close', 'Back')}${button('files', 'Saved passages')}
       ${button('start', 'Airborne practice')}
       ${button('freight', routes ? 'New freight log &nbsp; →' : 'Freight office &nbsp; →', 'gold')}</div>`
@@ -70,14 +69,17 @@ function chartTitle(trip) {
 
 export function chartPage(trip) {
   return `
-    <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind passage'}</div>
+    <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : trip.weather === 'foehn' ? 'Föhn' : 'Crosswind passage'}</div>
     <h2>${chartTitle(trip)}</h2>
-    ${map}
+    <div class="map-spread live-chart"><div>${map}
+    <div class="chart-line"></div>
+    </div><div>
     <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
     <div class="numbers" id="chart-fix"></div>
+    ${trip.delivery ? '' : '<canvas class="profile" aria-label="Elevation profile along the plotted route, in metres above sea level"></canvas>'}
     ${trip.delivery ? airbill(trip) : trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
     ${trip.delivery?.direct && trip.phase === 'cruise' ? portChoices(trip, 'action') : ''}
-    <p class="chart-key">${trip.delivery ? routing(trip) : 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'} Travel continues while the chart is open.</p>
+    <p class="chart-key">${trip.delivery ? routing(trip) : 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'} Travel continues while the chart is open.</p></div></div>
     <div class="foot">${button('close', 'Fold chart')}
       ${trip.delivery && trip.phase === 'cruise' && remaining(trip).length ? button('target', trip.dropTarget ? 'Return early' : 'Plot ' + trip.job.site.name) : ''}
       ${button('find-board', 'Forward service &nbsp; I')}
@@ -86,6 +88,8 @@ export function chartPage(trip) {
 }
 export function chartReadings(book, trip, nav = trip.fix, touch = false) {
   if (trip.delivery?.direct) updatePorts(book, trip)
+  const leg = book.querySelector('.chart-line')
+  print(leg, nav.target.name + ' · ' + distance(nav.legRange) + ' · ' + degrees(nav.course))
   const fix = book.querySelector('#chart-fix')
   const rows = chartFix(trip, nav)
   if (!fix.childElementCount)
@@ -109,7 +113,7 @@ export function chartReadings(book, trip, nav = trip.fix, touch = false) {
 }
 function chartFix(trip, nav) {
   return [
-    ['Distance', distance(nav.range)],
+    ['Distance', distance(nav.remaining)],
     ['Bearing', degrees(nav.course)],
     ['Heading', degrees(trip.ship.heading)],
     ['Track', degrees(nav.ground.track)],
@@ -208,7 +212,7 @@ export function pausePage(trip) {
     : trip.openDeckSeconds - (trip.job?.away || 0)
   return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(trip.clock.utcMs)} UTC</div>
     <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : trip.phase === 'stranded' ? 'Fuel exhausted' : 'Beyond the chart'}</h2>
-    ${map}
+    <div class="map-spread pause-chart">${map}<div>
     <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
     ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
     ${trip.delivery && !trip.port && !trip.impact ? airbill(trip) : ''}
@@ -238,6 +242,7 @@ export function pausePage(trip) {
       }`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
+    </div></div>
     <div class="foot">${button('viewer', 'Main Menu')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${next}
       ${!end ? button('close', 'Resume', 'gold') : retry ? '' : button('start', 'Fly again', 'gold')}</div>`
 }

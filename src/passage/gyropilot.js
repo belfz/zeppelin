@@ -9,6 +9,7 @@ import { portRange } from './mooring.js'
 export const passages = {
   calm: { name: 'Calm', weather: 'calm', incidents: true },
   crosswind: { name: 'Crosswind', weather: 'crosswind', incidents: true },
+  foehn: { name: 'Föhn', weather: 'foehn', incidents: true },
   quiet: { name: 'Calm', weather: 'calm' },
   wind: { name: 'Crosswind', weather: 'crosswind' },
   fuse: { name: 'Crosswind', weather: 'crosswind', tripAfter: 3600 },

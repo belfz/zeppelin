@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+import { shelfPosition } from '../src/passage/plotter.js'
 import { chartPosition, width, height } from '../src/passage/chart.js'
 
 const touch = process.argv.includes('--touch')
 const viewport = touch ? { width: 390, height: 844 } : { width: 1440, height: 900 }
 for (const s of [-22000, 322000])
-  for (const t of [-29000, 29000]) {
-    const fix = chartPosition({ s, t, heading: 122 })
+  for (const t of [-138000, 76500]) {
+    const fix = chartPosition({ s, t, heading: 90 })
     assert.ok(fix.x > 40 && fix.x < width - 40 && fix.y > 40 && fix.y < height - 40)
   }
 await review(
@@ -53,9 +54,9 @@ await review(
           slide: needle.parent.position.x,
         }
       })
-      const fix = chartPosition(ship)
-      assert.ok(Math.abs(slide - 1.15 * (fix.x / width - 0.5)) < 1e-6)
-      assert.ok(Math.abs(cursor[0] - 0.538 * ((70 + fix.y) / 629 - 0.5)) < 1e-6)
+      const fix = shelfPosition(ship)
+      assert.ok(Math.abs(slide - fix.x) < 1e-6)
+      assert.ok(Math.abs(cursor[0] - fix.z) < 1e-6)
       assert.ok(Math.abs(cursor[1] + fix.angle) < 1e-6)
       return slide
     }
@@ -65,7 +66,7 @@ await review(
     await shot('live')
     await advance(18)
     const second = await check()
-    assert.ok((second - first) * (touch ? -1 : 1) > 0.03)
+    assert.ok((second - first) * (touch ? -1 : 1) > 0.012)
     await action('close')
     await use()
     await action('bridge')

@@ -33,13 +33,10 @@ for (const [id, h] of Object.entries({ ...hazards, 'near-miss': hazards.water })
   const raw = readFileSync(path, 'utf8')
   // Keep the historical boolean files as genuine import fixtures.
   const legacy = JSON.parse(raw)
-  legacy.state.skySeed ??= 0
-  if (typeof legacy.state.compression === 'boolean') {
-    assert.equal(legacy.state.compression, away)
-    legacy.state.compression = away ? 20 : 1
-  }
-  assert.deepEqual(legacy, JSON.parse(sample))
-  const { trip } = decode(raw, config)
+  if (typeof legacy.state.compression === 'boolean') assert.equal(legacy.state.compression, away)
+  const restored = decode(raw, config)
+  assert.deepEqual(JSON.parse(encode(restored.trip, restored.cabin)), JSON.parse(sample))
+  const { trip } = restored
   assert.ok(trip.crash && trip.helm !== away && trip.compression === (away ? 20 : 1))
   const start = trip.realSeconds
   let closest = Infinity,

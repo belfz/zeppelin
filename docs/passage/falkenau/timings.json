@@ -1,0 +1,268 @@
+{
+  "before": {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "name": "chromium",
+    "version": "159.0.8154.113",
+    "portableBytes": 53601030,
+    "reliefBytes": 1653924,
+    "samples": [
+      {
+        "label": "01-departure",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22,
+        "buffersMiB": 127.6
+      },
+      {
+        "label": "02-silver-pass",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 21.2,
+        "buffersMiB": 127.1
+      },
+      {
+        "label": "03-final",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 21.8,
+        "buffersMiB": 127.2
+      },
+      {
+        "label": "01-departure",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.4,
+        "buffersMiB": 140.2
+      },
+      {
+        "label": "02-silver-pass",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22,
+        "buffersMiB": 139.7
+      },
+      {
+        "label": "03-final",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.2,
+        "buffersMiB": 139.8
+      }
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+  },
+  "after": {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "name": "chromium",
+    "version": "159.0.8154.113",
+    "portableBytes": 58692392,
+    "reliefBytes": 5456027,
+    "samples": [
+      {
+        "label": "01-departure",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.6,
+        "buffersMiB": 134.8
+      },
+      {
+        "label": "02-silver-pass",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.3,
+        "buffersMiB": 134.4
+      },
+      {
+        "label": "03-final",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.4,
+        "buffersMiB": 134.5
+      },
+      {
+        "label": "ridge",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.9,
+        "buffersMiB": 135
+      },
+      {
+        "label": "approach",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.6,
+        "buffersMiB": 135
+      },
+      {
+        "label": "01-departure",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 23.1,
+        "buffersMiB": 157.1
+      },
+      {
+        "label": "02-silver-pass",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 240,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.7,
+        "buffersMiB": 156.7
+      },
+      {
+        "label": "03-final",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.8,
+        "buffersMiB": 156.8
+      },
+      {
+        "label": "ridge",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.7,
+        "buffersMiB": 158
+      },
+      {
+        "label": "approach",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "over50": 0,
+        "heapMiB": 22.4,
+        "buffersMiB": 158
+      }
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+  }
+}

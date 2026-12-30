@@ -28,7 +28,7 @@ function localCopy(slot) {
       (slot === 'port' && (state.job || state.phase !== 'berth')) ||
       !(state.job
         ? typeof state.job.id === 'string' && /^AL-\d+$/.test(state.job.id)
-        : ['seeburg', 'valdora'].includes(state.port))
+        : ['seeburg', 'valdora', 'falkenau'].includes(state.port))
     )
       throw Error()
     return { raw, state, savedAt }

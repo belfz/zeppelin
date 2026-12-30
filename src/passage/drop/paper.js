@@ -1,7 +1,8 @@
 import { lockOf, indication } from './boreas.js'
 import { reliefInk } from '../chart.js'
 import { traceOf } from './station.js'
-import { centre, pin, radius, rotation, tape } from './plot.js'
+import { chartCoordinates } from '../route.js'
+import { centre, offset, pin, radius, rotation, tape } from './plot.js'
 
 const ink = '#173844',
   scarlet = '#a83218',
@@ -49,8 +50,9 @@ function paper({ terrain, job: { site } }) {
   const mpp = site.radius / radius
   for (let j = 0, k = 0; j < sh; j++)
     for (let i = 0; i < sh; i++, k += 4) {
-      const s = site.s + (i - centre) * mpp,
-        t = site.t + (j - centre) * mpp
+      const delta = chartCoordinates((i - centre) * mpp, (centre - j) * mpp)
+      const s = site.s + delta.s,
+        t = site.t + delta.t
       im.data.set(reliefInk(terrain.elevation, terrain.waterline, s, t, i, j), k)
       im.data[k + 3] = 255
     }
@@ -81,8 +83,8 @@ function paper({ terrain, job: { site } }) {
   p.fillStyle = ink
   p.font = 'bold 11px Georgia'
   p.textAlign = 'center'
-  arrow(p, 24, 28, rotation(0), 16, ink)
-  p.fillText('N', 33, 17)
+  arrow(p, 22, 38, rotation(0), 17, ink)
+  p.fillText('N', 22, 16)
   line(p, [11, 179], [11 + len, 179], ink, 2)
   for (const x of [11, 11 + len]) line(p, [x, 175], [x, 182], ink, 1.5)
   p.textAlign = 'left'
@@ -135,15 +137,11 @@ export function printPlot(canvas) {
     c.clip()
     c.beginPath()
     for (const mark of traceOf(r)) {
-      c.lineTo(
-        centre + ((mark.s - site.s) * radius) / site.radius,
-        centre + ((mark.t - site.t) * radius) / site.radius,
-      )
+      const { dx, dy } = offset(mark, site)
+      c.lineTo(centre + dx, centre + dy)
     }
-    c.lineTo(
-      centre + ((hatch.s - site.s) * radius) / site.radius,
-      centre + ((hatch.t - site.t) * radius) / site.radius,
-    )
+    const now = offset(hatch, site)
+    c.lineTo(centre + now.dx, centre + now.dy)
     c.strokeStyle = cream
     c.lineWidth = 3.5
     c.stroke()

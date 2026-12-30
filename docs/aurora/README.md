@@ -11,7 +11,7 @@ Choose **Load Game → Import JSON** in the full game. Both of these independent
 | Passage | Where to look |
 | --- | --- |
 | [Northern Pass](northern-pass.json) · 18 June 1936, 23:59:56 UTC | The survey optics are bound for Valdora. Both holds are set, and you are at the port windows looking almost due north. Raise the binoculars with **B**, follow the arc through midnight, then lower them. Use **H** for the helm or **1** to orbit. |
-| [Seeburg](seeburg.json) · 18 June 1936, 22:58:42 UTC | Heading 302° true on final with 1.23 km to the mast. Scan the green lights with **B**, then lower the glasses. Use **↓** to descend about 24 m. Order **Z** near 400 m, then **L** inside 60 m when steady. The [landing guide](../passage/delivery.md) covers a second attempt. |
+| [Seeburg](seeburg.json) · 18 June 1936, 22:58:42 UTC | Heading 270° true on final with 1.23 km to the mast. Scan the green lights with **B**, then lower the glasses. Use **↓** to descend about 24 m. Order **Z** near 400 m, then **L** inside 60 m when steady. The [landing guide](../passage/delivery.md) covers a second attempt. |
 
 | The promenade | Looking north through the glass |
 | --- | --- |

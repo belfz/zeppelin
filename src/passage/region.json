@@ -1,0 +1,11 @@
+{
+  "grid": { "step": 128, "width": 3072, "height": 2112, "s": -46080, "t": -165888 },
+  "falkenau": { "s": 151000, "t": -120000, "elevation": 960 },
+  "bergtor": 29000,
+  "saddle": 8400,
+  "rosenfeld": 36500,
+  "bellacosta": 259500,
+  "brunnsee": { "s": 106000, "t": 49000 },
+  "sonnenjoch": { "s": 169000, "t": 52600 },
+  "kronsee": { "s": 167000, "t": -93500 }
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { prepared, advance } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { castTime } from '../src/passage/freight.js'
-import { masts, bow } from '../src/passage/mooring.js'
+import { masts, bow, yardPosition } from '../src/passage/mooring.js'
 import { angle } from '../src/passage/route.js'
 
 assert.equal(castTime, 10)
@@ -26,7 +26,7 @@ for (const [from, m] of Object.entries(masts))
           assert.equal(r.phase, 'casting')
           assert.equal(r.rate, 1)
           advance(r, 1 / fps, { steer: 1, lift: -1, throttle: 1 })
-          assert.ok(m.dir * (m.s - bow(a).s) >= -1e-5)
+          assert.ok(-yardPosition(m, bow(a)).x >= -1e-5)
         }
         assert.equal(r.phase, 'cruise')
         assert.equal(r.clock.utcMs - utc, 10000)
@@ -37,7 +37,7 @@ for (const [from, m] of Object.entries(masts))
         assert.ok(Math.abs(a.airspeed) < 0.05 && Math.abs(a.turn) < 0.1 && Math.abs(a.climb) < 0.1)
         assert.equal(a.heading, m.heading)
         assert.ok(Math.abs(a.altitude - m.altitude - 22.63) < 0.01)
-        assert.ok(Math.abs((m.s - bow(a).s) * m.dir - 20) < 0.01)
+        assert.ok(Math.abs(-yardPosition(m, bow(a)).x - 20) < 0.01)
         shipStates.push({ ...a })
         assert.deepEqual(shipStates[0], a)
         advance(r, 8)
@@ -66,6 +66,6 @@ for (const [from, m] of Object.entries(masts))
         a.altitude.toFixed(2) + ' m ASL',
         a.heading + '°',
         (a.airspeed * 3.6).toFixed(1) + ' km/h',
-        'bow gap ' + (m.dir * (m.s - bow(a).s)).toFixed(2) + ' m',
+        'bow gap ' + (-yardPosition(m, bow(a)).x).toFixed(2) + ' m',
       )
     }

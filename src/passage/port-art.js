@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { masts, berthHeight } from './mooring.js'
+import { masts, berthHeight, yardPosition } from './mooring.js'
 import { apron } from './apron.js'
 import { boardingRamp, edgeLamp, fieldBoundary } from './apron-art.js'
 import { yardShade, yardSample } from './yard-shade.js'
@@ -240,7 +240,7 @@ function portScene(site, uniforms) {
   const kit = yardKit(root, uniforms)
   const { box, rod, lamp, finish } = kit
   const alpine = site.id === 'valdora'
-  const paint = alpine ? tile : 0x1d5265
+  const paint = alpine ? tile : site.id === 'falkenau' ? 0x217062 : 0x1d5265
   const side = alpine ? -1 : 1
   root.name = site.id + ' · mast and customs apron'
   root.add(frame)
@@ -382,7 +382,7 @@ export function portArt(parent, uniforms, renderer) {
   const fields = Object.values(masts).map((m) => {
     const { root, frame, animate, boarding } = portScene(m, uniforms)
     parent.add(root)
-    root.rotation.y = m.dir === 1 ? 0 : Math.PI
+    root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
     return { m, root, frame, animate, boarding }
   })
   const shadow = yardShade(renderer, uniforms, fields)
@@ -399,13 +399,11 @@ export function portArt(parent, uniforms, renderer) {
       root.position.set(a.s - m.s, m.ground - a.altitude, a.t - m.t)
       // Collapse the telescoping head into the pit on a low overrun. It
       // must never sweep through the occupied ship during an unsafe pass.
-      const along = (m.s - a.s) * m.dir
+      const { x, z } = yardPosition(m, a)
+      const along = -x
       const proximity = (1 - ramp(100, 125, along)) * ramp(-185, -132, along)
       frame.position.y =
-        -30 *
-        proximity *
-        (1 - ramp(26, 64, a.altitude - m.ground)) *
-        (1 - ramp(29, 48, Math.abs(a.t - m.t)))
+        -30 * proximity * (1 - ramp(26, 64, a.altitude - m.ground)) * (1 - ramp(29, 48, Math.abs(z)))
     }
     shadow(nearest)
   }

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { readRelief } from '../src/passage/relief.js'
 import { FreightRun, castTime } from '../src/passage/freight.js'
-import { masts, bow } from '../src/passage/mooring.js'
+import { masts, bow, fromYard, yardPosition } from '../src/passage/mooring.js'
 import { angle } from '../src/passage/route.js'
 const nav = JSON.parse(readFileSync('public/deck.json'))
 const { elevation } = readRelief(gunzipSync(readFileSync('public/relief.bin')))
@@ -45,7 +45,7 @@ for (const from of Object.keys(masts)) {
     advance(r, 1 / 60, { steer: 1 })
     assert.ok(Math.abs(angle(r.ship.heading - heading)) < 0.2)
     assert.ok(Math.abs(r.ship.s - s) < 0.4)
-    assert.ok((masts[from].s - bow(r.ship).s) * masts[from].dir >= -1e-5)
+    assert.ok(-yardPosition(masts[from], bow(r.ship)).x >= -1e-5)
     assert.equal(r.rate, 1)
   }
   advance(r, 0.02)
@@ -57,7 +57,7 @@ for (const from of Object.keys(masts)) {
   assert.ok(!r.port)
   assert.equal(r.balance, 0)
 }
-console.log('Verified unique freight IDs, undocking interlocks and departure geometry from both masts.')
+console.log('Verified unique freight IDs, undocking interlocks and departure geometry from every mast.')
 
 for (const from of Object.keys(masts))
   for (const fps of [20, 60, 144]) {
@@ -71,8 +71,7 @@ for (const from of Object.keys(masts))
     const to = (s, speed = 5) =>
       Object.assign(a, {
         heading: m.heading,
-        t: 0,
-        s: m.s - m.dir * (125 + s),
+        ...fromYard(m, -(125 + s)),
         holdAltitude: false,
         holdHeading: false,
         climb: 0,
@@ -241,7 +240,8 @@ for (const weather of ['calm', 'crosswind']) {
 // A player following the two printed correction cues should be able
 // to take the line without constantly tapping the course button. Vary
 // reaction times and use the actual crosswind decay on both headings.
-for (const from of Object.keys(masts)) {
+// The original non-stop leg has no intermediate wheel orders.
+for (const from of ['seeburg', 'valdora']) {
   for (const delay of [0, 0.8, 2.4]) {
     const r = new FreightRun({ from, scenario: 'wind' }, elevation)
     const home = from === 'seeburg'

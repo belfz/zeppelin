@@ -18,6 +18,8 @@ import {
   winch,
   haul,
   slowAhead,
+  ridgeSpeed,
+  ridgeBrake,
   approachHeight,
   radioRange,
 } from './approach.js'
@@ -33,7 +35,9 @@ function clearMast(ship, port, time, dt) {
   const astern = ramp(0, 3, u) * (1 - ramp(5.5, castTime, u))
   ship.order = u < 5.5 ? -3.2 : 0
   ship.airspeed = -3.2 * astern
-  ship.s += masts[port].dir * ship.airspeed * dt
+  const { axis } = masts[port]
+  ship.s += axis.s * ship.airspeed * dt
+  ship.t += axis.t * ship.airspeed * dt
   ship.rpm = damp(ship.rpm, 0.19 * astern, 1.5, dt)
   ship.climb = 3.65 * ramp(0.6, 3.6, u) * (1 - ramp(6.6, castTime, u))
   ship.altitude += ship.climb * dt
@@ -114,8 +118,8 @@ export class FreightRun extends Crossing {
     return 1
   }
 
-  book(key, plan) {
-    return reserve(this, key, plan)
+  book(key, plan, destination) {
+    return reserve(this, key, plan, destination)
   }
 
   transition(phase) {
@@ -147,7 +151,7 @@ export class FreightRun extends Crossing {
     )
       disengage(this)
     if (this.dropTarget && (action === 'pattern' || action === 'slow')) return stationOrder(this, action)
-    if (action === 'slow') a.order = slowAhead
+    if (action === 'slow') a.order = ridgeBrake(this) ? ridgeSpeed : slowAhead
     else if (action === 'pattern') {
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
@@ -195,7 +199,7 @@ export class FreightRun extends Crossing {
       checkLock(this)
     }
     const f = this.approach
-    if (f.along < 0 && !this.miss) {
+    if (f.along < 0 && !this.miss && !this.dropTarget && !this.fix.next) {
       this.miss =
         refusal({ ...f, rate: 1, along: 0.01, range: Math.hypot(f.offset, f.vertical) }) ||
         'The line was not taken.'

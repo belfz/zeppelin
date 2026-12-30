@@ -1,17 +1,17 @@
+import area from './region.json' with { type: 'json' }
 import { newSkySeed } from '../aurora.js'
 import { origin, VoyageClock } from '../voyage-clock.js'
 
 // Chart axes in metres. s increases from Seeburg to Valdora, t to the
 // right of that course. Both stay fixed when the captain turns for home.
-export const route = Object.freeze({ length: 300000, course: 122, cruise: 30, compression: 20 })
+export const route = Object.freeze({ length: 300000, course: 90, cruise: 30, compression: 20 })
 export const voyageRates = Object.freeze([1, 5, 10, route.compression])
 function checkedRate(value) {
   if (!voyageRates.includes(value)) throw new RangeError('Invalid voyage rate')
   return value
 }
-// Each airport publishes its own approach direction, field elevation
-// and two descent levels. The scheduled mast service has a fixed next
-// stop. A parachute crew can instead plot any entry on this chart.
+// The reciprocal of the published inbound axis is the departure path.
+// "next" is the default booking. The captain can choose any other mast.
 export const ports = {
   seeburg: {
     id: 'seeburg',
@@ -19,7 +19,7 @@ export const ports = {
     region: 'Lake Constance',
     s: 0,
     t: 0,
-    dir: -1,
+    axis: { s: -1, t: 0 },
     elevation: 416,
     descent: [650, 550],
     next: 'valdora',
@@ -30,9 +30,18 @@ export const ports = {
     region: 'Southern Alps',
     s: route.length,
     t: 0,
-    dir: 1,
+    axis: { s: 1, t: 0 },
     elevation: 832,
     descent: [1250, 1060],
+    next: 'seeburg',
+  },
+  falkenau: {
+    id: 'falkenau',
+    name: 'Falkenau',
+    region: 'Hochgrat basin',
+    ...area.falkenau,
+    axis: { s: 0, t: -1 },
+    descent: [1940, 1090],
     next: 'seeburg',
   },
 }
@@ -56,12 +65,17 @@ export function bearing(ds, dt) {
   return wrap(route.course + Math.atan2(dt, ds) / deg)
 }
 
-// Local tangent chart for one fictional corridor. The sky receives the
-// corresponding geographic position, with north fixed at Lake Constance.
-export function observerAt({ s, t, altitude, heading, pitch, roll }) {
-  const course = route.course * deg
-  const north = s * Math.cos(course) - t * Math.sin(course)
-  const east = s * Math.sin(course) + t * Math.cos(course)
+// Regional chainage runs west to east. Positive t is due south.
+export function geographic({ s, t }) {
+  return { north: -t, east: s }
+}
+export function chartCoordinates(east, north) {
+  return { s: east, t: -north }
+}
+
+export function observerAt({ s, t, altitude, heading, pitch, roll }, course = route.course) {
+  const north = s * Math.cos(course * deg) - t * Math.sin(course * deg)
+  const east = s * Math.sin(course * deg) + t * Math.cos(course * deg)
   const metres = 6371000 * deg
   const latitude = origin.latitude + north / metres
   const longitude =
@@ -89,7 +103,8 @@ export class Passage {
     compression = route.compression,
     skySeed = newSkySeed(),
   } = {}) {
-    const heading = wrap(route.course + (ports[from].dir < 0 ? 0 : 180))
+    const { axis } = ports[from]
+    const heading = bearing(-axis.s, -axis.t)
     this.skySeed = skySeed
     this.from = from
     this.to = otherPort(from)

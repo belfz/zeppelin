@@ -46,7 +46,7 @@ await review(
       const now = await position()
       await advance(85)
       const later = await position()
-      assert.equal(now.ship, side > 0 ? 302 : 122)
+      assert.equal(now.ship, side > 0 ? 270 : 90)
       if (side > 0) assert.ok(later.angle > now.angle)
       else assert.ok(later.minute > now.minute)
       await page.evaluate(() => lounge.passage.trip.clock.setTime(Date.UTC(1936, 5, 1, 8, 15)))

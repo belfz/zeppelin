@@ -163,10 +163,6 @@
 }
 @media (max-height: 825px) {
   /* Keep the actions on the same page as the manifest at 720p. */
-  #logbook:has(.drop-tally):has(.hints) .strip {
-    width: min(100%, 67vh);
-    margin-inline: auto;
-  }
   #logbook:has(.drop-tally):has(.hints) :is(.strip, h2, p, .voyage-options, .drop-tally) {
     margin-block: 4px;
   }

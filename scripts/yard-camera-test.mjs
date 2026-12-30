@@ -3,7 +3,7 @@ import { Box3, Vector3, PerspectiveCamera, EventDispatcher, Ray } from 'three'
 import { attitude } from '../src/ship-shadows.js'
 import { deg } from '../src/passage/route.js'
 import { dockCamera } from '../src/passage/camera.js'
-import { berthHeight, masts, pin } from '../src/passage/mooring.js'
+import { berthHeight, masts, pin, fromYard, yardPosition } from '../src/passage/mooring.js'
 import { refusal } from '../src/passage/approach.js'
 import { advance, prepared } from './dispatch-fixture.mjs'
 
@@ -12,7 +12,7 @@ import { advance, prepared } from './dispatch-fixture.mjs'
 // port-art.js, measured in metres from the foot of the mooring mast.
 function skyline(m) {
   const y = berthHeight
-  const rail = -m.dir
+  const rail = m.id === 'valdora' ? -1 : 1
   const block = (x, z, width, depth, height) =>
     new Box3(
       new Vector3(x - width / 2, -y, z - depth / 2),
@@ -34,8 +34,8 @@ function sightline(c, point, obstacles) {
 }
 
 let count = 0
-for (const from of ['seeburg', 'valdora']) {
-  const run = prepared({ from, scenario: 'quiet' })
+for (const to of Object.keys(masts)) {
+  const run = prepared({ from: to === 'seeburg' ? 'valdora' : 'seeburg', to, scenario: 'quiet' })
   advance(run, 10)
   const m = masts[run.to]
   const scenery = skyline(m)
@@ -62,8 +62,7 @@ for (const from of ['seeburg', 'valdora']) {
         const ship = run.ship
         delete ship.tow
         Object.assign(ship, {
-          s: m.s - m.dir * (pin * Math.cos(yaw * deg) + along),
-          t: m.dir * (offset - pin * Math.sin(yaw * deg)),
+          ...fromYard(m, -(pin * Math.cos(yaw * deg) + along), offset - pin * Math.sin(yaw * deg)),
           altitude: m.altitude + height,
           heading: m.heading + yaw,
           pitch: 0,
@@ -84,12 +83,13 @@ for (const from of ['seeburg', 'valdora']) {
         const dt = run.line.until / 32
         for (let frame = 0; frame < 32; frame++) {
           shot.update(run)
+          const { x, z } = yardPosition(m, ship)
           const toYard = (p) =>
             p
               .clone()
               .applyQuaternion(attitude(ship).invert())
               .applyAxisAngle(new Vector3(0, 1, 0), (m.heading - ship.heading) * deg)
-              .add(new Vector3((m.s - ship.s) * m.dir, ship.altitude - m.altitude, -ship.t * m.dir))
+              .add(new Vector3(-x, ship.altitude - m.altitude, -z))
           const eye = toYard(camera.position)
           const nose = toYard(new Vector3(-pin, 0, 0))
           const socket = new Vector3()

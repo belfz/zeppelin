@@ -5,7 +5,8 @@ import { masts } from '../src/passage/mooring.js'
 import { radioRange } from '../src/passage/approach.js'
 import { arrivalEstimate, chartWatch, lookout } from '../src/passage/pilotage.js'
 
-for (const from of Object.keys(masts)) {
+// Only the uninterrupted route has a single ETA from departure.
+for (const from of ['seeburg', 'valdora']) {
   const reverse = from === 'valdora'
   for (const scenario of ['quiet', 'wind']) {
     const r = prepared({ from, scenario })

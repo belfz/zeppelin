@@ -146,8 +146,12 @@ export function signals(ambience) {
     }
     let next = phase
     if (phase === 'cruise') {
-      const d = trip.fix.range
+      const nav = trip.fix,
+        d = nav.range
       next = d < 550 ? 'brake' : d < 2200 ? 'field' : d < 35000 ? 'arrival' : 'cruise'
+      if (nav.regional && nav.next && nav.legRange < 15000) next = 'turn'
+      if (!trip.dropTarget && trip.to === 'falkenau' && d < 17200 && d > 2200)
+        next = d > 6800 ? 'ridge' : 'basin'
     }
     if (next !== stage) {
       stage = next
@@ -155,7 +159,7 @@ export function signals(ambience) {
       if (next === 'hauling' || next === 'secured') sound('lock')
       if (next === 'arrival' || next === 'field' || next === 'brake')
         sound('bell', next === 'arrival' ? 1 : 0.71)
-      if (next === 'cruise') sound('ding', 0.67)
+      if (['cruise', 'turn', 'ridge', 'basin'].includes(next)) sound('ding', 0.67)
     }
     if (phase === 'hauling' && trip.phaseTime > 1.3 && !trip.paused) {
       const link = Math.floor(trip.approach.range * 1.35)

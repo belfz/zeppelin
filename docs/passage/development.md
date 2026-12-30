@@ -6,14 +6,14 @@ The [flight trials](trials.md) reproduce two deliveries. To follow the implement
 
 1. [main.js](../../src/main.js) calls `beforeFrame` once for all views. The controller reads the helm axes, records where the player is and updates the current trip. Switching cameras never starts a second ship clock.
 2. [Passage](../../src/passage/route.js) converts the time since the last frame into fixed 1/60 s steps and keeps the remainder. Each step receives both real seconds and voyage seconds. The latter already include compression. Use real seconds for the rudder response and repair work. Use voyage seconds for ground displacement, fuel and UTC. At cruise a real minute is 1,200 voyage seconds and 36 km in calm air.
-3. [Crossing](../../src/passage/crossing.js) handles airborne practice. [FreightRun](../../src/passage/freight.js) adds the two yards, a signed order, supplies and accounts. In cruise, the [gyropilot](../../src/passage/gyropilot.js) can release the holds before [flight integration](../../src/passage/airship.js). Heading hold maintains the bow direction. Only a new order corrects for changed wind.
+3. [Crossing](../../src/passage/crossing.js) handles airborne practice. [FreightRun](../../src/passage/freight.js) adds the three yards, a signed order, supplies and accounts. In cruise, the [gyropilot](../../src/passage/gyropilot.js) can release the holds before [flight integration](../../src/passage/airship.js). Heading hold maintains the bow direction. Only a new order corrects for changed wind.
 4. The ship's new position determines the next rate, wind, navigation fix and sky observer. The controller updates the world and instruments. The live chart samples the fix while it is open. The pause sheet and the pocket guide stop the trip. Hiding or restoring the page disconnects the previous frame time.
 
 ### Three positions to distinguish
 
 | Position | Meaning |
 | --- | --- |
-| Chart | `s` grows from Seeburg to Valdora at 122° true. Positive `t` points right of that fixed course, including on the way home. Both use metres. [navigation.js](../../src/passage/navigation.js) signs the displayed cross-track distance for the direction of travel. |
+| Chart | `s` grows from Seeburg to Valdora at 090° true. Positive `t` points south. [Airways](../../src/passage/airway.js) define the legs shared by steering, the profile, the flight estimate and the bridge plotter. Both use metres. [navigation.js](../../src/passage/navigation.js) signs the displayed cross-track distance for the direction of travel. |
 | Ship | The camera, decks and machinery stay in metres around the centre of the hull. The bow points down −X, starboard down −Z. [terrain.js](../../src/passage/terrain.js) rotates the world around this frame. Blender station 125 is at the origin. [load-art.js](../../src/passage/load-art.js) converts a station and side offset into a visible load. |
 | Bow fitting | The [mast instruments](../../src/passage/mooring.js) evaluate the end of the 125 m arm, including lateral motion from turning and vertical motion from pitch. A chart fix near a tower is insufficient to take the line. |
 
