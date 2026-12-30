@@ -18,6 +18,9 @@ export function districts() {
   for (const { s, t } of highlands) {
     for (const delta of [-12500, 12500]) regions.push({ s: s + delta, t })
   }
+  // The headland and the two reaches above Valdora are beyond the
+  // original valley districts. Append them to preserve the village seed.
+  regions.push({ s: -11900, t: 9200 }, { s: 301000, t: -10100 }, { s: 312000, t: -16500 })
   return regions
 }
 

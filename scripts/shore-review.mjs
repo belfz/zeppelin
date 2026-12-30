@@ -1,0 +1,255 @@
+// Run from the repository root. For a matched comparison, run the same
+// script with --reference against the previous source and survey.
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import { review } from './review.mjs'
+import { observerAt } from '../src/passage/route.js'
+
+const reference = process.argv.includes('--reference')
+const folder = reference ? 'before' : 'after'
+// East, south, height ASL, course, orbit left and down, range, target.
+const views = [
+  ['seeburg', 2000, 0, 2050, 270, 37, 12, 538, [-70, 83, -82]],
+  ['valdora', 292000, -900, 2050, 90, 39, 12, 538, [64, 86, 80]],
+  ['seeburg-high', 6300, 0, 3600, 270, 40, 19, 560, [-70, 52, -42]],
+  ['valdora-high', 294300, 0, 3600, 90, 48, 17, 560, [-70, 52, -42]],
+]
+if (!reference)
+  views.push(
+    ['headland', -1450, 2380, 2050, 270, 37, 13, 505, [-58, 73, -61]],
+    ['inlet', 289800, 0, 2050, 90, 38, 12, 510, [68, 62, 67]],
+    ['west-low', -6800, 8900, 552, 270, 3, 21, 364, [70, 5, 85]],
+    ['east-low', 299720, -9630, 930, 90, 53, 17, 430, [-55, -8, -98]],
+    ['twin', 63100, 0, 2050, 90, 17, 14, 470, [-10, 52, -52]],
+    ['verde', 215500, 0, 2050, 90, -13, 12, 425, [0, 65, 50]],
+    ['brunnsee', 93400, 55700, 3150, 90, 31, 15, 505, [-45, 50, -45]],
+    ['kronsee', 150900, -97700, 3380, 90, -19, 15, 525, [-45, 50, 45]],
+  )
+
+// Hold the camera over a 192 m square on each shore while moving the
+// terrain rings beneath it. Use the actual landscape, shader and texture.
+function coastRings() {
+  const { T, ship, renderer } = lounge
+  const scene = new T.Scene()
+  const map = ship.parent.getObjectByName('Alpine districts')
+  const original = map.children.find((o) => o.material?.uniforms?.packet)
+  const surface = new T.Mesh(original.geometry, original.material)
+  surface.frustumCulled = false
+  scene.add(surface)
+  const here = surface.material.uniforms.here.value
+  const camera = new T.OrthographicCamera(-96, 96, 96, -96, 0.1, 2000)
+  camera.up.set(0, 0, 1)
+  const old = renderer.getRenderTarget()
+  const centre = here.clone()
+  const clear = renderer.getClearColor(new T.Color())
+  const alpha = renderer.getClearAlpha()
+  const target = new T.WebGLRenderTarget(192, 192)
+  const data = new Uint8Array(192 * 192 * 4)
+  const stats = []
+  try {
+    renderer.setClearColor(0xff00ff, 1)
+    renderer.setRenderTarget(target)
+    for (const [s, t, h] of [
+      [2950, 2499, 392],
+      [-6900, 8730, 392],
+      [302400, -3529, 800],
+      [299800, -9411, 800],
+    ]) {
+      let reference,
+        gaps = 0,
+        worst = 0,
+        changed = 0,
+        worstPass = 0,
+        passes = 0
+      function draw(x, z) {
+        here.set(s + x, h + 150, t + z)
+        camera.position.set(x, 500, z)
+        camera.lookAt(x, 0, z)
+        renderer.clear()
+        renderer.render(scene, camera)
+        renderer.readRenderTargetPixels(target, 0, 0, 192, 192, data)
+        if (!reference) reference = data.slice()
+        const start = changed
+        passes++
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] === 255 && !data[i + 1] && data[i + 2] === 255) gaps++
+          const diff = Math.max(
+            Math.abs(data[i] - reference[i]),
+            Math.abs(data[i + 1] - reference[i + 1]),
+            Math.abs(data[i + 2] - reference[i + 2]),
+          )
+          worst = Math.max(worst, diff)
+          if (diff > 10) changed++
+        }
+        worstPass = Math.max(worstPass, changed - start)
+      }
+      // Keep the airship's moving sunlight shadow outside the patch.
+      draw(410, 360)
+      for (let step = 12; step < 768; step *= 2) {
+        draw(63 * step, 0)
+        draw(65 * step, 0)
+        draw(-64 * step, 64 * step)
+      }
+      stats.push({ s, gaps, worst, changed, worstPass, passes })
+    }
+  } finally {
+    here.copy(centre)
+    renderer.setRenderTarget(old)
+    renderer.setClearColor(clear, alpha)
+    target.dispose()
+  }
+  return stats
+}
+
+// Enclose pitched roofs, eaves and tree crowns in chart coordinates.
+// Each patch is bilinear. Its extrema are at the rectangle corners or
+// where a rectangle edge crosses a post row or column.
+function footprints({ grid, railway, towpath }) {
+  const { T, ship, passage } = lounge
+  const blocks = ship.parent.getObjectByName('Valley settlements')
+  const { waterline } = passage.trip.terrain
+  const box = new T.Box3()
+  const transform = new T.Matrix4()
+  const lots = { buildings: 0, firs: 0, closest: Infinity, rails: 0, paths: 0 }
+  function samples(lo, hi, origin) {
+    const points = [lo, hi]
+    const first = origin + Math.ceil((lo - origin) / grid.step) * grid.step
+    for (let x = first; x < hi; x += grid.step) points.push(x)
+    return points
+  }
+  for (const sector of blocks.children) {
+    for (const mesh of sector.children) {
+      if (mesh === sector.userData.shade || mesh === sector.userData.roads) continue
+      mesh.geometry.computeBoundingBox()
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, transform)
+        box.copy(mesh.geometry.boundingBox).applyMatrix4(transform)
+        const { min, max } = box
+        const east = samples(-sector.position.x - max.x, -sector.position.x - min.x, grid.s)
+        const south = samples(-max.z, -min.z, grid.t)
+        let close = Infinity,
+          far = -Infinity
+        for (const s of east)
+          for (const t of south) {
+            const d = waterline(s, t)
+            close = Math.min(close, d)
+            far = Math.max(far, d)
+          }
+        lots.closest = Math.min(lots.closest, close)
+        if (close < railway + 6 && far > railway - 6) lots.rails++
+        if (close < towpath + 14 && far > towpath - 14) lots.paths++
+        if (mesh.material.defines.FIR) lots.firs++
+        else lots.buildings++
+      }
+    }
+  }
+  return lots
+}
+
+await review(
+  'shores/' + folder,
+  async (page, out) => {
+    await page.evaluate(() => {
+      const curtain = [...document.querySelectorAll('style')].find((s) =>
+        s.textContent.includes('body > :not(canvas)'),
+      )
+      curtain.remove()
+    })
+    // Capture the paper at the moment it passes to the ink layer.
+    await page.evaluate(() => {
+      const ctx = CanvasRenderingContext2D.prototype
+      const draw = ctx.drawImage
+      ctx.drawImage = function (canvas, ...args) {
+        if (canvas instanceof HTMLCanvasElement && canvas.width === 1080 && canvas.height === 756) {
+          window.paper = canvas
+          ctx.drawImage = draw
+        }
+        return draw.call(this, canvas, ...args)
+      }
+    })
+    await page.keyboard.press('1')
+    await page.click('#sail')
+    await page.waitForSelector('#logbook .strip')
+    const save = (name, data) =>
+      writeFileSync(out + '/' + name + '.png', Buffer.from(data.split(',')[1], 'base64'))
+    const strip = page.locator('#logbook .strip')
+    save('chart', await strip.evaluate((c) => c.toDataURL()))
+    await strip.screenshot({ path: out + '/normal.png' })
+    await strip.evaluate((c) => c.getContext('2d').drawImage(window.paper, 0, 0))
+    await strip.screenshot({ path: out + '/paper.png' })
+    await page.click('[data-action=start]')
+    await page.keyboard.press('1')
+    await page.addStyleTag({ content: 'body > :not(canvas) {display:none!important}' })
+    await page.evaluate(() => {
+      const {
+        passage: { trip },
+        controls,
+      } = lounge
+      trip.pause(true)
+      trip.steps = 60 * 200
+      trip.elapsed = 2470
+      trip.skySeed = 1936
+      controls.enableDamping = false
+    })
+    save(
+      'shelf',
+      await page.evaluate(() =>
+        lounge.ship.getObjectByName('Helm_navigation_chart').material.map.image.toDataURL(),
+      ),
+    )
+    async function still([name, s, t, altitude, heading, left, down, range, target]) {
+      const ship = { s, t, altitude, heading, pitch: 0, roll: 0 }
+      const result = await page.evaluate(
+        async (opts) => {
+          const {
+            passage: { trip },
+            camera,
+            controls,
+          } = lounge
+          const { ship, eye, left, down, range, target } = opts
+          Object.assign(trip.ship, ship)
+          trip.clock.utcMs = Date.UTC(1936, 5, 1, 9, 15)
+          trip.clock.setObserver(eye)
+          const az = (left * Math.PI) / 180,
+            tilt = (down * Math.PI) / 180
+          controls.target.fromArray(target)
+          camera.position
+            .set(Math.cos(az) * Math.cos(tilt), Math.sin(tilt), -Math.sin(az) * Math.cos(tilt))
+            .multiplyScalar(range)
+            .add(controls.target)
+          controls.update()
+          for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
+          return {
+            range: camera.position.distanceTo(controls.target),
+            terrain: trip.terrain.elevation(ship.s, ship.t),
+          }
+        },
+        { ship, eye: observerAt(ship), left, down, range, target },
+      )
+      console.log(
+        name,
+        Math.round(altitude - result.terrain),
+        'm AGL',
+        Math.round(result.range),
+        'm orbit',
+      )
+      assert.ok(altitude > result.terrain + 25)
+      await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
+    }
+    for (const pose of views) await still(pose)
+    if (reference) return
+    const { grid, railway, towpath } = await import('../src/passage/relief.js')
+    const lots = await page.evaluate(footprints, { grid, railway, towpath })
+    console.log('Footprints', lots)
+    assert.ok(lots.buildings && lots.firs && lots.closest > 0)
+    assert.equal(lots.rails + lots.paths, 0)
+    const rings = await page.evaluate(coastRings)
+    console.log('Shore patches', rings)
+    for (const patch of rings) {
+      assert.equal(patch.gaps, 0)
+      // Allow subpixel shading and interpolation differences on the coarsest ring.
+      assert.ok(patch.worstPass < 0.001 * 192 * 192)
+    }
+  },
+  { viewport: { width: 1600, height: 1000 } },
+)

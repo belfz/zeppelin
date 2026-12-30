@@ -53,7 +53,7 @@ function paper({ terrain, job: { site } }) {
       const delta = chartCoordinates((i - centre) * mpp, (centre - j) * mpp)
       const s = site.s + delta.s,
         t = site.t + delta.t
-      im.data.set(reliefInk(terrain.elevation, terrain.waterline, s, t, i, j), k)
+      im.data.set(reliefInk(terrain.elevation, terrain.waterline, s, t, i, j, mpp), k)
       im.data[k + 3] = 255
     }
   p.putImageData(im, 0, 0)

@@ -14,7 +14,7 @@ import { outpostArt } from './drop/field.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
 import { wayside } from './wayside.js'
-import { grid, groundStep } from './relief.js'
+import { grid, groundStep, railway, towpath } from './relief.js'
 
 // Seven nested square grids. The moving outer edge collapses odd vertices
 // onto the next grid, shared even across negative chart coordinates. No
@@ -111,6 +111,11 @@ const fragmentShader = /* glsl */ `
   vec4 noiseAt(vec2 st, float metres) {
     return texture2D(grain, st / (512. * metres));
   }
+  // Integrate narrow lines across a pixel, including oblique views of a
+  // distant bank. A fixed world-space width alone makes the rails sparkle.
+  float stroke(float d, float halfWidth, float pixel) {
+    return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
+  }
   vec3 haze(vec3 v, float facing) {
     vec3 blue = mix(vec3(.038,.063,.109), vec3(.63,.746,.86), diffuse);
     blue += vec3(.16,.18,.23)*lunar;
@@ -182,11 +187,26 @@ const fragmentShader = /* glsl */ `
       ground *= 1.+closeUp*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
       n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*closeUp*mix(.56,.16,angle));
     }
-    // A narrow railway and a lighter towpath follow the water on both banks.
-    float road = abs(water - 116. - (tuft.g-.5)*17.);
-    float rail = abs(water - 57.);
-    ground = mix(ground,vec3(.82,.745,.58),(1.-smoothstep(1.,11.,road))*angle*.74);
-    ground *= 1. - (1.-smoothstep(1.,7.,rail))*angle*.51;
+    // Meadow, scrub and intermittent gravel between the fields and the
+    // water. Vary the width of the strand, never the surveyed waterline.
+    float pixel = clamp(.62*fwidth(water),.7,44.);
+    if (water > -pixel && water < 270.) {
+      float apron = 69. + 112.*wide.b + 62.*(fold.g-.5) + 36.*(tuft.r-.5);
+      float brush = smoothstep(.18,.82,.59*fold.r+.31*tuft.g+.1*detail.r);
+      vec3 bank = mix(vec3(.12,.25,.16),vec3(.49,.54,.27),brush);
+      bank *= 1. + mottle*.99 + (detail.b-.5)*.23 + (speck.r-.5)*.16;
+      ground = mix(ground,bank,angle*(1.-smoothstep(apron*.29,apron,water)));
+      float wash = 3. + 21.*smoothstep(.24,.81,fold.a*.6 + tuft.b*.27 + detail.g*.13);
+      float gravel = 1.-smoothstep(wash*.64-pixel,wash+pixel,water);
+      vec3 shingle = mix(vec3(.39,.385,.318),vec3(.81,.758,.584),tuft.g*.55+fold.b*.45);
+      shingle *= (.67+.33*smoothstep(0.,6.,water))*(1.+(speck.b-.5)*.35+mottle*.63);
+      ground = mix(ground,shingle,gravel);
+      // The dry offsets leave room for both tracks, even at grazing angles.
+      float path = stroke(water-${towpath}.-(tuft.g-.5)*17.,6.,max(pixel,5.));
+      float rail = stroke(water-${railway}.,4.,max(pixel,4.));
+      ground = mix(ground,vec3(.82,.745,.58),path*angle*.74);
+      ground *= 1. - rail*angle*.51;
+    }
     ${streets}
     vec2 yard=yardFrame(p);
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
@@ -224,7 +244,7 @@ const fragmentShader = /* glsl */ `
     // Keep the visible shoreline on the signed waterline used by the
     // contact probe. Mottling softens the transition on either bank.
     float rim = water * (.82 + .74*tuft.g + .32*detail.r);
-    if (rim < 20.) {
+    if (water < pixel) {
       vec3 ripple = noiseAt(p*vec2(.36,1.3) + time * vec2(.27,.46), 3.).xyz;
       vec3 normal = normalize(vec3((ripple.x-.5)*.11,1.,(ripple.y-.5)*.14));
       if(closeUp>0.){
@@ -243,7 +263,7 @@ const fragmentShader = /* glsl */ `
       vec2 steamer = p - packet.xy + lamp.xz*5./max(.24,lamp.y);
       float hull = length(vec2(.2*dot(steamer,packet.zw),dot(steamer,vec2(-packet.w,packet.z))));
       lake *= 1. - (.2+.46*solar*vShadow)*(1.-smoothstep(5.,11.,hull));
-      colour = mix(lake,colour,smoothstep(-4.,4.,rim));
+      colour = mix(lake,colour,smoothstep(-pixel,pixel,water));
     }
     if(abs(p.x-bridge.x)<1770.){
       vec2 d = p - bridge.xy + lamp.xz*max(0.,bridge.w-height)/max(.2,lamp.y);

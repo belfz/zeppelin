@@ -18,24 +18,31 @@ export function chartPosition(ship) {
   }
 }
 
-export function reliefInk(elevation, waterline, s, t, i, j) {
+// Cover a paper pixel either side of the same zero crossing as the flight
+// surface. A fine dark bank keeps narrow river mouths readable in print.
+export function reliefInk(elevation, waterline, s, t, i, j, scale = metresPerPixel) {
+  const d = waterline(s, t) / scale
+  let lake
+  if (d < 0.5) {
+    const bed = clamp(-d - 0.18, 0, 1)
+    lake = [25 + 9 * bed, 89 + 45 * bed, 108 + 47 * bed]
+    if (d <= -0.5) return lake
+  }
   const h = elevation(s, t)
   const slope = elevation(s + 260, t + 260) - elevation(s - 260, t - 260)
   const noise = ((i * 539 + j * 3137) % 11) - 5
   const shade = clamp(slope * 0.119, -54, 41) + noise - (h % 350 < 22 ? 18 : 0)
-  const ink =
-    waterline(s, t) < 80
-      ? [97, 158, 169]
-      : h > 2360
-        ? [247, 235, 214]
-        : h > 1760
-          ? [204, 171, 135]
-          : h > 1280
-            ? [213, 194, 152]
-            : h > 810
-              ? [204, 204, 163]
-              : [182, 198, 160]
-  return ink.map((n) => n + shade)
+  const land =
+    h > 2360
+      ? [247, 235, 214]
+      : h > 1760
+        ? [204, 171, 135]
+        : h > 1280
+          ? [213, 194, 152]
+          : h > 810
+            ? [204, 204, 163]
+            : [182, 198, 160]
+  return land.map((n, k) => (lake ? lake[k] * (0.5 - d) + (n + shade) * (0.5 + d) : n + shade))
 }
 
 const ink = '#263b40',
@@ -79,8 +86,8 @@ function atlas({ elevation, waterline }) {
   for (let j = 0, k = 0; j < height; j++)
     for (let i = 0; i < width; i++, k += 4) {
       const pos = chartCoordinates(
-        east + (i - width / 2) * metresPerPixel,
-        north + (height / 2 - j) * metresPerPixel,
+        east + (i + 0.5 - width / 2) * metresPerPixel,
+        north + (height / 2 - j - 0.5) * metresPerPixel,
       )
       const edge = chartEdge(pos)
       if (edge > 0) {
@@ -159,15 +166,17 @@ function routeLine(p, path, colour) {
   for (const leg of path.legs) {
     const { x, y } = chartPosition(leg.start),
       tip = chartPosition(leg.end)
-    rule(p, x, y, tip.x, tip.y, paper, 14)
-    rule(p, x, y, tip.x, tip.y, colour, 7)
+    rule(p, x, y, tip.x, tip.y, paper, 8)
+    rule(p, x, y, tip.x, tip.y, colour, 4)
     p.save()
-    p.translate((x + tip.x) / 2, (y + tip.y) / 2)
+    // Leave the Silver Pass pin clear on a through flight.
+    const at = path.legs.length === 1 ? 0.42 : 0.5
+    p.translate(x + (tip.x - x) * at, y + (tip.y - y) * at)
     p.rotate(rotation(leg.course))
     p.beginPath()
-    p.moveTo(18, 0)
-    p.lineTo(-11, -15)
-    p.lineTo(-11, 15)
+    p.moveTo(15, 0)
+    p.lineTo(-9, -12)
+    p.lineTo(-9, 12)
     p.closePath()
     p.lineWidth = 3
     p.strokeStyle = paper
@@ -190,29 +199,33 @@ function print(p, path, site, returning, compact) {
   if (!compact) {
     for (const [i, lake] of highlands.entries()) {
       const { x, y } = chartPosition(lake)
-      label(p, lake.name, x + [-46, 36, 185][i], y + [34, 34, -17][i], 34, i === 1 ? ink : blue)
+      label(p, lake.name, x + [-46, 36, 185][i], y + [57, 34, -17][i], 34, i === 1 ? ink : blue)
     }
     if (!site && !northbound) {
-      station(p, { s: 74800, t: 0, name: 'Twin Lakes' }, 28, -46, 27)
-      station(p, { s: 223000, t: 1600, name: 'Lago Verde' }, 20, -46, 27)
+      // Set water names beside the basins, without a station dot over them.
+      const twins = chartPosition({ s: 74000, t: 0 })
+      const verde = chartPosition({ s: 223000, t: 0 })
+      label(p, 'Twin Lakes', twins.x, twins.y - 31, 27, blue)
+      label(p, 'Lago Verde', verde.x, verde.y - 31, 27, blue)
     }
   }
   routeLine(p, path, colour)
   if (northbound) {
-    station(p, bergtor, 124, 5, 34, colour)
+    station(p, bergtor, -124, 5, 34, colour)
     if (path.points.includes(joins.seeburg)) station(p, joins.seeburg, 28, 93, 34, colour)
-    if (path.points.includes(joins.valdora)) station(p, joins.valdora, -43, 93, 34, colour)
+    if (path.points.includes(joins.valdora)) station(p, joins.valdora, -103, 107, 34, colour)
   }
   if (!site) station(p, { s: 151000, t: 0, name: 'Silver Pass' }, 0, 69, compact ? 34 : 32)
   for (const [mark, dx, dy] of [
     [ports.seeburg, 29, -58],
     [ports.falkenau, 0, -44],
-    [ports.valdora, -26, -58],
+    [ports.valdora, -26, 66],
   ]) {
     const { x, y } = chartPosition(mark)
     const active = path.points.includes(mark)
-    circle(p, x, y, active ? 19 : 13, paper, active ? colour : ink, 5)
-    circle(p, x, y, active ? 9 : 5, active ? colour : ink, active ? colour : ink, 1)
+    const ring = active ? colour : ink
+    circle(p, x, y, active ? 11 : 9, paper, ring, 3.5)
+    circle(p, x, y, active ? 5 : 3.5, ring, ring, 1)
     label(p, mark.name, x + dx, y + dy, active || compact ? 46 : 37, active ? colour : ink)
   }
   if (site) {

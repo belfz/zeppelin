@@ -6,6 +6,7 @@ The original valley is retained post for post away from the new tributaries.
 import json
 from pathlib import Path
 import numpy as np
+from lakes import carve, BRUNNSEE, KRONSEE
 
 area = json.loads((Path(__file__).parents[1] / 'src/passage/region.json').read_text())
 grid = area['grid']
@@ -57,11 +58,9 @@ def band(s, t, core):
     spine = np.hypot((s - joch['s']) * .42, t - joch['t'])
     ground += 1050 * ramp(15000, 1200, spine)
     water = np.full_like(ground, 1000.)
-    for lake, a, b, h in [('brunnsee', 12800, 4100, 744), ('kronsee', 15400, 5100, 1088)]:
-        d = (np.hypot((s - area[lake]['s']) / a, (t - area[lake]['t']) / b) - 1) * b
-        d += 420 * noise(1900, s, t) + 77 * noise(430, s, t)
-        water = np.minimum(water, d)
-        ground = mix(h + np.maximum(0, d) * .046, ground, ramp(0, 9000, d))
+    for name, ring, level in [('brunnsee', BRUNNSEE, 744), ('kronsee', KRONSEE, 1088)]:
+        pin = area[name]
+        carve(s, t, ground, water, (pin['s'], pin['t']), ring, level, 7800, noise)
 
     # Keep the original lake beds, summits and clearance around Silver Pass.
     if core is not None:

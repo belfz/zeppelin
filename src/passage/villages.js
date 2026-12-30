@@ -3,6 +3,7 @@ import { mapDisplay } from '../exposure.js'
 import { landmarks } from './landmarks.js'
 import { capital, districts } from './basin.js'
 import { ports } from './route.js'
+import { railway, towpath } from './relief.js'
 import { lanes } from './lanes.js'
 
 // One small kit of pitched roofs, bell towers and firs. Group by valley
@@ -285,7 +286,13 @@ export function villages(root, relief, uniforms) {
     const list = [[], [], [], []]
     const plots = []
     function plant(kind, s, t, w, h, d, angle, hex) {
-      if (waterline(s, t) < 34 || Math.hypot(s, t) < 390 || Math.hypot(s - 300000, t) < 390) return
+      // Leave space for the crown or eaves on either side of both lines.
+      const bank = waterline(s, t)
+      if (bank < 34 || Math.hypot(s, t) < 390 || Math.hypot(s - 300000, t) < 390) return
+      if (bank < towpath + 64) {
+        const margin = Math.hypot(w, d)
+        if (Math.abs(bank - railway) < margin + 6 || Math.abs(bank - towpath) < margin + 15) return
+      }
       if (Math.abs(s - ports.falkenau.s) < 190 && Math.abs(t - ports.falkenau.t) < 3400) return
       if (Math.abs(t) < 124 && Math.min(Math.abs(s), Math.abs(s - 300000)) < 900) return
       const y = elevation(s, t)
