@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { nav, plan, terrain, advance, checks } from './dispatch-fixture.mjs'
-import { record, restore, tamper } from './drop-fixture.mjs'
+import { consignment, record, restore, tamper } from './drop-fixture.mjs'
 import { inbound, release, rigCrane, returnFlight } from './field-pilot.mjs'
 import { rack, atCase, atFace, ahead, outbound, repair, spill, pair } from './breakage-fixture.mjs'
 import { booked, arrive } from './regional-fixture.mjs'
@@ -9,6 +9,7 @@ import { flyToMast } from './tally-fixture.mjs'
 import {
   acknowledgeCrash,
   appointment,
+  breakCrate,
   brokenCase,
   checkLoad,
   crateFace,
@@ -32,6 +33,31 @@ const sweep = Array.from({ length: 500 }, (_, skySeed) =>
 assert.ok(sweep.length > 65 && sweep.length < 135)
 assert.equal(outbound({ skySeed: 1 }).breakage, null)
 assert.equal(outbound({ skySeed: 40078 }).breakage, null)
+
+// Help pauses the ship. The button works with or without a scheduled break.
+assert.equal(breakCrate(consignment({ docked: true })), false)
+assert.equal(breakCrate({ kind: 'practice' }), false)
+for (const skySeed of [1, 23]) {
+  const run = outbound({ skySeed })
+  assert.equal(!!run.breakage, skySeed === 23)
+  run.pause(true)
+  const t = run.clock.utcMs
+  assert.ok(breakCrate(run))
+  const id = brokenCase(run).id
+  advance(run, 10)
+  assert.equal(run.clock.utcMs, t)
+  assert.equal(breakCrate(run), false)
+  assert.ok(acknowledgeCrash(run))
+  const saved = reload(run)
+  assert.equal(brokenCase(saved).id, id)
+  assert.equal(saved.breakage.stage, 'spilled')
+  assert.equal(breakCrate(saved), false)
+  tamper(saved, (s) => (s.breakage.stage = 'armed'))
+  tamper(saved, (s) => (s.breakage.due = t))
+  tamper(saved, (s) => (s.breakage.id = 'missing'))
+  repair(saved)
+  assert.equal(breakCrate(reload(saved)), false)
+}
 for (const spot of Object.values(plan.stations)) {
   for (const source of Object.values(plan.sources).filter(wooden)) {
     const turn = spot.width < spot.depth ? 1 : 0
@@ -249,6 +275,17 @@ const receipt = settle(field, field.job.id).receipt
 assert.equal(receipt.fee, fees + 260)
 assert.equal(reload(field).receipts.length, 1)
 
+// On a partial delivery the only eligible case is the one still aboard.
+const partial = inbound()
+release(partial, 0)
+release(partial, 1)
+const prior = earned(partial)
+assert.ok(breakCrate(partial))
+assert.ok(acknowledgeCrash(partial))
+const resumed = reload(partial)
+assert.equal(brokenCase(resumed).id, partial.job.manifest[2])
+assert.equal(earned(resumed), prior)
+
 // No event can select a removed, lifting, or non-wooden consignment.
 for (const location of ['hook', 'delivered', 'lost', 'missing', 'steel']) {
   const run = restore(raw)
@@ -259,6 +296,7 @@ for (const location of ['hook', 'delivered', 'lost', 'missing', 'steel']) {
       if (location === 'steel') f.kind = 'drum'
       else f.location = location
     }
+  assert.equal(breakCrate(run), false)
   checkLoad(run)
   assert.equal(run.paused, false)
   assert.equal(run.breakage, null)

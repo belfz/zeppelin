@@ -1,5 +1,7 @@
 # A crash in the hold
 
+Import the [manual test flight](manual.json) with **Load Game → Import JSON**, or undock with freight and wait for the crew to hand back the helm. Press **Tab** if you need the cursor, then choose **? → Break cargo crate**. This starts the full repair and uses the order’s one incident. Reload the save to try again.
+
 [Watch a 23-second repair with sound](repair.mp4) or [download the flight](helm.json) and use **Load Game → Import JSON**. Leave the game running for about five seconds. The clock stops as the crate splits. The message works with sound off too.
 
 ![The captain receives the crash alert at the helm](alert.jpg)
@@ -51,4 +53,4 @@ The game rolls once per new freight order with a 20% chance of a break. The gyro
 
 - `npm test` exercises both crate designs, all eight bay positions, approach and reload with a heavy load over Hochgrat, both faults together, partial airdrop fees and single settlement.
 - `npm run build` then `node scripts/breakage-review.mjs` exercise the hosted game and standalone file. The browser checks import ordinary saves, walk the aisle, use the locker, interrupt and resume the repair, count sound cues and inspect the port checkpoint. Pass `--served` or `--offline` to run one build.
-- `node scripts/breakage-bookmarks.mjs` recreates the five saves and additional cases in `artifacts/lounge/repair/`. The images and clip above use the production game. The clip uses the station shortcut and briefly releases the key to show how to pause a repair.
+- `node scripts/breakage-bookmarks.mjs` recreates the six saves and additional cases in `artifacts/lounge/repair/`. The images and clip above use the production game. The clip uses the station shortcut and briefly releases the key to show how to pause a repair.

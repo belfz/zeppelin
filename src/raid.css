@@ -1,4 +1,4 @@
-.raid-entry {
+.event-entry {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -14,7 +14,7 @@
   font-variant-numeric: tabular-nums;
 }
 #raid button,
-#attack {
+.event-entry button {
   color: inherit;
   font: inherit;
   font-weight: 700;
@@ -25,16 +25,17 @@
   border: var(--line);
   touch-action: none;
 }
-#attack,
+.event-entry button,
 #raid #again {
   background: #ffdfaa;
   color: #152333;
 }
-#attack:disabled {
+.event-entry button:disabled {
   opacity: 0.55;
+  cursor: default;
 }
 #raid button:is(:hover, .held),
-#attack:hover {
+.event-entry button:enabled:hover {
   background: #f7c471;
   color: #071827;
 }

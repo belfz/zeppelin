@@ -172,19 +172,23 @@ function validatePart(run) {
 function validateBreakage(r) {
   const b = r.breakage
   if (b === null) return
-  const expected = r.job?.departed && appointment(r)
-  check(expected && isObject(b) && b.due === expected.due, 'crate incident')
-  if (b.stage === 'armed') return check(same(b, expected), 'pending incident')
+  check(r.job?.departed != null && isObject(b), 'crate incident')
+  const manual = b.manual === true
+  if (!manual) {
+    const expected = appointment(r)
+    check(expected && b.due === expected.due, 'crate incident')
+    if (b.stage === 'armed') return check(same(b, expected), 'pending incident')
+    check(b.due <= (r.job.captured ?? r.clock.utcMs), 'crate incident time')
+  }
   const patched = b.stage === 'patched'
   check(
     ['spilled', 'inspected', 'tools', 'patched'].includes(b.stage) &&
-      b.due <= (r.job.captured ?? r.clock.utcMs) &&
       whole(b.face, 0, 3) &&
       whole(b.at, r.job.step + 1, r.steps) &&
       whole(b.work, 0, Math.min(workTicks, r.steps - b.at)) &&
       (patched ? b.work === workTicks : b.work < workTicks) &&
       (patched || b.stage === 'tools' || b.work === 0) &&
-      same(b, fields(b, ['stage', 'due', 'at', 'id', 'face', 'work'])),
+      same(b, fields(b, ['stage', manual ? 'manual' : 'due', 'at', 'id', 'face', 'work'])),
     'crate repair',
   )
   const candidates = r.freight.filter((item) => wooden(item) && (!item.drop || item.drop.start > b.at))
