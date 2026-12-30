@@ -222,15 +222,17 @@ export function pausePage(trip) {
       <p><b>E</b> Leave or take helm · <b>H</b> Bridge<br>
       <b>B</b> Binoculars in first person<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
-      <b>T</b> Chart · <b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
+      ${trip.phase === 'berth' ? '' : '<b>T</b> Chart · '}<b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
       ${
         trip.dropTarget && !trip.port
           ? '<p><b>G</b> Field ASL · <b>Z</b> Match wind' +
             (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
             ' · <b>E</b> Crane at Freight hatch</p>'
-          : trip.kind === 'freight'
-            ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
-            : ''
+          : trip.phase === 'berth'
+            ? '<p><b>T</b> Freight office · <b>O</b> Outfitter · <b>K</b> Port duties</p>'
+            : trip.kind === 'freight'
+              ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
+              : ''
       }`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}

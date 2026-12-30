@@ -1,0 +1,174 @@
+// The workshop catalogue is drawn in plate coordinates. Shared inks and
+// mechanical parts keep the engravings sharp in the standalone file too.
+const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('')
+const brass = 'url(#works-brass)'
+const cast = 'url(#works-iron)'
+const line = 'url(#works-hatch)'
+
+export const wings = `<svg class="works-seal" viewBox="0 0 116 68" aria-hidden="true" fill="currentColor">
+  <defs>
+    <linearGradient id="works-brass" x2="95%" y2="22%">
+      <stop stop-color="#aa6429"/><stop offset=".18" stop-color="#dfae5b"/>
+      <stop offset=".31" stop-color="#ffedb2"/><stop offset=".5" stop-color="#dda450"/>
+      <stop offset=".82" stop-color="#a76433"/><stop offset="1" stop-color="#f8d48c"/>
+    </linearGradient>
+    <linearGradient id="works-iron" x2="25%" y2="96%">
+      <stop stop-color="#54706c"/><stop offset=".26" stop-color="#315358"/>
+      <stop offset=".76" stop-color="#223c42"/><stop offset="1" stop-color="#122629"/>
+    </linearGradient>
+    <pattern id="works-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0v3" stroke="#1b2728" stroke-width="1.25"/>
+    </pattern>
+    <g id="works-screw">
+      <circle r="3.1" fill="#e1ae65"/><path d="M-1.6 1.6l3.2-3.2"/>
+    </g>
+    <path id="works-vanes" d="M1 15h34l-4 6H8zm10 9h19l-1 6H18zm10 9h8l1 6h-3z"/>
+  </defs>
+  <use href="#works-vanes"/><use href="#works-vanes" transform="translate(116 0) scale(-1 1)"/>
+  <g transform="translate(58 31)" stroke="currentColor" fill="none">
+    <circle r="25" stroke-width="1"/><circle r="21.5" stroke-width="2.5"/>
+    <path d="M0 -30l4 26L21 0 4 4 0 33-4 4-21 0-4-4Z" fill="currentColor" stroke="none"/>
+    <circle r="5" fill="#233d48"/>
+  </g></svg>`
+
+function ticks(count, angle, radius, length) {
+  return repeat(
+    count,
+    (i) =>
+      `<path transform="rotate(${(i / (count - 1) - 0.5) * angle})" d="M0 -${radius}v${i % 4 ? length / 2 : length}" stroke-width="${i % 4 ? 1 : 1.65}"/>`,
+  )
+}
+function opposed(side) {
+  return `<g>${side}</g><g transform="scale(-1 1)">${side}</g>`
+}
+function indicator(x, name, angle) {
+  return `<g transform="translate(${x} 3)">
+    <circle cy="3" r="52" fill="#132628"/>
+    <circle r="52" fill="${brass}" stroke-width="2"/>
+    <circle r="49" fill="none" stroke="#664321"/>
+    <circle r="46" fill="#1e3436"/>
+    <circle r="42.5" fill="#fff2cf"/>
+    <path d="M-41 0a41 41 0 0 1 82 0q-7-33-41-34T-41 0" fill="#675435" opacity=".19" stroke="none"/>
+    ${ticks(33, 248, 40, 8)}
+    <path d="M-11-27Q0-32 11-27" fill="none" stroke="#327766" stroke-width="3.5"/>
+    <path d="M-34 2h68M0-29v46" stroke-dasharray="2 2" stroke-width=".8"/>
+    <g font-family="Georgia,serif" text-anchor="middle" fill="#1e3134" stroke="none" font-size="8">
+      <text x="-25" y="-7">10</text><text x="25" y="-7">10</text>
+      <text y="-18">0</text><text y="26" font-size="9" font-weight="bold" letter-spacing="1.2">${name}</text>
+    </g>
+    <g class="trim-arm" style="--bearing:${angle}deg">
+      <path d="M0-36L-2 0L-1 9L-3 14Q0 17 3 14L1 9L2 0Z" fill="#ae3726" stroke="#5d2b1f" stroke-width=".95"/>
+      <circle r="4.3" fill="${brass}"/><circle r="1.4"/>
+    </g>
+  </g>`
+}
+function trim() {
+  return `<g transform="translate(155 100)">
+    <path d="M-116-50l15-14q3-3 12-3H117q12 0 12 12V50l-15 14Z" fill="${brass}"/>
+    <path d="M117-50l9-10V49l-9 10Z" fill="${line}"/>
+    ${repeat(12, (i) => `<path d="M${i * 7 - 35}-58l6-6" stroke-width="3"/>`)}
+    ${opposed(`<g transform="translate(75 -66)">
+      <rect x="-14" y="-3" width="28" height="7" rx="2" fill="${brass}"/>
+      <path d="M-10-4v-9h20v9Z" fill="${brass}"/>
+      <ellipse cy="-13" rx="10" ry="2.5" fill="#f3d996"/>
+      ${repeat(7, (i) => `<path d="M${i * 2.7 - 8}-10v5" stroke-width=".9"/>`)}
+    </g><rect x="76" y="61" width="27" height="10" rx="2" fill="${cast}"/>`)}
+    <rect x="-119" y="-55" width="238" height="121" rx="11" fill="${cast}" stroke-width="2.5"/>
+    <rect x="-117" y="-53" width="234" height="117" rx="10" fill="${line}" opacity=".72"/>
+    <rect x="-114" y="-50" width="228" height="111" rx="7" fill="none" stroke="#daaf70" stroke-width="1"/>
+    ${indicator(-56, 'PITCH', 20)}${indicator(56, 'LIST', -16)}
+    ${[-107, 0, 107].map((x) => `<use href="#works-screw" x="${x}" y="-42"/><use href="#works-screw" x="${x}" y="53"/>`).join('')}
+  </g>`
+}
+
+// A flywheel in a pivoted brass gimbal. The heavy drive pairs two
+// counter-rotating assemblies on a common reduction box.
+function gyro(tilt) {
+  return `<g>
+    <circle r="71" fill="none" stroke="#1b2c2d" stroke-width="8"/>
+    <circle r="71" fill="none" stroke="${brass}" stroke-width="4.8"/>
+    <g transform="rotate(${tilt})">
+      <g class="gimbal" style="--swing:${tilt * -1.5}deg">
+        <ellipse rx="39" ry="64" fill="none" stroke-width="7"/>
+        <ellipse rx="39" ry="64" fill="none" stroke="${brass}" stroke-width="4"/>
+        <path d="M-4-70H4V70H-4Z" fill="${brass}"/>
+        ${[-72, -59, -36, 31, 53, 66].map((y) => `<rect x="-8" y="${y}" width="16" height="6" rx="1.5" fill="${cast}"/>`).join('')}
+        <path d="M-54-9v17a54 20 0 0 0 108 0V-9" fill="${brass}" stroke-width="2.4"/>
+        <path d="M-54-6v15a54 19 0 0 0 108 0V-6" fill="${line}"/>
+        <path d="M-53 2a53 19 0 0 0 106 0" fill="none" stroke="#fddc8e"/>
+        <ellipse cy="-9" rx="54" ry="20" fill="${brass}" stroke-width="2.2"/>
+        <ellipse cy="-9" rx="45" ry="15" fill="${cast}"/>
+        <ellipse cy="-6" rx="36" ry="12" fill="none" stroke="#e0b26c" stroke-width="1"/>
+        <path d="M-18-15v7q18 9 36 0v-7Z" fill="${brass}"/>
+        <ellipse cy="-15" rx="18" ry="6" fill="#edc47c"/>
+        <path d="M-4-54H4V-14Q0-10-4-14Z" fill="${brass}"/>
+        <rect x="-9" y="-25" width="18" height="9" rx="2" fill="${cast}"/>
+        <path d="M-9-20h18" stroke="#edc47c"/>
+        <path d="M0-65a39 65 0 0 0 0 130" fill="none" stroke-width="7"/>
+        <path d="M0-65a39 65 0 0 0 0 130" fill="none" stroke="${brass}" stroke-width="4"/>
+        ${[-65, 65].map((y) => `<circle cy="${y}" r="6.5" fill="${brass}"/><use href="#works-screw" y="${y}"/>`).join('')}
+      </g>
+    </g>
+    ${opposed(`<path d="M63-5H90V6H63Z" fill="${brass}"/><rect x="65" y="-9" width="11" height="18" rx="3" fill="${cast}"/>`)}
+  </g>`
+}
+
+function standard() {
+  return `<g transform="translate(160 89)">
+    <path d="M-79 84l11-8H68l11 8v7H-79Z" fill="${cast}"/>
+    <path d="M-76 85h152" stroke="#e4b575" stroke-width="2"/>
+    <path d="M-35 77v-9h70v9Z" fill="${brass}"/>
+    <path d="M-89 2V40Q-89 78-36 78H36Q89 78 89 40V2" fill="none" stroke-width="16"/>
+    <path d="M-89 2V40Q-89 78-36 78H36Q89 78 89 40V2" fill="none" stroke="${brass}" stroke-width="12"/>
+    <path d="M-91 2V40Q-91 80-36 80H36Q91 80 91 40V2" fill="none" stroke="#82512c" stroke-width="2"/>
+    ${gyro(26)}
+    ${opposed(`<path d="M81 7h15v27H81Z" fill="${cast}"/><path d="M81 20h15v5H81Z" fill="${brass}"/>
+      <rect x="88" y="-7" width="19" height="14" rx="2" fill="${brass}"/><circle cx="89" r="13" fill="${cast}"/>
+      <circle cx="89" r="9" fill="${brass}"/><use href="#works-screw" x="89"/>
+      <path d="M104-11h7V11h-7Z" fill="${line}"/>`)}
+    <rect x="-16" y="73" width="32" height="10" rx="2" fill="${cast}"/>
+    <use href="#works-screw" y="78"/>
+  </g>`
+}
+
+function heavy() {
+  return `<g transform="translate(160 89)">
+    ${opposed(`<path d="M115 58Q141 56 135 9T121-40" fill="none" stroke-width="7"/>
+      <path d="M115 58Q141 56 135 9T121-40" fill="none" stroke="#bf723b" stroke-width="4"/>
+      <path d="M106 52V-54L114-62H120V54Z" fill="${cast}"/>
+      <rect x="106" y="-41" width="16" height="11" fill="${brass}"/>
+      <path d="M72-54h47m-26 5h26" stroke-width="4"/>
+      <path d="M55-36V-64H71V-36" fill="${brass}"/>
+      <rect x="50" y="-69" width="26" height="10" rx="3" fill="${cast}"/>
+      <path d="M55-64h16" stroke="#deb373"/>
+      <g transform="translate(61 0) scale(.72)">${gyro(-24)}</g>
+      <rect x="105" y="-11" width="22" height="22" rx="4" fill="${brass}"/>
+      <circle cx="116" r="8" fill="${cast}"/><use href="#works-screw" x="116"/>
+      <path d="M55 45H70V60H55Z" fill="${brass}"/>`)}
+    <path d="M-12 52L-8-35L-4-40H4L8-35L12 52Z" fill="${cast}"/>
+    ${repeat(7, (i) => `<rect x="-10" y="${i * 8 - 30}" width="20" height="4" rx="1" fill="${brass}"/>`)}
+    <path d="M-130 58l12-10H118l12 10V81L119 87H-120L-130 81Z" fill="${brass}" stroke-width="2.4"/>
+    <rect x="-129" y="56" width="258" height="28" rx="4" fill="${cast}"/>
+    ${opposed(`<path d="M69 84h41l4 7H64Z" fill="${cast}"/><path d="M32 80h88M32 60h88" stroke="#b89054"/>
+      ${repeat(12, (i) => `<path d="M${i * 6 + 30} 76l5-12" stroke="#0f2120" stroke-width="3"/>`)}
+      <use href="#works-screw" x="114" y="70"/>`)}
+    <circle cy="58" r="27" fill="${cast}"/><circle cy="58" r="22.5" fill="${brass}"/>
+    <circle cy="58" r="18" fill="#f3e7c7"/>
+    <g transform="translate(0 58)">${ticks(17, 220, 16, 5)}<path d="M-3 5L8-11" stroke="#a13722" stroke-width="2.7"/>
+      <circle r="2.6"/></g>
+  </g>`
+}
+
+const drawings = { trim, 'boreas-1': standard, 'boreas-2': heavy }
+export function sketch(id) {
+  return `<svg class="etching" aria-hidden="true" viewBox="0 0 320 198">
+    <g stroke="#192e32" stroke-width="1.6" stroke-linejoin="round">
+      <g opacity=".48" fill="none" stroke="#806241" stroke-width=".8">
+        <path d="M10 89h300M160 4v186" stroke-dasharray="9 3 2 3"/>
+        <path d="M23 77v24M297 77v24M113 12h94M27 187h266M15 81l8 8-8 8m290-16-8 8 8 8"/>
+        <circle cx="160" cy="91" r="80" stroke-dasharray="2 3"/>
+      </g>
+      <ellipse cx="160" cy="180" rx="125" ry="6" stroke="none" fill="${line}" opacity=".72"/>
+      ${drawings[id]()}
+    </g></svg>`
+}
