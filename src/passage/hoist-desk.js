@@ -44,7 +44,7 @@ export function instruments(plan, view, touch) {
       <button data-load="close"><span></span><kbd>Esc</kbd></button>
     </div>
   </div>
-  <div class="hold-window"></div>
+  <div class="hold-window"><aside id="drop-account" aria-live="polite" aria-label="Drop payout" hidden></aside></div>
   <div class="crane-controls">
     <div class="crane-pad" aria-label="Travel">
       ${pad('up', 'W', '↑')}${pad('left', 'A', '←')}${pad('down', 'S', '↓')}${pad('right', 'D', '→')}
@@ -104,13 +104,14 @@ export function instruments(plan, view, touch) {
   }
   function hide() {
     observer.disconnect()
+    $('#drop-account').hidden = true
     desk.close()
     desk.remove()
     document.body.classList.remove('using-crane')
   }
   function pause(paused) {
     $('.crane-pause').hidden = !paused
-    $('.crane-controls').inert = $('.crane-head').inert = paused
+    field.inert = $('.crane-controls').inert = $('.crane-head').inert = paused
     if (paused) button('resume').focus()
   }
   function track(h, goal) {

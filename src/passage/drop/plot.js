@@ -91,7 +91,7 @@ export function bulletin(r, { fix, last, opening, seconds, caution }) {
       warning || 'Opening canopy · Hold both limits',
     ]
   }
-  if (last && age(r, last) - riskSeconds <= 4) {
+  if (last && (r.delivery.paidAt != null || age(r, last) - riskSeconds <= 4)) {
     if (failure) return ['lost', '×', what + ' lost', infringement(failure) + ' · 0 ℳ']
     return ['won', '✓', what + ' delivered', 'Canopy clear · +' + feeFor(r.job, last.id) + ' ℳ']
   }

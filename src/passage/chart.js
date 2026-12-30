@@ -1,5 +1,5 @@
 import { landmarks } from './landmarks.js'
-import { angle, clamp, deg, route } from './route.js'
+import { angle, clamp, deg, ports, route } from './route.js'
 
 // Include the full 22 km turn-back allowance past either terminal, with
 // enough paper remaining for the marker at the very edge of the chart.
@@ -14,7 +14,7 @@ export function chartPosition(ship) {
 
 // The symbol is intentionally larger than the true radius at strip scale.
 // Its centre stays on the surveyed point at every display size.
-function field(c, site) {
+function field(c, site, arrival) {
   const u = x(site.s),
     v = y(site.t)
   c.save()
@@ -32,13 +32,49 @@ function field(c, site) {
   c.fillStyle = c.strokeStyle
   c.fillRect(u - 9, v - 3, 18, 6)
   c.fillRect(u - 3, v - 9, 6, 18)
-  const title = site.name + '  /  ' + Math.round(site.bearing) + '°'
+  const title = arrival ? site.name : site.name + '  /  ' + Math.round(site.bearing) + '°'
   c.font = 'bold 24px Georgia, serif'
   c.textAlign = 'center'
   const w = c.measureText(title).width + 26
   c.fillRect(u + 32 - w / 2, 268, w, 38)
   c.fillStyle = '#fff2d6'
   c.fillText(title, u + 32, 295)
+  c.restore()
+}
+
+// Pencil the return leg onto both charts. The pilot's actual ground
+// track can point the other way until the turn is made.
+function returnLeg(c, site, arrival) {
+  const dx = x(arrival.s) - x(site.s)
+  const dy = y(arrival.t) - y(site.t)
+  const length = Math.hypot(dx, dy)
+  c.save()
+  c.translate(x(arrival.s), y(arrival.t))
+  c.rotate(Math.atan2(dy, dx))
+  c.strokeStyle = '#175079'
+  c.fillStyle = '#fff4db'
+  c.lineWidth = 5
+  c.beginPath()
+  c.arc(0, 0, 17, 0, 2 * Math.PI)
+  c.fill()
+  c.stroke()
+  c.fillStyle = c.strokeStyle
+  c.beginPath()
+  c.arc(0, 0, 6, 0, 2 * Math.PI)
+  c.fill()
+  if (length > 80) {
+    c.beginPath()
+    c.moveTo(-length, 0)
+    c.lineTo(-17, 0)
+    c.stroke()
+    c.translate(-length / 2, 0)
+    c.beginPath()
+    c.moveTo(14, 0)
+    c.lineTo(-10, -12)
+    c.lineTo(-10, 12)
+    c.closePath()
+    c.fill()
+  }
   c.restore()
 }
 
@@ -94,30 +130,35 @@ export function stripChart({ elevation, waterline }) {
   p.lineTo(x(route.length), y(0))
   p.stroke()
   p.setLineDash([])
-  for (let i = 0; i < landmarks.length; i++) {
-    const [s, name] = landmarks[i]
-    const end = i === 0 || i === landmarks.length - 1
-    const above = i % 2 === 0
-    p.textAlign = !i ? 'left' : i === landmarks.length - 1 ? 'right' : 'center'
+  // Airports own their marker even when they share a landmark's position.
+  // Label them from the same registry as the captain's return choices.
+  const airfields = Object.values(ports)
+  const sights = landmarks
+    .map(([s, name], i) => ({ s, t: 0, name, above: i % 2 === 0 }))
+    .filter(({ s }) => !airfields.some((port) => port.s === s && port.t === 0))
+  for (const point of [...sights, ...airfields]) {
+    const { s, t, name } = point
+    const above = point.above ?? t <= 0
+    const airport = !!point.id
+    p.textAlign = s <= 0 ? 'left' : s >= route.length ? 'right' : 'center'
     p.lineWidth = 2
     p.fillStyle = '#f1dda5'
     p.strokeStyle = '#8e4029'
     p.beginPath()
     p.moveTo(x(s), above ? 114 : 222)
-    p.lineTo(x(s), 168)
+    p.lineTo(x(s), y(t))
     p.stroke()
     p.beginPath()
-    p.arc(x(s), 168, end ? 10 : 5, 0, Math.PI * 2)
+    p.arc(x(s), y(t), airport ? 10 : 5, 0, Math.PI * 2)
     p.fill()
     p.stroke()
-    p.font = end ? 'bold 29px Georgia, serif' : 'bold 22px Georgia, serif'
+    p.font = airport ? 'bold 29px Georgia, serif' : 'bold 22px Georgia, serif'
     p.strokeStyle = '#ecdfc3'
     p.lineWidth = 5
     p.lineJoin = 'round'
     p.fillStyle = '#23353b'
-    const label = i === 0 ? 'Seeburg' : name
-    p.strokeText(label, x(s), above ? 102 : 245)
-    p.fillText(label, x(s), above ? 102 : 245)
+    p.strokeText(name, x(s), above ? 102 : 245)
+    p.fillText(name, x(s), above ? 102 : 245)
   }
   p.fillStyle = '#443720'
   p.textAlign = 'left'
@@ -141,14 +182,15 @@ export function stripChart({ elevation, waterline }) {
   p.textAlign = 'center'
   p.fillText('N', 0, -34)
 
-  return (canvas, ship, ground, site) => {
+  return (canvas, ship, ground, site, arrival) => {
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height
     }
     const c = canvas.getContext('2d')
     c.drawImage(page, 0, 0)
-    if (site) field(c, site)
+    if (site && arrival) returnLeg(c, site, arrival)
+    if (site) field(c, site, arrival)
     if (!ship) return
     const point = chartPosition(ship)
     c.save()

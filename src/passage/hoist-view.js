@@ -305,6 +305,13 @@ export function cargoStation({
       view.follow(h)
       render(true)
     }
+    if (code.startsWith('port-') && h.airborne && h.run.delivery.paidAt != null) {
+      if (h.run.selectPort(code.slice(5))) {
+        audio.sound('lock', 0.6)
+        render(true)
+      }
+      return
+    }
     if (code === 'skip') return
     if (code === 'close') return close()
     if (h.airborne && code === 'bridge') return close(true)
@@ -313,7 +320,7 @@ export function cargoStation({
       print(button('mute'), ambience.muted ? 'Unmute' : 'Mute')
       return
     }
-    if (h.moving) return
+    if (h.moving || (h.airborne && h.run.delivery.paidAt != null)) return
     if (code === 'bridge' && !h.attached && !loadingProblem(h.run)) {
       close()
       helm()

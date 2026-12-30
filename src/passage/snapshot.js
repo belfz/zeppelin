@@ -1,7 +1,7 @@
 import { fitted, instruments, lockOf } from './drop/boreas.js'
 import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
-import { riskTicks } from './drop/release.js'
-import { coherentDrops, line } from './drop/tally.js'
+import { earned, riskTicks } from './drop/release.js'
+import { coherentDrops, line, payDrops, paymentTime } from './drop/tally.js'
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap } from './route.js'
@@ -168,7 +168,7 @@ function validateFlight(r, elevation) {
   check(
     r.kind === 'freight' &&
       validPort(r.from) &&
-      r.to === otherPort(r.from) &&
+      (!docked && r.job?.site ? validPort(r.to) : r.to === otherPort(r.from)) &&
       (docked ? r.port === r.from : r.port === null && r.phase === 'cruise' && r.sealed),
     'route',
   )
@@ -305,6 +305,11 @@ function validateBooks(r) {
     check(whole(n, last + 1, r.serial) && d.id === orderId(n), 'receipt sequence')
     if (port) check(port === d.origin, 'departure port')
     const offer = quotation(d.key, d.origin)
+    const recovered = d.captured === null
+    if (offer.site) {
+      check(validPort(d.destination), 'return airport')
+      if (recovered) check(d.destination === d.origin && d.paidAt != null, 'field recovery')
+    } else check(!recovered, 'mast arrival')
     const cases = manifest(d.id, offer)
     const job = { ...offer, manifest: cases }
     check(
@@ -318,8 +323,8 @@ function validateBooks(r) {
     )
     check(
       date(d.utc, r.clock.utcMs) &&
-        date(d.captured, d.utc) &&
-        date(d.departed, d.captured) &&
+        (recovered || date(d.captured, d.utc)) &&
+        date(d.departed, d.captured ?? d.utc) &&
         date(d.booked, d.departed) &&
         d.booked >= previousTime &&
         number(d.seconds) &&
@@ -356,7 +361,7 @@ function validateBooks(r) {
         'fuse',
       ]),
       origin: offer.origin,
-      destination: offer.destination,
+      destination: offer.site ? d.destination : offer.destination,
       title: offer.title,
       key: offer.key,
       sparesUsed: part.used,
@@ -364,13 +369,22 @@ function validateBooks(r) {
       mass: offer.lots.reduce((sum, l, i) => sum + (d.manifest.includes(cases[i]) ? l.mass : 0), 0),
       ...totals,
     }
+    if (offer.site && Object.hasOwn(d, 'paidAt')) {
+      check(
+        date(d.paidAt, d.captured ?? d.utc) &&
+          d.paidAt >= d.departed &&
+          valid.cases.every((c) => c.state !== 'returned'),
+        'field payment',
+      )
+      valid.paidAt = d.paidAt
+    }
     if (Object.hasOwn(d, 'timings')) {
       check(validTimes(d.timings, Math.round(d.seconds / tick)), 'passage timings')
       valid.timings = d.timings
     }
     check(same(d, valid), 'invoice')
     cash = totals.balance
-    port = offer.destination
+    port = valid.destination
     previousTime = d.utc
     last = n
     for (const { record: purchase, price, grade: next } of purchases) {
@@ -395,10 +409,10 @@ function validateBooks(r) {
       previousTime = purchase.utc
     }
   }
-  check(installed === purchases.length && r.balance === cash, 'balance')
+  check(installed === purchases.length, 'equipment purchases')
   if (port) check(r.from === port, 'last port')
   check(!r.job || r.serial > last, 'active order number')
-  return previousTime
+  return { last: previousTime, cash }
 }
 
 function validateDrop(r, item, original) {
@@ -489,7 +503,7 @@ function validateLock(r) {
   )
 }
 
-function validateOrder(r, plan, last) {
+function validateOrder(r, plan, { last, cash }) {
   const j = r.job
   check(
     j?.site
@@ -500,6 +514,7 @@ function validateOrder(r, plan, last) {
           same(r.delivery, {
             ...fields(r.delivery, ['direct', 'localTicks', 'settled', 'heave']),
             hatch: plan.loading,
+            ...(Object.hasOwn(r.delivery, 'paidAt') ? { paidAt: r.delivery.paidAt } : {}),
             ...(lockOf(r) ? { lock: lockOf(r) } : {}),
           })
       : r.delivery === null,
@@ -520,7 +535,7 @@ function validateOrder(r, plan, last) {
   const offer = quotation(j.key, r.from)
   const expected = {
     ...offer,
-    terms: agreement(offer, r),
+    terms: agreement(offer, { balance: cash, scenario: r.scenario }),
     id: j.id,
     manifest: manifest(j.id, offer),
     booked: j.booked,
@@ -542,7 +557,7 @@ function validateOrder(r, plan, last) {
     const item = r.freight[i],
       lot = offer.lots[i]
     check(isObject(item) && item.id === id, 'cargo ID')
-    const original = assignCargo(plan, id, r.to, lot.asset, lot.mass, lot.rig)
+    const original = assignCargo(plan, id, offer.destination, lot.asset, lot.mass, lot.rig)
     if (item.drop) {
       validateDrop(r, item, original)
     } else if (item.bay === null) {
@@ -558,7 +573,18 @@ function validateOrder(r, plan, last) {
   if (j.site) {
     if (lockOf(r)) validateLock(r)
     check(coherentDrops(r), 'release sequence')
-    check(r.delivery.direct || checked.length > 0, 'completed field')
+    if (!checked.length) {
+      check(r.delivery.direct, 'completed field')
+      // Older voyages waited to credit all three cases at the mast.
+      // Migrate only a fully reconciled, still-unpaid account.
+      const expectedTime = paymentTime(r)
+      if (!Object.hasOwn(r.delivery, 'paidAt')) check(payDrops(r, expectedTime), 'pending field payment')
+      const paid = r.delivery.paidAt
+      check(
+        date(paid, r.clock.utcMs) && paid >= j.departed && Math.abs(paid - expectedTime) <= 1,
+        'field payment time',
+      )
+    } else check(!Object.hasOwn(r.delivery, 'paidAt'), 'premature field payment')
   }
   if (r.sealed && (!j.site || r.port))
     check(weigh(checked, balance.fuel, r.ballast).safe, 'departure trim')
@@ -636,8 +662,9 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   )
   check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
   validateFlight(r, elevation)
-  const last = validateBooks(r)
-  validateOrder(r, plan, last)
+  const books = validateBooks(r)
+  validateOrder(r, plan, books)
+  check(r.balance === books.cash + (r.delivery?.paidAt != null ? earned(r) : 0), 'balance')
   if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)
   validateCabin(cabin, r, nav, slot === 'port')

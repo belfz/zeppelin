@@ -128,7 +128,7 @@ export function advanceRelease(r) {
   if (r.steps - drop.start >= riskTicks) {
     item.location = drop.failure ? 'lost' : 'delivered'
     drop.end = r.steps
-    if (!remaining(r).length) r.delivery.direct = true
+    return !remaining(r).length
   }
 }
 

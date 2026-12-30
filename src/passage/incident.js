@@ -13,17 +13,20 @@ export function impactSheet(run, last) {
   const pause = !run.impact.done
   const port = ports[run.from].name
   const freight = run.kind === 'freight'
-  const result = freight
-    ? 'Order ' +
-      run.job.id +
-      ' lost. No payment or repair charge. Return to ' +
-      port +
-      ' with your upgrades and ' +
-      run.balance.toLocaleString('en-GB') +
-      ' ℳ.'
-    : 'Practice ended. Restart from ' +
-      port +
-      ' with the same weather, time compression and collision mode.'
+  const result =
+    run.delivery?.paidAt != null
+      ? 'Your drop payout stands. Recover at ' + port + ' to settle fuel and service costs.'
+      : freight
+        ? 'Order ' +
+          run.job.id +
+          ' lost. No payment or repair charge. Return to ' +
+          port +
+          ' with your upgrades and ' +
+          run.balance.toLocaleString('en-GB') +
+          ' ℳ.'
+        : 'Practice ended. Restart from ' +
+          port +
+          ' with the same weather, time compression and collision mode.'
   return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(run.clock.utcMs)} UTC</div>
     <h2>${pause ? 'Passage paused' : titles[kind]}</h2>
     <p class="contact-reading"><b>${hit.part}</b> · ${kmh(ground.speed)} km/h over ground · ${Math.round(hit.altitude).toLocaleString('en-GB')} m ASL</p>

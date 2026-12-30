@@ -1,5 +1,5 @@
 import { radioRange } from './approach.js'
-import { ports, tick } from './route.js'
+import { ports, rangeToPort, tick } from './route.js'
 
 // All counters are active 60 Hz ticks. They describe what happened during
 // a consignment, not elapsed calendar time or time spent reading a menu.
@@ -20,10 +20,9 @@ export function record(run, input) {
   const log = run.job?.timings
   if (!log) return
   let phase = run.phase
-  const { s, t } = run.ship
   if (
     phase === 'cruise' &&
-    (log.approach || log.circuit || Math.hypot(s - ports[run.to].s, t) <= radioRange)
+    (log.approach || log.circuit || rangeToPort(run.ship, ports[run.to]) <= radioRange)
   ) {
     phase = 'approach'
   }

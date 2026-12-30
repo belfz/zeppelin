@@ -10,6 +10,7 @@ export async function airmail({
   result,
   quick,
   real,
+  home,
   wave,
   crash,
   press,
@@ -187,8 +188,15 @@ export async function airmail({
       await wait('#loading-desk[open]')
     }
   }
+  await wait('#drop-account')
+  assert.match(await read('#drop-account'), /660 ℳ credited/)
+  await page.waitForTimeout(720)
+  await shot('payout')
+  await click('[data-load=port-seeburg]')
   await press('Escape')
   await page.waitForSelector('#loading-desk', { state: 'hidden' })
+  assert.match(await read('#drop-paid'), /660 ℳ paid/)
+  await wait('#route-card strong:has-text("Seeburg")')
   await press('1')
   await wait('#watch-loads')
   await press('4')
@@ -201,13 +209,20 @@ export async function airmail({
   await wait('#quadrant')
   await press('t')
   await wait('.drop-tally')
+  assert.match(await read('.drop-tally'), /660 ℳ paid/)
+  await wait('[data-action=port-seeburg][aria-pressed=true]')
+  const port = home ? 'Seeburg' : 'Valdora'
+  if (!home) {
+    await action('port-valdora')
+    await wait('[data-action=port-valdora][aria-pressed=true]')
+  }
   await shot('chart')
   await press('t')
-  await event('Cruise to Valdora')
+  await event('Cruise to ' + port)
   await press('v')
   await press('c')
-  // Climb clear of Silver Pass. Check the changing wind after leaving
-  // the local bubble and the heading again over the next 20 km.
+  // Clear the terrain before crossing Silver Pass or turning home.
+  // Correct for the wind again on leaving the local bubble.
   await hold('ArrowUp', () =>
     until(
       () => {
@@ -222,19 +237,23 @@ export async function airmail({
   )
   await press('j')
   await press('c')
-  await reach(232000, real ? 1650 : 450)
+  await reach(home ? 52000 : 232000, real ? 1650 : 450)
   await press('c')
-  await reach(210000, real ? 1650 : 1280)
+  await reach(home ? 37500 : 210000, real ? 1650 : 1280)
   await press('c')
   await event('Clear of field')
   if (real) await reach(37100, 1650)
   await approach(0)
-  await event('Payment at Valdora')
+  await event('Expenses at ' + port)
   const state = await slot('port')
   assert.equal(state.crash, crash)
   const receipt = state.receipts.at(-1)
   console.log('Office', receipt?.fee, receipt?.net, receipt?.balance)
+  assert.equal(receipt.destination, port.toLowerCase())
   assert.equal(receipt.fee, 660)
+  assert.ok(receipt.paidAt < receipt.captured)
+  assert.equal(receipt.balance, 660 - receipt.bunker)
+  assert.match(await read('.invoice .gross'), /Paid in flight/)
   assert.equal(receipt.complete, true)
   assert.equal(receipt.mass, 1480)
   assert.equal(receipt.passes, wave ? 1 : 0)

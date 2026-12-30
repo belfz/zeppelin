@@ -1,7 +1,7 @@
 import { radioRange } from './approach.js'
 import { chartEdge } from './navigation.js'
 import { landmarks } from './landmarks.js'
-import { vector } from './route.js'
+import { ports, vector } from './route.js'
 import { distance, duration } from './readings.js'
 
 // The chart is live. Intersect the actual ground track with the 35 km
@@ -35,7 +35,7 @@ const sights = [
 export function lookout(run, nav) {
   const { ship } = run,
     v = nav.ground
-  const dir = run.to === 'seeburg' ? -1 : 1
+  const dir = run.dropTarget ? -ports[run.from].dir : ports[run.to].dir
   if (v.s * dir < 1 || Math.abs(ship.turn) > 0.35) return null
   const axis = vector(ship.heading)
   if (axis.s * dir < 0.7) return null
@@ -95,7 +95,7 @@ export function chartWatch(run, nav) {
   if (run.delivery && run.station.range < 1200 && a.order <= run.job.site.wind + 1)
     return [
       'Next stop · ' + nav.destination.name + ' mast',
-      'Resume cruise with V and correct the heading with C. Climb to 2,050 m ASL for the pass.',
+      'Resume cruise with V, steer with C and climb to 2,050 m ASL. Check the wind again clear of the field.',
     ]
   if (run.kind === 'freight' && (run.miss || nav.past))
     return ['Mast astern', 'Return to the helm and order a go-around for another pass.']

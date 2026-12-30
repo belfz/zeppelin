@@ -66,6 +66,7 @@ export function cargoSound(ambience, signals) {
       stop()
       if (active && r?.freight.includes(active) && active.drop.end === active.drop.start + riskTicks) {
         signals.sound(active.location === 'delivered' ? 'ding' : 'missed-drop', 0.88)
+        if (r.delivery?.paidAt != null) signals.sound('stamp', 0.8)
       }
       active = null
       return

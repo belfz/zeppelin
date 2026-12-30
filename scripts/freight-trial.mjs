@@ -20,6 +20,7 @@ const crash = process.argv.includes('--crash')
 const served = process.argv.includes('--served')
 const drop = process.argv.includes('--airdrop')
 const real = drop && process.argv.includes('--real')
+const home = drop && process.argv.includes('--home')
 if (drop && bookmarks) throw Error('Airdrops do not create mast bookmarks.')
 const trial = [
   served ? 'served' : 'portable',
@@ -27,6 +28,7 @@ const trial = [
   wave ? 'miss' : 'routine',
   ...(crash ? ['crash'] : []),
   ...(drop ? ['airdrop', real ? '1x' : '20x'] : []),
+  ...(home ? ['home'] : []),
 ].join('-')
 const out = 'artifacts/lounge/trials/' + trial + '/'
 mkdirSync(out, { recursive: true })
@@ -496,6 +498,7 @@ try {
       result,
       quick,
       real,
+      home,
       wave,
       crash,
       press,

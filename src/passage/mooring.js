@@ -1,5 +1,5 @@
 import { motion } from './airship.js'
-import { angle, deg, mix, observerAt, ports, ramp, route, vector, wrap } from './route.js'
+import { angle, deg, mix, observerAt, ports, ramp, rangeToPort, route, vector, wrap } from './route.js'
 
 // Station zero is the end of the nose fitting in airship.py. The mooring
 // apron is half a metre above the relief, flush with the two boarding stages.
@@ -8,16 +8,15 @@ export const berthHeight = 24.28
 export const zone = Object.freeze({ local: 740, cruise: 5200, lee: 1500, exposed: 4200 })
 
 export function mast(id) {
-  const { s } = ports[id]
-  const ground = (id === 'seeburg' ? 416 : 832) + 0.5
+  const { s, t, dir, elevation } = ports[id]
+  const ground = elevation + 0.5
   const altitude = ground + berthHeight
-  const dir = id === 'seeburg' ? -1 : 1
   const heading = wrap(route.course + (dir === 1 ? 0 : 180))
-  const observer = observerAt({ s, t: 0, heading, altitude, pitch: 0, roll: 0 })
+  const observer = observerAt({ s, t, heading, altitude, pitch: 0, roll: 0 })
   return {
     id,
     s,
-    t: 0,
+    t,
     dir,
     heading,
     altitude,
@@ -27,14 +26,28 @@ export function mast(id) {
   }
 }
 
-export const masts = { seeburg: mast('seeburg'), valdora: mast('valdora') }
+export const masts = Object.fromEntries(Object.keys(ports).map((id) => [id, mast(id)]))
 export function alongside(id) {
   const m = masts[id]
-  return { s: m.s - pin * m.dir, t: 0, altitude: m.altitude, heading: m.heading, pitch: 0, roll: 0 }
+  return { s: m.s - pin * m.dir, t: m.t, altitude: m.altitude, heading: m.heading, pitch: 0, roll: 0 }
+}
+
+export function nearestMast(a) {
+  let nearest,
+    best = Infinity
+  for (const id in masts) {
+    const m = masts[id]
+    const d = (m.s - a.s) ** 2 + (m.t - a.t) ** 2
+    if (d < best) {
+      nearest = m
+      best = d
+    }
+  }
+  return nearest
 }
 
 export function portRange(a) {
-  return Math.hypot(Math.min(Math.abs(a.s), Math.abs(route.length - a.s)), a.t)
+  return rangeToPort(a, nearestMast(a))
 }
 
 // A stateless blend in geographic space has exactly one value at each
@@ -69,7 +82,7 @@ export function approach(a, id, wind, rate = 1) {
   const tilt = ((a.pitchRate || 0) * deg) / rate
   const shortening = tilt * Math.tan(a.pitch * deg)
   const along = (m.s - nose.s) * m.dir
-  const offset = nose.t * m.dir
+  const offset = (nose.t - m.t) * m.dir
   const vertical = nose.altitude - m.altitude
   const closing = (v.s - dz * yaw - dx * shortening) * m.dir
   const lateral = (v.t + dx * yaw - dz * shortening) * m.dir

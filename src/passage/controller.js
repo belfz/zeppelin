@@ -14,6 +14,7 @@ import { changePassage } from './gyropilot.js'
 import { watchLoads } from './drop/watch.js'
 import { cargoSound } from './drop/audio.js'
 import { fallingLoads } from './drop/flight-art.js'
+import { feeStatus } from './drop/return.js'
 import { fieldWork } from './drop/crane.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
@@ -49,6 +50,7 @@ import {
   terrainWarning,
 } from './book.js'
 import './passage.css'
+import './drop/return.css'
 
 const $ = (selector) => document.querySelector(selector)
 function paceStep({ key, code, shiftKey }) {
@@ -92,6 +94,7 @@ export function passageControl({
     <div id="underway" hidden>
       <button id="route-card" title="Chart (T)"><strong></strong>
         <span><time></time> · <b id="route-speed"></b><span id="route-task"></span></span>
+        <span id="drop-paid" hidden></span>
       </button>
       <button id="to-helm" title="Return to the helm (H)">Helm <kbd>H</kbd></button>
       <div id="orders" role="status" hidden></div>
@@ -174,6 +177,7 @@ export function passageControl({
     clock = $('#route-card time'),
     speed = $('#route-speed'),
     task = $('#route-task'),
+    dropPaid = $('#drop-paid'),
     notice = $('#orders')
   const shortcuts = $('#to-helm')
   const routeCard = $('#route-card')
@@ -267,6 +271,7 @@ export function passageControl({
         next === 'practice' ? null : trip?.ship,
         next === 'chart' ? trip.fix.ground : null,
         trip?.job?.site || (next === 'dispatch' && listing ? quotation(listing, trip.port).site : null),
+        trip?.returnPort,
       )
     if (next === 'chart') {
       audio.sound('paper')
@@ -541,7 +546,9 @@ export function passageControl({
     }
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'pause' || action === 'abandon') return show(action)
-    if (action === 'recover' && recover(trip)) {
+    if (action === 'recover') {
+      const paid = trip.delivery?.paidAt != null
+      if (!recover(trip)) return
       const afterImpact = shot.active
       clearIncident()
       until = 0
@@ -552,7 +559,7 @@ export function passageControl({
       gearArt.dock(true)
       setMode('exterior')
       if (!afterImpact) files.checkpoint()
-      return show('dispatch')
+      return show(paid ? 'receipt' : 'dispatch')
     }
     if (action === 'surrender' && surrender(trip)) {
       access.delivery(false)
@@ -563,6 +570,11 @@ export function passageControl({
     if (action.startsWith('list-') && !trip.job) {
       listing = Object.hasOwn(outposts, action.slice(5)) ? action.slice(5) : null
       return show('dispatch')
+    }
+    if (page === 'chart' && action.startsWith('port-') && trip.selectPort(action.slice(5))) {
+      show('chart')
+      book.querySelector('.port-options [aria-pressed=true]')?.focus({ preventScroll: true })
+      return
     }
     if (action === 'target' && trip.delivery) {
       trip.toggleTarget()
@@ -594,7 +606,7 @@ export function passageControl({
       fold()
       return command('plot')
     }
-    if (action === 'seeburg' || action === 'valdora') patch.from = action
+    if (Object.hasOwn(ports, action)) patch.from = action
     if (action === 'calm' || action === 'crosswind') patch.weather = action
     show('practice')
   }
@@ -837,7 +849,7 @@ export function passageControl({
     }
     hadLock = !!lockOf(trip)
     rig(a)
-    table.update(a, trip.job?.site)
+    table.update(a, trip.job?.site, trip.returnPort)
     const locomotive = terrain.update(trip, sky)
     const loads = canopies(trip, terrain.root)
     watch.frame(trip, terrain.root, loads, view() === 'exterior')
@@ -853,7 +865,7 @@ export function passageControl({
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
-      chart(book.querySelector('canvas'), a, nav.ground, trip.job?.site)
+      chart(book.querySelector('canvas'), a, nav.ground, trip.job?.site, trip.returnPort)
       chartReadings(book, trip, nav, touch)
     }
     if (trip.helm) draw(trip, nav, walk.active)
@@ -884,6 +896,9 @@ export function passageControl({
     print(clock, clockTime(trip.clock.utcMs) + ' UTC')
     print(speed, paceReading(trip))
     print(task, trip.port ? ' · Freight' : ' · Chart')
+    dropPaid.hidden = trip.delivery?.paidAt == null
+    if (!dropPaid.hidden)
+      print(dropPaid, feeStatus(trip) + ' · ' + trip.balance.toLocaleString('en-GB') + ' ℳ balance')
     routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
     const caution =
       trip.fuel < reserveKg
@@ -928,8 +943,8 @@ export function passageControl({
     }
     if (!trip.dropTarget && trip.station.range < 4300) {
       const a = trip.ship
-      if (a.order < 18) return 'V to resume cruise · C to set course for ' + ports[trip.to].name
-      if (a.altitude < 1950 && a.climb < 0.2) return '↑ Climb to 2,050 m ASL for the pass · J to hold'
+      if (a.order < 18) return 'T to choose port · V cruise · C steer to ' + ports[trip.to].name
+      if (a.altitude < 1950 && a.climb < 0.2) return '↑ Climb to 2,050 m ASL · J to hold'
     }
     return ''
   }
