@@ -33,7 +33,7 @@ export async function playFiles(page) {
     await wait('#quadrant')
     if (name.includes('collect')) {
       await wait('#drop-paid')
-      assert.match(await page.locator('#drop-paid').innerText(), /440 ℳ paid/)
+      assert.equal(await page.locator('#drop-paid').innerText(), '440 ℳ balance')
       await wait('[data-landing=line]:enabled')
       await press('l')
       const invoice = page.locator('.invoice .gross')

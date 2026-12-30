@@ -104,7 +104,7 @@ await review(
     assert.match(await page.locator('.crane-hint').innerText(), /Seeburg plotted/)
     await press('Escape')
     await page.waitForSelector('#drop-paid')
-    assert.match(await page.locator('#drop-paid').innerText(), /660 ℳ paid/)
+    assert.equal(await page.locator('#drop-paid').innerText(), '660 ℳ balance')
     assert.match(await page.locator('#route-card strong').innerText(), /Seeburg/)
     await press('1')
     await advance(3)

@@ -195,7 +195,7 @@ export async function airmail({
   await click('[data-load=port-seeburg]')
   await press('Escape')
   await page.waitForSelector('#loading-desk', { state: 'hidden' })
-  assert.match(await read('#drop-paid'), /660 ℳ paid/)
+  assert.equal(await read('#drop-paid'), '660 ℳ balance')
   await wait('#route-card strong:has-text("Seeburg")')
   await press('1')
   await wait('#watch-loads')
