@@ -1,3 +1,4 @@
+import { airmail } from './airmail-trial.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
 // Take two live contracts in the production game. No writes to the
@@ -17,11 +18,15 @@ const quick = process.argv.includes('--quick') || bookmarks
 const wave = process.argv.includes('--wave')
 const crash = process.argv.includes('--crash')
 const served = process.argv.includes('--served')
+const drop = process.argv.includes('--airdrop')
+const real = drop && process.argv.includes('--real')
+if (drop && bookmarks) throw Error('Airdrops do not create mast bookmarks.')
 const trial = [
   served ? 'served' : 'portable',
   bookmarks ? 'bookmarks' : quick ? 'quick' : 'normal',
   wave ? 'miss' : 'routine',
   ...(crash ? ['crash'] : []),
+  ...(drop ? ['airdrop', real ? '1x' : '20x'] : []),
 ].join('-')
 const out = 'artifacts/lounge/trials/' + trial + '/'
 mkdirSync(out, { recursive: true })
@@ -74,7 +79,70 @@ async function bookmark(label, port = false) {
   await action('close')
   if (!port) await press('p')
 }
+// Observe GPU bookkeeping at flight milestones. Keep only primitives
+// from the last submission so the probe cannot retain retired geometry.
+function watchCanopies() {
+  // Port scenery, the workshop purchase and different cameras change
+  // renderer-wide totals. Track only render assets owned by the active
+  // canopies, including a new deployment rebuilt from a mid-flight save.
+  const seen = new WeakSet()
+  const rig = { created: 0, disposed: 0, maps: 0 }
+  const track = (asset) => {
+    if (!asset || seen.has(asset)) return
+    seen.add(asset)
+    rig.created++
+    if (asset.isTexture) rig.maps++
+    asset.addEventListener('dispose', () => {
+      rig.disposed++
+    })
+  }
+  function count(load) {
+    const sail = load.getObjectByName('Vented cargo silk')
+    track(sail.material.map)
+    for (const root of [sail.parent, load.getObjectByName('Cargo_parachute_rig')]) {
+      root.traverse((n) => {
+        if (n.isInstancedMesh) track(n)
+        if (n.isMesh) {
+          track(n.geometry)
+          track(n.material)
+        }
+      })
+    }
+  }
+  window.__THREE_DEVTOOLS__ = new EventTarget()
+  window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail: scene }) => {
+    if (!scene.isScene) return
+    scene.onAfterRender = (renderer, _, camera) => {
+      if (renderer.getRenderTarget() || !camera.isPerspectiveCamera || renderer.domElement.id !== 'view')
+        return
+      if (!window.countCanopies) return
+      const { memory, render } = renderer.info
+      let canopies = 0
+      scene.traverse((n) => {
+        if (n.name.startsWith('Airdrop ')) {
+          canopies++
+          count(n)
+        }
+      })
+      window.census = {
+        canopies,
+        rig: { ...rig },
+        ...memory,
+        draws: render.calls,
+        triangles: render.triangles,
+      }
+      window.countCanopies = false
+    }
+  })
+}
 async function event(name) {
+  if (drop) {
+    await page.evaluate(() => (window.countCanopies = true))
+    await page.waitForFunction(() => !window.countCanopies)
+    const snapshot = await page.evaluate(() => window.census)
+    result.resources ??= {}
+    result.resources[name] = snapshot
+  }
   const row = await page.evaluate((name) => {
     const f = window.framesForTrial
     const sorted = f.intervals.sort((a, b) => a - b)
@@ -130,7 +198,7 @@ async function skipUntil(condition, ms = 1360) {
       return ok
     },
     condition,
-    { timeout: quick ? 52000 : 390000 },
+    { timeout: real ? (quick ? 240000 : 10200000) : quick ? 52000 : 390000 },
   )
 }
 async function stop(name) {
@@ -392,6 +460,7 @@ async function leg(index) {
 
 try {
   if (!served) await page.context().setOffline(true)
+  if (drop) await page.addInitScript(watchCanopies)
   await page.addInitScript((quick) => {
     const raf = window.requestAnimationFrame.bind(window)
     if (quick) {
@@ -421,17 +490,37 @@ try {
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await click('#sail')
   await action('freight')
-  await leg(0)
-  await action('assist')
-  await action('buy-trim')
-  assert.equal((await slot('port')).balance, result.legs[0].receipt.balance - 280)
-  if (!wave) await bookmark('04-valdora', true)
-  if (!wave) await leg(1)
-  await action(wave ? 'close' : 'dispatch')
-  if (!wave) {
-    await action('receipt')
-    await action('close')
-    assert.equal((await slot('port')).receipts.length, 2)
+  if (drop) {
+    await airmail({
+      page,
+      result,
+      quick,
+      real,
+      wave,
+      crash,
+      press,
+      click,
+      action,
+      slot,
+      shot,
+      event,
+      unlock,
+      approach,
+      prompt,
+    })
+  } else {
+    await leg(0)
+    await action('assist')
+    await action('buy-trim')
+    assert.equal((await slot('port')).balance, result.legs[0].receipt.balance - 280)
+    if (!wave) await bookmark('04-valdora', true)
+    if (!wave) await leg(1)
+    await action(wave ? 'close' : 'dispatch')
+    if (!wave) {
+      await action('receipt')
+      await action('close')
+      assert.equal((await slot('port')).receipts.length, 2)
+    }
   }
   await press('p')
   await action('viewer')
@@ -442,7 +531,12 @@ try {
 } catch (error) {
   console.error(error.message, result.errors)
   await shot('error')
-  console.error(await page.locator('#underway').innerText())
+  console.error(
+    await page
+      .locator('body')
+      .innerText()
+      .then((s) => s.slice(-1440)),
+  )
   throw error
 } finally {
   save()

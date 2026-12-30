@@ -64,17 +64,15 @@ await review(
     }
     await arrive(regain())
     await shot('slip')
-    const bounds = await page
-      .locator('#logbook')
-      .evaluate((el) => ({
-        inside: el.scrollHeight - el.clientHeight,
-        width: el.scrollWidth - el.clientWidth,
-      }))
+    const bounds = await page.locator('#logbook').evaluate((el) => ({
+      inside: el.scrollHeight - el.clientHeight,
+      width: el.scrollWidth - el.clientWidth,
+    }))
     console.log('overflow', bounds)
     assert.ok(bounds.width <= 1 && bounds.inside <= 1)
     const rows = await page.locator('.invoice .slip-case').allInnerTexts()
     assert.equal(rows.length, 3)
-    assert.match(rows[1], /Lost/)
+    assert.match(rows[1], /Lost at [\d.]+ s · Outside circle by/)
     assert.match(await page.locator('.invoice .gross').innerText(), /440 ℳ/)
     const paid = await state()
     assert.deepEqual(paid.slice(1), [1, '', []])

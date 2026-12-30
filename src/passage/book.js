@@ -1,3 +1,4 @@
+import { fitted } from './drop/boreas.js'
 import { earned, remaining } from './drop/release.js'
 import { infringement } from './drop/station.js'
 import { chartWatch } from './pilotage.js'
@@ -48,6 +49,8 @@ function airbill(trip) {
 function routing(trip) {
   const count = remaining(trip).length
   if (!count) return 'All cases released. Take the line at the mast to collect your fees.'
+  if (trip.dropTarget && trip.phase === 'cruise' && trip.station.range < 950)
+    return 'E to leave the wheel · Freight hatch → E · H to return. You can try again until you take the line.'
   return 'You can return to the field until you take the line. Undropped cargo goes back to the yard for 0 ℳ.'
 }
 
@@ -202,7 +205,15 @@ export function pausePage(trip) {
       <b>B</b> Binoculars in first person<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
       <b>T</b> Chart · <b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
-      ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
+      ${
+        trip.dropTarget && !trip.port
+          ? '<p><b>G</b> Field ASL · <b>Z</b> Match wind' +
+            (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
+            ' · <b>E</b> Crane at Freight hatch</p>'
+          : trip.kind === 'freight'
+            ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
+            : ''
+      }`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
     <div class="foot">${button('viewer', 'Main Menu')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${next}

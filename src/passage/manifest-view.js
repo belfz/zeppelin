@@ -174,7 +174,7 @@ function caseTable(cases) {
   <tbody>${cases
     .map((c) => {
       const reason = c.failure
-        ? 'Lost · ' + infringement(c.failure)
+        ? 'Lost at ' + (c.failure.ticks * tick).toFixed(2) + ' s · ' + infringement(c.failure)
         : c.state === 'returned'
           ? 'Returned to yard'
           : 'Delivered'

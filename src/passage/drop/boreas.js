@@ -80,6 +80,9 @@ export function checkLock(r) {
   if (!lockOf(r)) return
   if (!r.dropTarget || r.phase !== 'cruise' || !r.ship.gyro || r.station.error) disengage(r)
 }
+export const liftDemand = (target, ship, heave) =>
+  (target - ship.altitude) * 0.27 - ship.climb * 0.67 - heave * 0.57
+
 export function regulate(r, input, load, dt) {
   const p = lockOf(r)
   if (!p) return load
@@ -100,7 +103,7 @@ export function regulate(r, input, load, dt) {
   const across = dtSide * forward.s - ds * forward.t
   const motor = Math.hypot(Math.max(0.5, along), across) - site.wind
   const helm = Math.atan2(across, Math.max(0.5, along)) / deg
-  const lift = (p.altitude - a.altitude) * 0.27 - a.climb * 0.67 - (load.heave || 0) * 0.57
+  const lift = liftDemand(p.altitude, a, load.heave || 0)
   p.limited = false
   function move(name, demand) {
     if (Math.abs(demand) > g[name]) p.limited = true

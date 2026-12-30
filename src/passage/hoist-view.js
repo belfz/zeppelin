@@ -78,6 +78,16 @@ export function cargoStation({
     if (cycle && choice) choice = options[(options.indexOf(choice) + 1) % options.length]
     return rotation
   }
+  // Follow the loading example from the handbook until the captain
+  // tries a different bed or orientation. Only Trim Assist calculates
+  // new layouts when the plan changes.
+  function loadingExample(run, waiting, rotation) {
+    if (run.job.key === 'optics') return 'P03'
+    if (run.job.key !== 'valley' || !waiting || rotation || (h.item && h.item !== waiting)) return
+    const example = ['P03', 'S05', 'P06']
+    if (run.freight.every((item, i) => !item.bay || (item.bay === example[i] && !item.rotation)))
+      return example[run.freight.indexOf(waiting)]
+  }
   function guide(rotation) {
     const suggestions = button('suggest')
     suggestions.hidden = !tip || h.moving
@@ -109,7 +119,7 @@ export function cargoStation({
     const goal = h.goal
     ui.track(h, goal)
     const rotation = planMove(cycle)
-    const guideTo = choice?.bay || (run.job.key === 'optics' ? 'P03' : null)
+    const guideTo = choice?.bay || loadingExample(run, waiting, rotation)
     const keys = attached && guideTo ? directions(plan.stations[guideTo]) : directions(h.quay)
     const key = [
       stage,

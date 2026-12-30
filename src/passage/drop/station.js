@@ -1,3 +1,4 @@
+import { outposts } from './outposts.js'
 import { motion, hold, limits } from '../airship.js'
 import { groundStep } from '../relief.js'
 import { response } from '../trim.js'
@@ -70,14 +71,21 @@ export function gust(site, ticks) {
   const phase = u - index * period
   const a = 1.73 * index + site.seed
   const onset = 5 + Math.sin(a) * 2.5
-  const end = onset + 13 + Math.cos(a * 2.13) * 2.7
+  // The exposed ridge gets longer, sustained gusts. Tie the profile
+  // to the published weather seed, including on the return leg.
+  const exposed = site.seed === outposts.ridge.site.seed
+  const end = onset + (exposed ? 14.5 : 13) + Math.cos(a * 2.13) * 2.7
   const curve = ramp(onset, onset + 4.3, phase) * (1 - ramp(end - 4.6, end, phase))
   const strength = (0.87 + 0.13 * Math.cos(a * 0.55)) * curve
   const shear = Math.sin(index * 2.06 + site.seed) * 0.75
   // Deflect the additional wind, leaving some gusts predominantly axial.
   const shift = (site.gust - site.wind) * strength
-  const along = site.wind + shift * Math.sqrt(1 - shear * shear)
   const cross = shear * shift
+  // Valley walls shelter the lee side. At the ridge a veering gust
+  // keeps its full speed. Its vector still cannot exceed the forecast.
+  const along = exposed
+    ? Math.sqrt((site.wind + shift) ** 2 - cross ** 2)
+    : site.wind + shift * Math.sqrt(1 - shear * shear)
   const dir = vector(site.from)
   return {
     s: -along * dir.s - cross * dir.t,
@@ -117,7 +125,14 @@ export function breach(site, range, altitude) {
 }
 export function infringement({ limit, margin }) {
   const reason = { radius: 'Outside circle', low: 'Too low', high: 'Too high' }[limit]
-  return reason + ' by ' + Math.max(0.1, margin).toFixed(1) + ' m'
+  // At 60 Hz the first boundary crossing is often only centimetres.
+  const extent =
+    margin < 0.001
+      ? '<1 mm'
+      : margin < 0.1
+        ? (100 * margin).toFixed(1) + ' cm'
+        : margin.toFixed(1) + ' m'
+  return reason + ' by ' + extent
 }
 
 export function observe(r) {

@@ -14,7 +14,7 @@ export function craneBrief(ui, h, detail, keys) {
   const result = last?.drop.failure
   const count = remaining(r).length
   const goal = h.goal
-  ui.board.update(r)
+  const outlook = ui.board.update(r)
   ui.track(h, goal)
   ui.place(h, null, null, goal)
   print($('.cargo-title small'), 'S04 · ' + count + ' aboard' + (item ? ' · ' + earned(r) + ' ℳ' : ''))
@@ -56,8 +56,10 @@ export function craneBrief(ui, h, detail, keys) {
   } else if (staged) {
     title = goal.error || 'Press E to release case ' + choice
     hint = goal.error
-      ? 'Wait for station or R to raise the case.'
-      : 'Hold both limits for ' + riskSeconds + ' s · R to raise'
+      ? outlook.fix.error
+        ? 'H to stow and steer back · R to raise'
+        : 'Wait for station or R to raise the case.'
+      : 'Est. rise +' + (outlook.lift?.rise ?? 0).toFixed(1) + ' m · R to raise'
   } else if (attached) {
     title = h.atHatch
       ? goal.error || 'E · Lower through S04'
@@ -72,8 +74,10 @@ export function craneBrief(ui, h, detail, keys) {
       ? 'E · Lift case ' + choice + ' from ' + bay
       : count
         ? 'WASD · Move to a marked case'
-        : 'H · Return to the bridge, then V for cruise'
-    hint = 'S04 · ' + r.station.status
+        : 'H · Return to helm · V cruise · C steer'
+    hint = outlook.fix.error
+      ? 'H to reposition · Fees already earned are safe'
+      : 'S04 · ' + outlook.fix.status
     if (last && (age(r, last) < riskSeconds + 7 || !count)) {
       hint =
         last.id +

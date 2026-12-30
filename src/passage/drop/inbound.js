@@ -2,7 +2,7 @@ import { indication } from './boreas.js'
 import { rotation } from './plot.js'
 import { stationLimits, brakingRange, rangeTo } from './station.js'
 import { degrees, distance, print } from '../readings.js'
-import { angle } from '../route.js'
+import { angle, vector } from '../route.js'
 import './inbound.css'
 
 function advice(r, obs) {
@@ -26,7 +26,16 @@ function advice(r, obs) {
     brake > 5
   )
     return 'Close on the field · Match wind at about ' + Math.round(brake) + ' m'
-  if (error?.limit === 'radius') return status + ' · Steer back to the circle'
+  if (error?.limit === 'radius') {
+    // At matching power, heading correction alone cannot close a
+    // headwind gap. Tell the captain which way the throttle will move S04.
+    const bow = vector(a.heading)
+    const forward = bow.s * (site.s - obs.hatch.s) + bow.t * (site.t - obs.hatch.t)
+    if (aligned && target && Math.abs(forward) > range * 0.75) {
+      return status + (forward > 0 ? ' · W to move ahead, then Z' : ' · S to drift back, then Z')
+    }
+    return status + ' · Steer toward ' + degrees(r.fix.course)
+  }
   if (error) return status + ' · Aim for ' + h + ' m ASL'
   if (!slow) {
     if (!target || !aligned) return 'Passing through · Match ' + site.wind + ' m/s at ' + site.from + '°'

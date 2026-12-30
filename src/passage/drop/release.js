@@ -83,6 +83,9 @@ export function requestRelease(r) {
   return ''
 }
 
+export const releaseLift = (item) => item.mass * 0.0046
+export const settleLift = (heave, seconds) => (heave < 1e-5 ? 0 : heave * Math.exp(-seconds / 7.6))
+
 function separate(r, h) {
   const { item, pose: p } = h
   const { ship: a, station: obs } = r
@@ -104,7 +107,7 @@ function separate(r, h) {
   delete item.suspension
   // Releasing load increases excess lift until the crew re-trims. This is
   // a transient climb demand, not an instantaneous altitude adjustment.
-  r.delivery.heave += item.mass * 0.0046
+  r.delivery.heave += releaseLift(item)
   h.separated?.(item)
 }
 
@@ -135,7 +138,7 @@ export function unloadResponse(r, load, seconds) {
   const d = r.delivery
   if (!d) return load
   const heave = d.heave
-  d.heave = heave < 1e-5 ? 0 : heave * Math.exp(-seconds / 7.6)
+  d.heave = settleLift(heave, seconds)
   // The departure trim is compensated at the mast. Only a new load
   // distribution needs to be balanced while making little headway.
   const changed = r.freight.some((f) => f.location !== 'secured')

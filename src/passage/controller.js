@@ -905,13 +905,31 @@ export function passageControl({
             ' s to handover'
           : null
     const hint =
-      trip.realSeconds < until ? message : casting || (trip.port ? '' : caution || departureHint(nav))
+      trip.realSeconds < until
+        ? message
+        : casting || (trip.port ? '' : caution || fieldHint() || departureHint(nav))
     const alert = terrainWarning(trip, touch)
     const final = beacon.draw(trip, nav, trip.realSeconds < until ? message : '', alert)
     panel.update(trip, final)
     notice.hidden = !(alert || hint) || final
     notice.classList.toggle('danger', !!alert)
     if (alert || hint) print(notice, alert || hint)
+  }
+  function fieldHint() {
+    if (!trip.delivery || trip.phase !== 'cruise') return ''
+    if (!trip.helm) {
+      if (!fieldWork(trip) || !trip.dropTarget || byHoist() || !walk.active) return ''
+      if (walk.onBridge) return 'Ladder aft of the wheel · Climb to Forward service'
+      if (walk.x < 104) return 'Take the centre aisle aft to the cargo hold'
+      if (walk.x > 128) return 'Freight hatch · Return forward to S04'
+      return 'S04 · Freight hatch on the starboard side'
+    }
+    if (!trip.dropTarget && trip.station.range < 4300) {
+      const a = trip.ship
+      if (a.order < 18) return 'V to resume cruise · C to set course for ' + ports[trip.to].name
+      if (a.altitude < 1950 && a.climb < 0.2) return '↑ Climb to 2,050 m ASL for the pass · J to hold'
+    }
+    return ''
   }
   function departureHint(nav) {
     if (trip.phase !== 'cruise' || trip.distance > 10000 || !trip.helm) return ''

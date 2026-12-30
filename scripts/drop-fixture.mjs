@@ -34,16 +34,20 @@ export function consignment({
   return r
 }
 
-export function record(r) {
+export function record(r, slot = 'voyage') {
   const lights = new Circuits(nav.electrical)
-  return encode(r, {
-    mode: r.helm ? 'helm' : 'exterior',
-    walk: null,
-    doors: nav.doors.map(({ number }) => ({ number, phase: 0, goal: 0 })),
-    lights: lights.toJSON(),
-    rows: lights.litRows,
-    delay: lights.rowDelay,
-  })
+  return encode(
+    r,
+    {
+      mode: slot === 'port' ? 'office' : r.helm ? 'helm' : 'exterior',
+      walk: null,
+      doors: nav.doors.map(({ number }) => ({ number, phase: 0, goal: 0 })),
+      lights: lights.toJSON(),
+      rows: lights.litRows,
+      delay: lights.rowDelay,
+    },
+    slot,
+  )
 }
 export const restore = (data) => decode(data, { terrain, nav, plan }).trip
 export function tamper(run, edit) {

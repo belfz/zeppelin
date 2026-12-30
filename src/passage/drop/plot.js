@@ -1,6 +1,9 @@
-import { angle, clamp, deg, route } from '../route.js'
+import { damp, limits, verticalSpeed } from '../airship.js'
+import { response } from '../trim.js'
+import { fitted, liftDemand, lockOf } from './boreas.js'
+import { angle, clamp, deg, route, tick } from '../route.js'
 import { breach, rangeTo, infringement, stationLimits } from './station.js'
-import { riskSeconds, latestDrop, feeFor, age } from './release.js'
+import { riskSeconds, latestDrop, feeFor, age, releaseLift, settleLift, without } from './release.js'
 
 // Same course-up paper and north as the bridge table, zoomed around
 // the actual field. Only S04 and the pencil marks are to scale.
@@ -22,6 +25,33 @@ export function pin(point, site) {
 export const rotation = (heading) => angle(heading - route.course) * deg
 export const tape = (site, h) =>
   centre + clamp(((site.high + site.low - 2 * h) / (site.high - site.low)) * 54, -82, 82)
+// The last point alone can miss an excursion followed by a recovery.
+// Estimate both extremes through inflation using just the current load
+// and vertical controls. A gust or loss of the lock may change the result.
+export function liftEstimate(r, item, seconds) {
+  const { altitude, climb, holdAltitude, setAltitude } = r.ship
+  const a = { altitude, climb, holdAltitude, setAltitude }
+  const lock = lockOf(r),
+    grade = fitted(r)
+  const load = response(item ? without(r, item) : r.trim)
+  load.heave = r.delivery.heave + (item ? releaseLift(item) : 0)
+  load.liftBias = lock?.lift ?? 0
+  let peak = altitude,
+    low = altitude
+  const frames = Math.round(seconds / tick)
+  for (let i = 0; i < frames; i++) {
+    if (lock) {
+      const command = liftDemand(lock.altitude, a, load.heave)
+      load.liftBias = damp(load.liftBias, clamp(command, -grade.lift, grade.lift), grade.servo, tick)
+    }
+    a.climb = verticalSpeed(a, 0, tick, tick, limits, load)
+    a.altitude += a.climb * tick
+    load.heave = settleLift(load.heave, tick)
+    peak = Math.max(peak, a.altitude)
+    low = Math.min(low, a.altitude)
+  }
+  return { peak, low, rise: peak - altitude }
+}
 export function forecast(r) {
   const fix = r.station
   const { hatch, ground, altitude, climb, site } = fix
@@ -34,8 +64,14 @@ export function forecast(r) {
     altitude: altitude + seconds * climb,
   }
   const distance = rangeTo(estimate, site)
+  const staged = r.airCrane?.stage === 'staged' ? r.airCrane.item : null
+  const lift = opening || staged ? liftEstimate(r, staged, seconds) : null
+  if (lift) {
+    const sinking = lift.low < site.low || (lift.peak <= site.high && altitude - lift.low > lift.rise)
+    estimate.altitude = sinking ? lift.low : lift.peak
+  }
   const caution = breach(site, distance, estimate.altitude)
-  return { fix, last, opening, seconds, estimate, distance, caution }
+  return { fix, last, opening, seconds, estimate, distance, caution, lift }
 }
 
 export const timeLeft = (seconds) => (Math.ceil(seconds * 10 - 1e-7) / 10).toFixed(1)
@@ -61,6 +97,8 @@ export function bulletin(r, { fix, last, opening, seconds, caution }) {
   }
   if (fix.error) return ['outside', '×', fix.status, 'Return inside both limits']
   const slow = 'Stay below ' + stationLimits.speed + ' m/s for ' + stationLimits.seconds + ' s'
+  if (caution?.limit === 'high' && r.airCrane?.stage === 'staged' && fix.parked)
+    return ['caution', '!', 'Lift may exceed ceiling', 'H to stow · Descend before release']
   if (warning)
     return [
       'caution',

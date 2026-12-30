@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Aurelia • Air post / Observer’s notebook</title>
+  <style>
+    * { box-sizing:border-box }
+    body { background:#ebe5d7; color:#152e3d; font:16px/1.48 system-ui,sans-serif; margin:0 }
+    main { max-width:860px; padding:2rem clamp(1.2rem,4vw,3rem); background:#fffdf6; margin:2rem auto; border-top:6px solid #163b49; box-shadow:0 6px 24px #42321a17 }
+    h1 { font:2.55rem Georgia,serif; margin:.2rem 0 }
+    h2 { font:1.55rem Georgia,serif; margin:0 0 .7rem }
+    .folio, h2 span { color:#914522; font:700 .8rem system-ui; letter-spacing:.14em; text-transform:uppercase; margin-right:12px }
+    section,footer { border-top:1px solid #cfc5b2; margin-top:1.6rem; padding-top:1.35rem }
+    header p,section p,small { color:#475e64; margin:.7rem 0 }
+    blockquote { margin:1rem 0; border-left:3px solid #216e64; background:#edf3ed; padding:1rem 1.15rem; font:1.15rem/1.45 Georgia,serif }
+    .pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr)); gap:0 1.25rem }
+    label { display:grid; align-content:start; margin:.55rem 0; font-size:.94rem; font-weight:645; gap:.3rem; min-width:0 }
+    input,select,textarea,button { border:1px solid #b2bdb9; border-radius:4px; background:white; padding:.58rem .7rem; font:400 1rem/1.4 system-ui; width:100%; min-width:0; color:inherit }
+    textarea { min-height:5rem; resize:vertical }
+    input:focus,textarea:focus,select:focus { outline:2px solid #22776e; outline-offset:1px }
+    pre { margin:.6rem 0; white-space:pre-wrap; overflow-wrap:anywhere; font:.91rem/1.6 ui-monospace,monospace }
+    #receipt:not(:empty) { padding:1rem; background:#f3eddf }
+    #receipt.error { color:#8d351f }
+    button { cursor:pointer; font-weight:650; color:#fff9e7; background:#1b444d; width:auto; padding:.64rem 1rem; margin:.2rem .4rem .2rem 0 }
+    button:hover { background:#216e64 }
+    button:disabled { opacity:.5; cursor:wait }
+    @media print { body,main { margin:0; padding:0; background:white; box-shadow:none; border:none }
+      header,section,button,small,footer summary {display:none} footer {border:none;margin:0;padding:0} }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="folio">LZ 131 &nbsp; / &nbsp; Alpine air post</div>
+      <h1>Observer’s notebook</h1>
+      <p>Use a fresh sheet for one attempt. Ask permission to take anonymous notes. Leave out names. This page sends nothing. Download or print your notes before closing.</p>
+      <p>For a first watch, open a fresh game at Seeburg in calm conditions. Read the goal once. Allow the captain to stop, look for help or take another job.</p>
+      <blockquote>“Take Valley supplies to Auenhof. Deliver what you can, then reach Valdora and collect your pay.”</blockquote>
+    </header>
+    <form autocomplete="off">
+    <section>
+      <h2><span>01</span>Before casting off</h2>
+      <div class="pair">
+        <label>Build<input id="build" name="Build" placeholder="Build or commit" maxlength="130"></label>
+        <label>Trial code and setup<input name="Setup" placeholder="V01 · keyboard · browser · sound"></label>
+        <label>Experience<select name="Experience"><option>Unrecorded</option><option>First Valley attempt</option><option>First attempt at this field</option><option>Practised</option></select></label>
+        <label>Starting point<select name="Starting point"><option>Fresh career</option><option>Existing career</option><option>Practice file</option><option>Restart</option></select></label>
+      </div>
+      <label>Contract, equipment and prior hints<input name="Starting conditions" placeholder="Include any walkthrough, sample file or live coaching"></label>
+    </section>
+    <section>
+      <h2><span>02</span>At the field</h2>
+      <p>Note what the player actually tried. Leave the controls and regulator for them to discover. Ask how they read the instruments after the attempt.</p>
+      <label>When did the captain first hesitate or ask for help?<textarea name="Confidence" placeholder="Loading, finding the field, matching the wind, leaving the helm…"></textarea></label>
+      <label>How did they decide to leave the wheel and release each case?<textarea name="Release" placeholder="Time spent walking, order of cases, signals they watched and warnings they missed"></textarea></label>
+      <div class="pair">
+        <label>How did they reach S04?
+          <select name="Route to S04">
+            <option>Unrecorded</option><option>Walked</option><option>Location shortcut</option>
+            <option>Both</option><option>Never reached S04</option>
+          </select>
+        </label>
+        <label>How did they use Boreas?
+          <select name="Drive use">
+            <option>Unrecorded</option><option>Not fitted</option><option>Left on standby</option>
+            <option>Engaged throughout</option><option>Switched on after drifting</option>
+            <option>Took over by hand</option><option>Lost the lock</option>
+          </select>
+        </label>
+      </div>
+      <label>What happened after a rejection or loss?<textarea name="Recovery" placeholder="What did they think happened? Record another approach, an intervention or giving up."></textarea></label>
+    </section>
+    <section>
+      <h2><span>03</span>Back at the office</h2>
+      <p>Let the captain make the next decision before mentioning any upgrade. Record what they choose to do with the proceeds. Include incomplete attempts in the count.</p>
+      <div class="pair">
+        <label>Result<select name="Result"><option>Unrecorded</option><option>All three paid</option><option>Partial payment</option><option>No fees earned</option><option>Stopped before the mast</option><option>Crash or restart</option></select></label>
+        <label>Voluntary purchase<select name="Purchase"><option>Unrecorded</option><option>No purchase</option><option>Opened workshop only</option><option>Mk I</option><option>Mk II</option><option>Trim assist</option><option>Could not afford it</option><option>Purchased after prompting</option></select></label>
+      </div>
+      <label>What made them buy, wait or pick another job?<textarea name="Upgrade decision" placeholder="Record the captain’s reason and when they decided."></textarea></label>
+      <label>Optional checkpoint or voyage JSON<input type="file" id="file" accept=".json,application/json"></label>
+      <small>The file shows equipment fitted for the trip. A live save shows the drive at that moment only. Record actual use above. Reading the file leaves it unchanged.</small>
+      <pre id="receipt" role="status"></pre>
+    </section>
+    </form>
+    <footer>
+      <button id="export">Download notes</button><button id="print">Print</button>
+      <details><summary>Review the text</summary><pre id="notes"></pre></details>
+    </footer>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id)
+    const receipt = byId('receipt')
+    const preview = byId('notes')
+    function refresh() {
+      const fields = [...new FormData(document.querySelector('form'))]
+      preview.textContent = [
+        'Aurelia • Air post / Human observation',
+        ...fields.map(([title, text]) => title + '\n' + (text.trim() || '—')),
+        receipt.className === 'error' ? '' : receipt.textContent,
+      ].join('\n\n')
+    }
+    function report(data) {
+      const fail = () => {
+        throw Error('No matching air delivery')
+      }
+      if (data?.format !== 'aurelia.alpine' || data.version !== 1) fail()
+      const { state: s } = data
+      const active = !!s.job
+      const j = s.job ?? s.receipts.at(-1)
+      const titles = { valley: 'Valley supplies', alpine: 'Alpine post', ridge: 'Ridge clinic' }
+      if (
+        !Object.hasOwn(titles, j?.key) ||
+        !Number.isSafeInteger(j.timings?.offHelm) ||
+        j.timings.offHelm < 0
+      )
+        fail()
+      const cases = active ? s.freight : j.cases
+      if (!Array.isArray(cases) || cases.length !== 3) fail()
+      // A drive purchased from this invoice could not have helped on this trip.
+      const fitted = s.upgrades.boreas?.filter((p) => p.after !== j.id).length ?? 0
+      if (fitted > 2 || !/^AL-\d+$/.test(j.id)) fail()
+      const heading =
+        titles[j.key] +
+        ' · ' +
+        (active ? 'In flight or loading' : 'Settled') +
+        ' · ' +
+        ['Stock', 'Mk I', 'Mk II'][fitted]
+      const drive =
+        active && fitted ? (s.delivery.lock ? ' · Engaged at save' : ' · Standby at save') : ''
+      let total = 0
+      const rows = cases.map((item, i) => {
+        const state = active ? item.location : item.state
+        const error = active ? item.drop?.failure : item.failure
+        const fee = active ? (state === 'delivered' ? j.lots[i].fee : 0) : item.earned
+        if (!Number.isSafeInteger(fee) || fee < 0 || item.id !== j.id + '-' + (i + 1)) fail()
+        if (!['warehouse', 'secured', 'delivered', 'lost', 'returned'].includes(state)) fail()
+        if (error && !['radius', 'low', 'high'].includes(error.limit)) fail()
+        total += fee
+        return item.id + '   ' + state + (error ? ' (' + error.limit + ')' : '') + '   ' + fee + ' ℳ'
+      })
+      if (!active && (j.fee !== total || !Number.isSafeInteger(j.net))) fail()
+      return [
+        heading + drive,
+        ...rows,
+        Math.round(j.timings.offHelm / 60) + ' s away from the helm',
+        active ? 'Fees pending at the mast' : j.fee + ' ℳ gross · ' + j.net + ' ℳ net',
+      ].join('\n')
+    }
+    byId('file').onchange = async (e) => {
+      const f = e.target.files[0]
+      byId('file').disabled = byId('export').disabled = byId('print').disabled = true
+      receipt.className = ''
+      try {
+        if (f && f.size > 3000000) throw Error()
+        receipt.textContent = f ? report(JSON.parse(await f.text())) : ''
+      } catch {
+        receipt.className = 'error'
+        receipt.textContent = 'File skipped. Choose a valid parachute voyage or its port checkpoint.'
+      } finally {
+        byId('file').disabled = byId('export').disabled = byId('print').disabled = false
+        refresh()
+      }
+    }
+    document.querySelector('form').oninput = refresh
+    document.querySelector('form').onsubmit = (e) => e.preventDefault()
+    byId('export').onclick = () => {
+      refresh()
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(
+        new Blob([preview.textContent + '\n'], { type: 'text/plain;charset=utf-8' }),
+      )
+      a.download = 'Aurelia-air-post-notes.txt'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    }
+    window.onbeforeprint = () => {
+      refresh()
+      document.querySelector('details').open = true
+    }
+    byId('print').onclick = () => window.print()
+    refresh()
+  </script>
+</body>
+</html>
