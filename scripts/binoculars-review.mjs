@@ -2,30 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
-import { passageBrowser } from './passage-browser.mjs'
+import { passageBrowser, recordCamera } from './passage-browser.mjs'
 
-// Observe the actual submitted view. No teleportation, time overrides or
-// writable game interface in either shipping build.
-function record() {
-  const three = (window.__THREE_DEVTOOLS__ = new EventTarget())
-  window.zooms = []
-  three.addEventListener('observe', ({ detail: scene }) => {
-    if (!scene.isScene) return
-    scene.onAfterRender = (renderer, _, camera) => {
-      if (renderer.getRenderTarget() || !camera.isPerspectiveCamera || renderer.domElement.id !== 'view')
-        return
-      if (zooms.at(-1) !== camera.zoom) zooms.push(camera.zoom)
-      window.pose = {
-        pos: camera.position.toArray(),
-        angles: camera.quaternion.toArray(),
-        zoom: camera.zoom,
-        near: camera.near,
-        fov: camera.fov,
-        projection: camera.projectionMatrix.elements[5],
-      }
-    }
-  })
-}
 const { browser, name } = await passageBrowser()
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
 const out = 'artifacts/lounge/optics/' + name + '/'
@@ -49,7 +27,7 @@ async function pass(offline) {
     if (offline && /^http/.test(req.url())) errors.push(req.url())
   })
   if (offline) await page.context().setOffline(true)
-  await page.addInitScript(record)
+  await page.addInitScript(recordCamera)
   const click = (sel) => page.click(sel)
   const action = (id) => click('[data-action=' + id + ']')
   const press = (key) => page.keyboard.press(key)

@@ -291,7 +291,9 @@ async function start() {
   function onField() {
     return world.nav.access.field && outboard(walk.level)
   }
-  function setView(next, stop = onField() ? null : passage?.trip ? pilots : 'Scout bay', look = true) {
+  // Walk keeps the ship-relative pose throughout an orbit. Only an explicit
+  // destination moves the walker. The helm has its own fixed return position.
+  function setView(next, stop, look = true) {
     glasses.clear()
     passage?.cancelShot()
     passage?.clearInputs()
@@ -348,12 +350,11 @@ async function start() {
       .join('')
     refreshIcons()
   }
-  buttons.forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (mode !== b.dataset.mode || mode === 'interior') setView(b.dataset.mode)
-      }),
-  )
+  buttons.forEach((b) => {
+    b.onclick = () => {
+      if (mode !== b.dataset.mode) setView(b.dataset.mode)
+    }
+  })
   for (const stop of Object.keys({ ...fieldStops, ...stops, ...arrivals })) {
     const b = document.createElement('button')
     b.textContent = stop
@@ -463,10 +464,12 @@ async function start() {
         closeMenus()
         walk.releaseMouse()
       }
-      // A regular Interior selection still starts beside the Lark. Leave the
-      // walker untouched when explicitly returning from an orbit inspection.
-      if (e.shiftKey && e.code === 'Digit3' && !walk.active) setView('interior', null)
-      else if (['1', '2', '3'].includes(e.key)) setView(modes[Number(e.key) - 1])
+      // Keep Shift+3 as an alias even on layouts where it produces a symbol.
+      if (e.key === '3' || (e.shiftKey && e.code === 'Digit3')) {
+        if (!walk.active) setView('interior')
+        return
+      }
+      if (['1', '2'].includes(e.key)) setView(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
       if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
       if (e.code === 'KeyE') interact()

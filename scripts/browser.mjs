@@ -1,4 +1,5 @@
-import { openGame } from './passage-browser.mjs'
+import { openGame, recordCamera } from './passage-browser.mjs'
+import { checkWalkReturn } from './walk-return.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
@@ -48,6 +49,7 @@ try {
     }
   })
   const soundState = (state) => page.waitForFunction((s) => window.soundState?.() === s, state)
+  await page.addInitScript(recordCamera)
   await page.goto(url)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 }).catch((e) => {
     throw new Error(errors.join('\n') || e.message)
@@ -119,6 +121,9 @@ try {
   await page.keyboard.press('3')
   await locked()
   await soundState('playing')
+  assert.equal(await location.textContent(), 'Cargo hold')
+  await go('Scout bay')
+  await locked()
   assert.equal(await location.textContent(), 'Scout bay')
   assert.deepEqual(await tips(page), [])
   const prompt = page.locator('#ladder')
@@ -234,7 +239,7 @@ try {
   assert.ok(await page.locator('#ladder').isHidden())
   await page.keyboard.press('1')
   await page.keyboard.press('3')
-  assert.equal(await location.textContent(), 'Scout bay')
+  assert.equal(await location.textContent(), 'Pilots’ cabin')
   await go('Promenade')
   await page.keyboard.press('r')
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Scout bay')
@@ -305,6 +310,26 @@ try {
   await page.click('button[data-mode=exterior]')
   const box = await page.locator('nav').boundingBox()
   assert.ok(box.x >= 0 && box.x + box.width <= 390)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.click('#to-menu')
+  await page.click('[data-title=sandbox]')
+  await page.click('[data-mode=interior]')
+  await locked()
+  assert.equal(await location.textContent(), 'Scout bay')
+  await freeCursor()
+  await checkWalkReturn(page, false)
+  await page.click('#to-menu')
+  await page.click('[data-title=load]')
+  await page.setInputFiles('#trip-import', 'docs/passage/bookmarks/02-silver-pass.json')
+  await page.waitForSelector('#to-helm')
+  await checkWalkReturn(page, true)
+  await page.keyboard.press('h')
+  await page.waitForSelector('#quadrant')
+  await page.keyboard.press('1')
+  await page.keyboard.press('3')
+  assert.ok(await page.locator('#quadrant').isVisible())
+  assert.equal(await location.textContent(), 'Pilots’ cabin')
+  await page.close()
   // Touch uses the same contextual button without requiring a hardware keyboard.
   const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   if (url.startsWith('file:')) {

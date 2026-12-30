@@ -2,7 +2,17 @@
 
 28 December 2026 · [Issue #14](https://github.com/belfz/zeppelin/issues/14)
 
-In **Cabin 01**, turn toward the washstand, press **1** to orbit outside, then **2** to inspect the cutaway. **Shift+3** resumes your exact position and viewing direction. An ordinary **3** or **Interior** still starts beside the Lark. A location pin takes you to the marked place.
+In **Cabin 01**, turn toward the washstand, press **1** to orbit outside, then **2** to inspect the cutaway. Choose **Interior** or press **3** to resume your walk facing the washstand. **Shift+3** still works. A location pin takes you directly to the marked place.
+
+## Return to a walk
+
+30 December 2026 · [Issue #170](https://github.com/belfz/zeppelin/issues/170)
+
+Load [Silver Pass](../passage/bookmarks/02-silver-pass.json), choose **Lounge** and walk toward the windows. Press **1**, drag to orbit, then press **3**. In these frames, Aurelia flew 2.5 km toward Valdora. The mountains moved past the windows while the brass rail lined up exactly as before.
+
+| Lounge · 168.1 km to go | Exterior · 166.4 km | Back inside · 165.6 km |
+| --- | --- | --- |
+| ![Lounge windows before leaving](lounge-before.jpg) | ![Orbit over the valley](valley-orbit.jpg) | ![The same windows on return](lounge-return.jpg) |
 
 ## Same walk, three stages
 
