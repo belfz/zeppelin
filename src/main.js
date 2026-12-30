@@ -300,8 +300,10 @@ async function start() {
   function setView(next, stop, look = true) {
     glasses.clear()
     passage?.cancelShot()
-    passage?.clearInputs()
     const driving = passage?.trip?.helm
+    // Both views share one helm. Keyup still ends each order independently.
+    // Walking and repair inputs never carry over to another view.
+    if (!driving) passage?.clearInputs()
     // The world moves around the ship. Save the orbit in that local frame
     // before the shared camera becomes the walker's eyes or the cutaway.
     const session = passage?.trip ?? voyage
