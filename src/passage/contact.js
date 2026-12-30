@@ -14,8 +14,7 @@ export function atContact(a, b, u) {
   return pose
 }
 
-export function contactWatch(relief) {
-  const surface = groundSurface(relief)
+export function contactWatch(relief, surface = groundSurface(relief)) {
   const shape = envelope()
   const src = shape.create(),
     dst = shape.create()

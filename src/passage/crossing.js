@@ -2,6 +2,7 @@ import { Passage, route, observerAt } from './route.js'
 import { equip, fly, hold, limits, motion, winds } from './airship.js'
 import { chartEdge, clearance, fix } from './navigation.js'
 import { atContact, contactWatch } from './contact.js'
+import { groundSurface } from './surface.js'
 import { Impact } from './impact.js'
 
 const freeFlight = { ...limits, floor: -Infinity }
@@ -10,6 +11,7 @@ const freeFlight = { ...limits, floor: -Infinity }
 // on which camera is active, on audible sound or on the rendering loop.
 export class Crossing extends Passage {
   #watch
+  #surface
   #terrain
   #previous = {}
   #nextWarning = 0
@@ -34,6 +36,23 @@ export class Crossing extends Passage {
     return this.#terrain
   }
 
+  // The altimeter and contact watch share the same triangles and apron.
+  // Reading the dial alone needn't allocate the swept hull buffers.
+  get #ground() {
+    return (this.#surface ??= groundSurface(this.terrain))
+  }
+
+  get #contacts() {
+    return (this.#watch ??= contactWatch(this.terrain, this.#ground))
+  }
+
+  // Vertical distance below the ship's centre, independent of attitude.
+  // A wheel, fin or the bow can have considerably less clearance.
+  get heightAGL() {
+    const { altitude, s, t } = this.ship
+    return altitude - this.#ground.height(s, t)
+  }
+
   resetContact() {
     this.impact = this.warning = null
     this.#nextWarning = 0
@@ -56,8 +75,7 @@ export class Crossing extends Passage {
   // Only requested when the pause sheet is opened or changed. Use the
   // same wheel and fin clearances as the flight, even before the first tick.
   get clearance() {
-    const watch = (this.#watch ??= contactWatch(this.terrain))
-    return watch.clearance(this.ship)
+    return this.#contacts.clearance(this.ship)
   }
 
   // Both airborne practice and loaded flights take this path. Yard
@@ -73,7 +91,7 @@ export class Crossing extends Passage {
       return
     }
     this.assisting = false
-    const watch = (this.#watch ??= contactWatch(this.terrain))
+    const watch = this.#contacts
     const hit = watch.sweep(this.#previous, a)
     if (hit) {
       Object.assign(a, atContact(this.#previous, a, hit.fraction))

@@ -824,20 +824,20 @@ export function passageControl({
   function departureHint(nav) {
     if (trip.phase !== 'cruise' || trip.distance > 10000 || !trip.helm) return ''
     const destination = nav.destination.name + ' ' + degrees(nav.course)
-    if (trip.phaseTime < 7) return 'You have control · Climb to 2,050 m and turn for ' + destination
+    if (trip.phaseTime < 7) return 'You have control · Climb to 2,050 m ASL and turn for ' + destination
     const a = trip.ship
     if (a.order <= 1)
       return touch
         ? 'Tap Cruise · Climb with + · Turn for ' + destination
         : 'V Cruise · ↑ Climb · A / D Turn for ' + destination
     if (Math.abs(nav.turn) > 10)
-      return (touch ? 'Turn for ' : 'A / D Turn for ') + destination + ' · Climb to 2,050 m'
+      return (touch ? 'Turn for ' : 'A / D Turn for ') + destination + ' · Climb to 2,050 m ASL'
     if (a.altitude < 1890 && !a.holdAltitude)
-      return (touch ? 'Altitude + ' : '↑ ') + 'Climb to 2,050 m · ' + destination
+      return (touch ? 'Hold + to climb' : '↑ Climb') + ' to 2,050 m ASL · ' + destination
     if (!a.holdAltitude || !a.holdHeading)
       return touch
-        ? 'Release the controls · Tap Hold altitude and Steer'
-        : 'Release the controls · J Hold altitude · C Steer'
+        ? 'Release the controls · Tap Hold ASL and Steer'
+        : 'Release the controls · J Hold ASL · C Steer'
     return ''
   }
   function orbitFloor() {

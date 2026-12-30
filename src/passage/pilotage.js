@@ -58,7 +58,7 @@ export function chartWatch(run, nav) {
   if (run.phase === 'casting')
     return [
       'Clearing the mast',
-      'The yard will hand over at low speed. Order power, climb to 2,050 m and turn for ' +
+      'The yard will hand over at low speed. Order power, climb to 2,050 m ASL and turn for ' +
         nav.destination.name +
         '.',
     ]

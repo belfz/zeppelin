@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { approachHeight, catchLimits as limits, radioRange, refusal } from './approach.js'
 import { masts } from './mooring.js'
-import { degrees, print, distance } from './readings.js'
+import { altitudeASL, degrees, print, distance } from './readings.js'
 import { clamp } from './route.js'
 import './approach-display.css'
 
@@ -23,11 +23,10 @@ function instruction(r, nav, f, touch) {
     a.altitude > level + 30 &&
     !(a.holdAltitude && Math.abs(a.setAltitude - level) < 1)
   )
-    return (a.gyro ? 'Next level · ' : 'Descend by hand · ') + Math.round(level) + ' m'
+    return (a.gyro ? 'Next level · ' : 'Descend by hand · ') + altitudeASL(level)
   if (r.crash && f.along < 550 && (a.climb < -1.5 || f.vertical > limits.height))
     return f.vertical <= 1 ? 'Ease off now · Let the bow settle' : 'Lower with ↓ · Release near High 0 m'
-  if (f.along < 300 && f.vertical > limits.height)
-    return 'Hold ↓ until the height difference is under 7 m'
+  if (f.along < 300 && f.vertical > limits.height) return 'Lower the bow with ↓ · Aim for High 0 m'
   if (f.along < 62) return refusal(f)
   if (f.along < 2100 && Math.abs(nav.turn) > 0.5 && Math.abs(a.turn) < 0.4) {
     if (!a.gyro) return 'Steer ' + (nav.turn < 0 ? 'left' : 'right') + ' toward ' + degrees(nav.steer)
@@ -37,7 +36,7 @@ function instruction(r, nav, f, touch) {
   if (f.along < 550 && f.vertical > limits.height)
     return slow ? 'Lower the bow with ↓' : 'Lower the bow with ↓ · Brake at 400 m'
   if (r.crash && f.along < 1500 && f.along >= 550 && f.vertical > limits.height)
-    return 'At 550 m · Lower by hand to High 0 m'
+    return 'At 550 m out · Lower by hand to High 0 m'
   if (f.along < 1500 && f.vertical > limits.height)
     return 'Descend with ↓ · Aim for the chequered boards'
   if (f.along < 2100 && !slow) return 'Keep straight · Slow ahead at 400 m'
@@ -45,8 +44,8 @@ function instruction(r, nav, f, touch) {
   if (f.along < 1500 && slow) return 'Hold steady · Take the line inside 62 m'
   if (a.altitude > level + 40 && !(a.holdAltitude && Math.abs(a.setAltitude - level) < 10))
     return a.gyro
-      ? 'Set approach height · Lower by hand on final'
-      : 'Gyropilot out · Descend to ' + Math.round(level) + ' m'
+      ? 'Set approach altitude · Lower by hand on final'
+      : 'Gyropilot out · Descend to ' + altitudeASL(level)
   if (Math.abs(nav.turn) > 1.5 && f.along > 4200)
     return a.gyro ? steer + ' to correct for wind' : 'Match green track to amber bearing'
   return 'Approach · Check heading again inside 2 km'
@@ -145,7 +144,7 @@ export function approachDisplay(parent, command, touch) {
       (r.crash ? f.along < 550 || r.ship.altitude <= high + 1 : close) ||
       !r.ship.gyro ||
       (Math.abs(r.ship.setAltitude - high) < 1 && r.ship.holdAltitude)
-    print(buttons.pattern, 'Hold ' + Math.round(high) + ' m' + (touch ? '' : ' · G'))
+    print(buttons.pattern, 'Hold ' + altitudeASL(high) + (touch ? '' : ' · G'))
     buttons.slow.hidden = auto || !close || f.along > 550 || f.along < 0 || r.ship.order === 5
     buttons.wave.hidden = auto || (!r.miss && (!line || valid))
     buttons.line.hidden = auto || !line || f.along < 0

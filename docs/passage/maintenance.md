@@ -8,7 +8,7 @@ Use the departure guide in [Mooring and delivery](delivery.md). Take a walk in t
 
 ## Make a choice
 
-**Stay at the wheel.** The engines keep their order and the controls still work. Both powered holds drop. Use **A/D** to bring the heading to the suggested angle and keep the green track near the amber bearing. Recheck after the wind falls away near the field. Read the radio's suggested approach height, descend with **↓**, and level off early. Ease the ship down by hand before taking the line. An outstanding fault is serviced at the mast.
+**Stay at the wheel.** The engines keep their order and the controls still work. Both powered holds drop. Use **A/D** to bring the heading to the suggested angle and keep the green track near the amber bearing. Recheck after the wind falls away near the field. Read the radio's suggested approach altitude in m ASL, descend with **↓**, and level off early. Ease the ship down by hand before taking the line. An outstanding fault is serviced at the mast.
 
 **Restore the circuit.** The ship moves while you work. Turn around, climb aft out of the pilots’ cabin and walk toward the passenger deck. The board faces inboard on the starboard upright at frame 56, just beyond the pipe gauge. From the upper ladder landing it's on your left as you walk aft. The amber **Forward service** button or **I** takes you straight there.
 
@@ -20,7 +20,7 @@ Centre the panel and use **E** or the on-screen action for each step. The work l
 2. Fit the spare. The dark link comes out and the white cartridge moves over from the right.
 3. Close the isolator. Check for 24 V, a green lamp and the all-clear.
 
-You can aim at the part itself. Trying the wrong one explains the interlock. Walk away between operations if necessary. The mechanism finishes a started stroke. Return to the bridge with **H** or **Helm**, check the chart, then set **C** for a fresh wind correction and **J** to hold the current height. Restoring power leaves your old course disengaged.
+You can aim at the part itself. Trying the wrong one explains the interlock. Walk away between operations if necessary. The mechanism finishes a started stroke. Return to the bridge with **H** or **Helm**, check the chart, then set **C** for a fresh wind correction and **J** to hold the current altitude above sea level. Restoring power leaves your old course disengaged.
 
 ## Reproduce the test
 

@@ -18,6 +18,14 @@ Start in Seeburg with a beam wind. Over the first minute the bow holds 122° tru
 
 [See the control car up close and watch the rudders, elevators and propellers in motion](airframe/README.md).
 
+### Read the altimeter
+
+**AGL** means height above ground. The large number measures from Aurelia’s centre straight down to the terrain, water or apron. Below 100 m it shows tenths of a metre. Watch for terrain warnings. A ridge can be close to the bow, wheels or tail while the centre is still well clear.
+
+**ASL** means altitude above sea level. **J** holds the smaller ASL reading. Fly level toward the mountains and you’ll see AGL fall while ASL stays steady and the climb rate reads zero.
+
+On final, use **High** at the top to [line up the bow with the mast](delivery.md#fly-the-last-mile). At **High 0 m** with the ship level and moored, the centre is **24.6 m AGL** at both airports. The same instrument reads **441 m ASL** at Seeburg and **857 m ASL** at Valdora.
+
 ### Fly from outside
 
 At the wheel use **1** or tap **Exterior**. Drag to orbit and zoom as usual. Fly with the same instruments, controls and docking limits. Press **3** or tap **Bridge** to return to the wheel. **E** or **Walk** steps away on the bridge from either view. Going directly to a room also releases the helm.
@@ -26,7 +34,7 @@ At the wheel use **1** or tap **Exterior**. Drag to orbit and zoom as usual. Fly
 
 ### Read the chart table
 
-Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index below it tracks your altitude against the terrain along the centre of the corridor. Mountains off that line can be higher.
+Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index below it tracks your altitude above sea level against the terrain along the centre of the corridor. Mountains off that line can be higher.
 
 Use **E** or tap **Read the chart** for a closer look. The green line shows where your current ground speed and track would take you in 15 voyage minutes. Check the difference between track and heading when the wind picks up. The ship keeps moving while the chart is open. At the mast, the same shelf opens the freight office.
 
@@ -46,7 +54,7 @@ With the chart open, use **C** at the wheel to set the indicated heading, **H** 
 | X / V | Order stop or 108 km/h cruise. Actual speed lags the order. |
 | A / D or ← / → | Turn to port or starboard. Takes over heading only. |
 | ↑ / ↓ | Climb or descend. Takes over altitude only. |
-| Shift+H / J | Hold present heading or height. Press again to release. |
+| Shift+H / J | Hold present heading or altitude above sea level. Press again to release. |
 | C | Plot once using the current position, destination, wind and ordered airspeed. Check again after a turn or speed change. |
 | E | Leave the wheel. Walk aft to the ladder or use the location menu. Press E at the forward controls to take the helm again. |
 | B | Raise or lower the 7× binoculars in first person, including at the wheel. |
@@ -107,7 +115,8 @@ Run `npm test`, `npm run build` and `npm run test:browser`. Then run the followi
 
 - `node scripts/impact-offline.mjs` covers both shipping builds with active sound, muted touch, reduced motion and disabled storage. [See the collision tests](incidents/README.md#checks).
 - `node scripts/passage-offline.mjs` exercises the portable file offline with keyboard and touch, simultaneous inputs, engine pitch, mute and leaving the controls.
-- `node scripts/helm-review.mjs` and the same command with `--touch` check switching views, resuming at the wheel outside, a rejected fast pass, taking the line and stepping away.
+- `node scripts/altimeter-test.mjs` checks both apron heights, the signed bow offset, a level flight over rising ground, a manual descent and a ridge warning.
+- `node scripts/helm-review.mjs` and the same command with `--touch` check both altimeter readings while switching views, resuming at the wheel outside, a rejected fast pass, taking the line and stepping away.
 - `node scripts/passage-review.mjs` checks the moving bridge, chart, ladder return, pause and reverse trip. It records matched views at the lake, pass and valley in `artifacts/lounge/passage`. On the [recorded walk](runs/walk.json), 5.35 real seconds advanced UTC by 107.00 s. The ship covered 3,193 m along the route, drifted from 102 to 112 m right of course and settled from 2,071 m to 2,063 m as the height hold took effect.
 - `node scripts/pilotage-test.mjs` compares the forecast with actual entry into both radio circles. `node scripts/pilotage-review.mjs` and `node scripts/pilotage-review.mjs --touch` check a blown fuse while reading the chart and returning to the wheel.
 - `node scripts/passage-profile.mjs --full` runs the whole calm exercise at its usual pace. Omit the flag for 12 seconds. `node scripts/mast-profile.mjs` measures departure, the first walk, the pass and both ends of a capture. Add `--density=2` for the high-density display. `node scripts/passage-resources.mjs` checks repeated crossings, hold changes and returns to the viewer in one browser. See [flight trials](trials.md) for timings, frame intervals, draw counts and both sets of receipts.
