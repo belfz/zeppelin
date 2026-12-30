@@ -1,7 +1,7 @@
 {
   "desktop": {
-    "bytes": 74419184,
-    "textureBytes": 19479879,
+    "bytes": 74369776,
+    "textureBytes": 19430472,
     "geometryBytes": 54164224,
     "textureMiB": 409.09,
     "images": 60,
@@ -15,9 +15,9 @@
     "primitives": 96,
     "geometryBytes": 2176763,
     "decodedGeometryBytes": 6345288,
-    "textureBytes": 1235600,
+    "textureBytes": 1226591,
     "textureMiB": 34.23,
-    "bytes": 3541260,
+    "bytes": 3532252,
     "images": 12,
     "nodes": 27
   },

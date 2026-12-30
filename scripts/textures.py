@@ -23,7 +23,8 @@ def fabric(w, h):
 
 ink = "#172634"
 gold = "#c6934d"
-wine = "#a62623"
+# The silver cloth darkens the paint. Leave separation from the ink keyline at dusk.
+navy = "#194574"
 ivory = "#fff1cc"
 
 
@@ -90,7 +91,7 @@ def envelope():
     for side in [0, 1]:
         detail = Image.new("RGB", (W, H), "white")
         d = ImageDraw.Draw(detail)
-        for y, th, c in [(1172, 5, gold), (1185, 21, wine), (1204, 4, ink)]:
+        for y, th, c in [(1172, 5, gold), (1185, 21, navy), (1204, 4, ink)]:
             d.rectangle((15, y - th // 2, W - 16, y + th // 2), c)
 
         def x(m):
@@ -142,7 +143,7 @@ def fin():
     for vertical in [True, False]:
         im = Image.new("RGB", (w, h), "#fffdf9")
         d = ImageDraw.Draw(im)
-        for x, c in [(702, ink), (720, gold), (740, wine), (1540, gold), (1560, ink), (1580, "#fffdf9")]:
+        for x, c in [(702, ink), (720, gold), (740, navy), (1540, gold), (1560, ink), (1580, "#fffdf9")]:
             d.rectangle((x, 0, w, h), c)
         if vertical:
             compass(d, 1140, 363, 252)
