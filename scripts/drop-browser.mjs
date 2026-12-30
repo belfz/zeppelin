@@ -22,5 +22,36 @@ export async function pilot(page, out, errors) {
       () => lounge.passage.trip?.helm && !document.querySelector('#logbook[open]'),
     )
   }
-  return { ...ui, loadFlight }
+  async function walkToCrane() {
+    async function hold(key, until, timeout = 5000) {
+      await page.keyboard.down(key)
+      try {
+        await page.waitForFunction(until, null, { timeout })
+      } catch (error) {
+        console.error(
+          'On foot',
+          await page.evaluate(() => {
+            const { x, y, yaw, level, onBridge, ladderAction } = lounge.walk
+            return { x, y, yaw, level, onBridge, ladderAction }
+          }),
+        )
+        throw error
+      } finally {
+        await page.keyboard.up(key)
+      }
+    }
+    await ui.press('e')
+    await hold('s', () => !!lounge.walk.ladderAction)
+    await ui.press('e')
+    await page.waitForFunction(() => !lounge.walk.onBridge && !lounge.walk.climb)
+    await page.keyboard.down('Shift')
+    try {
+      await hold('w', () => lounge.walk.x >= 123.76, 26500)
+    } finally {
+      await page.keyboard.up('Shift')
+    }
+    await hold('a', () => lounge.walk.y >= 2.6)
+    await page.locator('#ladder').filter({ hasText: 'Parachute crane' }).waitFor()
+  }
+  return { ...ui, loadFlight, walkToCrane }
 }

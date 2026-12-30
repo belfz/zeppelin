@@ -113,8 +113,8 @@ export function instruments(plan, view, touch) {
     needle(fore, now.fore, after.fore)
     needle(side, now.side, after.side)
     print(weight, units(after.mass) + ' · ' + units(after.margin) + ' spare')
-    progress.hidden = !h.moving
-    if (h.moving) progress.firstElementChild.style.width = (h.time / h.path.end) * 100 + '%'
+    progress.hidden = !h.moving || h.stage === 'watching'
+    if (!progress.hidden) progress.firstElementChild.style.width = (h.time / h.path.end) * 100 + '%'
   }
   function place(h, tip, choice, goal) {
     const bay = h.bay
@@ -122,7 +122,8 @@ export function instruments(plan, view, touch) {
     const ready = h.attached ? !goal.error : h.pickup
     for (const [id, el] of pads) {
       const stored = h.run.freight.some((f) => f.bay === id && f !== h.item)
-      const source = id === plan.transfer && !!h.waiting && h.waiting !== h.item
+      const source =
+        id === plan.transfer && (h.airborne ? h.attached : !!h.waiting && h.waiting !== h.item)
       const valid = tip?.valid[id]
       const best = id === choice?.bay
       const turn = !!valid && valid.rotation !== (h.item ? h.rotation : 0)
@@ -133,7 +134,18 @@ export function instruments(plan, view, touch) {
       el.classList.toggle('wrong', !!(id === aim && bay && h.attached && goal.error))
       el.classList.toggle('advised', best)
       el.classList.toggle('dim', !!tip && !valid && !stored && !source)
-      const mark = source ? '↓' : stored ? '●' : best ? '★' : turn ? '↻' : valid ? '✓' : ''
+      const number = h.airborne && stored ? h.run.freight.findIndex((f) => f.bay === id) + 1 : 0
+      const mark = source
+        ? '↓'
+        : stored
+          ? String(number || '●')
+          : best
+            ? '★'
+            : turn
+              ? '↻'
+              : valid
+                ? '✓'
+                : ''
       print(el.querySelector('b'), mark)
     }
   }

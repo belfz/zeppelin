@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { gantry, dockLights } from './gantry.js'
+import { age, dropFloor } from './drop/release.js'
 import { ramp } from './route.js'
 import { bench, brass, steel, ebony, enamel, ivory, red } from './hardware.js'
 function strikingPlates(stations) {
@@ -76,9 +77,33 @@ function bridle() {
   return b.finish()
 }
 
+// Spring-loaded gate on the fixed Blender fall block. The flyweight
+// swings out of the jaw as the bridle slips free, then springs back.
+function releaseCatch() {
+  const housing = bench('S04_trip')
+  housing.rod([0, -0.224, 0], [0, -0.15, 0], 0.066, brass)
+  housing.disc(0.023, -0.235, 0, 0.037, 0.13, steel)
+  for (const z of [-0.08, 0.08]) {
+    housing.disc(0.023, -0.235, z, 0.016, 0.047, brass)
+    housing.box([0, -0.185, z * 0.65], [0.057, 0.147, 0.024], steel, 'alloy', 0.01)
+  }
+  const pawl = bench('S04_gate')
+  pawl.rod([0, 0, 0], [0.088, -0.076, 0], 0.021, brass)
+  for (const z of [-0.06, 0.06]) {
+    pawl.rod([0, 0, z], [0.121, 0.072, z], 0.018, red, 'paint')
+    pawl.disc(0.122, 0.073, z, 0.037, 0.035, brass)
+  }
+  const body = housing.finish()
+  const gate = pawl.finish()
+  gate.position.set(0.023, -0.235, 0)
+  body.add(gate)
+  return { body, gate }
+}
+
 export function cargoGear(world) {
   const { ship, access, freightArt, deckLighting } = world
   const { base, grip } = pedestal()
+  const { body, gate } = releaseCatch()
   const crane = gantry(world)
   const lights = dockLights(freightArt.plan)
   const park = { x: 126, y: 4.55, hook: -12.95 }
@@ -95,7 +120,7 @@ export function cargoGear(world) {
   }
   const pad = strikingPlates(freightArt.plan.stations)
   const clamps = [bridle(), bridle(), bridle()]
-  for (const piece of [base, pad, ...clamps]) deckLighting.prepare(piece)
+  for (const piece of [base, body, pad, ...clamps]) deckLighting.prepare(piece)
   function sync(items = null) {
     for (const item of [pad, ...clamps]) item.removeFromParent()
     if (items) {
@@ -129,15 +154,31 @@ export function cargoGear(world) {
   function draw(h) {
     const p = h.pose
     const { item } = h
+    if (h.airborne) {
+      access.freightDoor(h.door)
+      if (!body.parent) ship.add(body)
+      body.position.set(p.x - 125 + p.swayX, p.hook, -p.y - p.swayY)
+      const elapsed = h.released ? age(h.run, h.released) : Infinity
+      gate.rotation.z = 1.62 * ramp(0, 0.1, elapsed) * (1 - ramp(0.39, 0.64, elapsed))
+      if (elapsed < 1.2) {
+        const [x, y] = h.run.delivery.hatch
+        freightArt.move(h.released, { x, y, z: dropFloor - 4.905 * elapsed ** 2, turn: 0 })
+      } else if (h.released) {
+        h.released = null
+        freightArt.sync(h.run.freight)
+      }
+    }
     access.tackle(p, item)
     crane.draw(p)
     if (item) freightArt.move(item, h.load)
     grip.rotation.x = (h.stage === 'returning' ? -1 : 1) * p.travel * 0.55
   }
   function operate(active) {
+    if (!active) access.freightDoor(0)
     crane.power(active)
     if (active) ship.add(lights.root)
     else {
+      body.removeFromParent()
       lights.root.removeFromParent()
       stow()
       grip.rotation.x = 0
@@ -154,7 +195,8 @@ export function hoistCamera() {
   const eye = new T.Vector3(),
     focus = new T.Vector3(),
     target = new T.Vector3()
-  let narrow = false
+  let narrow = false,
+    below = false
   function frame(rect, width, height) {
     narrow = rect.width < rect.height
     const usable = Math.max(0.35, rect.height / height)
@@ -171,10 +213,25 @@ export function hoistCamera() {
     const z = Math.min(8.95, -p.y * 0.87 + dz)
     eye.set(x - dx, -11.72 - close * 0.94, z)
     target.set(x, -13.55 - close * 1.44, -p.y * 0.93)
-    const k = dt == null ? 1 : 1 - Math.exp(-dt * 4.8)
+    // Cut cleanly across the skin. A continuous camera path through a
+    // two-metre well would pass through the sling and deck plating.
+    const bottom = !!h.airborne && h.door === 1 && p.hook < -17.75
+    if (bottom) {
+      eye.set(-2.8, -24.75, -9.6)
+      target.set(1, Math.max(-25.05, p.hook - 1.08), -4.55)
+    }
+    const k = dt == null || below !== bottom ? 1 : 1 - Math.exp(-dt * 4.8)
+    below = bottom
     camera.position.lerp(eye, k)
     focus.lerp(target, k)
     camera.lookAt(focus)
   }
-  return { camera, frame, follow }
+  return {
+    camera,
+    frame,
+    follow,
+    get below() {
+      return below
+    },
+  }
 }

@@ -592,9 +592,10 @@ async function start() {
     const openAir = walk.active && foot
       ? T.MathUtils.smoothstep(-walk.y, -world.nav.access.threshold[1], -world.nav.access.foot)
       : 0
-    const view = outside || ashore ? 'exterior' : mode
-    if (fieldView !== ashore) {
-      fieldView = ashore
+    const fieldCamera = ashore || passage.belowHatch
+    const view = outside || fieldCamera ? 'exterior' : mode
+    if (fieldView !== fieldCamera) {
+      fieldView = fieldCamera
       world.configure(view)
     }
     if (passage.trip && !preparedBridge) {

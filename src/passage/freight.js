@@ -145,6 +145,7 @@ export class FreightRun extends Crossing {
     const a = this.ship
     watch(this)
     const pitch = a.pitch
+    this.airCrane?.tick?.(dt)
     const load = unloadResponse(this, response(this.trim), voyage)
     this.pilot(dt, voyage, input, load, fieldClearance)
     if (this.impact) return

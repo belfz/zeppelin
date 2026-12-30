@@ -12,7 +12,7 @@ const coordinates = ['x', 'y', 'z', 'turn', 'hook', 'sling', 'swayX', 'swayY']
 
 // Vertical strokes and the final alignment run under
 // power. Between strokes only the operator can move the bridge.
-function stroke(start) {
+export function stroke(start) {
   const keys = []
   let from = start,
     end = 0
@@ -44,7 +44,7 @@ export class Handling {
     this.high = plan.deck + carryHeight
     this.top = this.high + access.hookHeight
     this.empty = plan.deck + 2.9
-    const origin = this.waiting ? this.quay : run.freight[0]
+    const origin = this.waiting ? this.quay : run.freight.find((f) => f.bay) || this.quay
     this.pose = {
       x: origin.x,
       y: origin.y,
@@ -174,12 +174,16 @@ export class Handling {
     if (this.moving) return 'Wait for the hook.'
     if (this.run.phase !== 'berth' || this.run.sealed || !this.access.moored)
       return 'Open the freight hatch in port.'
+    return this.operateHook()
+  }
+  operateHook() {
     const p = this.pose
     if (this.stage === 'idle') {
       if (this.access.stop !== 5 || !this.access.lashed) return 'The hook is already in use.'
       const item = this.pickup
       if (!item) return this.waiting ? 'Move above S04 or a stowed case.' : 'Move above a stowed case.'
       this.item = item
+      this.abortedPickup = false
       this.rotation = item.rotation
       const at = item.bay ? item : this.quay
       const { x, y, z } = at
@@ -243,6 +247,9 @@ export class Handling {
     this.begin('returning', path)
     return true
   }
+  store() {
+    return commitPlacement(this.plan, this.run, this.item.id, this.target, this.rotation, this.player)
+  }
   advance(seconds, dx = 0, dy = 0) {
     if (!(seconds > 0) || !Number.isFinite(seconds)) return
     if (!this.moving) {
@@ -255,14 +262,7 @@ export class Handling {
     if (this.stage === 'lifting') this.stage = 'raised'
     else if (this.stage === 'returning') this.stage = 'cancelled'
     else {
-      const error = commitPlacement(
-        this.plan,
-        this.run,
-        this.item.id,
-        this.target,
-        this.rotation,
-        this.player,
-      )
+      const error = this.store()
       if (error) {
         this.cancel()
         this.reason = error

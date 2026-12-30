@@ -8,6 +8,7 @@ import { workshop } from './outfitter.js'
 import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
 import { changePassage } from './gyropilot.js'
+import { fieldWork } from './drop/crane.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
 import { hawser } from './hawser.js'
@@ -300,7 +301,8 @@ export function passageControl({
     listing = null
     trip = saved?.trip || (freight ? new FreightRun(patch, relief) : new Crossing(practice, relief))
     const moored = !!trip.port && !trip.sealed
-    gearArt.dock(moored)
+    gearArt.dock(moored || !!trip.delivery)
+    access.delivery(!!trip.delivery)
     access.express(freight)
     access.apply(moored, 5, {})
     displayGame(true)
@@ -345,6 +347,7 @@ export function passageControl({
     fold()
     if (trip.kind === 'freight') gearArt.sync(null)
     gearArt.dock(false)
+    access.delivery(false)
     panel.mount(false)
     access.express(false)
     trip = null
@@ -366,6 +369,7 @@ export function passageControl({
   }
   function impactFrame() {
     if (!shot.active) {
+      loadingBay.interrupt()
       // The chart can be open or the captain halfway up a ladder.
       fold()
       walk.go(pilots)
@@ -405,7 +409,8 @@ export function passageControl({
     if (!trip.sealed) {
       if (!gear.lashings) return report('Stow the S04 tackle first.')
       if (!access.apply(false, 5, walk)) return report('Move inside before folding the stairs.')
-      gearArt.dock(false)
+      gearArt.dock(!!trip.delivery)
+      access.delivery(!!trip.delivery)
       trip.sealed = true
       audio.sound('lock')
       report('Stairs stowed · Freight doors dogged', 3)
@@ -689,9 +694,7 @@ export function passageControl({
   }
   function byHoist() {
     return (
-      trip?.phase === 'berth' &&
-      trip.job &&
-      !trip.sealed &&
+      ((trip?.phase === 'berth' && trip.job && !trip.sealed) || fieldWork(trip)) &&
       walk.active &&
       !walk.onBridge &&
       !walk.level &&
@@ -700,12 +703,16 @@ export function passageControl({
   }
   function interact() {
     if (panel.interact(trip)) return
-    if (byHoist()) return loadingBay.open(trip)
+    if (byHoist()) {
+      if (trip.delivery && !trip.port && !access.clearWell(walk))
+        return report('Step away from the S04 covers first.')
+      return loadingBay.open(trip)
+    }
     if (table.aimed(walk)) return show('chart')
     return helm()
   }
   function prompt() {
-    if (byHoist()) return 'Operate hoist'
+    if (byHoist()) return !trip.port ? 'Parachute crane · S04' : 'Operate hoist'
     const action = panel.prompt(trip)
     if (action) return action
     if (trip && !trip.helm && table.aimed(walk))
@@ -752,6 +759,7 @@ export function passageControl({
         gearArt.dock(true)
         const { error } = settle(trip, trip.job.id)
         if (!error) {
+          access.delivery(false)
           gearArt.sync(trip.freight)
           audio.sound('stamp')
         }
@@ -890,6 +898,9 @@ export function passageControl({
     },
     get trip() {
       return trip
+    },
+    get belowHatch() {
+      return !!loadingBay.below
     },
     get cameraBusy() {
       return book.open || loadingBay.active || shot.active || trip?.impact || trip?.paused
