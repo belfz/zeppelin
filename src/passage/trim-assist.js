@@ -1,31 +1,10 @@
 import { marks, preview } from './stowage.js'
 import { imbalance, weigh } from './trim.js'
+import { fitEquipment, quote } from './fitting.js'
+export { equipment } from './catalogue.js'
 
-export const equipment = Object.freeze({ trim: 280 })
-export function canFit(run) {
-  if (run.upgrades.trim) return 'Trim assist already fitted.'
-  if (!run.port || run.phase !== 'berth') return 'Fit equipment at a mast.'
-  if (run.job) return 'Finish the active order first.'
-  if (run.balance < equipment.trim)
-    return 'Earn another ' + (equipment.trim - run.balance) + ' ℳ to fit trim assist.'
-  return ''
-}
-
-export function fit(run) {
-  const reason = canFit(run)
-  if (reason) return reason
-  const opening = run.balance
-  run.balance -= equipment.trim
-  run.upgrades.trim = {
-    price: equipment.trim,
-    utc: run.clock.utcMs,
-    port: run.port,
-    after: run.receipts.at(-1)?.id ?? null,
-    opening,
-    balance: run.balance,
-  }
-  return ''
-}
+export const canFit = (run) => quote(run, 'trim').error
+export const fit = (run) => fitEquipment(run, 'trim')
 
 // Enumerate only the eight measured skids. Each candidate goes through
 // the same projection as a real placement, with no writes to the hoist.

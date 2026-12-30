@@ -1,0 +1,530 @@
+#logbook .receipt-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#logbook .dispatch-title strong {
+  margin-left: auto;
+  font-size: 16px;
+}
+#logbook .dispatch-title h2 {
+  font-size: 23px;
+  letter-spacing: 0.045em;
+}
+#logbook .shop-link {
+  padding: 8px 11px;
+  white-space: nowrap;
+  min-height: 37px;
+  background: #193937;
+  color: #ffefce;
+  border-color: #cfb47aab;
+}
+#to-market kbd,
+#logbook :is(.shop-link, .counter) kbd {
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid #e8c48680;
+  border-bottom-width: 2px;
+  color: #f9d79c;
+  border-radius: 5px;
+  padding: 1px 5px;
+  line-height: 1.25;
+}
+
+#logbook:has(.market) {
+  width: min(1070px, 95vw);
+  --case-padding: clamp(22px, 2.8vw, 32px);
+  padding: var(--case-padding);
+  background:
+    radial-gradient(ellipse at 30% -18%, #305259, transparent 70%),
+    linear-gradient(147deg, #162e3e, #0c202a);
+  font-variant-numeric: tabular-nums;
+}
+/* A longer catalogue scrolls between the balance and the purchase controls. */
+.market {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(94dvh - 2 * var(--case-padding) - 2px);
+}
+.shop-heading {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin-bottom: 14px;
+}
+.works-seal {
+  width: 90px;
+  height: 54px;
+  color: #f5cd88;
+}
+#logbook .shop-heading .overline {
+  font-size: 11px;
+  color: #f4d39c;
+}
+#logbook .shop-heading h2 {
+  margin: 3px 0 0;
+  line-height: 1.12;
+  font-size: clamp(22px, 2.65vw, 31px);
+  letter-spacing: 0.052em;
+}
+.ruling {
+  flex: 1;
+  height: 6px;
+  border-block: 1px solid #d5bd843f;
+  display: grid;
+  place-content: center;
+  margin: 0 10px;
+}
+.ruling::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: #e7c186;
+  rotate: 45deg;
+}
+.purse {
+  text-align: right;
+  font-size: 14px;
+  color: #dae6e6;
+  font-weight: 650;
+}
+.purse strong {
+  display: block;
+  line-height: 1.2;
+  color: #ffdc99;
+  font-size: 29px;
+  font-weight: 800;
+}
+
+.market-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e8cb8854;
+}
+#logbook .market-nav .save-warning {
+  margin: 0 0 4px;
+  text-align: right;
+  line-height: 1.3;
+}
+.market-tabs {
+  display: flex;
+  gap: 12px;
+}
+#logbook .market-tabs button {
+  position: relative;
+  min-height: 41px;
+  border-radius: 4px 4px 0 0;
+  padding: 5px 14px 10px;
+  border: none;
+  background: none;
+  font-size: 16px;
+  color: #c9d8da;
+}
+#logbook .market-tabs button:hover {
+  background: #d3f6ff0b;
+}
+#logbook .market-tabs [aria-selected='true'] {
+  color: #ffda95;
+}
+.market-tabs [aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.market-tabs span {
+  font-size: 13px;
+  line-height: 21px;
+  padding-inline: 7px;
+  border-radius: 11px;
+  background: #0c202a;
+}
+.market-tabs [aria-selected='true'] span {
+  color: #122831;
+  background: #ffda95;
+}
+.market [role='tabpanel'] {
+  height: clamp(358px, 94dvh - 272px, 455px);
+  margin: -9px;
+  padding: 9px;
+  min-height: 0;
+  overflow: auto;
+}
+.plates {
+  display: grid;
+  min-height: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: clamp(15px, 1.7vw, 22px);
+}
+.empty-shelf {
+  height: 100%;
+  display: grid;
+  text-align: center;
+  place-content: center;
+  border: 1px solid #c2a67663;
+  border-radius: 7px;
+  background: #061d2733;
+  color: #d2e0e2;
+  gap: 12px;
+}
+.empty-shelf strong {
+  font:
+    500 26px 'Cinzel',
+    serif;
+  color: #ffe4ab;
+}
+.empty-shelf::before,
+.empty-shelf::after {
+  content: '';
+  justify-self: center;
+  width: 108px;
+  height: 3px;
+  border-block: 1px solid #e6bf7866;
+  margin-block: 10px;
+}
+.plate {
+  --ink: #192f32;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  user-select: none;
+  padding: 13px 17px 18px;
+  color: var(--ink);
+  border-radius: 7px;
+  border: 1px solid #d5bc8b;
+  box-shadow:
+    inset 0 0 20px #845c232e,
+    0 5px 16px #020e1680;
+  background:
+    repeating-linear-gradient(3deg, #55340805 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 70% 20%, #fff8e4, #f8ebce 61%, #ecd5ab);
+}
+.plate::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #a68a55aa;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.plate-no {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  font:
+    italic 14px Georgia,
+    serif;
+  color: #694b28;
+}
+.plate input {
+  position: absolute;
+  right: 15px;
+  top: 14px;
+  margin: 0;
+  width: 19px;
+  height: 19px;
+  appearance: none;
+  border-radius: 50%;
+  border: 1.7px solid #715c37;
+  cursor: pointer;
+}
+.plate input:checked {
+  background: radial-gradient(circle, #153e41 50%, #fff0c8 52%);
+  border-color: #173c3f;
+}
+label.plate {
+  cursor: pointer;
+}
+label.plate:hover {
+  outline: 1px solid #f4d593;
+  outline-offset: 3px;
+}
+.plate:has(:checked) {
+  outline: 3px solid #ffd782;
+  outline-offset: 3px;
+}
+.plate:has(:focus-visible) {
+  outline: 3px solid #9af9ec;
+  outline-offset: 4px;
+}
+.plate input:focus-visible {
+  outline: 2px solid #127064;
+  outline-offset: 3px;
+}
+.etching {
+  width: 100%;
+  height: auto;
+  margin: 0 auto 6px;
+  max-height: clamp(134px, 94dvh - 523px, 191px);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.plate-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+}
+.plate strong {
+  font:
+    bold clamp(18px, 2vw, 23px)/1.2 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+}
+.plate .benefit {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  margin: 5px 0 8px;
+}
+.plate .instructions {
+  font:
+    italic 400 17px/1.26 Georgia,
+    serif;
+  color: #473b2b;
+  max-width: 40ch;
+  text-wrap: balance;
+  margin-bottom: 15px;
+}
+.fitted-at {
+  color: #5a492d;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.stock {
+  width: 100%;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  border-top: 1px solid #70553170;
+  padding: 10px 3px 0;
+}
+.ticket {
+  font-size: 20px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+.availability {
+  color: #214f42;
+  font-size: 14px;
+  font-weight: 820;
+}
+.plate[data-state='locked'] .availability {
+  color: #8b381f;
+}
+.plate:only-child {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  padding: 28px 5%;
+}
+.plate:only-child .etching {
+  width: 45%;
+  max-height: 265px;
+  margin: 0;
+}
+.plate:only-child strong {
+  font-size: clamp(24px, 2.25vw, 30px);
+}
+.plate:only-child .instructions {
+  font-size: 19px;
+  margin: 7px auto 21px;
+}
+.plate:only-child .stock {
+  padding-top: 16px;
+}
+.plate[data-state='installed']:not(:only-child) .etching {
+  max-height: clamp(125px, 94dvh - 547px, 182px);
+}
+.plate[data-state='installed'] .ticket {
+  font-size: 17px;
+}
+.plate[data-state='installed'] .availability {
+  border: 1px solid currentColor;
+  color: #155347;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #d3ddc299;
+}
+
+.counter {
+  display: flex;
+  gap: 21px;
+  align-items: center;
+  margin-top: 19px;
+  padding-top: 16px;
+  border-top: 1px solid #e8cb8854;
+  flex-wrap: wrap;
+  position: relative;
+}
+#logbook .counter button {
+  user-select: none;
+  -webkit-user-select: none;
+  min-height: 48px;
+  font-size: 16px;
+  padding: 11px 20px;
+}
+#logbook .counter button.gold {
+  min-width: 146px;
+  font-weight: 850;
+  background: linear-gradient(165deg, #ffedc7, #f6c880);
+  color: #142a30;
+}
+#logbook .counter button.gold:disabled {
+  opacity: 1;
+  background: #193445;
+  color: #c4d2d3;
+  border-color: #6a7e83;
+}
+#logbook .market-tabs button:focus-visible,
+#logbook .counter button:focus-visible,
+#logbook .shop-link:focus-visible {
+  outline: 3px solid #9af9ec;
+  outline-offset: 3px;
+}
+.quotation {
+  margin-left: auto;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  color: #d8e1e3;
+}
+.quotation strong {
+  display: block;
+  color: #ffdfaa;
+  font-size: 18px;
+}
+.quotation.purchased strong {
+  color: #aff2d5;
+}
+
+@media (max-height: 710px) {
+  #logbook:has(.market) {
+    --case-padding: 21px;
+  }
+  .shop-heading {
+    margin-bottom: 8px;
+  }
+  .market-nav {
+    margin-bottom: 15px;
+  }
+  .market [role='tabpanel'] {
+    height: calc(94dvh - 225px);
+  }
+  .etching {
+    max-height: clamp(104px, 94dvh - 471px, 169px);
+  }
+  .plate[data-state='installed']:not(:only-child) .etching {
+    max-height: clamp(96px, 94dvh - 496px, 159px);
+  }
+  .plate .instructions {
+    font-size: 16px;
+    margin-bottom: 11px;
+  }
+  .counter {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+}
+@media (max-height: 610px) {
+  #logbook:has(.market) {
+    --case-padding: 17px;
+  }
+  .works-seal {
+    height: 45px;
+  }
+  #logbook .shop-heading h2 {
+    font-size: 24px;
+  }
+  .purse strong {
+    font-size: 24px;
+  }
+  #logbook .market-tabs button {
+    min-height: 34px;
+    padding-block: 3px 7px;
+  }
+  .market [role='tabpanel'] {
+    height: calc(94dvh - 190px);
+  }
+  .plate:not(:only-child) {
+    padding-block: 10px 13px;
+  }
+  .plate .benefit {
+    margin: 3px 0 6px;
+  }
+  .stock {
+    padding-top: 6px;
+  }
+  .counter {
+    margin-top: 11px;
+    padding-top: 8px;
+  }
+  #logbook .counter button {
+    min-height: 40px;
+    padding-block: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .plate {
+    padding-inline: 12px;
+  }
+  .availability {
+    font-size: 13px;
+  }
+  .ticket,
+  .quotation strong {
+    font-size: 16px;
+  }
+  #logbook .counter button {
+    padding-inline: 10px;
+    min-width: auto;
+  }
+  .counter {
+    gap: 12px;
+  }
+}
+
+.trim-arm {
+  transform: rotate(var(--bearing));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plate:is(:has(:checked), .just-fitted) .trim-arm {
+    animation: weigh-in 1.1s cubic-bezier(0.15, 1.35, 0.24, 0.99);
+  }
+  .plate:is(:has(:checked), .just-fitted) .gimbal {
+    animation: gyro-swing 1.35s cubic-bezier(0.15, 1.3, 0.24, 0.99);
+  }
+  .just-fitted .availability {
+    animation: works-stamp 0.34s ease-out;
+  }
+  @keyframes weigh-in {
+    from {
+      transform: rotate(-67deg);
+    }
+  }
+  @keyframes gyro-swing {
+    from {
+      transform: rotate(var(--swing));
+    }
+  }
+  @keyframes works-stamp {
+    from {
+      transform: scale(1.33) rotate(-7deg);
+      opacity: 0.2;
+    }
+    68% {
+      transform: scale(0.96) rotate(2deg);
+    }
+  }
+}

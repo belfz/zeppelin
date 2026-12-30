@@ -30,6 +30,12 @@ The [flight trials](trials.md) reproduce two deliveries. To follow the implement
 | `impact` → `wreck` | In Crash mode [the sweep](../../src/passage/contact.js) stops the current flight tick at first contact. The [exterior sequence](../../src/passage/incident.js) moves the ship in real seconds with the voyage clock frozen. The outcome prevents a receipt, save or checkpoint write. Reload, restart or recover at the original port. |
 | `outside` or `stranded` | Stop at the chart boundary or on empty tanks. Recovery returns the consignment to its original yard. It keeps the spent order number and pays nothing. |
 
+### Airport equipment
+
+[Catalogue entries](../../src/passage/catalogue.js) define prices, instructions and prerequisites. A single fitting stores one receipt. A graded family appends receipts in order and runs the latest drive. [Fitting rules](../../src/passage/fitting.js) quote by ID and recheck the same conditions at purchase. The [Airship Equipment Market](../../src/passage/market.js) draws the cards from the catalogue. Give each new ID a [drawing](../../src/passage/market-art.js) and update the ledger checks in [snapshot.js](../../src/passage/snapshot.js) for any new receipt shape.
+
+The market lists unowned items, including those with an unmet prerequisite. Equipped shows the active items. Older grades stay on the ledger for save validation. After building, run `node scripts/market-review.mjs` to exercise both tabs, purchases and reloads in the hosted and standalone games. The script captures both sides of the transaction at 1280 × 720 in `artifacts/lounge/market/`.
+
 ### Terrain and contact
 
 The [hull lines](../../model/lines.json) feed both Blender and the [flight shape](../../src/passage/envelope.js). Stored points use the same local axes as the renderer. The narrow test transforms the two poses into chart space, including the moving tail, and calls the [surface intersection](../../src/passage/surface.js) for each candidate. The diagonal of every 12 m cell must match the inner terrain ring. Revisit the bounds, steering hinges, tyre and propeller clearances together when changing the mesh.

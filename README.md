@@ -20,7 +20,7 @@ To choose before downloading either model, add `?experience=choose` to the site 
 
 The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an item. **Continue** resumes the most recent valid game. **Load Game** opens [both save slots and JSON import](docs/passage/saves.md). **Settings** applies to passages and Sandbox alike. Press **Esc** to go back.
 
-Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
+Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. While moored, press **O** for the [Airship Equipment Market](docs/passage/delivery.md#airship-equipment-market). Spend 280 ℳ on Trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
 For a [parachute delivery](docs/parachute/README.md), choose **Drop · Valley** at the freight office. Load three cases, bring the ship to a stop over Auenhof and walk back to S04. Taking the crane opens the guarded hatch. Each catch starts a 5.2-second window until the canopy fills. The last result pays all successful drops. Choose any airport on the slip or chart and settle operating costs there. Spend the proceeds on the Boreas Gyrostat or try the next job by hand. [Nine practice saves](docs/parachute/README.md#nine-practice-files) let you start at the field or recover a partial delivery.
 

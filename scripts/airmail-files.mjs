@@ -22,8 +22,9 @@ export async function playFiles(page) {
     await page.setInputFiles('#trip-import', dir + '/' + name)
     if (index) await action('open-record')
     if (name.includes('workshop')) {
-      await action('boreas')
-      await wait('[data-action=fit-1]:enabled')
+      await action('market')
+      await page.check('[name=instrument][value=boreas-1]')
+      await wait('[data-action=fit]:enabled')
       await press('Escape')
       await action('close')
       await wait('#route-card')

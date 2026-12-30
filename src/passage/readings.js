@@ -6,6 +6,7 @@ export const degrees = (value) =>
     : wrap(Math.round(value * 10) / 10)
         .toFixed(1)
         .padStart(5, '0') + '°'
+export const marks = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-GB') + ' ℳ'
 export const kmh = (value) => Math.round(value * 3.6)
 export const altitudeASL = (metres) => Math.round(metres) + ' m ASL'
 // Resolve tenths near the field and roll straight from 99.9 to 100.

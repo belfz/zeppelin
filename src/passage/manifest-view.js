@@ -1,10 +1,10 @@
 import { earned } from './drop/release.js'
 import { infringement } from './drop/station.js'
-import { shop } from './outfitter.js'
+import { marketButton } from './market.js'
 import { estimate, tariff } from './accounts.js'
 import './accounts.css'
 import { passages } from './gyropilot.js'
-import { clockTime, distance, duration } from './readings.js'
+import { clockTime, distance, duration, marks } from './readings.js'
 import { button, map } from './book.js'
 import { outposts, rigMass, fieldBrief } from './drop/outposts.js'
 import { quotation, stowageProblem } from './logistics.js'
@@ -14,7 +14,6 @@ import { breakdown } from './journey.js'
 
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 
-export const marks = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-GB') + ' ℳ'
 function bid(trip, key) {
   const q = quotation(key, trip.port)
   const cost = estimate(q, trip.scenario)
@@ -82,7 +81,7 @@ export function dispatchPage(trip, key = null) {
   const request = trip.job
   const port = masts[trip.port]
   const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
-    <div class="dispatch-title"><h2>Freight for ${request?.site?.name || outposts[key]?.site.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong></div>`
+    <div class="dispatch-title"><h2>Freight for ${request?.site?.name || outposts[key]?.site.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong>${marketButton}</div>`
   const inspect =
     button('close', 'Inspect port') +
     (!trip.sealed ? button('apron', 'Walk outside') : '') +
@@ -105,7 +104,7 @@ export function dispatchPage(trip, key = null) {
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
       <p>Parachute fees are paid together when the last canopy clears. An early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ. There are no penalties. Fuel estimates use the selected wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
-    <div class="foot">${inspect}${shop(trip)}</div>`
+    <div class="foot">${inspect}</div>`
     )
   const problem = stowageProblem(trip)
   const stage =
@@ -194,7 +193,7 @@ export function receiptPage(trip) {
   const row = (name, amt, style = '') =>
     `<tr class="${style}"><th colspan="${r.cases ? 2 : 1}">${name}</th><td>${marks(amt)}</td></tr>`
   return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${clockTime(r.utc)} UTC</div>
-    <h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>
+    <div class="receipt-title"><h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>${marketButton}</div>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${r.cases ? outposts[r.key].site.name + ' → ' : ''}${destination}</small>
         <strong>${r.title}</strong></div>
@@ -209,14 +208,14 @@ export function receiptPage(trip) {
         ${row('Net earnings', r.net, 'net')}
         ${row('Opening funds', r.opening)}
         ${r.relief ? row('Yard assistance', r.relief) : ''}
-        ${row('Balance', r.balance, 'total')}
+        ${row('Balance on arrival', r.balance, 'total')}
       </tbody></table>
       <div class="difference">${comparison(r)}</div>
     </article>
     ${r.cases && r.timings ? logEntries(r, numbers) : numbers + logEntries(r)}
     <p class="yard-ready">Hold clear · Tanks full · One spare fuse</p>
     <div class="foot">${button('close', 'Stay in port')}${!trip.sealed ? button('apron', 'Walk outside') : ''}
-      ${!trip.job ? shop(trip) : ''}${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
+      ${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }
 export function abandonPage(trip) {
   if (trip.delivery?.paidAt != null)

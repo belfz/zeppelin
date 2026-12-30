@@ -17,10 +17,11 @@ await review(
     const { press, shot, loadFlight, advance, wait, action } = await pilot(page, out, errors)
     if (shop) {
       await action('freight')
-      await action('boreas')
+      await action('market')
+      await page.check('[name=instrument][value=boreas-1]')
       await shot('short')
-      assert.equal(await page.locator('[data-action^=fit-]').count(), 0)
-      await action('dispatch')
+      assert.ok(await page.isDisabled('[data-action=fit]'))
+      await press('Escape')
       await action('files')
       const yard = workshopLoad()
       await page.setInputFiles('#trip-import', {
@@ -36,21 +37,23 @@ await review(
       await shot('yard')
       const portState = () =>
         page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.state, storageKey('port'))
+      await press('o')
       for (let i = 1; i <= 2; i++) {
-        await action('boreas')
+        if (i > 1) await page.click('#market-tab')
+        await page.check('[name=instrument][value=boreas-' + i + ']')
         await shot('offer-' + i)
-        await action('fit-' + i)
+        await action('fit')
         const state = await portState()
         assert.equal(state.upgrades.boreas.length, i)
         assert.equal(state.balance, yard.balance - (i === 1 ? 300 : 1200))
       }
       await shot('both')
-      await action('boreas')
-      await shot('installed')
-      assert.equal(await page.locator('[data-action^=fit-]').count(), 0)
+      assert.ok(await page.isDisabled('[data-action=fit]'))
       await press('Escape')
-      await action('assist')
-      await action('buy-trim')
+      await action('market')
+      await page.check('[name=instrument][value=trim]')
+      await action('fit')
+      await shot('installed')
       assert.ok((await portState()).upgrades.trim)
       return
     }
