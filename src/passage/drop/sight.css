@@ -1,0 +1,59 @@
+/* The measured box is the optical aperture. All metalwork sits outside
+   it, so adaptive WebGL resolution never changes the reticle's zero. */
+#drop-sight {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  left: max(23px, 2.45vw);
+  top: 46%;
+  transform: translateY(-50%);
+  width: clamp(125px, min(18.5vw, 28vh), 292px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px #101c20,
+    inset 0 0 13px 3px #081716ca,
+    0 0 0 1px #e6be72,
+    0 0 0 2px #13262c,
+    0 0 0 7px #21323a,
+    0 0 0 8px #f4c985,
+    0 0 0 10px #0e1c23,
+    0 5px 25px 6px #05121cb5;
+}
+#drop-sight::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 25deg,
+    #63482e,
+    #f8dd96 13%,
+    #997246 31%,
+    #3b2d26 49%,
+    #edc485 62%,
+    #80644c 74%,
+    #ffebba 88%,
+    #63482e
+  );
+  mask: radial-gradient(closest-side, transparent calc(100% - 3px), black calc(100% - 2px));
+}
+#drop-sight svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#drop-sight .rim {
+  transform-origin: center;
+}
+/* A fuse can still be waiting for repair on arrival. Leave the port
+   side clear for the glass and keep the fault controls under the tools. */
+#underway:has(#drop-sight:not([hidden])) #gyro-alert {
+  left: auto;
+  right: 3%;
+}
+/* The cargo task can stay below the route card when the fuse moves. */
+.at-wheel #underway:has(#drop-sight:not([hidden])) #cargo-duty {
+  top: 101px;
+  max-width: 22vw;
+}

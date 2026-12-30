@@ -53,6 +53,12 @@ The dotted trail shows recent drift. The arrow estimates where S04 will be at fu
 - **Reposition** with **H**. Check the [running tally](tally.jpg) with **T**. Choose **Return early** to plot an airport with cases still aboard. You can fly back to the field until you take the line. On an early return the yard pays successful drops at the mast and takes back undelivered cases for zero.
 - **Upgrade at port.** Press **O** for the [Airship Equipment Market](../passage/delivery.md#airship-equipment-market). Select **Boreas Gyrostat Mk I** and choose **Buy & fit** for 300 ℳ. Mk II replaces it for another 900 ℳ. Try a Valley delivery, buy Mk I and earn the second upgrade with a return Post job. A regular optics order also covers Mk I on a routine run. If every delivery misses, a fresh job is still available.
 
+## Using the S04 Drop Sight
+
+Press **O** between orders to fit the [S04 Drop Sight](sight/README.md) for **240 ℳ**. The glass opens at the helm within 970 m of the field. The bow is up. Follow the gold pointer, then bring the painted cross under the centre of the glass. Watch for drift before you leave the wheel. The sight works with or without Boreas.
+
+[![Adlergrat on the right of the crosshair with the ship inside the 35 m boundary](sight/ridge.jpg)](sight/README.md)
+
 ## Flying with Boreas
 
 | Market at Seeburg | Equipped after fitting Mk I |

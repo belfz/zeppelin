@@ -8,6 +8,8 @@ import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
 import { workshopLoad } from './boreas-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
+import { completeAlpine, flyToMast } from './tally-fixture.mjs'
+import { settle } from '../src/passage/settlement.js'
 import { storageKey } from '../src/save-file.js'
 
 const { browser, name } = await passageBrowser()
@@ -122,10 +124,10 @@ async function exercise(offline) {
     assert.equal(await plate('boreas-2').locator('.availability').textContent(), 'Requires Mk I')
     assert.equal(await page.textContent('.market h2'), 'Airship Equipment Market')
     assert.equal(await page.textContent('.market .overline'), 'Seeburg')
-    const all = ['trim', 'boreas-1', 'boreas-2']
+    const all = ['trim', 'boreas-1', 'boreas-2', 'sight']
     await checkTab('market', all, [])
     const instructions = page.locator('.plate .benefit + .instructions')
-    assert.equal(await instructions.count(), 3)
+    assert.equal(await instructions.count(), all.length)
     assert.ok(
       await instructions.evaluateAll((els) =>
         els.every((el) => {
@@ -170,7 +172,8 @@ async function exercise(offline) {
     assert.match(await result(), /checkpoint saved/)
     assert.equal(restore(await slot()).upgrades.boreas.length, 1)
     assert.ok(await buy.isDisabled())
-    await checkTab('equipped', ['trim', 'boreas-2'], ['boreas-1'])
+    const stock = ['trim', 'boreas-2', 'sight']
+    await checkTab('equipped', stock, ['boreas-1'])
     await wait('#equipped-tab:focus')
     assert.match(await plate('boreas-1').innerText(), /Fitted at Seeburg/)
     await capture('after')
@@ -180,7 +183,6 @@ async function exercise(offline) {
     await wait('[data-action=market]:focus')
     await capture('office')
     await reopen()
-    const stock = ['trim', 'boreas-2']
     await checkTab('market', stock, ['boreas-1'])
     await page.click('#equipped-tab')
     await checkTab('equipped', stock, ['boreas-1'])
@@ -188,7 +190,10 @@ async function exercise(offline) {
     await press('ArrowLeft')
     await wait('#market-tab:focus')
     await press('Tab')
-    await press('ArrowLeft') // Trim assist is first available, wrapping to Mk II
+    await press('ArrowLeft') // Wrap from Trim assist to the last plate.
+    await wait('[value=sight]:focus:checked')
+    assert.match(await result(), /940 ℳ/)
+    await press('ArrowLeft')
     await wait('[value=boreas-2]:focus:checked')
     assert.match(await result(), /280 ℳ/)
     await press('Shift+Tab')
@@ -210,7 +215,7 @@ async function exercise(offline) {
     await press('Enter')
     assert.equal(restore(await slot()).upgrades.boreas.length, 2)
     assert.match(await plate('boreas-2').innerText(), /Installed · Active/)
-    await checkTab('equipped', ['trim'], ['boreas-2'])
+    await checkTab('equipped', ['trim', 'sight'], ['boreas-2'])
     assert.equal(await plate('boreas-1').count(), 0)
     assert.match(await plate('boreas-2').innerText(), /Upgraded from Mk I/)
     await capture('upgraded')
@@ -230,19 +235,44 @@ async function exercise(offline) {
     assert.equal(await result(), 'After fitting · 0 ℳ')
     await buy.click()
     await funds('0')
-    const installed = ['trim', 'boreas-2']
+    const fitted = ['trim', 'boreas-2']
+    await checkTab('equipped', ['sight'], fitted)
+    await page.click('#market-tab')
+    await checkTab('market', ['sight'], fitted)
+    assert.equal(await result(), '240 ℳ short')
+    assert.ok(await buy.isDisabled())
+    await action('close')
+    await wait('#quadrant')
+    assert.equal(await slot('voyage'), null)
+
+    // Complete one more crossing to pay for the last instrument.
+    const crew = completeAlpine(restore(await slot()))
+    assert.ok(!settle(flyToMast(crew), crew.job.id).error)
+    crew.helm = false
+    await load({
+      name: 'post.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(record(crew, 'port')),
+    })
+    await wait('.dispatch-title')
+    await press('o')
+    await shop()
+    await checkTab('market', ['sight'], fitted)
+    await buy.click()
+    const balance = String(crew.balance - 240)
+    await funds(balance)
+    const installed = [...fitted, 'sight']
     await checkTab('equipped', [], installed)
     await page.click('#market-tab')
     await checkTab('market', [], installed)
     assert.match(await page.textContent('#market-panel'), /All equipment fitted/)
     await capture('sold')
     await action('close')
-    await wait('#quadrant')
-    assert.equal(await slot('voyage'), null)
     await reopen()
-    await funds('0')
+    await funds(balance)
     await checkTab('equipped', [], installed)
     assert.match(await plate('trim').innerText(), /Installed/)
+    assert.match(await plate('sight').innerText(), /Fitted at Valdora/)
     assert.ok(await buy.isDisabled())
     await capture('complete')
     await backToOffice()

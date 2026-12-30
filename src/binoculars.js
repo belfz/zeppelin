@@ -81,6 +81,9 @@ export function binoculars(camera, walk, touch) {
   document.addEventListener('visibilitychange', clear)
   walk.onRelocate = clear
   return {
+    get active() {
+      return !mask.hidden
+    },
     toggle,
     clear,
     update,

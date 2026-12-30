@@ -327,6 +327,10 @@ function validateBooks(r) {
   const purchases = []
   const expected = { trim: upgrades.trim }
   if (upgrades.trim !== null) purchases.push({ record: upgrades.trim, price: equipment.trim })
+  if (Object.hasOwn(upgrades, 'sight')) {
+    expected.sight = upgrades.sight
+    purchases.push({ record: upgrades.sight, price: equipment.sight })
+  }
   if (Object.hasOwn(upgrades, 'boreas')) {
     const parts = upgrades.boreas
     check(Array.isArray(parts) && whole(parts.length, 1, instruments.length), 'Boreas drives')

@@ -28,6 +28,7 @@ for (const from of Object.keys(ports)) {
   r.balance = 230
   const before = JSON.stringify(r)
   assert.equal(quote(r, 'trim').short, 50)
+  assert.equal(quote(r, 'sight').short, 10)
   assert.equal(quote(r, 'boreas-2').requires, 'Mk I')
   for (const id of [...ids, 'missing', 'constructor', { price: 0 }]) assert.ok(fitEquipment(r, id))
   assert.equal(JSON.stringify(r), before)
@@ -35,10 +36,20 @@ for (const from of Object.keys(ports)) {
   assert.equal(quote(r, 'trim').after, 0)
   assert.equal(fitEquipment(r, 'trim'), '')
   assert.ok(quote(r, 'trim').installed)
-  stock(r, ['boreas-1', 'boreas-2'], ['trim'])
+  stock(r, ['boreas-1', 'boreas-2', 'sight'], ['trim'])
   assert.ok(fitEquipment(r, 'trim'))
   assert.equal(r.balance, 0)
   assert.equal(r.upgrades.trim.port, from)
+
+  const optics = new FreightRun({ from }, terrain)
+  optics.balance = 240
+  assert.equal(quote(optics, 'sight').after, 0)
+  assert.equal(fitEquipment(optics, 'sight'), '')
+  assert.ok(fitEquipment(optics, 'sight'))
+  assert.equal(optics.upgrades.sight.port, from)
+  assert.equal(optics.balance, 0)
+  assert.equal(fitted(optics), undefined)
+  stock(optics, ['trim', 'boreas-1', 'boreas-2'], ['sight'])
 
   const busy = new FreightRun({ from }, terrain)
   busy.balance = 2000
@@ -69,7 +80,7 @@ for (const [id, after] of [
 }
 assert.equal(quote(yard, 'boreas-1').active, false)
 assert.equal(quote(yard, 'boreas-1').installed, true)
-stock(yard, [], ['trim', 'boreas-2'])
+stock(yard, ['sight'], ['trim', 'boreas-2'])
 assert.equal(quote(yard, 'boreas-2').upgradedFrom, 'Mk I')
 assert.equal(fitted(yard).name, 'Mk II')
 assert.equal(yard.upgrades.boreas.length, 2)

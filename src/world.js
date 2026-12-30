@@ -9,7 +9,7 @@ import { attitude } from './ship-shadows.js'
 import { curtains } from './curtains.js'
 import { daylightRig, loadSky } from './daylight.js'
 import { runningLights } from './position-lights.js'
-import { assignLayers, countrysideLayer, distantExterior, horizonLayer, visibleLayers } from './visibility.js'
+import { assignLayers, cockpitLayer, countrysideLayer, distantExterior, horizonLayer, visibleLayers } from './visibility.js'
 import { batchSeating } from './seating.js'
 import { naturalLight } from './natural-light.js'
 import { linen } from './linen.js'
@@ -200,6 +200,16 @@ export async function makeWorld(renderer, progress) {
   function room(x, y, z) {
     return { position: new T.Vector3(x, y, z), materials: new Set(), radiance: null, dirty: true }
   }
+  // Retrofits arrive after the initial walk through the GLB. Keep their
+  // polished surfaces on the same reflection probe as the wheel and gauges.
+  function prepareInstrument(root) {
+    deckLighting.prepare(root)
+    root.traverse((node) => {
+      if (!node.isMesh) return
+      node.layers.set(cockpitLayer)
+      if (node.material.metalness >= 0.15) helm.materials.add(node.material)
+    })
+  }
   function invalidate() {
     for (const room of rooms) room.dirty = true
     previousSky = null
@@ -369,5 +379,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, update, deckLighting, setLoaded, textureQuality }
+  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, prepareInstrument, update, deckLighting, setLoaded, textureQuality }
 }

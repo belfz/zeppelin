@@ -8,6 +8,8 @@ import { saveDesk } from './files.js'
 import { atMarket, fitEquipment } from './fitting.js'
 import { marketName, marketPage, mountMarket } from './market.js'
 import { gyroDrive } from './drop/whirr.js'
+import { dropSight } from './drop/sight.js'
+import { periscope } from './drop/periscope.js'
 import { binnacle } from './drop/binnacle.js'
 import { fitted, lockOf } from './drop/boreas.js'
 import { reserveKg } from './accounts.js'
@@ -137,6 +139,8 @@ export function passageControl({
   const { keys, draw } = quadrant(consolePanel, command)
   const watch = watchLoads(dock, controls)
   const inboundPanel = inbound(dock, command)
+  const scope = periscope(world)
+  const sight = dropSight(dock, renderer)
   const regulator = binnacle(
     world,
     $('#view'),
@@ -412,6 +416,7 @@ export function passageControl({
     canopies(null)
     shrouds(null)
     regulator(null, false)
+    scope(trip)
     gyroSound(null)
     hadLock = !!lockOf(trip)
     ambience.passage = enabled
@@ -639,6 +644,7 @@ export function passageControl({
       if (!choice || control.disabled) return
       const problem = fitEquipment(trip, choice.value)
       if (!problem) {
+        scope(trip, walk)
         files.checkpoint()
         audio.sound('lock', 0.59)
         audio.sound('ding', 0.7)
@@ -1151,6 +1157,9 @@ export function passageControl({
     centre,
     beforeFrame,
     refresh,
+    renderSight(usingGlasses) {
+      sight(usingGlasses || this.cameraBusy || watch.target ? null : trip, terrain)
+    },
     standDown,
   }
 }
