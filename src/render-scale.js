@@ -4,13 +4,19 @@ export class RenderScale {
   ceiling = 1
   scale = 1
 
+  constructor({ maxRatio = 1.5, maxPixels = 3100000, slowFrame = 21 } = {}) {
+    this.maxRatio = maxRatio
+    this.maxPixels = maxPixels
+    this.slowFrame = slowFrame
+  }
+
   reset(mode, density, pixels) {
     this.mode = mode
     this.flying = false
     const limit = Math.min(density, 2)
     this.ceiling =
       mode === 'auto'
-        ? Math.min(limit, 1.5, Math.sqrt(3100000 / pixels))
+        ? Math.min(limit, this.maxRatio, Math.sqrt(this.maxPixels / pixels))
         : mode === 'economy'
           ? Math.min(limit, 1, Math.sqrt(2100000 / pixels))
           : limit
@@ -30,7 +36,7 @@ export class RenderScale {
       this.good = this.slow = this.frames = this.retries = 0
       if (flying && this.scale < this.ceiling) return (this.scale = this.ceiling)
     }
-    if (ms > 21) this.slow++
+    if (ms > this.slowFrame) this.slow++
     if (++this.frames < 36) return
     const slow = this.slow
     this.frames = this.slow = 0

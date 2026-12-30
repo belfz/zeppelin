@@ -1,11 +1,13 @@
 import { angle, bearing, clamp, deg, route, vector, wrap } from './route.js'
+import { fullAhead } from '../airframe-rig.js'
+export { hingeLimits } from '../airframe-rig.js'
 
 // Speeds in m/s, bearings in degrees clockwise from chart north. The order
 // telegraph selects airspeed, never groundspeed. Astern is for the last few
 // metres at the mast. A full-power Lark can still overtake its carrier.
 export const limits = Object.freeze({
   astern: -4,
-  ahead: 34,
+  ahead: fullAhead,
   climb: 5,
   ceiling: 3900,
   rudder: 4.6,
@@ -17,7 +19,6 @@ export const winds = {
   calm: { s: 0, t: 0 },
   crosswind: { s: 0, t: 2.4 },
 }
-export const hingeLimits = { yaw: 24 * deg, pitch: 22 * deg }
 
 export function equip(ship, speed = route.cruise) {
   Object.assign(ship, {

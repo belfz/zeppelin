@@ -6,7 +6,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
-import { createSky } from './sky.js'
+import { daylightRig, loadSky } from './daylight.js'
 import { runningLights } from './position-lights.js'
 import { assignLayers, countrysideLayer, distantExterior, horizonLayer, visibleLayers } from './visibility.js'
 import { batchSeating } from './seating.js'
@@ -45,18 +45,14 @@ async function loadShip(progress) {
 
 export async function makeWorld(renderer, progress) {
   const scene = new T.Scene()
-  const [gltf, map, clouds, nav, moonMap, catalog] = await Promise.all([
+  const [gltf, sky, nav] = await Promise.all([
     loadShip(progress),
-    new T.TextureLoader().loadAsync('/alps.jpg'),
-    new T.TextureLoader().loadAsync('/clouds.jpg'),
+    loadSky(),
     fetch('/deck.json').then((r) => r.json()),
-    new T.TextureLoader().loadAsync('/moon.jpg'),
-    fetch('/stars.json').then((r) => r.json()),
   ])
   const ship = gltf.scene
   batchSeating(ship)
   const compass = ship.getObjectByName('Helm_compass_card')
-  const sky = createSky(map, clouds, moonMap, catalog)
   const { backdrop } = sky
   scene.add(ship, backdrop)
   const environment = new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType })
@@ -190,13 +186,8 @@ export async function makeWorld(renderer, progress) {
   transfers.emissiveMap = transfers.map
   transfers.emissive.setHex(0xff9a52)
 
-  const sun = new T.DirectionalLight(0xffe6c6, 3)
-  sun.position.set(-102, 118, 64)
-  const ambient = new T.HemisphereLight(0xe1ecff, 0xd4c0ac, 1)
-  const edge = new T.DirectionalLight(0xffe2b9, 0.65)
-  edge.position.set(1, 1, -1)
-  const moonlight = new T.DirectionalLight(0xbcdcff, 0)
-  scene.add(sun, ambient, edge, moonlight)
+  const lighting = daylightRig(scene)
+  const { sun, moonlight } = lighting
   const reflectCabin = cabinMirror(renderer, scene, ship, stats, nav)
 
   // Reuse the cube and PMREM scratch buffers. Relight one room at a time
@@ -250,10 +241,6 @@ export async function makeWorld(renderer, progress) {
     }
     previousSky = null
   }
-  const warm = new T.Color(0xff9451)
-  const noon = new T.Color(0xffeed9)
-  const cool = new T.Color(0x9ebaea)
-  const skyWhite = new T.Color(0xe1ecff)
   let previousBlackout, previousSky, capturedLight, capturedSky, lastDensity, previousOpenAir
   const access = boarding(ship, nav, deckLighting)
   const freightArt = loadArt(ship, nav, freight, deckLighting)
@@ -270,19 +257,11 @@ export async function makeWorld(renderer, progress) {
     const walk = mode === 'interior'
     const shelter = walk ? 1 - openAir : 0
     const light = naturalLight(sample)
-    const { daylight, diffuse, solar, lunar } = light
+    const { diffuse, solar } = light
     sky.update(sample, light, renderer.getPixelRatio())
     const tilt = attitude(sample)
     backdrop.quaternion.copy(tilt)
-    sun.position.fromArray(sample.sun.direction).applyQuaternion(tilt)
-    sun.color.copy(warm).lerp(noon, daylight)
-    sun.intensity = 3.27 * solar
-    moonlight.position.fromArray(sample.moon.direction).applyQuaternion(tilt)
-    moonlight.intensity = 0.135 * lunar
-    edge.intensity = T.MathUtils.lerp(0.64, 0.1, shelter) * diffuse
-    ambient.color.copy(cool).lerp(skyWhite, diffuse)
-    ambient.intensity = T.MathUtils.lerp(0.031 + 0.7 * diffuse + 0.054 * lunar, 0.58 + 0.87 * diffuse, shelter)
-    scene.environmentIntensity = T.MathUtils.lerp(0.65, 0.28, shelter)
+    lighting.set(sample, light, tilt, shelter)
     const { settings, circuits } = deckLighting
     if (settings.override && !circuits.tripped) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))

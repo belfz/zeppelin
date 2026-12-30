@@ -19,7 +19,7 @@ function choose() {
     <p>Full game includes the flight deck, freight voyages and Sandbox Mode.</p>
     <p>Large download · Allow up to 85 MB. Use a keyboard and mouse for the full controls. Tablet play is experimental.</p>
     <button id="start-game">Download full game</button>
-    <button id="start-viewer">Model viewer preview</button>`
+    <button id="start-viewer">Explore the model</button>`
   cover.replaceChildren(box)
   const game = box.querySelector('#start-game')
   const viewer = box.querySelector('#start-viewer')
@@ -40,12 +40,16 @@ async function launch(choice, explicit = false) {
   }
   document.body.dataset.experience = choice
   try {
-    if (choice === 'viewer') await import('./viewer/start.js')
-    else await import('./main.js')
+    if (choice === 'viewer') {
+      const { start } = await import('./viewer/start.js')
+      await start(cover)
+    } else await import('./main.js')
   } catch (e) {
     console.error(e)
+    cover.hidden = false
     cover.innerHTML =
-      '<span>Unable to start Aurelia. Check your connection.</span><button>Retry</button>'
+      '<img src="/mark.svg" alt="" /><span>Unable to start Aurelia</span><p>Check your connection and WebGL 2 support.</p><button>Retry</button>'
+    cover.querySelector('button').focus()
     cover.querySelector('button').onclick = () => location.reload()
   }
 }

@@ -1,12 +1,14 @@
 import * as T from 'three'
-import { limits } from './passage/airship.js'
-import { clamp, ramp } from './passage/route.js'
+import { fullAhead } from './airframe-rig.js'
+
+const { clamp } = T.MathUtils
+const ramp = (low, high, value) => T.MathUtils.smoothstep(value, low, high)
 
 // Visual shaft speed only. The sound and fuel meter still see the same
 // normalized engine demand. The wind never enters the transmission.
 export function shaftRpm({ rpm, airspeed, order }) {
   const power = clamp(rpm, 0, 1)
-  const speed = clamp(Math.abs(airspeed) / limits.ahead, 0, 1)
+  const speed = clamp(Math.abs(airspeed) / fullAhead, 0, 1)
   const drive = 0.66 * power + 0.34 * Math.sqrt(power * speed)
   const direction = order < 0 || (!order && airspeed < 0) ? -1 : 1
   return direction * (200 * drive + 336 * drive ** 2.7)
@@ -115,7 +117,7 @@ export function propellers(rotors) {
     discs.push(disc)
   }
   let previous
-  const inspection = { rpm: 1, airspeed: limits.ahead, order: limits.ahead }
+  const inspection = { rpm: 1, airspeed: fullAhead, order: fullAhead }
   return (dt, ship, moored) => {
     const target = moored ? 0 : shaftRpm(ship ?? inspection)
     // Switching from inspection into a log or loading a different log
