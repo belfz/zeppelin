@@ -68,7 +68,6 @@ export function quadrant(panel, command) {
       <div class="detents"><button data-order="altitude" title="Hold altitude above sea level" aria-keyshortcuts="J"><kbd>J</kbd><span data-value="holdAltitude"></span></button></div>
     </div>
     <div class="bridge-line"><button data-order="camera"><kbd>1</kbd><span>Exterior</span></button>
-      <span data-value="velocity"></span>
       <span data-value="offset"></span><span data-value="tank"></span><button data-order="leave"><kbd>E</kbd>Walk</button>
     </div>`
   const keys = helmInput(panel)
@@ -118,8 +117,7 @@ export function quadrant(panel, command) {
     print(fields.heading, degrees(a.heading))
     print(fields.track, degrees(nav.ground.track))
     print(fields.course, degrees(nav.course))
-    print(fields.velocity, kmh(nav.ground.speed) + ' km/h ground')
-    print(fields.offset, nav.past ? 'Past mast' : side(nav.cross))
+    print(fields.offset, nav.past ? 'Past mast' : side(nav.cross, 'Offset: '))
     fields.tank.hidden = trip.fuel == null
     if (!fields.tank.hidden) {
       fields.tank.classList.toggle('low', trip.fuel < reserveKg)

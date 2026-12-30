@@ -31,8 +31,9 @@ export function duration(seconds) {
     's'
   )
 }
-export function side(value) {
-  return Math.abs(value) < 1 ? 'On track' : distance(Math.abs(value)) + (value > 0 ? ' right' : ' left')
+export function side(value, prefix = '') {
+  if (Math.abs(value) < 1) return 'On track'
+  return prefix + distance(Math.abs(value)) + (value > 0 ? ' right' : ' left')
 }
 export function print(node, value) {
   if (node.textContent !== String(value)) node.textContent = value
