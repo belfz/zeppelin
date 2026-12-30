@@ -14,7 +14,7 @@ const turn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle))
 const magnification = 1.6
 const rifleSensitivity = 0.53
 
-export function defence({ world, walk, camera, renderer, glasses, encounter, run, cabin, release, begin }) {
+export function defence({ world, walk, camera, renderer, glasses, encounter, run, cabin, alertCrew, begin }) {
   const { nav } = world
   const root = document.createElement('section')
   root.id = 'defence'
@@ -70,6 +70,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     // Restore the ship, cargo and clock rather than paying or moving twice.
     retry = { raw: encode(r, cabin.read(r)), setup }
     r.beginRaid(nav, setup)
+    alertCrew()
     root.hidden = false
     document.body.classList.add('under-attack')
     gun.prepare()
@@ -82,7 +83,6 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   function consider() {
     const r = run()
     if (!inboundRaid(r) || reason()) return
-    release()
     start(formation(r))
   }
   function restart() {

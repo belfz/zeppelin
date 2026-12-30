@@ -1,4 +1,5 @@
 import { defence as bridgeDefence } from '../defence/controller.js'
+import { raidSheet } from './alerts.js'
 import { acknowledgeCrash, breakCrate, breakReason, split } from './breakage.js'
 import { cargoWatch, crashSheet } from './cargo/watch.js'
 import { dockCamera } from './camera.js'
@@ -172,10 +173,9 @@ export function passageControl({
   const cabin = cabinState({ world, doors, walk, view, setMode })
   const defence = bridgeDefence({
     world, walk, camera, renderer, glasses, encounter, run: () => trip, cabin, begin,
-    release() {
-      if (page === 'chart') fold()
-      closeMenus()
+    alertCrew() {
       until = 0
+      show('raid')
     },
   })
   const files = saveDesk({
@@ -274,11 +274,9 @@ export function passageControl({
     const previousPage = page
     const previousAction = document.activeElement?.dataset.action
     if (trip?.impact && next === 'pause' && trip.impact.done) next = 'wreck'
-    if (next === 'spill') {
-      interruptedChart = page === 'chart'
-      resumeLook = walk.active && walk.looking
-    }
-    if (next === 'pause' && page !== 'files' && page !== 'leaving' && page !== 'abandon')
+    const alert = next === 'spill' || next === 'raid'
+    if (next === 'spill') interruptedChart = page === 'chart'
+    if (alert || (next === 'pause' && !['files', 'leaving', 'abandon'].includes(page)))
       resumeLook = walk.active && walk.looking
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
@@ -288,9 +286,11 @@ export function passageControl({
       // only once the crash finishes, unless the captain already resumed.
       playCrash(trip)
     } else pauseClock(next === 'chart' ? !!trip.raid : !['receipt', 'dispatch', 'market'].includes(next))
-    book.setAttribute('aria-label', next === 'spill' ? 'Cargo hold · Flight paused' : next === 'market' ? marketName : 'Captain’s log')
+    const titles = { spill: 'Cargo hold · Flight paused', raid: 'Pirate attack · Flight paused', market: marketName }
+    book.setAttribute('aria-label', titles[next] ?? 'Captain’s log')
     const render = {
       spill: crashSheet,
+      raid: raidSheet,
       files: files.render,
       load: files.confirm,
       leaving: files.leaving,
@@ -320,7 +320,7 @@ export function passageControl({
       const id = previousPage === 'files' ? 'files' : previousPage === next ? previousAction : 'import'
       book.querySelector('[data-action="' + id + '"]')?.focus()
     }
-    if (next === 'spill') {
+    if (alert) {
       book.querySelector('button').focus({ preventScroll: true })
       return
     }
@@ -630,7 +630,7 @@ export function passageControl({
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
     if (page === 'practice') return show(trip ? 'pause' : null)
-    const recapture = page === 'pause' && resumeLook
+    const recapture = (page === 'pause' || page === 'raid') && resumeLook
     fold()
     if (recapture) walk.lookAround({ afterEscape: key === 'Escape' })
   }

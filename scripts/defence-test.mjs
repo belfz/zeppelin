@@ -8,6 +8,7 @@ import { BridgeRaid, cycle } from '../src/defence/raid.js'
 import { aperture, atWindow, eye, stance, station } from '../src/defence/window.js'
 import { inboundRaid, formation, pirateReason, pirateWatch, risk } from '../src/defence/patrol.js'
 import { tick } from '../src/passage/route.js'
+import { raidSheet } from '../src/passage/alerts.js'
 import { offers, missionWinds } from '../src/passage/logistics.js'
 import { cannotSave } from '../src/passage/snapshot.js'
 import { breakReason, breakCrate } from '../src/passage/breakage.js'
@@ -39,6 +40,14 @@ assert.equal(
 assert.ok(parts.get('Bolt').translation[1] > 0)
 assert.ok(parts.get('Operating').translation[0] > 0.06)
 assert.equal(pirateHealth, 19)
+
+// Only usable defenses go on the alert. Equipment for dropping cargo
+// and aircraft available exclusively in Sandbox do not belong there.
+const alert = raidSheet({ raid: { rifle: true, remaining: 2 }, upgrades: { sight: {}, trim: {} } })
+assert.match(alert, /Two pirate planes/)
+assert.match(alert, /<dt>Rifle<\/dt>/)
+assert.doesNotMatch(alert, /Lark|S04|Trim assist/)
+assert.doesNotMatch(raidSheet({ raid: { rifle: false, remaining: 1 } }), /Rifle|<dl/)
 
 // The seed belongs to this voyage. Reopening the freight office or
 // changing the weather cannot reroll the ambush on a given contract.

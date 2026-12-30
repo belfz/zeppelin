@@ -50,9 +50,11 @@ async function patrol(page, prefix) {
   const press = (k) => page.keyboard.press(k)
   const snap = (label) => page.screenshot({ path: prefix + '-' + label + '.jpg', quality: 94 })
   const t = Date.now()
+  await page.waitForSelector('.pirate-alarm')
+  console.log('Natural attack after', Date.now() - t, 'ms at the helm')
+  await press('Enter')
   await page.waitForSelector('#integrity')
   const start = Date.now()
-  console.log('Natural attack after', start - t, 'ms at the helm')
   await page.waitForTimeout(1370)
   await snap('map')
   await press('e')
@@ -176,6 +178,11 @@ async function run(offline, full = false) {
       window.clips = []
     })
     await page.click('#test-pirates')
+    await wait('.pirate-alarm')
+    const frozen = await page.innerText('#route-card time')
+    await page.waitForTimeout(1200)
+    assert.equal(await page.innerText('#route-card time'), frozen)
+    await page.click('.pirate-alarm button')
     await wait('#integrity')
     await key('e')
     await page.keyboard.down('a')
@@ -183,7 +190,24 @@ async function run(offline, full = false) {
     await page.keyboard.up('a')
     await key('e')
     await wait('#bead')
-    await wait('#contact')
+    // Both scripted Help patrols cross the sights around 135 m. Use
+    // their respective bearings, in small relative mouse movements.
+    await page.evaluate(
+      ([x, y]) => {
+        const canvas = document.querySelector('#view')
+        while (x || y) {
+          const movementX = Math.max(-35, x)
+          const movementY = Math.min(2, y)
+          canvas.dispatchEvent(new MouseEvent('mousemove', { movementX, movementY }))
+          x -= movementX
+          y -= movementY
+        }
+      },
+      offline ? [-664, 7] : [-677, 30],
+    )
+    await page.mouse.down({ button: 'right' })
+    await wait('#rifle.aimed #bead')
+    await page.waitForFunction(() => !document.querySelector('#contact').hidden)
     await page.screenshot({ path: prefix + '-inbound.jpg', quality: 94 })
     // Sample on each animation frame. A selector wait backs off to 500 ms
     // and can catch the final frame of a moving target, or miss it entirely.
@@ -193,7 +217,7 @@ async function run(offline, full = false) {
         return (
           document.querySelector('#bead.on-target') &&
           !bar.hidden &&
-          Math.abs(parseFloat(bar.style.left) - 50) < 1.25
+          Math.abs(parseFloat(bar.style.left) - 50) < 0.85
         )
       },
       null,
@@ -203,6 +227,10 @@ async function run(offline, full = false) {
     await page.waitForSelector('#contact[aria-valuenow="75"]', { timeout: 1800 })
     await page.mouse.up()
     await page.screenshot({ path: prefix + '-hit.jpg', quality: 94 })
+    await page.mouse.up({ button: 'right' })
+    // Releasing at the same distance must immediately restore the
+    // shorter range, even while the zoom is still easing out.
+    await page.waitForSelector('#contact', { state: 'hidden', timeout: 600 })
     await page.waitForFunction(() => window.clips.some((c) => c.offset === 1.81))
     await page.waitForTimeout(1700)
     const { rate, blocks, clips } = await page.evaluate(() => ({

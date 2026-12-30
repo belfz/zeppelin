@@ -1,10 +1,14 @@
 # The captain’s rifle
 
-[Download the five-second save](starboard.json) and open **Load Game → Import JSON**. You’re at the wheel of a flight from Seeburg to Valdora at 20×. Let it run. The siren brings you back to real time. Your course, speed and altitude orders stay in effect.
+[Download the five-second save](starboard.json) and open **Load Game → Import JSON**. You’re at the wheel of a flight from Seeburg to Valdora at 20×. Let it run.
+
+The **Pirate attack** alert pauses the flight and lists your available defenses. Take as long as you like. Choose **Resume flight**, press **Enter** or press **Esc**. The siren sounds and the fight starts at 1×. Your course, speed and altitude orders stay in effect.
+
+![Incoming patrol with the captain’s available defense](alert.jpg)
 
 To practise on your own voyage, wait for the departure lines to clear, then open **Help (?)**, select **1 plane** or **2 planes** and press **Pirate attack**. This uses the current flight and can cost you the ship. Save first if you want to keep a separate copy. A test replaces any attack scheduled for that job.
 
-[Watch a pass with sound](rifle.mp4) · [Fly the Lark in Sandbox](README.md)
+[Watch the iron sights in action](iron-sights.mp4) · [Watch a four-hit pass](rifle.mp4) · [Fly the Lark in Sandbox](README.md)
 
 ![Two attackers behind Aurelia on the overhead map](bridge-map.jpg)
 
@@ -69,7 +73,7 @@ These are scripted trials with the starting rifle, measured from the alarm in si
 With the captain leaning 93 cm farther out, the first plane comes within the normal firing arc after 13.50 s solo or 13.57 s in a pair. The four measured openings last 4.85–5.02 s in normal view and 7.65–7.68 s through the iron sights. The plane speeds and 0.94 s bolt cycle are unchanged. The [clip](rifle.mp4) shows a separate single-pass win at 14.2, 15.4, 16.6 and 17.8 s. Ignoring the attack lost the ship at 111.78 s against one plane and 75.78 s against two.
 
 - `npm test` checks the schedule, flight paths, shot limits, damage, saved flight and delivery after combat.
-- `node scripts/defence-review.mjs` exercises both windows, map orientation, camera changes, blocked shots, pause, defeat, retry and recovery. It controls the simulation clock between inputs.
+- `node scripts/defence-review.mjs` checks the paused alert, both windows, long shots, map orientation, camera changes, blocked shots, pause, defeat, retry and recovery. It controls the simulation clock between inputs.
 - After `npm run build`, run `node scripts/defence-offline.mjs` for real-time shots and stereo sound in both served and offline builds. Run `node scripts/defence-offline.mjs --patrol` for a full-speed two-plane win using the save above. The test drives mouse movements from visible health bars. There is no automatic tracking in the game.
 
-The rifle and gloves are built in Blender from [the rifle script](../../scripts/rifle.py) and [the hand poses](../../scripts/right_glove.py). The report and action sounds were generated with Sound, edited and packed into local Web Audio cues. The clip pairs a 60 fps replay with the same pass recorded from the game’s stereo output.
+The rifle and gloves are built in Blender from [the rifle script](../../scripts/rifle.py) and [the hand poses](../../scripts/right_glove.py). The report and action sounds were generated with Sound, edited and packed into local Web Audio cues. Both clips pair a scripted 60 fps replay with audio from the same pass recorded from the game’s stereo output.
