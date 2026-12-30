@@ -6,6 +6,16 @@ Fly a 250 m rigid airship across the Alps in 1936. Take a freight order, trim th
 
 Run `npm ci` and `npm run build` with Node 24, then open **dist/Aurelia.html** in a WebGL 2 browser with built-in gzip support (`DecompressionStream`). The ship, chart, terrain, sky, sounds and fonts work offline. For live development run `npm run dev` and open the local address it prints.
 
+## Where to play
+
+| Open | What to expect |
+| --- | --- |
+| Computer or hybrid laptop | **Full game.** Use a keyboard and mouse for walking, freight, navigation, repairs, the Lark and pirate raids. Play online or open the single offline HTML. |
+| Phone or tablet on the website | **[Model viewer](docs/viewer/README.md)**. Drag to orbit, pinch to zoom, slide two fingers to pan. Tap the clock, Reset or Cutaway. Explore four stops inside the hull, then tap Exterior to return to your original angle. |
+| Tablet with external controls | **Experimental game.** Select **ⓘ → Full game options → Download full game**. Allow up to 85 MB. Some actions need a hardware keyboard or pointing device. |
+
+To choose before downloading either model, add `?experience=choose` to the site address. A choice lasts for the tab. Rotating the screen or attaching a mouse keeps the current session. To move an old phone save, open the same site in the same browser, tap the gold folder and **Export JSON**. On the computer select **Load Game → Import JSON**. [How to transfer both slots](docs/viewer/transfer/README.md).
+
 ## Fly Aurelia
 
 The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an item. **Continue** resumes the most recent valid game. **Load Game** opens [both save slots and JSON import](docs/passage/saves.md). **Settings** applies to passages and Sandbox alike. Press **Esc** to go back.
@@ -18,7 +28,7 @@ At the freight hatch press **E** to operate the crane, then **E** to lift. Drive
 
 The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m. [See the departure guide](docs/passage/delivery.md#cast-off).
 
-While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the main menu. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
+While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **B** and hold **↑** to climb.
 
@@ -124,9 +134,10 @@ In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Liste
 - `node scripts/passenger-review.mjs` walks both promenades and the dining aisle, checks the mirror pass and captures the cabin with its lights on and off.
 - `node scripts/fittings-review.mjs` captures the [book bindings and bathroom fixtures](docs/fittings/README.md) at eye level.
 - `node scripts/bathroom-review.mjs` checks the latches, measures mirror cost and compares the four bathrooms with their lights on and off at night.
+- `npm run test:viewer` checks the hosted defaults, phone controls, tour, transfer and cold request budget after a build. See the [release checklist and physical test protocol](docs/viewer/release/README.md).
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
-- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, GLB and navigation file.
+- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, three GLBs and navigation file. Run `npm run test:models` to compare viewing assets against the full geometry.
 
 ## References and design choices
 

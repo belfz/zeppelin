@@ -2,8 +2,8 @@ import { device, preference, selectExperience } from './experience.js'
 import './entry.css'
 import { offerTransfers, showTransfer } from './viewer/transfer.js'
 
-// Stay opt-in until both the guided cutaway and save export are available.
-const released = false
+// Release switch for the hosted default only. The selector and saves are independent.
+const released = true
 const requested = new URL(location.href).searchParams.get('experience')
 const saved = preference()
 const chosen = selectExperience({ requested, saved: saved.read(), mobile: device(), released })

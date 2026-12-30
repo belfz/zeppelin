@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { passageBrowser } from './passage-browser.mjs'
+import { openGame, passageBrowser } from './passage-browser.mjs'
 import { preview } from 'vite'
 
 const { browser, name: engine } = await passageBrowser()
@@ -79,7 +79,7 @@ async function exercise({ id, offline = false, touch = false, reduced = false })
   const risk = page.getByRole('switch', { name: 'Collision mode' })
   try {
     if (offline) await page.context().setOffline(true)
-    await page.goto(offline ? pathToFileURL('dist/Aurelia.html').href : server.resolvedUrls.local[0])
+    await openGame(page, offline ? pathToFileURL('dist/Aurelia.html').href : server.resolvedUrls.local[0], touch)
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
     if (touch) {
       await use('[data-title=settings]')

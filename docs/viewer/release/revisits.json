@@ -1,0 +1,283 @@
+{
+  "device": {
+    "width": 390,
+    "height": 844
+  },
+  "exterior": {
+    "geometries": 98,
+    "textures": 19,
+    "shaders": 14,
+    "heapBytes": 6610996
+  },
+  "pairs": [
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8417328
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8444652
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8445904
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8445780
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8469088
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8469360
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8474220
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8474532
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8475448
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8475844
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8477880
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8477756
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8477832
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8477940
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8477840
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8478104
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8477896
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8478004
+      }
+    },
+    {
+      "open": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8478128
+      },
+      "closed": {
+        "geometries": 188,
+        "textures": 34,
+        "shaders": 16,
+        "heapBytes": 8480008
+      }
+    }
+  ],
+  "open": {
+    "geometries": 187,
+    "textures": 34,
+    "shaders": 16,
+    "heapBytes": 8015236
+  },
+  "requests": [
+    {
+      "phase": "exterior",
+      "path": "/",
+      "startMs": 0,
+      "endMs": 6,
+      "bytes": 905
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/index-7MoURgpY.js",
+      "startMs": 11,
+      "endMs": 18,
+      "bytes": 4330
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/index-N-30NqvQ.css",
+      "startMs": 11,
+      "endMs": 18,
+      "bytes": 1583
+    },
+    {
+      "phase": "exterior",
+      "path": "/mark.svg",
+      "startMs": 11,
+      "endMs": 18,
+      "bytes": 733
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/start-BmXt42vB.js",
+      "startMs": 35,
+      "endMs": 41,
+      "bytes": 15741
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/linen-BQwdlq8n.js",
+      "startMs": 35,
+      "endMs": 62,
+      "bytes": 206046
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/start-A0cT3PKk.css",
+      "startMs": 35,
+      "endMs": 40,
+      "bytes": 6344
+    },
+    {
+      "phase": "exterior",
+      "path": "/mark.svg",
+      "startMs": 54,
+      "endMs": 59,
+      "bytes": 733
+    },
+    {
+      "phase": "exterior",
+      "path": "/exterior.glb",
+      "startMs": 83,
+      "endMs": 113,
+      "bytes": 3541539
+    },
+    {
+      "phase": "exterior",
+      "path": "/stars.json",
+      "startMs": 84,
+      "endMs": 107,
+      "bytes": 59196
+    },
+    {
+      "phase": "exterior",
+      "path": "/mark.svg",
+      "startMs": 84,
+      "endMs": 92,
+      "bytes": 733
+    },
+    {
+      "phase": "exterior",
+      "path": "/alps.jpg",
+      "startMs": 84,
+      "endMs": 100,
+      "bytes": 412365
+    },
+    {
+      "phase": "exterior",
+      "path": "/clouds.jpg",
+      "startMs": 84,
+      "endMs": 100,
+      "bytes": 377423
+    },
+    {
+      "phase": "exterior",
+      "path": "/moon.jpg",
+      "startMs": 84,
+      "endMs": 101,
+      "bytes": 458265
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/manrope-latin-wght-normal-DJf-PKTH.woff2",
+      "startMs": 166,
+      "endMs": 168,
+      "bytes": 23909
+    },
+    {
+      "phase": "exterior",
+      "path": "/assets/cinzel-latin-500-normal-BjHu0leu.woff2",
+      "startMs": 168,
+      "endMs": 170,
+      "bytes": 15329
+    },
+    {
+      "phase": "cutaway",
+      "path": "/cutaway.glb",
+      "startMs": 795,
+      "endMs": 823,
+      "bytes": 5211643
+    }
+  ],
+  "firstBytes": 5125174,
+  "extraBytes": 5211643
+}

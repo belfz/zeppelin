@@ -4,7 +4,9 @@ export function mobileDevice({ platform, agent, points, coarse, fine, hover, mob
   // Recent iPadOS advertises a desktop Safari user agent, even with a mouse.
   if (mobile || /Android|iPhone|iPad|iPod/i.test(agent)) return true
   if (platform === 'MacIntel' && points > 1) return true
-  return points > 0 && coarse && !fine && !hover
+  // Some browsers expose the pointer media queries but report zero touch
+  // points. Prefer the smaller download when coarse input is all we see.
+  return coarse && !fine && !hover
 }
 
 export function device() {

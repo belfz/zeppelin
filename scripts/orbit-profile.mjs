@@ -91,51 +91,65 @@ async function measure(width, height) {
         buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
       }
     })
-    await page.evaluate(() => {
-      window.stamps = []
-      function frame(t) {
-        stamps.push(t)
-        window.sample = requestAnimationFrame(frame)
-      }
-      requestAnimationFrame(frame)
-    })
-    const gesture = (type, x) =>
-      cdp.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints: type === 'touchEnd' ? [] : [{ x: width * x, y: height * 0.46, id: 0 }],
+    if (!desktop) {
+      assert.ok(bytes < 15_000_000, 'First orbit exceeds the mobile transfer budget')
+      assert.deepEqual(
+        requests
+          .filter((r) => /\.(?:glb|mp3|json|jpg|bin)$|\/assets\/main-/.test(r.path))
+          .map((r) => r.path)
+          .sort(),
+        ['/alps.jpg', '/clouds.jpg', '/exterior.glb', '/moon.jpg', '/stars.json'],
+      )
+    }
+    const drag = async () => {
+      await page.evaluate(() => {
+        window.stamps = []
+        function frame(t) {
+          stamps.push(t)
+          window.sample = requestAnimationFrame(frame)
+        }
+        requestAnimationFrame(frame)
       })
-    // At least one full orbit, over 12 seconds of repeated drags.
-    const count = width < height ? 6 : 3
-    for (let i = 0; i < count; i++) {
-      await gesture('touchStart', 0.12)
-      const now = performance.now(),
-        duration = 12000 / count
-      let f = 0
-      while (f < 1) {
-        f = Math.min(1, (performance.now() - now) / duration)
-        await gesture('touchMove', 0.12 + 0.76 * f)
+      const gesture = (type, x) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: width * x, y: height * 0.46, id: 0 }],
+        })
+      // At least one full orbit, over 12 seconds of repeated drags.
+      const count = width < height ? 6 : 3
+      for (let i = 0; i < count; i++) {
+        await gesture('touchStart', 0.12)
+        const now = performance.now(),
+          duration = 12000 / count
+        let f = 0
+        while (f < 1) {
+          f = Math.min(1, (performance.now() - now) / duration)
+          await gesture('touchMove', 0.12 + 0.76 * f)
+        }
+        await gesture('touchEnd', 0)
       }
-      await gesture('touchEnd', 0)
+      const stamps = await page.evaluate(() => {
+        cancelAnimationFrame(window.sample)
+        return window.stamps
+      })
+      const elapsed = stamps.at(-1) - stamps[0]
+      const intervals = stamps
+        .slice(1)
+        .map((t, i) => t - stamps[i])
+        .sort((a, b) => a - b)
+      const percentile = (q) => round(intervals[Math.ceil(intervals.length * q) - 1])
+      const frames = {
+        seconds: round(elapsed / 1000),
+        count: intervals.length,
+        fps: round((intervals.length * 1000) / elapsed),
+        median: percentile(0.5),
+        p95: percentile(0.95),
+        p99: percentile(0.99),
+        max: percentile(1),
+      }
+      return frames
     }
-    const stamps = await page.evaluate(() => {
-      cancelAnimationFrame(window.sample)
-      return window.stamps
-    })
-    const elapsed = stamps.at(-1) - stamps[0]
-    const intervals = stamps
-      .slice(1)
-      .map((t, i) => t - stamps[i])
-      .sort((a, b) => a - b)
-    const percentile = (q) => round(intervals[Math.ceil(intervals.length * q) - 1])
-    const frames = {
-      seconds: round(elapsed / 1000),
-      count: intervals.length,
-      fps: round((intervals.length * 1000) / elapsed),
-      median: percentile(0.5),
-      p95: percentile(0.95),
-      p99: percentile(0.99),
-      max: percentile(1),
-    }
+    const frames = await drag()
     const report = {
       name,
       shape,
@@ -147,6 +161,37 @@ async function measure(width, height) {
       requests,
     }
     console.log(shape, bytes, 'bytes,', report.firstOrbitMs, 'ms to orbit', frames)
+    if (!desktop) {
+      const before = records.size
+      const start = performance.now()
+      await page.tap('#cutaway')
+      await page.waitForSelector('#cutaway[aria-expanded=true]')
+      const openMs = round(performance.now() - start)
+      await page.waitForTimeout(1150)
+      const extra = Array.from(records.values()).slice(before)
+      assert.deepEqual(
+        extra.map((r) => r.path),
+        ['/cutaway.glb'],
+      )
+      assert.ok(extra[0].wire && extra[0].code === 200)
+      report.cutaway = { bytes: extra[0].wire, openMs, frames: await drag() }
+      // Freeze after the cutaway is resident. A resumed tab must accept input,
+      // restore the exterior and reopen without a reload or another download.
+      await cdp.send('Page.setWebLifecycleState', { state: 'frozen' })
+      await page.waitForTimeout(250)
+      await cdp.send('Page.setWebLifecycleState', { state: 'active' })
+      await page.tap('[data-stop="2"]')
+      await page.waitForSelector('[data-stop="2"][aria-pressed=true]')
+      await page.tap('#cutaway')
+      await page.waitForSelector('#cutaway[aria-expanded=false]')
+      await page.tap('#cutaway')
+      await page.waitForSelector('#cutaway[aria-expanded=true]')
+      await page.tap('#cutaway')
+      await page.waitForSelector('#cutaway[aria-expanded=false]')
+      await page.waitForTimeout(1150)
+      assert.equal(records.size, before + 1)
+      console.log(shape, 'cutaway', report.cutaway, 'freeze, return and repeat passed')
+    }
     assert.deepEqual(errors, [])
     return report
   } finally {
