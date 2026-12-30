@@ -100,7 +100,7 @@ async function exercise(offline, from) {
     assert.equal(await read('.leaf-counter'), `${i + 1} of 5 · ${q.title} · ${type} to ${destination}`)
     assert.equal(await read('.dispatch-title h2'), 'Freight for ' + destination)
     assert.equal(await read('.mission-kind strong'), type)
-    assert.equal(await read('.mission-danger strong'), 'None')
+    assert.equal(await read('.mission-danger strong'), 'Pirates ' + [10, 55, 10, 25, 65][i] + '%')
     assert.equal(await read('#freight-title'), q.title)
     assert.equal(await read('.mission-gross'), marks(q.fee))
     assert.equal(await read('.mission-costs dd:last-child'), marks(estimate(q, wind).net))

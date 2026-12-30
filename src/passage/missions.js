@@ -1,3 +1,4 @@
+import { risk } from '../defence/patrol.js'
 import { estimate } from './accounts.js'
 import { map } from './book.js'
 import { rigMass } from './drop/outposts.js'
@@ -103,7 +104,8 @@ function ledger(q, scenario) {
 }
 
 function sheet(q, scenario) {
-  const risks = [q.origin, q.destination].includes('falkenau') ? 'High saddle' : 'None'
+  const saddle = [q.origin, q.destination].includes('falkenau') ? 'High saddle · ' : ''
+  const risks = saddle + 'Pirates ' + Math.round(100 * risk[q.key]) + '%'
   return `<article class="mission-sheet" aria-labelledby="freight-title">
     <div class="mission-info">
       <section class="mission-kind"><small>Kind</small>${missionArt(!!q.site)}<strong>${kind(q)}</strong></section>

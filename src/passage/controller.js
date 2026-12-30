@@ -1,3 +1,5 @@
+import { defence as bridgeDefence } from '../defence/controller.js'
+import { raidSheet } from './alerts.js'
 import { acknowledgeCrash, breakCrate, breakReason, split } from './breakage.js'
 import { cargoWatch, crashSheet } from './cargo/watch.js'
 import { dockCamera } from './camera.js'
@@ -73,6 +75,8 @@ export function passageControl({
   walk,
   ambience,
   flight,
+  glasses,
+  encounter,
   setMode,
   setView,
   closeMenus,
@@ -167,6 +171,13 @@ export function passageControl({
     trip: () => trip,
   })
   const cabin = cabinState({ world, doors, walk, view, setMode })
+  const defence = bridgeDefence({
+    world, walk, camera, renderer, glasses, encounter, run: () => trip, cabin, begin,
+    alertCrew() {
+      until = 0
+      show('raid')
+    },
+  })
   const files = saveDesk({
     plan: world.freightArt.plan,
     nav,
@@ -206,6 +217,7 @@ export function passageControl({
   })
   $('#help').addEventListener('click', () => {
     if (trip?.kind !== 'freight') return
+    defence.guide()
     const reason = breakReason(trip)
     trigger.disabled = !!reason
     $('#crate-hint').textContent = reason || 'Test event'
@@ -262,11 +274,9 @@ export function passageControl({
     const previousPage = page
     const previousAction = document.activeElement?.dataset.action
     if (trip?.impact && next === 'pause' && trip.impact.done) next = 'wreck'
-    if (next === 'spill') {
-      interruptedChart = page === 'chart'
-      resumeLook = walk.active && walk.looking
-    }
-    if (next === 'pause' && page !== 'files' && page !== 'leaving' && page !== 'abandon')
+    const alert = next === 'spill' || next === 'raid'
+    if (next === 'spill') interruptedChart = page === 'chart'
+    if (alert || (next === 'pause' && !['files', 'leaving', 'abandon'].includes(page)))
       resumeLook = walk.active && walk.looking
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
@@ -275,10 +285,12 @@ export function passageControl({
       // The incident has already frozen the ship. Fade the master bus
       // only once the crash finishes, unless the captain already resumed.
       playCrash(trip)
-    } else pauseClock(!['chart', 'receipt', 'dispatch', 'market'].includes(next))
-    book.setAttribute('aria-label', next === 'spill' ? 'Cargo hold · Flight paused' : next === 'market' ? marketName : 'Captain’s log')
+    } else pauseClock(next === 'chart' ? !!trip.raid : !['receipt', 'dispatch', 'market'].includes(next))
+    const titles = { spill: 'Cargo hold · Flight paused', raid: 'Pirate attack · Flight paused', market: marketName }
+    book.setAttribute('aria-label', titles[next] ?? 'Captain’s log')
     const render = {
       spill: crashSheet,
+      raid: raidSheet,
       files: files.render,
       load: files.confirm,
       leaving: files.leaving,
@@ -308,7 +320,7 @@ export function passageControl({
       const id = previousPage === 'files' ? 'files' : previousPage === next ? previousAction : 'import'
       book.querySelector('[data-action="' + id + '"]')?.focus()
     }
-    if (next === 'spill') {
+    if (alert) {
       book.querySelector('button').focus({ preventScroll: true })
       return
     }
@@ -378,6 +390,7 @@ export function passageControl({
     book.scrollTop = origin.scroll
   }
   function standDown() {
+    defence.lower(true)
     cameraRun.cancel()
     if (!trip) return
     trip.helm = false
@@ -395,6 +408,7 @@ export function passageControl({
     walk.pitch = -0.052
   }
   function helm() {
+    defence.lower(true)
     if (!trip) return
     fold()
     if (!walk.active || !walk.onBridge) setMode('interior', pilots, false)
@@ -409,7 +423,8 @@ export function passageControl({
   function displayGame(enabled) {
     document.body.classList.toggle('on-passage', enabled)
     $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
-    $('#crate-event').hidden = trip?.kind !== 'freight'
+    $('#crate-event').hidden = $('#pirate-event').hidden = trip?.kind !== 'freight'
+    if (trip?.kind === 'freight') defence.prepare()
     $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
     valley.reset()
     watch.cancel()
@@ -506,6 +521,7 @@ export function passageControl({
     home()
   }
   function clearIncident() {
+    defence.clear()
     shot.clear()
     lastSave = null
   }
@@ -614,7 +630,7 @@ export function passageControl({
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
     if (page === 'practice') return show(trip ? 'pause' : null)
-    const recapture = page === 'pause' && resumeLook
+    const recapture = (page === 'pause' || page === 'raid') && resumeLook
     fold()
     if (recapture) walk.lookAround({ afterEscape: key === 'Escape' })
   }
@@ -654,6 +670,7 @@ export function passageControl({
     }
     if (page === 'pause' && action === 'collision') return toggleCollision(control, trip)
     if (action === 'skip') return skipImpact()
+    if (page === 'wreck' && action === 'retry-raid') return defence.restart()
     if (page === 'wreck' && action === 'last-save') return lastSave?.open()
     if (page === 'wreck' && action === 'restart') {
       const { from, weather, compression, crash, skySeed } = trip
@@ -819,7 +836,7 @@ export function passageControl({
       }
       return true
     }
-    if (watch.keydown(event)) return true
+    if (defence.keydown(event) || watch.keydown(event)) return true
     const delta = paceStep(event)
     if (
       delta &&
@@ -886,6 +903,8 @@ export function passageControl({
     )
   }
   function interact() {
+    if (!defence.raised && table.aimed(walk)) return show('chart')
+    if (defence.prompt()) return defence.raised ? defence.lower() : defence.raise()
     if (repairs.interact(trip) || panel.interact(trip)) return
     if (byHoist()) {
       if (!trip.port && trip.clearance < 85)
@@ -894,17 +913,18 @@ export function passageControl({
         return report('Step away from the S04 covers first.')
       return loadingBay.open(trip)
     }
-    if (table.aimed(walk)) return show('chart')
     return helm()
   }
   function prompt() {
+    if (trip && !trip.helm && !defence.raised && table.aimed(walk))
+      return trip.phase === 'berth' ? 'Freight office' : 'Read the chart'
+    const rifle = defence.prompt()
+    if (rifle) return rifle
     const work = repairs.prompt(trip)
     if (work) return work
     if (byHoist()) return !trip.port ? 'Parachute crane · S04' : 'Operate hoist'
     const action = panel.prompt(trip)
     if (action) return action
-    if (trip && !trip.helm && table.aimed(walk))
-      return trip.phase === 'berth' ? 'Freight office' : 'Read the chart'
     if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
   }
   function beforeFrame(time) {
@@ -926,8 +946,10 @@ export function passageControl({
       input.repair = repairs.hands(trip)
       trip.update(time, input)
     }
+    if (!document.hidden && !help.open && !loadingBay.active && !watch.target) defence.consider()
     if (trip.breakage?.stage === 'alert' && page !== 'spill') show('spill')
     if (trip.impact) {
+      if (trip.impact.kind !== 'pirates') defence.clear()
       impactFrame()
       return trip.clock
     }
@@ -1120,7 +1142,9 @@ export function passageControl({
     latestSave,
     hasSession: files.hasSession,
     orbitFloor,
+    defence,
     cancelShot() {
+      defence.lower(true)
       cameraRun.cancel()
       watch.cancel()
     },
@@ -1140,7 +1164,7 @@ export function passageControl({
       return book.open || loadingBay.active || shot.active || trip?.impact || trip?.paused
     },
     get blocked() {
-      return this.cameraBusy || trip?.helm
+      return this.cameraBusy || trip?.helm || defence.raised
     },
     clearInputs() {
       repairs.clear()
@@ -1158,7 +1182,7 @@ export function passageControl({
     beforeFrame,
     refresh,
     renderSight(usingGlasses) {
-      sight(usingGlasses || this.cameraBusy || watch.target ? null : trip, terrain)
+      sight(usingGlasses || this.cameraBusy || watch.target || trip?.raid ? null : trip, terrain)
     },
     standDown,
   }

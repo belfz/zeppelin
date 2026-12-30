@@ -16,8 +16,9 @@ if (output.filter((file) => file.type === 'chunk').length !== 1)
   throw new Error('The offline game must have exactly one script')
 const load = (path) => files.get(path) ?? readFileSync('dist' + path)
 const embedded = (path, type) => 'data:' + type + ';base64,' + load(path).toString('base64')
-// Keep the large binary out of the JS parser and the data URL loader.
+// Keep both models out of the JS parser and the data URL loader.
 const model = gzipSync(load('/aurelia.glb')).toString('base64')
+const rifle = gzipSync(load('/rifle.glb')).toString('base64')
 const page = load('/index.html')
   .toString()
   .replace('</body>', '<!--\n' + load('/astronomy-license.txt') + load('/sky-credits.txt') + '-->\n</body>')
@@ -38,9 +39,10 @@ const page = load('/index.html')
       .replaceAll('/moon.jpg', embedded('/moon.jpg', 'image/jpeg'))
       .replaceAll('/clouds.jpg', embedded('/clouds.jpg', 'image/jpeg'))
       .replaceAll('/alps.jpg', embedded('/alps.jpg', 'image/jpeg'))
-      .replace(/\/audio\/(lookout|siren|engine|wind|frame|relay-on|relay-off|rail|yard|impact-ground|impact-ridge|impact-water|release|canopy|crate)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
+      .replace(/\/audio\/(lookout|rifle|siren|engine|wind|frame|relay-on|relay-off|rail|yard|impact-ground|impact-ridge|impact-water|release|canopy|crate)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
       .replace(/<\/script/gi, '<\\/script')
     return '<script id="model-gzip" type="application/octet-stream">' + model +
+      '</script><script id="rifle-gzip" type="application/octet-stream">' + rifle +
       '</script><script type="module">' + js + '</script>'
   })
 writeFileSync('dist/Aurelia.html', page)

@@ -1,4 +1,5 @@
 import { Vector3, MathUtils } from 'three'
+import { radialBuffers } from './radial.js'
 import { decode, loopBuffer } from './ambience.js'
 
 // Self-contained Web Audio effects, driven by the same world positions as
@@ -70,7 +71,7 @@ export function spatial(source, camera, velocity) {
 
 export function raidSound(ambience) {
   let buffers, voice, bus, compressor, loops, previous, active, lastPass
-  let siren, alarm, roar
+  let siren, alarm, roar, rifle
   const listener = new Vector3(),
     relative = new Vector3()
   function stop() {
@@ -83,7 +84,7 @@ export function raidSound(ambience) {
     alarm = roar = null
     bus = null
   }
-  function play(buffer, gain, pan = 0, rate = 1, frequency = 14000, loop = false) {
+  function play(buffer, gain, pan = 0, rate = 1, frequency = 14000, loop = false, clip) {
     const c = ambience.context
     const source = c.createBufferSource(),
       level = c.createGain()
@@ -96,12 +97,22 @@ export function raidSound(ambience) {
     side.pan.value = pan
     filter.frequency.value = frequency
     source.connect(filter).connect(side).connect(level).connect(bus)
-    source.start()
+    if (clip) source.start(0, ...clip)
+    else source.start()
     if (loop) {
       const node = { source, level, side, filter }
       loops.push(node)
       return node
     }
+  }
+  // The sound reel contains isolated takes. Trigger the bolt
+  // from the same clock as the hand, never from a wall-clock timeout.
+  function cue(reel, at, length, gain, pan, rate = 1) {
+    const current = bus
+    reel.then((b) => {
+      if (b && current === bus && ambience.audible)
+        play(b, gain, pan, rate, 14000, false, [at, length])
+    })
   }
   function update(r, camera, flight, walk, dt) {
     const c = ambience.context
@@ -122,6 +133,12 @@ export function raidSound(ambience) {
       compressor.attack.value = 0.002
       bus.connect(compressor).connect(ambience.master)
       for (const p of r.planes) play(buffers.engine, 0, 0, 1, 1200, true)
+      // Through an open casement the propeller beat separates from the
+      // sharper cylinder pulses. Reuse the game's baked radial samples.
+      if (r.rifle) {
+        const { exhaust } = (ambience.radial ??= radialBuffers(c))
+        for (const p of r.planes) loops[p.id].exhaust = play(exhaust, 0, 0, 1, 2400, true)
+      }
       const current = bus
       // Only decode the warning tracks on the first audible raid. A retry or
       // exit during decoding must never start a second motor on the new bus.
@@ -131,10 +148,13 @@ export function raidSound(ambience) {
       siren.then((b) => {
         if (b && bus === current && r.state === 'attack') alarm = play(b, 0, 0, 1, 3300, true)
       })
-      voice ??= decode(c, '/audio/lookout.mp3').catch(() => null)
-      voice.then((b) => {
-        if (b && bus === current && r.elapsed < 5) play(b, 0.87)
-      })
+      if (r.rifle) rifle ??= decode(c, '/audio/rifle.mp3').catch(() => null)
+      else {
+        voice ??= decode(c, '/audio/lookout.mp3').catch(() => null)
+        voice.then((b) => {
+          if (b && bus === current && r.elapsed < 5) play(b, 0.87)
+        })
+      }
       previous = camera.position.clone()
       lastPass = now
     }
@@ -144,12 +164,14 @@ export function raidSound(ambience) {
     bus.gain.setTargetAtTime(1, now, 0.03)
     const windowRow = walk.active && (Math.abs(walk.y) > 9 || walk.x >= 162)
     const outside = flight.active ? MathUtils.smoothstep(flight.lift, 0.05, 0.6) : walk.active ? 0 : 1
-    const open = windowRow ? 0.55 : outside
+    const open = r.rifle && walk.active && walk.onBridge ? 0.89 : windowRow ? 0.55 : outside
     if (alarm) {
       const running = r.state === 'attack'
       const range = 1 / (1 + camera.position.length() / 220)
       const level = walk.active ? 0.55 : 0.38 * range
-      const duck = 0.52 + 0.48 * MathUtils.smoothstep(r.elapsed, 1.4, 2.4)
+      const duck = r.rifle
+        ? 0.78
+        : 0.52 + 0.48 * MathUtils.smoothstep(r.elapsed, 1.4, 2.4)
       const gain = running ? level * duck * (1 + r.warning * 0.19) : 0
       alarm.level.gain.setTargetAtTime(gain, now, running ? 0.12 : 0.36)
       alarm.filter.frequency.setTargetAtTime(walk.active ? 3300 : 650 + 2350 * range, now, 0.1)
@@ -164,16 +186,33 @@ export function raidSound(ambience) {
       const m = spatial(p.position, camera, relative.subVectors(p.velocity, listener))
       const node = loops[p.id]
       const power = 1 / (1 + (m.distance / 48) ** 1.55)
-      const level = p.hp && r.state === 'attack' ? (0.19 + 0.31 * open) * power : 0
+      const level = p.hp && r.state === 'attack' ? (0.19 + (r.rifle ? 0.62 : 0.31) * open) * power : 0
       node.level.gain.setTargetAtTime(level, now, 0.045)
       node.filter.frequency.setTargetAtTime(480 + 4000 * open + power * 1300, now, 0.055)
       node.side.pan.setTargetAtTime(m.pan, now, 0.034)
-      node.source.playbackRate.setTargetAtTime((1.11 + 0.045 * p.id) * m.doppler, now, 0.06)
+      const speed = (1.11 + 0.045 * p.id) * m.doppler
+      node.source.playbackRate.setTargetAtTime(speed, now, 0.06)
+      if (node.exhaust) {
+        const motor = node.exhaust
+        motor.level.gain.setTargetAtTime(level * 0.76, now, 0.04)
+        motor.side.pan.setTargetAtTime(m.pan, now, 0.03)
+        motor.source.playbackRate.setTargetAtTime(speed * 0.86, now, 0.06)
+        motor.filter.frequency.setTargetAtTime(380 + 3800 * open * power, now, 0.08)
+      }
       return m
     })
     for (const e of r.events) {
       const m = mix[e.id]
       const pitch = 0.87 + Math.random() * 0.25
+      if (r.rifle) {
+        if (e.type === 'rifle') {
+          cue(rifle, 0, 0.94, 1.18, 0.05, pitch * 0.93)
+          play(buffers.thud, 0.5, 0, 0.84 * pitch)
+        }
+        if (e.type === 'raise') cue(rifle, 1.02, 0.66, 0.42, 0.1, 0.8)
+        if (e.type === 'unlock') cue(rifle, 1.03, 0.64, 0.76, 0.23, pitch)
+        if (e.type === 'close') cue(rifle, 1.81, 0.6, 0.57, 0.16, pitch)
+      }
       if (e.type === 'gun') play(buffers.gun, 0.52, r.round % 2 ? -0.4 : 0.4, pitch)
       if (e.type === 'friendly') play(buffers.thud, 0.48, spatial(e.at, camera, listener).pan, 0.78 * pitch)
       if (e.type === 'hit') play(buffers.thud, 0.23, 0, 2.1 * pitch)

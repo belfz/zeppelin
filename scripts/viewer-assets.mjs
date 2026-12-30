@@ -48,7 +48,7 @@ function classify(node, mat) {
   if (/^(Diesel |Navigation gondola|Mooring gear|Running light mount)/.test(name))
     return flight('Engine cars and moorings')
   if (/stabilizer$|^(Upper|Lower) rudder$/.test(name)) return flight('Tail fins', 'skin')
-  if (name === 'Control car and keel ladder') return flight('Control car', 'joined')
+  if (name === 'Control car and keel ladder' || e.casementAxis) return flight('Control car', 'joined')
   if (
     /^(Helm (consoles|rudder wheel|elevator wheel|telegraph lever|navigation chart)|CONTROL CAR)/.test(
       name,

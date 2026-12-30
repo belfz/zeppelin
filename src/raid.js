@@ -38,6 +38,7 @@ function raider(id, side, random) {
     turn,
     outbound,
     hp: pirateHealth,
+    maxHp: pirateHealth,
     position: new V(),
     velocity: new V(),
     heading: new V(),
@@ -157,19 +158,16 @@ export function forward(f, out) {
     : out.applyEuler(rotation.set(-f.bank, -f.yaw, -f.pitch))
 }
 
-export class Raid {
-  constructor(nav, seed) {
+// Both the Lark and the bridge rifle fight the same kind of raid. The
+// attack path, weapon, and damage per burst belong to the encounter.
+export class Engagement {
+  constructor(nav, seed, side, planes) {
     this.nav = nav
     this.seed = seed >>> 0
-    let state = this.seed
-    const random = () => {
-      state = (Math.imul(1664525, state) + 1013904223) >>> 0
-      return state / 4294967296
-    }
-    const count = 3 + Math.floor(random() * 3)
-    this.side = random() < 0.5 ? 1 : -1
-    this.planes = Array.from({ length: count }, (_, i) => raider(i, this.side * (i % 2 ? -1 : 1), random))
-    this.remaining = count
+    this.side = side
+    this.planes = planes
+    this.incomingDamage = 0.166
+    this.remaining = planes.length
     this.health = 100
     this.state = 'attack'
     this.elapsed = this.accumulator = this.ending = this.next = this.hit = this.danger = 0
@@ -177,11 +175,88 @@ export class Raid {
     this.shot = { gun: new V(), end: new V(), ray: new V() }
     this.events = []
     this.tracers = []
-    this.guns = nav.scout.muzzles.map((p) => new V(...p))
-    for (const p of this.planes) fly(p, 0, {})
   }
   event(type, at, id) {
     this.events.push({ type, at, id })
+  }
+  trace(from, to, friendly, hull = false) {
+    this.tracers.push({ from: from.clone(), to: to.clone(), age: 0, friendly, hull })
+  }
+  damage(friendly) {
+    if (friendly) this.friendlyHits++
+    else this.hits++
+    this.health = Math.max(0, 100 - this.hits * this.incomingDamage - this.friendlyHits * 0.85)
+    const warning = this.health <= 20 ? 2 : this.health <= 65 ? 1 : 0
+    if (warning !== this.warning) {
+      this.warning = warning
+      this.event('warning')
+    }
+    if (!this.health) {
+      this.state = 'burning'
+      this.event('fire')
+    }
+  }
+  strike(p) {
+    this.hit = p.hit = 0.12
+    this.event('hit', p.position.clone(), p.id)
+    if (--p.hp) return
+    this.hit = 0.38
+    this.event('kill', p.position.clone(), p.id)
+    if (--this.remaining === 0) this.state = 'won'
+  }
+  incoming(p, attack, f) {
+    const ship = attack === 'raid'
+    const aim = p.aim
+    if (ship) aim.set(p.position.x * 0.48 - 45, -8 + 5 * Math.sin(this.elapsed * 11), 0)
+    else
+      aim
+        .copy(f.position)
+        .addScaledVector(f.track, -4)
+        .addScalar(3 * Math.cos(this.elapsed * 5))
+    offset.subVectors(aim, p.position)
+    const length = offset.length()
+    const range = clearRange(this.nav, p.position, offset.normalize(), length)
+    if (!ship && range < length) return
+    aim.copy(p.position).addScaledVector(offset, range)
+    this.trace(p.position, aim, false, ship)
+    this.event(attack, aim.clone(), p.id)
+    if (!ship) {
+      this.danger = 0.4
+      return
+    }
+    this.damage(false)
+  }
+  advanceEffects() {
+    this.elapsed += tick
+    this.hit = Math.max(0, this.hit - tick)
+    this.danger = Math.max(0, this.danger - tick)
+    for (let i = this.tracers.length - 1; i >= 0; i--) {
+      if ((this.tracers[i].age += tick) > 0.17) this.tracers.splice(i, 1)
+    }
+    for (const p of this.planes) {
+      if (!p.hp && p.fall < 3) {
+        p.fall += tick
+        p.velocity.y -= 24 * tick
+        p.position.addScaledVector(p.velocity, tick)
+        p.bank += tick * 4
+      }
+    }
+  }
+}
+
+export class Raid extends Engagement {
+  constructor(nav, seed) {
+    let state = seed >>> 0
+    const random = () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0
+      return state / 4294967296
+    }
+    const count = 3 + Math.floor(random() * 3)
+    const side = random() < 0.5 ? 1 : -1
+    const planes = Array.from({ length: count }, (_, i) => raider(i, side * (i % 2 ? -1 : 1), random))
+    super(nav, seed, side, planes)
+    this.guns = nav.scout.muzzles.map((p) => new V(...p))
+    for (const p of this.planes) fly(p, 0, {})
   }
   target(f, aim, assist = true) {
     let best,
@@ -238,9 +313,6 @@ export class Raid {
     f.pullTime = f.rollTime = f.rudderRate = f.pitchRate = f.trimRate = 0
     f.deflect(dt, f.bankRate * 0.6, climb, turn * 0.5)
   }
-  trace(from, to, friendly, hull = false) {
-    this.tracers.push({ from: from.clone(), to: to.clone(), age: 0, friendly, hull })
-  }
   // Preview and fire use the same muzzle and ray. A target hidden by the
   // hull, even just from the firing wing, cannot intercept the round.
   sight(f) {
@@ -264,20 +336,6 @@ export class Raid {
     this.shot.target = this.shot.hull ? null : p
     return this.shot
   }
-  damage(friendly) {
-    if (friendly) this.friendlyHits++
-    else this.hits++
-    this.health = Math.max(0, 100 - this.hits * 0.166 - this.friendlyHits * 0.85)
-    const warning = this.health <= 20 ? 2 : this.health <= 65 ? 1 : 0
-    if (warning !== this.warning) {
-      this.warning = warning
-      this.event('warning')
-    }
-    if (!this.health) {
-      this.state = 'burning'
-      this.event('fire')
-    }
-  }
   fire(f) {
     const { gun, end, hull, target: p } = this.sight(f)
     this.round++
@@ -288,28 +346,10 @@ export class Raid {
       this.damage(true)
     }
     if (!p) return
-    this.hit = p.hit = 0.12
-    this.event('hit', p.position.clone(), p.id)
-    if (--p.hp) return
-    this.hit = 0.38
-    this.event('kill', p.position.clone(), p.id)
-    if (--this.remaining === 0) this.state = 'won'
+    this.strike(p)
   }
   step(f, fire) {
-    this.elapsed += tick
-    this.hit = Math.max(0, this.hit - tick)
-    this.danger = Math.max(0, this.danger - tick)
-    for (let i = this.tracers.length - 1; i >= 0; i--) {
-      if ((this.tracers[i].age += tick) > 0.17) this.tracers.splice(i, 1)
-    }
-    for (const p of this.planes) {
-      if (!p.hp && p.fall < 3) {
-        p.fall += tick
-        p.velocity.y -= 24 * tick
-        p.position.addScaledVector(p.velocity, tick)
-        p.bank += tick * 4
-      }
-    }
+    this.advanceEffects()
     if (this.state !== 'attack') {
       if (this.state === 'burning') for (const p of this.planes) if (p.hp) fly(p, this.elapsed, f)
       this.ending += tick
@@ -329,26 +369,7 @@ export class Raid {
       const attack = fly(p, this.elapsed, f)
       if (!attack || this.elapsed < p.next) continue
       p.next = this.elapsed + 0.145 + 0.024 * Math.sin(this.elapsed * 16)
-      const ship = attack === 'raid'
-      const aim = p.aim
-      if (ship) aim.set(p.position.x * 0.48 - 45, -8 + 5 * Math.sin(this.elapsed * 11), 0)
-      else
-        aim
-          .copy(f.position)
-          .addScaledVector(f.track, -4)
-          .addScalar(3 * Math.cos(this.elapsed * 5))
-      offset.subVectors(aim, p.position)
-      const length = offset.length()
-      const range = clearRange(this.nav, p.position, offset.normalize(), length)
-      if (!ship && range < length) continue
-      aim.copy(p.position).addScaledVector(offset, range)
-      this.trace(p.position, aim, false, ship)
-      this.event(attack, aim.clone(), p.id)
-      if (!ship) {
-        this.danger = 0.4
-        continue
-      }
-      this.damage(false)
+      this.incoming(p, attack, f)
       if (!this.health) return
     }
   }

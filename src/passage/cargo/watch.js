@@ -1,4 +1,5 @@
 import { canStand } from '../../walk.js'
+import { flightAlert } from '../alerts.js'
 import {
   crateFace,
   brokenCase,
@@ -20,13 +21,12 @@ const symbol = `<svg viewBox="0 0 56 48" aria-hidden="true" fill="none" stroke="
 </svg>`
 
 export function crashSheet() {
-  return `<section class="crate-alarm">
-    <div class="overline"><i></i> Flight paused</div>
-    ${symbol}
-    <h2>Cargo hold</h2>
-    <p>You hear a crash in the cargo bay. You’d better go check it out.</p>
-    <button class="gold" data-action="close" autofocus>Resume flight</button>
-  </section>`
+  return flightAlert(
+    'crate',
+    symbol,
+    'Cargo hold',
+    'You hear a crash in the cargo bay. You’d better go check it out.',
+  )
 }
 
 const actions = {

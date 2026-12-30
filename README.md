@@ -38,6 +38,10 @@ While steering, **1** moves the camera outside and **3** returns to the wheel. *
 
 If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
 
+An incoming pirate attack pauses the flight and lists your available defenses. Choose **Resume flight** to start the encounter. Watch the **red skulls** on the overhead map. The bow points up.
+
+From the helm, press **E** and step left or right to an open side window. Press **E** to raise the [captain’s rifle](docs/raid/rifle.md). Hold the **right mouse button** for 1.6× zoom and longer reach. **Left-click** once per shot. Press **E** to lower the rifle. While facing out, hold **S** to back across the cabin. [Try a save five seconds before a raid](docs/raid/starboard.json).
+
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
@@ -68,7 +72,7 @@ To see the [northern lights](docs/aurora/README.md), set **Aurora chance per nig
 
 **Fly the Lark** from **Interior → Scout bay**. Face the hanging biplane and press **E** or tap the prompt. After release, use **↑** to dive, **↓** to climb and **A/D** to bank. Hold **A** or **D** for a full roll. Let go a little early. Pitch and roll carry through release, then the wings ease upright and the nose settles more slowly. **Q/E** yaw left/right with wings level. Hold a climb or dive to loop, then add **A/D** for a barrel roll. The Lark cruises at 167 km/h. Hold **W** to reach 286 km/h or **S** to brake. The artificial horizon shows pitch and bank against fixed amber wings. **C** starts a timed course. **R** flies a return circuit. When the brake cue appears, hold **S** through capture. See the [flight guide and hangar study](docs/scout/README.md).
 
-**Defend Aurelia** with **Help (?) → Random event → Pirate attack**, or start from the pause menu in free flight. Watch the windows, then head to Scout bay and press **E**. Hold **Space** to fire after release. Hold **X** for optional pursuit assistance. Touch pilots can hold **Fire** and **Track**. The siren and rotating red beacons run until the attack ends. See the [raid guide, screenshots and stereo recordings](docs/raid/README.md).
+**Defend Aurelia in Sandbox** with **Help (?) → Random event → Pirate attack**, or start from the pause menu in free flight. Watch the windows, then head to Scout bay and press **E**. Hold **Space** to fire after release. Hold **X** for optional pursuit assistance. Touch pilots can hold **Fire** and **Track**. The siren and rotating red beacons run until the attack ends. See the [raid guide, screenshots and stereo recordings](docs/raid/README.md).
 
 For a passenger tour, select **Promenade** from the location menu. Walk aft past the bookcase and tea service to the writing desks under the Atlantic mural. Cross behind the cabin block to the sideboard, then follow the six dining tables forward. Both window rails and the inner aisles remain accessible.
 
@@ -149,8 +153,9 @@ In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Liste
 - `node scripts/bathroom-review.mjs` checks the latches, measures mirror cost and compares the four bathrooms with their lights on and off at night.
 - `npm run test:viewer` checks the hosted defaults, phone controls, tour, transfer and cold request budget after a build. See the [release checklist and physical test protocol](docs/viewer/release/README.md).
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
+- `node scripts/defence-review.mjs` plays both [rifle encounters](docs/raid/rifle.md#verification) and exercises defeat, retry and recovery. After a build, `node scripts/defence-offline.mjs` checks live input and sound over HTTP and in the offline HTML.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
-- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scene, three GLBs and navigation file. Run `npm run test:models` to compare viewing assets against the full geometry.
+- For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scenes, four GLBs and navigation file. Use `bash scripts/rifle.sh` for the rifle and gloves alone. Run `npm run test:models` to compare viewing assets against the full geometry.
 
 ## References and design choices
 

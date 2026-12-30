@@ -6,6 +6,19 @@ import { clamp, deg, mix, ramp, vector } from './route.js'
 export function impactCamera(film) {
   const { hit, start, watch, kind, arm } = film
   const camera = new PerspectiveCamera(40, 1, 0.28, 75000)
+  if (kind === 'pirates') {
+    // The fire runs forward from frame 167. Follow it along the hull.
+    return {
+      camera,
+      update() {
+        const u = ramp(0, film.duration, film.time)
+        camera.aspect = innerWidth / innerHeight
+        camera.position.set(123 - 92 * u, 22 + 48 * u, Math.max(221, 280 / camera.aspect))
+        camera.lookAt(12 - 12 * u, 14 * u, 0)
+        camera.updateProjectionMatrix()
+      },
+    }
+  }
   const surface = watch.surface
   const f = vector(start.heading),
     side = { s: -f.t, t: f.s }

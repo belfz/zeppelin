@@ -1,5 +1,9 @@
 # Defending Aurelia
 
+In a **freight voyage**, [defend the pilots’ cabin with the starting rifle](rifle.md). The [example save](starboard.json) puts you at the wheel just before the alarm.
+
+## Sandbox raids with the Lark
+
 Choose **Help (?) → Random event → Pirate attack**. From the exterior, the event takes you to the starboard windows. In the interior you keep your current position. In free flight, open **Pause** and choose **Random event · Pirate attack**. Finish or quit practice and cancel return assist first. Launch, recovery and docked inspection block new raids.
 
 ## The first pass

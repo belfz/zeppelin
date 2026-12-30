@@ -6,7 +6,7 @@ import { impactArt } from './impact-art.js'
 import { impactAudio } from './impact-audio.js'
 import './incident.css'
 
-const titles = { ridge: 'Mountain strike', water: 'Water impact', ground: 'Ground strike' }
+const titles = { pirates: 'Aurelia lost', ridge: 'Mountain strike', water: 'Water impact', ground: 'Ground strike' }
 
 export function impactSheet(run, last) {
   const { kind, hit, ground } = run.impact
@@ -35,10 +35,11 @@ export function impactSheet(run, last) {
       ${
         pause
           ? button('skip', 'Skip sequence') + button('close', 'Resume', 'gold')
-          : (freight ? '' : button('viewer', 'Main Menu')) +
+          : (kind === 'pirates' ? button('retry-raid', 'Retry raid', 'gold') : '') +
+            (freight ? '' : button('viewer', 'Main Menu')) +
             (last ? button('last-save', 'Load last save') : '') +
             (freight
-              ? button('recover', 'Recover at port', 'gold')
+              ? button('recover', 'Recover at port', kind === 'pirates' ? '' : 'gold')
               : button('restart', 'Restart', 'gold'))
       }
     </div>`
@@ -64,7 +65,7 @@ export function incident({ ambience, controls, touch, skip }) {
     band.querySelector('small').textContent = titles[kind]
     band.querySelector('strong').textContent = hit.part + ' · ' + kmh(film.ground.speed) + ' km/h'
     lens = impactCamera(film)
-    if (!reduced.matches) {
+    if (!reduced.matches && kind !== 'pirates') {
       fx = impactArt(film, terrain)
       sound = impactAudio(film, ambience)
     }
