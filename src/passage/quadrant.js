@@ -53,7 +53,7 @@ export function quadrant(panel, command) {
         <div class="heading">${compass()}<div class="bearings"><small>HDG <b data-value="heading"></b></small>
           <small>TRK <b data-value="track"></b></small><small>BRG <b data-value="course"></b></small></div></div>
         ${lever('starboard', '›', 'D', 'Turn to starboard')}</div>
-      <div class="detents"><button data-order="heading"><kbd>H</kbd><span data-value="holdHeading"></span></button>
+      <div class="detents"><button data-order="heading" aria-keyshortcuts="Shift+H"><kbd>Shift+H</kbd><span data-value="holdHeading"></span></button>
         <button data-order="plot" title="Set a fixed heading corrected for wind at the selected engine order">
         <kbd>C</kbd><span data-value="plot"></span></button></div>
     </div>

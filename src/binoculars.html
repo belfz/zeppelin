@@ -1,0 +1,38 @@
+<svg viewBox="0 0 1550 1000" focusable="false">
+  <defs>
+    <radialGradient id="glass-left" gradientUnits="userSpaceOnUse" cx="487" cy="500" r="480">
+      <stop offset="0" stop-color="#f8eab1" stop-opacity="0" />
+      <stop offset=".68" stop-color="#2e555d" stop-opacity="0" />
+      <stop offset=".84" stop-color="#082322" stop-opacity=".08" />
+      <stop offset=".94" stop-color="#060f13" stop-opacity=".28" />
+      <stop offset=".986" stop-color="#060f13" stop-opacity=".65" />
+      <stop offset="1" stop-color="#030609" stop-opacity=".99" />
+    </radialGradient>
+    <linearGradient id="lens-edge" x2=".28" y2="1">
+      <stop stop-color="#d5cdaf" stop-opacity=".42" />
+      <stop offset=".45" stop-color="#7a969e" stop-opacity=".14" />
+      <stop offset=".71" stop-color="#233740" />
+      <stop offset="1" stop-color="#cfad69" stop-opacity=".23" />
+    </linearGradient>
+    <path id="barrels" d="M775 116a480 480 0 1 0 0 768a480 480 0 1 0 0-768Z" />
+    <path
+      id="stadia"
+      d="M625 500h126m48 0h126M625 488v24M655 494v12M685 490v20M715 494v12M745 494v12M805 494v12M835 494v12M865 490v20M895 494v12M925 488v24M775 479v14m0 14v14m-7-21h14"
+    />
+    <rect id="left-glass" width="775" height="1000" fill="url(#glass-left)" />
+  </defs>
+  <use href="#left-glass" />
+  <use href="#left-glass" transform="translate(1550 0) scale(-1 1)" />
+  <path
+    fill="#030609"
+    fill-rule="evenodd"
+    d="M-4000-4000h9550v9000h-9550Z M775 116a480 480 0 1 0 0 768a480 480 0 1 0 0-768Z"
+  />
+  <use href="#barrels" stroke="url(#lens-edge)" stroke-width="2.5" fill="none" />
+  <g stroke-linecap="round">
+    <use href="#stadia" stroke="#fff4cc" stroke-opacity=".44" stroke-width="3.3" />
+    <use href="#stadia" stroke="#0a1217" stroke-opacity=".91" stroke-width="1.7" />
+  </g>
+</svg>
+<div class="field-bearing"><small>7×</small><b></b><small>TRUE</small></div>
+<span class="lower-glass"><kbd>B</kbd> Lower</span>

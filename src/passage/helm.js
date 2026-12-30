@@ -65,7 +65,7 @@ export const axes = {
 }
 export const orders = {
   KeyC: 'plot',
-  KeyH: 'heading',
+  KeyH: 'heading', // Shift+H. The passage controller consumes plain H first.
   KeyJ: 'altitude',
   KeyX: 'stop',
   KeyV: 'cruise',

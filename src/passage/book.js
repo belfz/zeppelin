@@ -44,7 +44,7 @@ export function chartPage(trip) {
     <div class="foot">${button('close', 'Fold chart')}
       ${button('find-board', 'Forward service &nbsp; I')}
       ${button('plot', 'Set heading &nbsp; C', 'gold')}
-      ${button('bridge', 'Take the helm &nbsp; B', 'gold')}</div>`
+      ${button('bridge', 'Take the helm &nbsp; H', 'gold')}</div>`
 }
 export function chartReadings(book, trip, nav = trip.fix, touch = false) {
   const fix = book.querySelector('#chart-fix')
@@ -56,7 +56,7 @@ export function chartReadings(book, trip, nav = trip.fix, touch = false) {
   const [title, detail] = chartWatch(trip, nav)
   const alert = contactTime(trip.warning)
   print(status.firstChild, alert || title)
-  const climb = touch ? 'Take the helm · Hold + to climb' : 'B to take the helm · ↑ to climb'
+  const climb = touch ? 'Take the helm · Hold + to climb' : 'H to take the helm · ↑ to climb'
   print(status.lastChild, alert ? climb : detail)
   status.classList.toggle('danger', !!alert)
   const fault = !trip.ship.gyro && trip.phase === 'cruise'
@@ -97,7 +97,7 @@ function contactTime(hazard) {
 
 export function terrainWarning(trip, touch = false) {
   if (!trip.warning) return ''
-  const action = trip.helm ? (touch ? 'Climb +' : 'Climb ↑') : touch ? 'Return to helm' : 'Helm B'
+  const action = trip.helm ? (touch ? 'Climb +' : 'Climb ↑') : touch ? 'Return to helm' : 'Helm H'
   return contactTime(trip.warning) + ' · ' + action
 }
 
@@ -171,9 +171,10 @@ export function pausePage(trip) {
         ? ''
         : `${voyageOptions(trip)}
       <div class="hints"><p><b>W S</b> Power · <b>A D</b> Steer · <b>↑ ↓</b> Altitude<br>
-      <b>H</b> Heading hold · <b>J</b> Altitude hold<br>
+      <b>Shift+H</b> Heading hold · <b>J</b> Altitude hold<br>
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction</p>
-      <p><b>E</b> Leave or take helm · <b>B</b> Bridge<br>
+      <p><b>E</b> Leave or take helm · <b>H</b> Bridge<br>
+      <b>B</b> Binoculars in first person<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
       <b>T</b> Chart · <b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
       ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`

@@ -113,7 +113,7 @@ await review(
       await press('e')
       assert.ok(!(await active()).lashed)
       await shot('aisle')
-      await press('b')
+      await press('h')
       assert.equal((await active()).stage, 'raised')
     }
     await travel('P03')
@@ -173,7 +173,14 @@ await review(
       }
     }
     if (touch) await load('bridge')
-    else await press('b')
+    else {
+      for (const key of ['b', 'Shift+h']) {
+        await press(key)
+        assert.ok(await page.isVisible('#loading-desk'))
+        assert.ok(await page.isHidden('#binoculars'))
+      }
+      await press('h')
+    }
     await shot('helmed')
     assert.ok(await page.evaluate(() => lounge.passage.trip.helm))
     await press('k')

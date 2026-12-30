@@ -74,7 +74,7 @@ export function serviceStation({ world, walk, touch, parent, audio, report, rele
         report(
           touch
             ? 'Power restored · Tap Helm to set the holds'
-            : 'Power restored · B for helm · C to steer · J to hold altitude',
+            : 'Power restored · H for helm · C to steer · J to hold altitude',
           7,
         )
       }

@@ -1,3 +1,4 @@
+import { binoculars } from './binoculars.js'
 import { inspectionPoints } from './inspection-points.js'
 import { titleScreen, titleFrame } from './title.js'
 import { passageControl } from './passage/controller.js'
@@ -94,6 +95,7 @@ async function start() {
   const controls = shipOrbit(camera, canvas)
   const world = await makeWorld(renderer, $('progress'))
   const walk = new Walk(world.nav, canvas, joystick, updateTips)
+  const glasses = binoculars(camera, walk, touch)
   inspectionControls(world.access, walk)
   const sound = $('#sound')
   const volume = $('#volume')
@@ -128,8 +130,12 @@ async function start() {
     setMode('interior', null)
   })
   const { flight } = scout
+  function firstPerson() {
+    return walk.active && !walk.climb && !flight.active && !encounter.lost && !passage.cameraBusy &&
+      list.hidden && $('#voyage').hidden && !help.open
+  }
   function available() {
-    return !passage.blocked && !encounter.lost && walk.active && !walk.climb && list.hidden && $('#voyage').hidden && !help.open
+    return firstPerson() && !passage.trip?.helm
   }
   function jump() {
     if (available()) walk.jump()
@@ -276,6 +282,7 @@ async function start() {
     return world.nav.access.field && outboard(walk.level)
   }
   function setView(next, stop = onField() ? null : passage?.trip ? pilots : 'Scout bay', look = true) {
+    glasses.clear()
     passage?.cancelShot()
     passage?.clearInputs()
     const driving = passage?.trip?.helm
@@ -313,6 +320,7 @@ async function start() {
     updateTips()
   }
   function updateTips() {
+    if (!walk.looking) glasses.releaseCursor()
     canvas.classList.toggle('walking', walk.active)
     let tips
     if (!walk.active) {
@@ -427,6 +435,11 @@ async function start() {
     if (passage.keydown(e)) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
+    if (e.code === 'KeyB') {
+      if (!e.repeat && firstPerson() && !e.target.closest?.('input, textarea, select, [contenteditable]'))
+        ambience.fieldGlasses(glasses.toggle())
+      return
+    }
     if (e.code === 'Space') {
       if (!walk.active || !list.hidden) return
       if (!walk.looking && e.target.closest('button, input, select, summary')) return
@@ -548,6 +561,9 @@ async function start() {
       centerShip()
       if (mode === 'cutaway') updatePins()
     }
+    // Project the mast marker through the same optics as the terrain.
+    if (firstPerson()) glasses.update(dt, sky)
+    else glasses.clear()
     const frameCamera = passage.target() ?? camera
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)

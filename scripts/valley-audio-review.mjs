@@ -111,7 +111,7 @@ await review('valley-audio', async (page, out, errors) => {
   await page.waitForTimeout(1100)
   assert.equal(await page.evaluate(() => lounge.sounds.rail.length), 1)
   await flyTo(245000)
-  await press('b')
+  await press('h')
   await record()
   await page.waitForFunction(() => lounge.sounds.rail.length === 2, null, { timeout: 14500 })
   await page.waitForTimeout(4600)
