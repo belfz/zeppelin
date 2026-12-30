@@ -494,7 +494,7 @@ export function passageControl({
     if (action === 'plot') report('Wind correction set · Heading hold engaged')
   }
 
-  function cancel() {
+  function cancel(key) {
     if (page === 'wreck') return
     if (page === 'files' || page === 'load') return files.back()
     if (page === 'assist' || page === 'boreas') return show('dispatch')
@@ -504,7 +504,7 @@ export function passageControl({
     if (page === 'practice') return show(trip ? 'pause' : null)
     const recapture = page === 'pause' && resumeLook
     fold()
-    if (recapture) walk.lookAround()
+    if (recapture) walk.lookAround({ afterEscape: key === 'Escape' })
   }
   book.oncancel = (e) => {
     e.preventDefault()
@@ -663,7 +663,7 @@ export function passageControl({
       if (!book.open && !$('#list').hidden) return false
       event.preventDefault()
       if (!event.repeat) {
-        if (book.open) cancel()
+        if (book.open) cancel(code)
         else show('pause')
       }
       return true
