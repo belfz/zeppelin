@@ -31,6 +31,26 @@ export function chosenCase(r, candidates) {
   return candidates[Math.floor(sample(r.skySeed, r.serial, 9) * candidates.length)]
 }
 
+const stowedCase = (f) => f.location === 'secured' && f.bay && wooden(f)
+
+// Help can bring the incident forward or start it on a quiet flight.
+// The same single repair stays with the order until unloading.
+export function breakReason(r) {
+  if (r?.kind !== 'freight' || r.job?.departed == null) return 'Undock first'
+  if (r.breakage?.stage === 'patched') return 'Already repaired'
+  if (split(r)) return 'Repair in progress'
+  if (r.phase !== 'cruise' || r.impact) return 'Wait for cruise'
+  if (r.airCrane || r.freight.some((f) => f.location === 'hook' || f.location === 'falling'))
+    return 'Finish the lift first'
+  return r.freight.some(stowedCase) ? '' : 'No wooden crates aboard'
+}
+
+export function breakCrate(r) {
+  if (breakReason(r)) return false
+  spill(r, { manual: true })
+  return true
+}
+
 export function checkLoad(r) {
   const b = r.breakage
   if (b?.stage !== 'armed' || r.clock.utcMs < b.due || r.phase !== 'cruise') return
@@ -56,13 +76,17 @@ export function checkLoad(r) {
   // Wait for the new leg to settle. Its lead-in starts before the marker.
   const fix = r.fix
   if (fix.regional && ((fix.next && fix.legRange < 16000) || Math.abs(fix.turn) > 10)) return
-  const candidates = r.freight.filter((f) => f.location === 'secured' && f.bay && wooden(f))
+  spill(r, b)
+}
+
+function spill(r, incident) {
+  const candidates = r.freight.filter(stowedCase)
   if (!candidates.length) {
     r.breakage = null
     return
   }
   const item = chosenCase(r, candidates)
-  Object.assign(b, { stage: 'alert', id: item.id, face: aisleFace(item), at: r.steps, work: 0 })
+  r.breakage = { ...incident, stage: 'alert', id: item.id, face: aisleFace(item), at: r.steps, work: 0 }
   r.pause(true)
 }
 

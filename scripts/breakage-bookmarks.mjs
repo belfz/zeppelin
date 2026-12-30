@@ -23,6 +23,7 @@ function bookmark(label, r, pose) {
 }
 const helm = ahead(outbound(), 5)
 bookmark('helm', helm)
+bookmark('manual', outbound({ skySeed: 1 }))
 bookmark('fuse', pair())
 bookmark('walking', helm, { x: 112.4, y: -0.74, yaw: 1.55, pitch: -0.025 })
 const r = spill(outbound())

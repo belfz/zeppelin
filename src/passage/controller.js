@@ -1,4 +1,4 @@
-import { acknowledgeCrash, split } from './breakage.js'
+import { acknowledgeCrash, breakCrate, breakReason, split } from './breakage.js'
 import { cargoWatch, crashSheet } from './cargo/watch.js'
 import { dockCamera } from './camera.js'
 import { outboard } from './apron.js'
@@ -191,7 +191,8 @@ export function passageControl({
   const market = $('#to-market')
   const routeCard = $('#route-card')
   const quay = $('#quay')
-  const help = $('dialog')
+  const help = $('#guide')
+  const trigger = $('#break-crate')
   let paceUntil = 0
   let resumeLook = false
   let interruptedChart = false
@@ -203,6 +204,17 @@ export function passageControl({
   help.addEventListener('close', () => {
     if (!page) pauseClock(false)
   })
+  $('#help').addEventListener('click', () => {
+    if (trip?.kind !== 'freight') return
+    const reason = breakReason(trip)
+    trigger.disabled = !!reason
+    $('#crate-hint').textContent = reason || 'Test event'
+  })
+  trigger.onclick = () => {
+    if (!help.open || !breakCrate(trip)) return
+    help.close()
+    show('spill')
+  }
 
   function release() {
     repairs.clear()
@@ -218,9 +230,20 @@ export function passageControl({
   function pauseClock(value) {
     if (!trip) return
     if (trip.paused !== value) trip.pause(value)
+    silence(value)
+  }
+  function silence(value) {
     if (!!ambience.silenced === value) return
     ambience.silenced = value
-    ambience.sync()
+    return ambience.sync()
+  }
+  async function playCrash(current) {
+    // Help suspends the audio context. Wake it without advancing the clock.
+    if (ambience.silenced) await silence(false)
+    if (trip !== current || page !== 'spill') return
+    repairs.crash(() => {
+      if (trip === current && page === 'spill') pauseClock(true)
+    })
   }
   function fold() {
     page = null
@@ -249,12 +272,9 @@ export function passageControl({
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
     page = next
     if (next === 'spill') {
-      // The fixed step has already frozen the ship. Fade the master bus
+      // The incident has already frozen the ship. Fade the master bus
       // only once the crash finishes, unless the captain already resumed.
-      const current = trip
-      repairs.crash(() => {
-        if (trip === current && page === 'spill') pauseClock(true)
-      })
+      playCrash(trip)
     } else pauseClock(!['chart', 'receipt', 'dispatch', 'market'].includes(next))
     book.setAttribute('aria-label', next === 'spill' ? 'Cargo hold · Flight paused' : next === 'market' ? marketName : 'Captain’s log')
     const render = {
@@ -389,6 +409,7 @@ export function passageControl({
   function displayGame(enabled) {
     document.body.classList.toggle('on-passage', enabled)
     $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
+    $('#crate-event').hidden = trip?.kind !== 'freight'
     $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
     valley.reset()
     watch.cancel()

@@ -16,7 +16,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: fals
 const film = process.argv.includes('--record')
 const viewport = { width: 1440, height: 864 }
 const selected = process.argv.slice(2).filter((s) => !s.startsWith('--'))
-const cases = selected.length ? selected : ['helm', 'walking', 'chart', 'short', 'two-down', 'fuse']
+const cases = selected.length ? selected : ['helm', 'manual', 'walking', 'chart', 'short', 'two-down', 'fuse']
 function listen() {
   // Observe the actual decoded cues. A muted player must hear none.
   const start = AudioBufferSourceNode.prototype.start
@@ -109,6 +109,18 @@ async function exercise(offline, file) {
   }
   const start = async () => {
     const initial = await pose()
+    if (file === 'manual') {
+      await page.click('#help')
+      await wait('#break-crate:enabled')
+      const paused = await clock()
+      // Wait for Help to suspend Web Audio before asking it to play the crash.
+      await delay(700)
+      await shot('help')
+      await page.click('#break-crate')
+      await wait('.crate-alarm')
+      assert.equal(await page.isVisible('#guide'), false)
+      assert.equal(await clock(), paused)
+    }
     await wait('.crate-alarm')
     const frozen = await clock()
     assert.match(
@@ -125,7 +137,7 @@ async function exercise(offline, file) {
     await delay(450)
     assert.deepEqual(await pose(), initial)
     assert.notEqual(await clock(), frozen)
-    assert.equal(await page.isVisible('#quadrant'), file === 'helm')
+    assert.equal(await page.isVisible('#quadrant'), file !== 'walking')
   }
   const repaired = async () => {
     await page.keyboard.down('e')
@@ -179,7 +191,7 @@ async function exercise(offline, file) {
       assert.equal(await page.isVisible('#quadrant'), true)
       assert.equal((await page.evaluate(() => window.takes)).length, 1)
       console.log('Resumed the interrupted chart, then returned to the helm')
-    } else if (file === 'helm') {
+    } else if (file === 'helm' || file === 'manual') {
       await start()
       await go()
       await prompt('Inspect broken')
@@ -209,6 +221,7 @@ async function exercise(offline, file) {
       await delay(350)
       assert.equal(await work(), n)
       const loaded = await saveAndReload('tools')
+      assert.equal(!!loaded.manual, file === 'manual')
       assert.equal(loaded.work, n)
       assert.equal(await work(), n)
       await prompt('Hold to repair')
@@ -226,6 +239,9 @@ async function exercise(offline, file) {
         [0, 2, ...strikes.map((_, i) => 3.2 + (i % 4) * 0.5)],
       )
       assert.ok(cues.at(-1)[2] > 1)
+      await page.click('#help')
+      await wait('#break-crate:disabled')
+      assert.match(await read('#crate-hint'), /Already repaired/)
       console.log(cues.length, 'recorded cues and no duplicates')
     } else if (file === 'walking') {
       await start()
