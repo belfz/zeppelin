@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { pilot } from './drop-browser.mjs'
+import { workshopLoad } from './boreas-fixture.mjs'
 import { atField, restore } from './drop-fixture.mjs'
-import { twoDown, realign, sendCase, flyToMast } from './tally-fixture.mjs'
+import { twoDown, realign, sendCase, flyToMast, completeAlpine } from './tally-fixture.mjs'
 import { advance as fly } from './dispatch-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
@@ -94,7 +95,7 @@ await review(
     await press('h')
     await page.waitForSelector('#quadrant')
     await page.waitForSelector('#route-card strong:has-text("Seeburg")')
-    assert.match(await page.locator('#drop-paid').innerText(), /440 ℳ paid/)
+    assert.equal(await page.locator('#drop-paid').innerText(), '440 ℳ balance')
     await press('t')
     await page.waitForSelector('[data-action=port-seeburg][aria-pressed=true]')
     await shot('home')
@@ -140,6 +141,21 @@ await review(
     assert.equal(port.state.balance, 440 - port.state.receipts[0].bunker)
     assert.match(await page.locator('.invoice .gross').innerText(), /Paid in flight/)
     await action('close')
+    // Earlier runs start at zero. Use a returning captain to distinguish
+    // the 1,200 ℳ drop fee from the formatted balance on the flight HUD.
+    const returning = completeAlpine(workshopLoad())
+    returning.helm = true
+    returning.order('cruise')
+    returning.order('plot')
+    await loadFlight(returning)
+    await press('1')
+    await advance(4)
+    await page.waitForSelector('#drop-paid:has-text("2,680")')
+    assert.equal(await page.locator('#drop-paid').innerText(), '2,680 ℳ balance')
+    await shot('balance')
+    await press('t')
+    assert.match(await page.locator('.drop-tally').innerText(), /1200 ℳ paid/)
+    await press('t')
     if (!small) {
       const early = atField()
       fly(early, 20)

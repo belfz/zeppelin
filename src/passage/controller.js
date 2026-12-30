@@ -14,7 +14,6 @@ import { changePassage } from './gyropilot.js'
 import { watchLoads } from './drop/watch.js'
 import { cargoSound } from './drop/audio.js'
 import { fallingLoads } from './drop/flight-art.js'
-import { feeStatus } from './drop/return.js'
 import { fieldWork } from './drop/crane.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
@@ -39,7 +38,7 @@ import { plotter } from './plotter.js'
 import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
-import { clockTime, degrees, distance, print, paceReading } from './readings.js'
+import { clockTime, degrees, distance, marks, print, paceReading } from './readings.js'
 import {
   chartReadings,
   chartPage,
@@ -946,8 +945,7 @@ export function passageControl({
     print(speed, paceReading(trip))
     print(task, trip.port ? ' · Freight' : ' · Chart')
     dropPaid.hidden = trip.delivery?.paidAt == null
-    if (!dropPaid.hidden)
-      print(dropPaid, feeStatus(trip) + ' · ' + trip.balance.toLocaleString('en-GB') + ' ℳ balance')
+    if (!dropPaid.hidden) print(dropPaid, marks(trip.balance) + ' balance')
     routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
     const caution =
       trip.fuel < reserveKg

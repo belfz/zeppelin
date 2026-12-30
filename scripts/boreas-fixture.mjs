@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { prepared, advance } from './dispatch-fixture.mjs'
+import { prepared } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { atField, restore, record } from './drop-fixture.mjs'
-import { sendCase, flyToMast } from './tally-fixture.mjs'
+import { completeAlpine, flyToMast } from './tally-fixture.mjs'
 import { fitBoreas } from '../src/passage/drop/boreas.js'
 import { settle } from '../src/passage/settlement.js'
 
@@ -15,12 +15,7 @@ export function workshopLoad() {
     flyDeparture(r)
     settle(flyToMast(r), r.job.id)
     assert.equal(r.port, 'valdora')
-    atField({ key: 'alpine', carrier: r })
-    for (let i = 0; i < 3; i++) {
-      advance(r, 16)
-      for (let j = 0; j < 320 && !r.station.parked; j++) advance(r, 0.1)
-      assert.equal(sendCase(r, i).location, 'delivered')
-    }
+    completeAlpine(r)
     settle(flyToMast(r), r.job.id)
     assert.equal(r.port, 'seeburg')
     r.helm = false

@@ -13,6 +13,15 @@ export function sendCase(r, i) {
   delete r.airCrane
   return item
 }
+export function completeAlpine(carrier) {
+  const r = atField({ key: 'alpine', carrier })
+  for (let i = 0; i < 3; i++) {
+    advance(r, 16)
+    for (let j = 0; j < 320 && !r.station.parked; j++) advance(r, 0.1)
+    assert.equal(sendCase(r, i).location, 'delivered')
+  }
+  return r
+}
 export function twoDown() {
   const r = atField({ ds: -333, utcMs: Date.UTC(1936, 5, 1, 13, 35) })
   advance(r, 20)
