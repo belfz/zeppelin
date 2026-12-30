@@ -1,9 +1,10 @@
-import { safeSite, siteRate, settlingTicks } from './drop/station.js'
+import { fitted, instruments, lockOf } from './drop/boreas.js'
+import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
 import { riskTicks } from './drop/release.js'
 import { coherentDrops, line } from './drop/tally.js'
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
-import { Passage, route, voyageRates, ports, otherPort, tick, observerAt } from './route.js'
+import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap } from './route.js'
 import { limits, equip } from './airship.js'
 import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
@@ -265,21 +266,32 @@ function reconcileCases(lines, job, accepted) {
   })
 }
 
-// Rebuild every invoice from the applicable tariff and accepted cases.
-// Account for the one equipment transaction at the correct point between
-// orders. Replaying a receipt is never a way to increase the balance.
+// Rebuild every invoice and pay for equipment between the right orders.
+// Captains can fit several instruments at the same port and clock tick.
+// Their successive opening balances give the order of those transactions.
 function validateBooks(r) {
   const { receipts, upgrades } = r
+  check(Array.isArray(receipts) && receipts.length <= r.serial && isObject(upgrades), 'accounts')
+  const purchases = []
+  const expected = { trim: upgrades.trim }
+  if (upgrades.trim !== null) purchases.push({ record: upgrades.trim, price: equipment.trim })
+  if (Object.hasOwn(upgrades, 'boreas')) {
+    const parts = upgrades.boreas
+    check(Array.isArray(parts) && whole(parts.length, 1, instruments.length), 'Boreas drives')
+    expected.boreas = parts
+    parts.forEach((record, i) => purchases.push({ record, price: instruments[i].price, grade: i + 1 }))
+  }
   check(
-    Array.isArray(receipts) && receipts.length <= r.serial && same(upgrades, { trim: upgrades?.trim }),
-    'accounts',
+    same(upgrades, expected) && purchases.every((p) => isObject(p.record) && whole(p.record.opening)),
+    'equipment',
   )
-  const purchase = upgrades.trim
+  purchases.sort((a, b) => b.record.opening - a.record.opening)
   let cash = 0,
     last = 0,
     previousTime = -Infinity,
     port = null,
-    installed = false
+    installed = 0,
+    grade = 0
   for (const d of receipts) {
     check(
       isObject(d) &&
@@ -361,27 +373,29 @@ function validateBooks(r) {
     port = offer.destination
     previousTime = d.utc
     last = n
-    if (purchase?.after === d.id) {
+    for (const { record: purchase, price, grade: next } of purchases) {
+      if (purchase.after !== d.id) continue
+      if (next) check(next === ++grade, 'Boreas installation order')
       check(
         date(purchase.utc, r.clock.utcMs) &&
           purchase.utc >= previousTime &&
-          cash >= equipment.trim &&
+          cash >= price &&
           same(purchase, {
             after: d.id,
-            price: equipment.trim,
+            price,
             port,
             utc: purchase.utc,
             opening: cash,
-            balance: cash - equipment.trim,
+            balance: cash - price,
           }),
         'upgrade payment',
       )
-      installed = true
+      installed++
       cash = purchase.balance
       previousTime = purchase.utc
     }
   }
-  check((purchase === null || installed) && r.balance === cash, 'balance')
+  check(installed === purchases.length && r.balance === cash, 'balance')
   if (port) check(r.from === port, 'last port')
   check(!r.job || r.serial > last, 'active order number')
   return previousTime
@@ -445,6 +459,36 @@ function validateDrop(r, item, original) {
   )
 }
 
+function validateLock(r) {
+  const g = fitted(r),
+    p = lockOf(r),
+    a = r.ship
+  const site = r.job.site
+  check(
+    g &&
+      isObject(p) &&
+      r.phase === 'cruise' &&
+      !r.delivery.direct &&
+      r.delivery.localTicks >= settlingTicks &&
+      a.gyro &&
+      a.holdHeading &&
+      a.holdAltitude &&
+      same(p, fields(p, ['s', 't', 'altitude', 'motor', 'helm', 'lift', 'limited'])) &&
+      Number.isFinite(p.s) &&
+      Number.isFinite(p.t) &&
+      Number.isFinite(p.altitude) &&
+      !breach(site, rangeTo(p, site), p.altitude) &&
+      number(p.motor, -g.motor, g.motor) &&
+      number(p.helm, -g.helm, g.helm) &&
+      number(p.lift, -g.lift, g.lift) &&
+      flag(p.limited) &&
+      close(a.order, site.wind + p.motor) &&
+      close(a.setAltitude, p.altitude) &&
+      close(a.setHeading, wrap(site.from + p.helm)),
+    'Boreas lock',
+  )
+}
+
 function validateOrder(r, plan, last) {
   const j = r.job
   check(
@@ -456,6 +500,7 @@ function validateOrder(r, plan, last) {
           same(r.delivery, {
             ...fields(r.delivery, ['direct', 'localTicks', 'settled', 'heave']),
             hatch: plan.loading,
+            ...(lockOf(r) ? { lock: lockOf(r) } : {}),
           })
       : r.delivery === null,
     'delivery route',
@@ -511,6 +556,7 @@ function validateOrder(r, plan, last) {
     }
   }
   if (j.site) {
+    if (lockOf(r)) validateLock(r)
     check(coherentDrops(r), 'release sequence')
     check(r.delivery.direct || checked.length > 0, 'completed field')
   }
@@ -604,6 +650,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   if (trip.delivery) {
     const obs = trip.station
     check(!trip.port || trip.delivery.localTicks === 0, 'site time')
+    check(!lockOf(trip) || !obs.error, 'Boreas position')
     check(!trip.delivery.settled || (obs.slow && !obs.error), 'station hold')
   }
   return { trip, cabin, slot, savedAt }

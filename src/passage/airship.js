@@ -107,7 +107,8 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
     ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -climbLimit, climbLimit)
     : lift * climbLimit
   const buoyancy = load?.heave ?? 0
-  ship.climb = damp(ship.climb, vertical + buoyancy, 1.45, dt)
+  const demand = load?.liftBias ? clamp(vertical + load.liftBias, -climbLimit, climbLimit) : vertical
+  ship.climb = damp(ship.climb, demand + buoyancy, 1.45, dt)
   if (load?.leeway != null) ship.slip = damp(ship.slip ?? 0, load.leeway, 0.7, dt)
   const floor = tuning.floor ?? 0
   ship.altitude = clamp(ship.altitude + ship.climb * voyage, floor, tuning.ceiling)

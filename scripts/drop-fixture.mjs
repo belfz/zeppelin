@@ -16,8 +16,10 @@ export function consignment({
   compression = 20,
   crash = false,
   docked = false,
+  carrier,
 } = {}) {
-  const r = new FreightRun({ from, scenario, skySeed: 1647, compression, crash, utcMs }, terrain)
+  const r =
+    carrier ?? new FreightRun({ from, scenario, skySeed: 1647, compression, crash, utcMs }, terrain)
   assert.equal(r.book(key, plan), '')
   for (const [i, id] of r.job.manifest.entries()) {
     const pad = plan.stations[pads[i]]

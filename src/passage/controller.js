@@ -4,7 +4,10 @@ import { passages as decks } from '../boarding.js'
 import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
 import { fit } from './trim-assist.js'
-import { workshop } from './outfitter.js'
+import { workshop, works } from './outfitter.js'
+import { gyroDrive } from './drop/whirr.js'
+import { binnacle } from './drop/binnacle.js'
+import { fitBoreas, fitted, lockOf } from './drop/boreas.js'
 import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
 import { changePassage } from './gyropilot.js'
@@ -80,6 +83,7 @@ export function passageControl({
   const canopies = fallingLoads(world.freightArt)
   const cameraRun = dockCamera(camera, controls)
   const audio = signals(ambience)
+  const gyroSound = gyroDrive(ambience, walk)
   const shrouds = cargoSound(ambience, audio)
   const valley = valleyAudio(ambience, walk, camera)
   const ui = document.createElement('section')
@@ -127,6 +131,14 @@ export function passageControl({
   const { keys, draw } = quadrant(consolePanel, command)
   const watch = watchLoads(dock, controls)
   const inboundPanel = inbound(dock, command)
+  const regulator = binnacle(
+    world,
+    $('#view'),
+    camera,
+    () => trip?.helm && walk.active && !walk.looking && !page && !trip.paused && $('#list').hidden,
+    () => command('boreas'),
+  )
+  let hadLock = false
   const beacon = approachDisplay(dock, command, touch)
   const shot = incident({ ambience, controls, touch, skip: skipImpact })
   let lastSave
@@ -223,6 +235,7 @@ export function passageControl({
       leaving: files.leaving,
       dispatch: (r) => dispatchPage(r, listing),
       assist: workshop,
+      boreas: works,
       chart: chartPage,
       pause: trip?.impact ? impactSheet : pausePage,
       wreck: (r) => impactSheet(r, lastSave),
@@ -297,6 +310,9 @@ export function passageControl({
     watch.cancel()
     canopies(null)
     shrouds(null)
+    regulator(null, false)
+    gyroSound(null)
+    hadLock = !!lockOf(trip)
     ambience.passage = enabled
     ambience.sync()
     if (!enabled) rope(null)
@@ -461,6 +477,10 @@ export function passageControl({
     const reason = trip.order(action)
     if (reason) return report(reason)
     ambience.click({ x: walk.x - 125, z: -walk.y }, walk, true)
+    if (action === 'boreas' && lockOf(trip)) {
+      report('Boreas engaged · Steer to take over', 2.4)
+      audio.sound('seat', 0.83)
+    }
     if (action === 'wave' || action === 'line') {
       setMode('exterior')
       if (action === 'line') cameraRun.start(trip)
@@ -472,7 +492,7 @@ export function passageControl({
   function cancel() {
     if (page === 'wreck') return
     if (page === 'files' || page === 'load') return files.back()
-    if (page === 'assist') return show('dispatch')
+    if (page === 'assist' || page === 'boreas') return show('dispatch')
     if (page === 'refusal') return
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
@@ -509,10 +529,10 @@ export function passageControl({
     if (action === 'start') return begin()
     if (action === 'freight') return begin(true)
     if (action.startsWith('scene-') && changePassage(trip, action.slice(6))) return show('dispatch')
-    if (action === 'assist') return show('assist')
-    if (action === 'buy-trim') {
-      const problem = fit(trip)
-      if (problem) return show('assist')
+    if (action === 'assist' || action === 'boreas') return show(action)
+    if (action === 'buy-trim' || action === 'fit-1' || action === 'fit-2') {
+      const problem = action === 'buy-trim' ? fit(trip) : fitBoreas(trip, Number(action.at(-1)))
+      if (problem) return show(page)
       files.checkpoint()
       show('dispatch')
       audio.sound('lock', 0.59)
@@ -700,6 +720,10 @@ export function passageControl({
     }
     if (trip.helm && !$('#list').hidden && (axes[code] || orders[code] || code === 'KeyE')) return true
     if (trip.helm) {
+      if (code === 'KeyU' && fitted(trip) && $('#list').hidden) {
+        if (!event.repeat) command('boreas')
+        return true
+      }
       if (trip.kind === 'freight' && landingKeys[code]) {
         if (!event.repeat) command(landingKeys[code])
         return true
@@ -803,6 +827,13 @@ export function passageControl({
     const nav = trip.fix
     const a = trip.ship
     inboundPanel(trip)
+    regulator(trip, walk.active && walk.onBridge && !trip.impact)
+    gyroSound(trip)
+    if (hadLock && !lockOf(trip) && !trip.impact) {
+      audio.sound('ratchet', 1.2)
+      if (trip.delivery && !trip.delivery.direct) report('Boreas released · Manual control', 2.6)
+    }
+    hadLock = !!lockOf(trip)
     rig(a)
     table.update(a, trip.job?.site)
     const locomotive = terrain.update(trip, sky)

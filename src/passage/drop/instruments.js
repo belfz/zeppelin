@@ -1,3 +1,4 @@
+import { indication } from './boreas.js'
 import { forecast, bulletin, rotation, pin, timeLeft } from './plot.js'
 import { printPlot } from './paper.js'
 import { print, distance } from '../readings.js'
@@ -19,15 +20,16 @@ export function instrumentsAtHatch(field) {
     <dl><dt>Wind</dt><dd><i>➜</i><span></span></dd>
         <dt>Drift</dt><dd><i>➜</i><span></span></dd>
         <dt>Altitude</dt><dd><span></span></dd>
-        <dt>Boreas</dt><dd><i hidden>➜</i><span>Not fitted</span></dd></dl>
+        <dt class="drive-name">Boreas</dt><dd class="drive"><i hidden>➜</i><span>Not fitted</span></dd></dl>
     <section class="drop-warning"><i></i><strong aria-live="polite"></strong><span></span><div></div></section>`
   field.append(card)
   const $ = (s) => card.querySelector(s)
   const canvas = $('canvas'),
     plot = printPlot(canvas)
-  const [wind, drift, altitude] = card.querySelectorAll('dd span')
+  const [wind, drift, altitude, drive] = card.querySelectorAll('dd span')
   const weather = $('dt')
-  const [vane, arrow] = card.querySelectorAll('dd i')
+  const driveTitle = $('.drive-name')
+  const [vane, arrow, correction] = card.querySelectorAll('dd i')
   const siteName = $('b'),
     range = $('.drop-title span'),
     estimate = $('.drop-estimate span'),
@@ -54,6 +56,12 @@ export function instrumentsAtHatch(field) {
     print(estimate, 'Est. ' + distance(predicted) + ' in ' + timeLeft(seconds) + ' s')
     direction(vane, from + 180)
     direction(arrow, ground.track)
+    const p = indication(r)
+    direction(correction, p.direction)
+    print(driveTitle, p.grade ? 'Boreas ' + p.grade.name.slice(3) : 'Boreas')
+    print(drive, p.state + (p.target ? ' · ' + Math.round(p.effort * 100) + '%' : ''))
+    drive.parentElement.classList.toggle('overload', p.state === 'At limit')
+    drive.parentElement.classList.toggle('locked', !!p.target)
     print(
       weather,
       w.trend === 'Gust'

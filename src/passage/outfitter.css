@@ -40,3 +40,44 @@
   color: #aae9d0;
   font-size: 13px;
 }
+#logbook .boreas-lead {
+  display: grid;
+  grid-template-columns: 154px 1fr;
+  gap: 20px;
+  align-items: center;
+  margin: 12px 0 18px;
+}
+#logbook .boreas-lead p {
+  margin-bottom: 0;
+  font-size: 15px;
+}
+#logbook .boreas-bids strong {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+#logbook .boreas-bids strong span {
+  font:
+    bold 18px Georgia,
+    serif;
+  color: #713e1d;
+}
+#logbook .works-note {
+  padding: 11px 6px;
+  text-align: center;
+  font-size: 14px;
+  border-top: 1px solid #73562550;
+  color: #24574e;
+}
+#logbook .foot:has([data-action='boreas']) button {
+  padding: 9px;
+  font-size: 13px;
+}
+#logbook .foot [data-action='boreas'] {
+  background: linear-gradient(120deg, #533c25, #302a24);
+  border-color: #dfba71a0;
+  color: #ffe5b6;
+}
+#logbook .foot [data-action='boreas']:hover {
+  border-color: #ffebc7;
+}
