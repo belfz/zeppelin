@@ -134,7 +134,7 @@ export function instruments(plan, view, touch) {
   function place(h, tip, choice, goal) {
     const bay = h.bay
     const aim = h.atHatch ? plan.transfer : bay
-    const ready = h.attached ? !goal.error : h.pickup
+    const ready = !goal.error && (h.attached || h.pickup)
     for (const [id, el] of pads) {
       const stored = h.run.freight.some((f) => f.bay === id && f !== h.item)
       const source =
@@ -146,7 +146,7 @@ export function instruments(plan, view, touch) {
       el.classList.toggle('source', source)
       el.classList.toggle('active', id === aim)
       el.classList.toggle('ok', id === aim && !!ready)
-      el.classList.toggle('wrong', !!(id === aim && bay && h.attached && goal.error))
+      el.classList.toggle('wrong', !!(id === aim && bay && goal.error))
       el.classList.toggle('advised', best)
       el.classList.toggle('dim', !!tip && !valid && !stored && !source)
       const number = h.airborne && stored ? h.run.freight.findIndex((f) => f.bay === id) + 1 : 0

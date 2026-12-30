@@ -98,6 +98,8 @@ These are detail views from the scenery review camera. Run `node scripts/wayside
 
 ### Listen on the way
 
+If you hear wood snap and cargo tumble, the flight pauses and a message appears, even on mute. Check the [cargo hold](repair/README.md) before the next delivery. The ship keeps flying once you acknowledge the alert.
+
 The mooring field is busiest at first light. Its sound fades as you climb or the sun sets. A locomotive can whistle when it clears a tunnel and passes within 2.55 km. Try a promenade window, then step back into a cabin. The bridge glass and interior partitions soften the whistle. You can cross a valley while the engine is underground and hear nothing.
 
 The yard and steam whistle are original Sound effects, filtered, levelled and encoded for offline playback. The yard loop crossfades at the seam. The whistle uses the rendered train’s position for stereo direction and the ship’s uncompressed speed for pitch. These are ambient cues. The double bell at 35 km and the urgent gyropilot bell have separate visual signals.

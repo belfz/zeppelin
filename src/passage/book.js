@@ -1,3 +1,4 @@
+import { brokenCase, damaged, split } from './breakage.js'
 import { feeStatus, portChoices, updatePorts } from './drop/return.js'
 import { fitted } from './drop/boreas.js'
 import { remaining } from './drop/release.js'
@@ -40,7 +41,13 @@ export function training({ from, weather }, routes) {
 function airbill(trip) {
   const job = trip.job
   const lines = trip.freight.map((f, i) => {
-    const text = f.drop ? (f.drop.failure ? infringement(f.drop.failure) : 'Delivered') : f.bay || 'Quay'
+    const text = f.drop
+      ? f.drop.failure
+        ? infringement(f.drop.failure)
+        : 'Delivered'
+      : damaged(trip, f)
+        ? f.bay + ' · Broken'
+        : f.bay || 'Quay'
     const amount = f.drop?.failure ? 0 : job.lots[i].fee
     return `<li class="${f.location}"><b>${i + 1}</b><span>${text}</span><strong>${amount} ℳ</strong></li>`
   })
@@ -56,6 +63,24 @@ function routing(trip) {
   if (trip.dropTarget && trip.phase === 'cruise' && trip.station.range < 950)
     return 'E to leave the wheel · Freight hatch → E · H to return. You can try again until you take the line.'
   return 'You can return to the field until you take the line. Undropped cargo goes back to the yard for 0 ℳ.'
+}
+
+function chartNotes(trip) {
+  if (split(trip)) {
+    const bay = brokenCase(trip).bay
+    const action =
+      trip.breakage.stage === 'inspected'
+        ? 'Collect the tools in the Aft gallery.'
+        : (trip.breakage.stage === 'tools' ? 'Repair' : 'Inspect') + ' the broken crate at ' + bay + '.'
+    const status = trip.port
+      ? 'The yard is waiting to unload.'
+      : trip.delivery && remaining(trip).length > 1
+        ? 'Other cases can still go through S04.'
+        : 'Payment waits for the repair.'
+    return action + ' ' + status
+  }
+  if (trip.delivery) return routing(trip)
+  return 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'
 }
 
 function chartTitle(trip) {
@@ -79,7 +104,7 @@ export function chartPage(trip) {
     ${trip.delivery ? '' : '<canvas class="profile" aria-label="Elevation profile along the plotted route, in metres above sea level"></canvas>'}
     ${trip.delivery ? airbill(trip) : trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
     ${trip.delivery?.direct && trip.phase === 'cruise' ? portChoices(trip, 'action') : ''}
-    <p class="chart-key">${trip.delivery ? routing(trip) : 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'} Travel continues while the chart is open.</p></div></div>
+    <p class="chart-key">${chartNotes(trip)}${trip.port ? '' : ' Travel continues while the chart is open.'}</p></div></div>
     <div class="foot">${button('close', 'Fold chart')}
       ${trip.delivery && trip.phase === 'cruise' && remaining(trip).length ? button('target', trip.dropTarget ? 'Return early' : 'Plot ' + trip.job.site.name) : ''}
       ${button('find-board', 'Forward service &nbsp; I')}

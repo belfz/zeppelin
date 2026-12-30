@@ -319,7 +319,10 @@ async function start() {
     closeMenus()
     if (walk.active) {
       if (driving) passage.centre()
-      else if (stop) walk.go(stop)
+      else if (stop) {
+        walk.go(stop)
+        passage?.arrive(stop)
+      }
       $('#location span').textContent = walk.update(camera, 0)
       if (look && !driving && !touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
     } else {
@@ -366,6 +369,7 @@ async function start() {
       resetExposure = true
       passage?.standDown()
       walk.go(stop)
+      passage?.arrive(stop)
       closeMenus()
       if (!touch) walk.lookAround()
     }

@@ -38,6 +38,10 @@ Each field accepts three cases. With the parachutes fitted they weigh 600, 480 a
 
 ![The crane view below the ship warns that releasing the heavy case could lift Aurelia above 1,600 m](ceiling.jpg)
 
+## If a crate breaks
+
+Look for **Broken** beside the bay number on the chart. The crane can still lift the other cases. Leave S04 with **Esc** to [repack and patch the crate](../passage/repair/README.md). Check the wind and station again before releasing it. Earlier successful drops still count. If you return early you can dock first, then repair on board. The yard pays only for the successful drops.
+
 ## If the weather turns
 
 The dotted trail shows recent drift. The arrow estimates where S04 will be at full inflation at the **current** ground velocity. A new gust can change it. The wind arrow and the actual motion of the ship are separate. The height estimate includes the remaining cargo and the response of any engaged regulator.

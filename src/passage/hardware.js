@@ -11,7 +11,7 @@ export const brass = 0xc18a46,
   enamel = 0x215256,
   ivory = 0xede3bf,
   red = 0x962d1a
-export function bench(name) {
+export function bench(name, materials = {}) {
   const finishes = {
     paint: { roughness: 0.45, metalness: 0.24 },
     alloy: { roughness: 0.3, metalness: 0.72 },
@@ -55,7 +55,8 @@ export function bench(name) {
     root.name = name
     for (const [kind, batch] of batches) {
       const geo = mergeGeometries(batch)
-      const material = new T.MeshStandardMaterial({ vertexColors: true, ...finishes[kind] })
+      const material =
+        materials[kind] ?? new T.MeshStandardMaterial({ vertexColors: true, ...finishes[kind] })
       const mesh = new T.Mesh(geo, material)
       mesh.name = name + '_' + kind
       root.add(mesh)
@@ -63,5 +64,5 @@ export function bench(name) {
     }
     return root
   }
-  return { box, rod, disc, cap, ring, finish }
+  return { box, rod, disc, cap, ring, paint, finish }
 }

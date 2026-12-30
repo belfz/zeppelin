@@ -1,3 +1,4 @@
+import { brokenCase, needsRepair, split } from './breakage.js'
 import { invoice } from './accounts.js'
 import { balance } from './trim.js'
 import { equip } from './airship.js'
@@ -22,6 +23,7 @@ export function delivered(run, job) {
 function validate(run, id) {
   const j = run.job
   if (!j || id !== j.id) return 'No matching order.'
+  if (split(run)) return needsRepair(brokenCase(run))
   if (run.phase !== 'secured' || !j.captured) return 'Catch the line before claiming the order.'
   if (
     !Object.hasOwn(ports, run.port) ||
@@ -60,6 +62,7 @@ function validate(run, id) {
 function unload(run, job) {
   run.freight = run.freight.filter((item) => !job.manifest.includes(item.id))
   run.job = null
+  run.breakage = null
   run.delivery = null
   delete run.ship.slip
   delete run.airCrane
@@ -124,7 +127,8 @@ function closeAccount(run, recovered = false) {
 
 // A rejected case can be returned to the warehouse without payment.
 export function surrender(run) {
-  if (!run.port || run.phase !== 'secured' || !run.job || !validate(run, run.job.id)) return false
+  if (split(run) || !run.port || run.phase !== 'secured' || !run.job || !validate(run, run.job.id))
+    return false
   unload(run, run.job)
   return true
 }

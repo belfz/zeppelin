@@ -1,3 +1,5 @@
+import { acknowledgeCrash, split } from './breakage.js'
+import { cargoWatch, crashSheet } from './cargo/watch.js'
 import { dockCamera } from './camera.js'
 import { outboard } from './apron.js'
 import { passages as decks } from '../boarding.js'
@@ -148,6 +150,7 @@ export function passageControl({
   let lastSave
   const missions = missionStack(book, audio)
   let trip, relief, terrain, chart, table, page, preview, message, until, lastChart, loading
+  const repairs = cargoWatch({ world, walk, ambience, parent: dock, setMode, report, trip: () => trip })
   const panel = serviceStation({
     world,
     walk,
@@ -187,6 +190,7 @@ export function passageControl({
   const help = $('dialog')
   let paceUntil = 0
   let resumeLook = false
+  let interruptedChart = false
   let shopOrigin
   walk.onEscape = () => {
     if (trip && !trip.impact && !book.open && !help.open && !loadingBay.active && $('#list').hidden)
@@ -197,6 +201,7 @@ export function passageControl({
   })
 
   function release() {
+    repairs.clear()
     keys.clear()
     walk.clearInput()
     walk.releaseMouse()
@@ -230,14 +235,26 @@ export function passageControl({
     const previousPage = page
     const previousAction = document.activeElement?.dataset.action
     if (trip?.impact && next === 'pause' && trip.impact.done) next = 'wreck'
+    if (next === 'spill') {
+      interruptedChart = page === 'chart'
+      resumeLook = walk.active && walk.looking
+    }
     if (next === 'pause' && page !== 'files' && page !== 'leaving' && page !== 'abandon')
       resumeLook = walk.active && walk.looking
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
     page = next
-    pauseClock(!['chart', 'receipt', 'dispatch', 'market'].includes(next))
-    book.setAttribute('aria-label', next === 'market' ? marketName : 'Captain’s log')
+    if (next === 'spill') {
+      // The fixed step has already frozen the ship. Fade the master bus
+      // only once the crash finishes, unless the captain already resumed.
+      const current = trip
+      repairs.crash(() => {
+        if (trip === current && page === 'spill') pauseClock(true)
+      })
+    } else pauseClock(!['chart', 'receipt', 'dispatch', 'market'].includes(next))
+    book.setAttribute('aria-label', next === 'spill' ? 'Cargo hold · Flight paused' : next === 'market' ? marketName : 'Captain’s log')
     const render = {
+      spill: crashSheet,
       files: files.render,
       load: files.confirm,
       leaving: files.leaving,
@@ -266,6 +283,10 @@ export function passageControl({
       // invoking control on Back and keep keyboard selection on port changes.
       const id = previousPage === 'files' ? 'files' : previousPage === next ? previousAction : 'import'
       book.querySelector('[data-action="' + id + '"]')?.focus()
+    }
+    if (next === 'spill') {
+      book.querySelector('button').focus({ preventScroll: true })
+      return
     }
     if (next === 'dispatch' && !trip.job) {
       missions.display(trip, chart)
@@ -340,6 +361,7 @@ export function passageControl({
     consolePanel.hidden = true
     shortcuts.hidden = false
     keys.clear()
+    repairs.clear()
     $('#joystick').hidden = !walk.active || !touch
   }
   function centre() {
@@ -552,6 +574,13 @@ export function passageControl({
   }
 
   function cancel(key) {
+    if (page === 'spill') {
+      if (!acknowledgeCrash(trip)) return
+      if (interruptedChart) return show('chart')
+      fold()
+      if (resumeLook) walk.lookAround({ afterEscape: key === 'Escape' })
+      return
+    }
     if (page === 'wreck') return
     if (page === 'files' || page === 'load') return files.back()
     if (page === 'market') return leaveMarket(key)
@@ -708,6 +737,7 @@ export function passageControl({
     if (!trip) return
     trip.clock.disconnect()
     if (document.hidden) {
+      repairs.clear()
       keys.clear()
       walk.clearInput()
       walk.releaseMouse()
@@ -829,7 +859,7 @@ export function passageControl({
     )
   }
   function interact() {
-    if (panel.interact(trip)) return
+    if (repairs.interact(trip) || panel.interact(trip)) return
     if (byHoist()) {
       if (!trip.port && trip.clearance < 85)
         return report('Climb to 85 m clear of the ground before opening S04.')
@@ -841,6 +871,8 @@ export function passageControl({
     return helm()
   }
   function prompt() {
+    const work = repairs.prompt(trip)
+    if (work) return work
     if (byHoist()) return !trip.port ? 'Parachute crane · S04' : 'Operate hoist'
     const action = panel.prompt(trip)
     if (action) return action
@@ -864,8 +896,10 @@ export function passageControl({
       // One long frame can span the last yard tick and the first free one.
       const input = phase === 'casting' ? {} : keys.read()
       input.onDeck = walk.active && !walk.onBridge
+      input.repair = repairs.hands(trip)
       trip.update(time, input)
     }
+    if (trip.breakage?.stage === 'alert' && page !== 'spill') show('spill')
     if (trip.impact) {
       impactFrame()
       return trip.clock
@@ -883,6 +917,12 @@ export function passageControl({
     if (trip.phase === 'secured' && !trip.paused) {
       if (!nav.access.moored && !access.apply(true, 5, walk)) {
         report('Clear the freight hatch to open the boarding doors.')
+      } else if (split(trip)) {
+        if (phase === 'hauling') {
+          gearArt.dock(true)
+          standDown()
+          report('Line secure · Repair the broken crate before the yard can unload', 8)
+        }
       } else if (trip.phaseTime < 2.5) {
         report('Line secure · Welcome to ' + ports[trip.port].name, 2)
       } else {
@@ -906,6 +946,7 @@ export function passageControl({
     if (!trip) return
     const nav = trip.fix
     const a = trip.ship
+    repairs.update(trip)
     inboundPanel(trip)
     regulator(trip, walk.active && walk.onBridge && !trip.impact)
     gyroSound(trip)
@@ -962,7 +1003,7 @@ export function passageControl({
     )
     print(clock, clockTime(trip.clock.utcMs) + ' UTC')
     print(speed, paceReading(trip))
-    print(task, trip.port ? ' · Freight' : ' · Chart')
+    print(task, trip.phase === 'berth' ? ' · Freight' : ' · Chart')
     dropPaid.hidden = trip.delivery?.paidAt == null
     if (!dropPaid.hidden) print(dropPaid, marks(trip.balance) + ' balance')
     routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
@@ -1002,7 +1043,7 @@ export function passageControl({
   function fieldHint() {
     if (!trip.delivery || trip.phase !== 'cruise') return ''
     if (!trip.helm) {
-      if (!fieldWork(trip) || !trip.dropTarget || byHoist() || !walk.active) return ''
+      if (split(trip) || !fieldWork(trip) || !trip.dropTarget || byHoist() || !walk.active) return ''
       if (walk.onBridge) return 'Ladder aft of the wheel · Climb to Forward service'
       if (walk.x < 104) return 'Take the centre aisle aft to the cargo hold'
       if (walk.x > 128) return 'Freight hatch · Return forward to S04'
@@ -1074,7 +1115,11 @@ export function passageControl({
     get blocked() {
       return this.cameraBusy || trip?.helm
     },
-    clearInputs: keys.clear,
+    clearInputs() {
+      repairs.clear()
+      keys.clear()
+    },
+    arrive: repairs.arrive,
     prompt,
     interact,
     get handling() {

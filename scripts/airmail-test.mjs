@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { advance, checks, plan } from './dispatch-fixture.mjs'
+import { repair, spill } from './breakage-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { flyToMast } from './tally-fixture.mjs'
 import { atField, staged, restore, record } from './drop-fixture.mjs'
@@ -70,7 +71,10 @@ assert.equal(commitPlacement(plan, retry, retry.job.manifest[0], 'P03', 0), '')
 retry.helm = retry.sealed = true
 assert.equal(retry.leave(checks), '')
 flyDeparture(retry)
+spill(retry)
 flyToMast(retry)
+assert.match(settle(retry, retry.job.id).error, /broken crate/)
+repair(retry)
 assert.ok(settle(retry, retry.job.id).receipt.net >= 300)
 assert.equal(fitBoreas(retry, 1), '')
 assert.equal(restore(record(retry)).receipts.length, 2)
