@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { chromium, firefox, webkit } from 'playwright'
 
@@ -33,6 +34,37 @@ export async function openGame(page, address, touch) {
     await page.waitForSelector('#start-game:visible, #opening:visible', { timeout: 45000 })
     if (await page.isVisible('#start-game')) await page.tap('#start-game')
   }
+}
+
+// Read the telegraph itself. Airspeed can keep changing after a lost key.
+export async function checkHeldOrder(page, key, switchCamera) {
+  const selector = '#quadrant [data-value=order]'
+  const order = async () => parseInt(await page.textContent(selector), 10)
+  const view = () => page.getAttribute('nav [aria-pressed=true]', 'data-mode')
+  const moving = (from) =>
+    page.waitForFunction(
+      ({ selector, from, sign }) =>
+        sign * (parseInt(document.querySelector(selector).textContent, 10) - from) >= 3,
+      { selector, from, sign: key === 'w' ? 1 : -1 },
+      { timeout: 3000 },
+    )
+  const start = await order()
+  const initial = await view()
+  await page.keyboard.down(key)
+  try {
+    await moving(start)
+    await switchCamera()
+    assert.equal(await view(), initial === 'exterior' ? 'interior' : 'exterior')
+    await moving(await order())
+  } finally {
+    await page.keyboard.up(key)
+  }
+  const released = await order()
+  // Give the simulation time to advance with no key held, even on a slow GPU.
+  const clock = await page.textContent('#route-card time')
+  await page.waitForTimeout(300)
+  await page.waitForFunction((t) => document.querySelector('#route-card time').textContent !== t, clock)
+  assert.equal(await order(), released, 'Engine order changed after keyup in the other view')
 }
 
 // Observe the actual submitted view. No teleportation, time overrides or

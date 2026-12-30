@@ -127,6 +127,85 @@ await review(
       await check(false)
       matches(await read(), home)
     }
+    async function checkHeldAxes() {
+      // Wait for rudder and elevator response, including their normal decay
+      // after release. Heading and altitude alone would also change coasting.
+      const response = (steer, lift) =>
+        page.waitForFunction(
+          ([steer, lift]) => {
+            const { turn, climb } = lounge.passage.trip.ship
+            const matches = (v, sign) => (sign ? v * sign > 3 : Math.abs(v) < 0.4)
+            return matches(turn, steer) && matches(climb, lift)
+          },
+          [steer, lift],
+        )
+      for (const [rudder, elevator, sign] of [
+        ['d', 'ArrowUp', 1],
+        ['ArrowLeft', 'ArrowDown', -1],
+      ]) {
+        await page.keyboard.down(rudder)
+        await page.keyboard.down(elevator)
+        await press('1')
+        await flip()
+        await flip()
+        await response(sign, sign)
+        await page.keyboard.up(rudder)
+        await response(0, sign)
+        await page.keyboard.up(elevator)
+        await response(0, 0)
+        await press('3')
+      }
+      // Releasing one of two opposed inputs leaves the other one active.
+      await page.keyboard.down('a')
+      await flip()
+      await response(-1, 0)
+      await page.keyboard.down('ArrowRight')
+      await press('3')
+      await page.keyboard.up('a')
+      await response(1, 0)
+      await page.keyboard.up('ArrowRight')
+      await response(0, 0)
+    }
+    async function checkInterruptedOrder() {
+      const state = () =>
+        page.evaluate(() => {
+          const { passage, walk } = lounge
+          return {
+            order: passage.trip.ship.order,
+            position: [walk.x, walk.y],
+            walking: walk.keys.has('KeyS'),
+          }
+        })
+      async function idle() {
+        // An OS repeat while the key is still down must not restart it.
+        await page.keyboard.down('s')
+        const stopped = await state()
+        assert.equal(stopped.walking, false)
+        const t = await page.evaluate(() => lounge.passage.trip.realSeconds)
+        await page.waitForFunction((t) => lounge.passage.trip.realSeconds > t + 0.3, t)
+        assert.deepEqual(await state(), stopped)
+      }
+      for (const interrupt of ['pause', 'blur', 'leave']) {
+        await press('v')
+        await page.keyboard.down('s')
+        await page.waitForFunction(() => lounge.passage.trip.ship.order < 29)
+        if (interrupt === 'pause') {
+          await press('p')
+          await page.waitForSelector('#logbook[open]')
+          await press('p')
+        } else if (interrupt === 'blur') {
+          await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+        } else {
+          await press('1')
+          await press('e')
+          await page.waitForSelector('#to-helm')
+          await idle()
+          await press('h')
+        }
+        await idle()
+        await page.keyboard.up('s')
+      }
+    }
     assert.equal(await page.locator('#quadrant [data-value=velocity]').count(), 0)
     await press('1')
     if (!touch) {
@@ -163,6 +242,12 @@ await review(
         if (weather === 'calm') await checkOrbit()
         await flip()
         await check(true)
+        if (weather === 'crosswind') {
+          await checkHeldAxes()
+          await checkInterruptedOrder()
+          await check(true)
+          console.log('Held axes, separate releases, pause, blur and walking at the helm passed.')
+        }
         await press('p')
         await action('viewer')
       }

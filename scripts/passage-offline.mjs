@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
+import { checkHeldOrder } from './passage-browser.mjs'
 const out = 'artifacts/lounge/passage/'
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
@@ -123,16 +124,7 @@ try {
     await page.waitForTimeout(300)
     assert.equal(await read('order'), velocity)
     if (mobile) await change()
-    else {
-      // The throttle release can arrive after a camera switch.
-      await page.keyboard.down('s')
-      await press('3')
-      await page.waitForTimeout(50)
-      const afterSwitch = await read('order')
-      await page.waitForTimeout(300)
-      assert.equal(await read('order'), afterSwitch)
-      await page.keyboard.up('s')
-    }
+    else await checkHeldOrder(page, 's', () => press('3'))
     assert.ok(await page.locator('#quadrant').isVisible())
     assert.ok(await page.locator('#location').isVisible())
     assert.equal(await page.textContent('#location span'), 'Pilots’ cabin')

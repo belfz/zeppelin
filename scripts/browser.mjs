@@ -1,4 +1,4 @@
-import { openGame, recordCamera } from './passage-browser.mjs'
+import { checkHeldOrder, openGame, recordCamera } from './passage-browser.mjs'
 import { checkWalkReturn } from './walk-return.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -327,8 +327,10 @@ try {
   await checkWalkReturn(page, true)
   await page.keyboard.press('h')
   await page.waitForSelector('#quadrant')
-  await page.keyboard.press('1')
-  await page.keyboard.press('3')
+  await page.keyboard.press('x')
+  await page.waitForFunction(() => document.querySelector('[data-value=order]').textContent === '0 km/h')
+  await checkHeldOrder(page, 'w', () => page.keyboard.press('1'))
+  await checkHeldOrder(page, 's', () => page.click('[data-order=camera]'))
   assert.ok(await page.locator('#quadrant').isVisible())
   assert.equal(await location.textContent(), 'Pilots’ cabin')
   await page.close()
