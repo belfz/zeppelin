@@ -1,46 +1,17 @@
 import { angle, bearing, clamp, deg, vector } from '../route.js'
 import { damp, hold } from '../airship.js'
 import { rangeTo } from './station.js'
+import { instruments } from '../catalogue.js'
+import { fitEquipment, quote } from '../fitting.js'
 
-// The two sets of stops on the differential are in m/s of telegraph
-// order, degrees of heading demand and m/s of vertical command. Neither
-// drive has a position, velocity, weather or scoring override.
-export const instruments = [
-  { name: 'Mk I', price: 300, motor: 1.55, helm: 8, lift: 0.82, servo: 0.66, feedback: 0.084 },
-  { name: 'Mk II', price: 900, motor: 4.7, helm: 18, lift: 1.94, servo: 2.18, feedback: 0.16 },
-]
+export { instruments }
 export const fitted = (r) => instruments[(r?.upgrades?.boreas?.length || 0) - 1]
-export function canFitBoreas(r, grade) {
-  const next = (r.upgrades.boreas?.length || 0) + 1
-  const part = instruments[grade - 1]
-  if (!part || !Number.isInteger(grade)) return 'Unknown instrument.'
-  if (grade < next) return 'Already fitted.'
-  if (grade > next) return 'Fit Mk I first.'
-  if (!r.port || r.phase !== 'berth') return 'Fit instruments at a mast.'
-  if (r.job) return 'Finish the active order first.'
-  if (r.balance < part.price) return 'Earn another ' + (part.price - r.balance) + ' ℳ.'
-  return ''
-}
-export function fitBoreas(r, grade) {
-  const error = canFitBoreas(r, grade)
-  if (error) return error
-  const price = instruments[grade - 1].price
-  const opening = r.balance
-  r.balance -= price
-  r.upgrades.boreas ??= []
-  r.upgrades.boreas.push({
-    price,
-    utc: r.clock.utcMs,
-    port: r.port,
-    after: r.receipts.at(-1)?.id ?? null,
-    opening,
-    balance: r.balance,
-  })
-  return ''
-}
+const driveId = (grade) => Number.isInteger(grade) ? 'boreas-' + grade : null
+export const canFitBoreas = (r, grade) => quote(r, driveId(grade)).error
+export const fitBoreas = (r, grade) => fitEquipment(r, driveId(grade))
 export const lockOf = (r) => r?.delivery?.lock
 export function acquireProblem(r) {
-  if (!fitted(r)) return 'Fit Boreas at the freight office.'
+  if (!fitted(r)) return 'Fit Boreas at the Outfitter.'
   if (!r.helm || r.phase !== 'cruise' || !r.dropTarget || r.rate !== 1)
     return 'Take the helm at the plotted field.'
   if (!r.ship.gyro) return 'Restore the gyropilot first.'
