@@ -143,7 +143,7 @@ export class Walk {
     document.addEventListener('pointerlockchange', () => {
       // A delayed unlock from the previous view can arrive while a fresh
       // request is pending. Keep the new intent until that request settles.
-      if (!document.pointerLockElement && this.pendingLocks) return
+      if (!document.pointerLockElement && (this.pendingLocks || this.lockOnEscapeUp)) return
       // Some browsers consume Escape themselves. A menu, a view change or
       // blur calls releaseMouse first and has already cleared this intent.
       if (!document.pointerLockElement && this.active && this.looking && document.hasFocus() && !document.hidden)
@@ -154,7 +154,7 @@ export class Walk {
     })
     canvas.addEventListener('mousemove', (e) => {
       if (!this.active || !this.looking) return
-      if (this.pendingLocks && document.pointerLockElement !== canvas) return
+      if (this.lockOnEscapeUp || (this.pendingLocks && document.pointerLockElement !== canvas)) return
       const { movementX: dx, movementY: dy } = e
       if (!dx && !dy) return
       // Some browsers include the cursor warp from the menu to the centre
@@ -209,7 +209,10 @@ export class Walk {
       if (pointer != null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
       pointer = undefined
     }
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code))
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code)
+      if (e.code === 'Escape' && this.lockOnEscapeUp) this.lookAround()
+    })
     window.addEventListener('blur', () => {
       this.clearInput()
       this.releaseMouse()
@@ -221,9 +224,12 @@ export class Walk {
     this.firstMotion = enabled
     this.onLookChange()
   }
-  async lookAround() {
-    // Movement over the canvas still works if a browser disallows pointer lock.
+  async lookAround({ afterEscape = false } = {}) {
     this.setLooking(true)
+    // An Escape still held after Resume can immediately unlock the mouse.
+    // The browser would report that unlock as a fresh request to pause.
+    this.lockOnEscapeUp = afterEscape
+    if (afterEscape) return
     this.pendingLocks++
     try {
       await this.canvas.requestPointerLock?.()
@@ -234,6 +240,7 @@ export class Walk {
     }
   }
   releaseMouse() {
+    this.lockOnEscapeUp = false
     this.setLooking(false)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
