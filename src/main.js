@@ -39,6 +39,7 @@ import { roomDoors } from './room-doors.js'
 import { shipSwitches } from './switches.js'
 import { makeWorld } from './world.js'
 import { skySampler } from './astronomy.js'
+import { Aurora, sandboxSeed } from './aurora.js'
 import { VoyageClock } from './voyage-clock.js'
 import { voyagePanel } from './voyage-panel.js'
 import { Walk, pilots, stops } from './walk.js'
@@ -91,6 +92,15 @@ async function start() {
     eyes.offset = Number(trim.value)
     $('#exposure-value').textContent = eyes.offset.toFixed(1) + ' EV'
   }
+  const aurora = new Aurora(import.meta.env.MODE === 'baseline' ? 0 : sandboxSeed())
+  const chance = $('#aurora')
+  chance.oninput = () => {
+    aurora.chance = chance.valueAsNumber
+    $('#aurora-value').textContent = aurora.chance + '%'
+    chance.setAttribute('aria-valuetext', aurora.chance + '%')
+  }
+  chance.value = import.meta.env.MODE === 'baseline' ? 0 : aurora.chance
+  chance.oninput()
   const camera = new T.PerspectiveCamera(42, 1, 0.04, 1650)
   const controls = shipOrbit(camera, canvas)
   const world = await makeWorld(renderer, $('progress'))
@@ -470,7 +480,7 @@ async function start() {
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')
     window.lounge = {
-      walk, camera, renderer, voyage, controls, passage, lighting: world.deckLighting,
+      walk, camera, renderer, voyage, aurora, controls, passage, lighting: world.deckLighting,
       flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else {
@@ -518,6 +528,7 @@ async function start() {
     if (clock || document.hidden) voyage.disconnect()
     else voyage.tick(time)
     const sky = sampleSky(clock || voyage)
+    aurora.update(clock || voyage, sky, passage.trip, dt)
     if (clock) passage.refresh(sky)
     else panel.refresh(sky)
     if (!passage.trip?.paused) {
@@ -590,7 +601,7 @@ async function start() {
       world.configure(view)
       preparedBridge = true
     }
-    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir)
+    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir, aurora)
     renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits, openAir), dt, resetExposure)
     resetExposure = false
     renderer.render(world.scene, frameCamera)

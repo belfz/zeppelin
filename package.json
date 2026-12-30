@@ -12,6 +12,7 @@
     "baseline": "node scripts/baseline.mjs",
     "test": "node scripts/test.mjs",
     "test:light": "node scripts/light-review.mjs",
+    "test:aurora": "node scripts/aurora-review.mjs && node scripts/aurora-profile.mjs",
     "test:sky": "node scripts/sky-review.mjs",
     "test:viewer": "node scripts/experience-review.mjs && node scripts/viewer-review.mjs && node scripts/tour-review.mjs && node scripts/transfer-review.mjs && node scripts/orbit-profile.mjs --auto",
     "test:browser": "node scripts/browser.mjs",

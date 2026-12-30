@@ -13,6 +13,7 @@ function open(name) {
   // These files predate the pause-menu switch, including the 1× finals.
   expected.state.compression = 20
   expected.state.crash = false
+  expected.state.skySeed = 0
   assert.deepEqual(JSON.parse(encode(trip, cabin, slot, savedAt)), expected)
   return trip
 }

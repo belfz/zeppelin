@@ -73,7 +73,8 @@ export function voyagePanel(clock, release) {
   preset.onchange = () => {
     if (!preset.value) return
     clock.rate = 0
-    clock.setObserver({ ...origin, heading: 168 })
+    const heading = Number(preset.selectedOptions[0].dataset.heading ?? 168)
+    clock.setObserver({ ...origin, heading })
     clock.setTime(Date.parse(preset.value + 'Z'))
     preset.value = ''
     populate()

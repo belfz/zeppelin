@@ -1,0 +1,398 @@
+{
+  "utc": "1936-06-18T23:10:00Z",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "errors": [
+    {
+      "heading": 75,
+      "pitch": 0,
+      "roll": 0,
+      "meanError": 0.019375
+    },
+    {
+      "heading": 122,
+      "pitch": 8,
+      "roll": 7,
+      "meanError": 0.020950520833333333
+    },
+    {
+      "heading": 242,
+      "pitch": 0,
+      "roll": -12,
+      "meanError": 0.02521484375
+    },
+    {
+      "heading": 359,
+      "pitch": -7,
+      "roll": 14,
+      "meanError": 0.00681640625
+    }
+  ],
+  "contrast": 29.69767578125,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "rows": [
+    {
+      "view": "exterior",
+      "enabled": false,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 8.5,
+        "p95": 9.1,
+        "p99": 10,
+        "max": 10
+      },
+      "calls": {
+        "median": 387,
+        "p95": 387,
+        "p99": 387,
+        "max": 387
+      },
+      "stores": {
+        "geometries": 1017,
+        "textures": 76,
+        "shaders": 93
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "exterior",
+      "enabled": true,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 8.2,
+        "p95": 10.2,
+        "p99": 10.9,
+        "max": 10.9
+      },
+      "calls": {
+        "median": 387,
+        "p95": 387,
+        "p99": 387,
+        "max": 387
+      },
+      "stores": {
+        "geometries": 1017,
+        "textures": 76,
+        "shaders": 93
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "exterior",
+      "enabled": true,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 9,
+        "p95": 11.4,
+        "p99": 11.5,
+        "max": 11.5
+      },
+      "calls": {
+        "median": 387,
+        "p95": 387,
+        "p99": 387,
+        "max": 387
+      },
+      "stores": {
+        "geometries": 1017,
+        "textures": 76,
+        "shaders": 93
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "exterior",
+      "enabled": false,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 8,
+        "p95": 10.7,
+        "p99": 11.5,
+        "max": 11.5
+      },
+      "calls": {
+        "median": 387,
+        "p95": 387,
+        "p99": 387,
+        "max": 387
+      },
+      "stores": {
+        "geometries": 1017,
+        "textures": 76,
+        "shaders": 93
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "cutaway",
+      "enabled": false,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 11.5,
+        "p95": 14.7,
+        "p99": 14.7,
+        "max": 14.7
+      },
+      "calls": {
+        "median": 1269,
+        "p95": 1269,
+        "p99": 1269,
+        "max": 1269
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "cutaway",
+      "enabled": true,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 11.8,
+        "p95": 14.8,
+        "p99": 15.5,
+        "max": 15.5
+      },
+      "calls": {
+        "median": 1269,
+        "p95": 1269,
+        "p99": 1269,
+        "max": 1269
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "cutaway",
+      "enabled": true,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 12.7,
+        "p95": 15.7,
+        "p99": 16.4,
+        "max": 16.4
+      },
+      "calls": {
+        "median": 1269,
+        "p95": 1269,
+        "p99": 1269,
+        "max": 1269
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "cutaway",
+      "enabled": false,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 12,
+        "p95": 15.5,
+        "p99": 16.4,
+        "max": 16.4
+      },
+      "calls": {
+        "median": 1269,
+        "p95": 1269,
+        "p99": 1269,
+        "max": 1269
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "window",
+      "enabled": false,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 7.2,
+        "p95": 10.3,
+        "p99": 10.6,
+        "max": 10.6
+      },
+      "calls": {
+        "median": 84,
+        "p95": 84,
+        "p99": 84,
+        "max": 84
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "window",
+      "enabled": true,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 7.2,
+        "p95": 10.8,
+        "p99": 11.3,
+        "max": 11.3
+      },
+      "calls": {
+        "median": 84,
+        "p95": 84,
+        "p99": 84,
+        "max": 84
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "window",
+      "enabled": true,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 7.4,
+        "p95": 9.8,
+        "p99": 12.5,
+        "max": 12.5
+      },
+      "calls": {
+        "median": 84,
+        "p95": 84,
+        "p99": 84,
+        "max": 84
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    },
+    {
+      "view": "window",
+      "enabled": false,
+      "frames": 152,
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "fencedMs": {
+        "median": 7.6,
+        "p95": 10.2,
+        "p99": 10.4,
+        "max": 10.4
+      },
+      "calls": {
+        "median": 84,
+        "p95": 84,
+        "p99": 84,
+        "max": 84
+      },
+      "stores": {
+        "geometries": 1068,
+        "textures": 84,
+        "shaders": 108
+      },
+      "skyRefreshes": 0
+    }
+  ]
+}

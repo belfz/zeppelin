@@ -9,6 +9,7 @@ body.at-title > :not(#view, #opening, #loading, dialog),
     #render-control,
     #adapt-control,
     #exposure-control,
+    #aurora-control,
     #volume-control
   ),
 .at-title #guide > dl:first-of-type,

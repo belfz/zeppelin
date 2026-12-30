@@ -51,6 +51,7 @@
           <option value="1936-06-01T20:20">Late twilight</option>
           <option value="1936-03-22T03:00">Moonless night</option>
           <option value="1936-03-07T04:00">Moonlit night</option>
+          <option value="1936-06-18T23:10" data-heading="232">North sky · new moon</option>
         </select>
         <form id="scenario">
           <label>Set date and time (UTC)
@@ -197,6 +198,12 @@
         <input id="exposure" type="range" min="-0.5" max="0.5" step="0.1" value="0" />
         <output id="exposure-value" for="exposure">0.0 EV</output>
       </label>
+      <div id="aurora-control">
+        <label for="aurora">Aurora chance per night</label>
+        <output id="aurora-value" for="aurora">35%</output>
+        <input id="aurora" type="range" min="0" max="100" step="1" value="35" aria-describedby="aurora-guide" />
+        <small id="aurora-guide">Look north after dark. In Sandbox, try North sky · new moon under T and resume the clock.</small>
+      </div>
       <h3>Exterior &amp; cutaway</h3>
       <dl>
         <dt>Orbit</dt>

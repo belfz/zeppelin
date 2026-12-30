@@ -67,7 +67,7 @@ export function titleScreen({ passage, ambience, standby, play, redraw }) {
     preference().write('viewer')
     location.assign(url)
   }
-  const bindings = ['volume-control', 'render-control', 'adapt-control', 'exposure-control'].map(
+  const bindings = ['volume-control', 'render-control', 'adapt-control', 'exposure-control', 'aurora-control'].map(
     (id) => {
       const node = document.getElementById(id)
       const home = document.createComment(id)
@@ -76,16 +76,17 @@ export function titleScreen({ passage, ambience, standby, play, redraw }) {
     },
   )
   // Use one set of controls across Settings and the in-game guide.
-  for (const id of ['adaptation', 'render-scale', 'exposure']) {
+  for (const id of ['adaptation', 'render-scale', 'exposure', 'aurora']) {
     const control = document.getElementById(id)
-    const event = id === 'exposure' ? 'input' : 'change'
+    const slider = control.type === 'range'
+    const event = slider ? 'input' : 'change'
     const key = 'aurelia.' + id
     try {
       const value = localStorage.getItem(key)
       if (
         value != null &&
-        (id === 'exposure'
-          ? Number.isFinite(+value)
+        (slider
+          ? value.trim() !== '' && Number.isFinite(+value) && +value >= +control.min && +value <= +control.max
           : [...control.options].some((o) => o.value === value))
       ) {
         control.value = value

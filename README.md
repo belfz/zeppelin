@@ -34,6 +34,7 @@ While steering, **1** moves the camera outside and **3** returns to the wheel. *
 
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
+- [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
 - [Load a case, cast off and catch the line](docs/passage/delivery.md)
@@ -42,11 +43,13 @@ The default **No crash** mode gives you reserve lift over rising ground. Choose 
 - [Try one of seven saved passages](docs/passage/bookmarks/README.md) to practise just the final approach or jump straight to the repair
 - [Read the measured flight trials](docs/passage/trials.md) or [run a first-player test](docs/passage/first-watch.md)
 
-After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card, seven passage saves and five terrain exercises into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
+After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card, seven practice passages, two night flights and five terrain exercises into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
 
 ## Explore
 
 Choose **Sandbox Mode** for inspection, Lark flights and independent pirate raids. Use the home button to return to the main menu. Sandbox time and position stay separate from saved passages.
+
+To see the [northern lights](docs/aurora/README.md), set **Aurora chance per night** to **100%** in Settings. In Sandbox press **T**, choose **North sky · new moon** and resume the clock. Return the slider to **35%** for occasional displays.
 
 | View | Controls |
 | --- | --- |
@@ -77,7 +80,7 @@ Walk straight across the B Deck landing from the foot of the stairs into the **G
 
 ## Rendering
 
-Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained slow frames and keeps menus and text at screen resolution. Full resolution uses up to 2× display density. Economy caps rendering at 1× and uses a smaller hull texture. Changes last for the session. See the [matched views and measurements](docs/performance/README.md).
+Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained slow frames and keeps menus and text at screen resolution. Full resolution uses up to 2× display density. Economy caps rendering at 1× and uses a smaller hull texture. The browser remembers quality, eye adaptation, brightness and aurora preferences when local storage is available. See the [matched views and measurements](docs/performance/README.md).
 
 ## Voyage clock
 
@@ -89,7 +92,7 @@ The inspection starting position is 47.65° N, 9.48° E near Lake Constance, 1,5
 
 The clock panel also shows [solar and lunar altitude, illumination and phase](docs/astronomy.md). Open **Help** to see the voyage date and time in UTC. Inspection starts at noon on 1 June 1936, shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure.
 
-For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, press **T**, then choose a **Lake Constance · 1936** preset. Each preset sets the same location and 168° heading, then pauses at a different instant. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **T** or **Esc**.
+For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, press **T**, then choose a **Lake Constance · 1936** preset. The clock pauses at the selected instant. The comparison presets point the bow at 168°. **North sky · new moon** uses 232° to frame the northern lights. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **T** or **Esc**.
 
 Pitch and roll in the voyage panel tilt the horizon and natural light relative to the ship. Try the [180° turn at the helm](docs/ship-light/README.md) to compare shadow direction on both sides, or run `npm run test:light` to reproduce the measurements.
 
