@@ -1,3 +1,4 @@
+import { lockOf, indication } from './boreas.js'
 import { reliefInk } from '../chart.js'
 import { traceOf } from './station.js'
 import { centre, pin, radius, rotation, tape } from './plot.js'
@@ -194,6 +195,36 @@ export function printPlot(canvas) {
         3,
       )
     }
+    const lock = lockOf(r)
+    if (lock) {
+      // A brass four-corner reticle shows the selected mark even
+      // when the hatch is centred exactly on it.
+      const m = pin(lock, site)
+      c.save()
+      c.translate(m.x, m.y)
+      c.beginPath()
+      for (let i = 0; i < 4; i++) {
+        c.rotate(Math.PI / 2)
+        c.moveTo(-2, 9)
+        c.lineTo(-9, 9)
+        c.lineTo(-9, 2)
+      }
+      c.strokeStyle = ink
+      c.lineWidth = 3.5
+      c.stroke()
+      c.strokeStyle = '#ffcb59'
+      c.lineWidth = 2
+      c.stroke()
+      c.restore()
+      const p = indication(r)
+      if (!here.off && p.direction !== null) {
+        const a = rotation(p.direction)
+        const d = 10 + 16 * p.effort
+        arrow(c, x, y, a, d + 2, cream, 6)
+        arrow(c, x, y, a, d, p.state === 'At limit' ? scarlet : '#905100', 5)
+        disk(c, x, y, 3.8, scarlet, cream, 1.5)
+      }
+    }
     c.restore()
     const yNow = tape(site, altitude),
       yNext = tape(site, estimate.altitude)
@@ -220,6 +251,7 @@ export function printPlot(canvas) {
     c.textAlign = 'center'
     c.font = 'bold 13px sans-serif'
     c.fillText(Math.round(altitude), 225, flag + 4.4)
+    if (lock) arrow(c, 259, tape(site, lock.altitude), Math.PI, 10, '#ffcb59')
     c.restore()
   }
 }

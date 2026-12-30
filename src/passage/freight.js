@@ -1,3 +1,4 @@
+import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
 import { advanceRelease, remaining, unloadResponse } from './drop/release.js'
 import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
@@ -71,6 +72,7 @@ export class FreightRun extends Crossing {
   }
   toggleTarget() {
     if (!this.delivery || this.phase !== 'cruise' || !remaining(this).length) return
+    disengage(this)
     this.delivery.direct = !this.delivery.direct
   }
   get station() {
@@ -118,6 +120,12 @@ export class FreightRun extends Crossing {
       return this.phase === 'berth' ? 'Release the mast first.' : 'The winches have control.'
     if (!this.helm) return 'Take the helm in the pilots’ cabin.'
     const a = this.ship
+    if (action === 'boreas') return switchBoreas(this)
+    if (
+      this.delivery?.lock &&
+      ['slow', 'cruise', 'plot', 'heading', 'altitude', 'pattern', 'stop'].includes(action)
+    )
+      disengage(this)
     if (this.dropTarget && (action === 'pattern' || action === 'slow')) return stationOrder(this, action)
     if (action === 'slow') a.order = slowAhead
     else if (action === 'pattern') {
@@ -152,12 +160,13 @@ export class FreightRun extends Crossing {
     const pitch = a.pitch
     this.airCrane?.tick?.(dt)
     const load = unloadResponse(this, response(this.trim), voyage)
-    this.pilot(dt, voyage, input, load, fieldClearance)
-    if (this.impact) return
+    this.pilot(dt, voyage, input, regulate(this, input, load, dt), fieldClearance)
+    if (this.impact) return disengage(this)
     a.pitchRate = (a.pitch - pitch) / dt
     if (this.delivery) {
       advanceStation(this)
       advanceRelease(this)
+      checkLock(this)
     }
     const f = this.approach
     if (f.along < 0 && !this.miss) {
@@ -207,6 +216,7 @@ export class FreightRun extends Crossing {
     this.distance += Math.hypot(a.s - s, a.t - t)
     if (this.impact) return
     if (underway) consume(this, voyage)
+    if (this.phase !== 'cruise') disengage(this)
     this.rate = this.effectiveRate()
   }
 }

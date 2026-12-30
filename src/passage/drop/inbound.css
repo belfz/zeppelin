@@ -42,3 +42,43 @@
 #underway:has(#drop-inbound:not([hidden])) #orders {
   top: 198px;
 }
+#view.at-clutch {
+  cursor: pointer;
+}
+#drop-inbound [data-field='boreas'] {
+  border-color: #dfb66599;
+  background: #d3a45422;
+}
+#drop-inbound [aria-pressed='true'] {
+  background: #2a564f;
+  border-color: #a7e7c7;
+  color: #beffe6;
+}
+#drop-inbound aside {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #d5bc8552;
+  color: #c4e6d9;
+  font-size: 12px;
+}
+#drop-inbound aside i:not([hidden]) {
+  display: inline-block;
+  color: #ffce7e;
+  font:
+    normal 14px/1 Arial,
+    sans-serif;
+  margin-right: 7px;
+}
+#drop-inbound aside b {
+  margin-right: 11px;
+}
+#drop-board .drive.locked {
+  color: #b7ffe7;
+}
+#drop-board .drive.locked.overload,
+#drop-inbound .overload b {
+  color: #ffb478;
+}
+#underway:has(#drop-inbound:not([hidden]) aside:not([hidden])) #orders {
+  top: 222px;
+}

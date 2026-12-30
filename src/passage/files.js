@@ -1,3 +1,4 @@
+import { fitted } from './drop/boreas.js'
 import { earned, remaining } from './drop/release.js'
 import { cannotSave, fileLimit } from './snapshot.js'
 import { caption, download, stamp } from '../save-file.js'
@@ -15,10 +16,11 @@ function description(r) {
   const due =
     r.delivery && !r.port ? ' · ' + earned(r) + ' ℳ due · ' + remaining(r).length + ' aboard' : ''
   const status = !r.ship.gyro ? ' · Gyropilot off' : ''
-  const fitted = r.upgrades.trim ? ' · Trim assist' : ''
+  const kit =
+    (r.upgrades.trim ? ' · Trim assist' : '') + (fitted(r) ? ' · Boreas ' + fitted(r).name : '')
   const date = new Date(r.clock.utcMs).toISOString().slice(0, 10)
   return `<strong>${loc}</strong>
-    <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${fitted}</p>
+    <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${kit}</p>
     <p>${goods}${due}${status}</p>`
 }
 function line({ id, trip, session, invalid, slot, savedAt }) {

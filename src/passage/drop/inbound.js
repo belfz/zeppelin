@@ -1,4 +1,6 @@
-import { stationLimits, brakingRange } from './station.js'
+import { indication } from './boreas.js'
+import { rotation } from './plot.js'
+import { stationLimits, brakingRange, rangeTo } from './station.js'
 import { degrees, distance, print } from '../readings.js'
 import { angle } from '../route.js'
 import './inbound.css'
@@ -40,10 +42,14 @@ export function inbound(parent, command) {
   el.id = 'drop-inbound'
   el.hidden = true
   el.innerHTML = `<div><b></b><span></span><span></span></div>
-    <div><button data-field="pattern"></button><button data-field="slow"></button></div>
-    <strong role="status"></strong>`
+    <div><button data-field="pattern"></button><button data-field="slow"></button>
+    <button data-field="boreas" aria-keyshortcuts="U" hidden></button></div>
+    <strong role="status"></strong>
+    <aside hidden><i>➜</i><b></b><span></span></aside>`
   parent.append(el)
-  const [name, band, drift, altitude, wind, note] = el.querySelectorAll('b,span,button,strong')
+  const [name, band, drift, altitude, wind, drive, note] = el.querySelectorAll('b,span,button,strong')
+  const box = el.querySelector('aside')
+  const [vane, output, mark] = box.children
   el.onclick = (e) => {
     const action = e.target.closest('button')?.dataset.field
     if (action) command(action)
@@ -65,7 +71,45 @@ export function inbound(parent, command) {
     print(altitude, 'G · ' + level + ' m ASL')
     altitude.disabled = !r.ship.gyro
     print(wind, 'Z · Match ' + site.wind + ' m/s from ' + site.from + '°')
-    print(note, advice(r, obs))
+    const p = indication(r)
+    drive.hidden = !p.grade
+    box.hidden = !p.target
+    if (p.grade) {
+      print(
+        drive,
+        'U · ' + (p.target ? 'Disengage' : obs.parked ? 'Hold here' : 'Standby') + ' · ' + p.grade.name,
+      )
+      drive.setAttribute('aria-pressed', String(!!p.target))
+      drive.title = p.target ? 'Return to manual flight' : 'Lock the current S04 position after parking'
+    }
+    if (p.target) {
+      vane.hidden = p.direction === null
+      if (!vane.hidden) vane.style.rotate = rotation(p.direction) + 'rad'
+      const markDistance = rangeTo(p.target, site)
+      const towards = p.direction === null ? '' : ' to ' + degrees(p.direction)
+      print(output, p.state + ' · ' + Math.round(p.effort * 100) + '%' + towards)
+      print(
+        mark,
+        'Mark ' +
+          Math.round(markDistance) +
+          ' m from centre · ' +
+          Math.round(p.target.altitude) +
+          ' m ASL · Error ' +
+          p.error.toFixed(1) +
+          ' m',
+      )
+      box.classList.toggle('overload', p.state === 'At limit')
+    }
+    print(
+      note,
+      p.target
+        ? obs.parked
+          ? 'Station held · E to walk to S04'
+          : obs.status + ' · Watch ground speed'
+        : p.grade && obs.parked
+          ? 'Standby · U to hold this spot or E to walk to S04'
+          : advice(r, obs),
+    )
     el.classList.toggle('made', obs.parked)
   }
 }

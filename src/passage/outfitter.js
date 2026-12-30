@@ -1,12 +1,20 @@
+import { canFitBoreas, fitted, instruments } from './drop/boreas.js'
 import { canFit, equipment } from './trim-assist.js'
 import { button } from './book.js'
 import { ports } from './route.js'
 import './outfitter.css'
 
 export function shop(run) {
-  return run.upgrades.trim
-    ? '<span class="fitted">✓ Trim assist fitted</span>'
-    : button('assist', 'Trim assist &nbsp; · &nbsp; ' + equipment.trim + ' ℳ')
+  const trim = run.upgrades.trim
+    ? '<span class="fitted">✓ Trim assist</span>'
+    : button('assist', 'Trim assist · ' + equipment.trim + ' ℳ')
+  const grade = fitted(run)
+  const name = !grade
+    ? 'Boreas · ' + instruments[0].price + ' ℳ'
+    : grade === instruments[0]
+      ? 'Boreas Mk II · ' + instruments[1].price + ' ℳ'
+      : '✓ Boreas ' + grade.name
+  return trim + button('boreas', name)
 }
 
 // Face of the mechanical load indicator. Curves and pointers share a
@@ -66,4 +74,60 @@ export function workshop(run) {
   </div>
   <p class="terms">${reason || 'One payment. No upkeep. Return freight needs no deposit.'}</p>
   <div class="foot">${button('dispatch', 'Freight office')}${reason ? '' : button('buy-trim', 'Fit for ' + price + ' ℳ', 'gold')}</div>`
+}
+
+// The maker's card previews the limits of each differential. The
+// captain buys one numbered drive at a time, never an equipment bundle.
+function drive(r, g, index) {
+  const n = index + 1
+  const reason = canFitBoreas(r, n)
+  const owned = n <= (r.upgrades.boreas?.length || 0)
+  return `<article class="bid">
+    <small>${n === 1 ? 'Standard · Alpine post' : 'Heavy duty · Ridge clinic'}</small>
+    <strong>${g.name}<span>${g.price} ℳ</span></strong>
+    <p>${n === 1 ? 'A slow, gentle correction. Fits a stock ship.' : 'Quicker response to crosswind and unloading. Requires Mk I.'}</p>
+    <dl class="quote">
+    <dt>Engine order</dt><dd>±${g.motor} m/s</dd>
+    <dt>Heading</dt><dd>±${g.helm}°</dd>
+    <dt>Climb</dt><dd>±${g.lift} m/s</dd>
+    <dt>${owned ? 'Installation' : reason ? 'Available' : 'After fitting'}</dt>
+    <dd>${owned ? 'Paid' : (reason ? r.balance : r.balance - g.price) + ' ℳ'}</dd>
+    </dl>
+    ${reason ? '<b class="works-note">' + (owned ? '✓ ' + (fitted(r) === g ? 'Fitted' : 'Upgraded') : reason) + '</b>' : button('fit-' + n, 'Fit ' + g.name + ' · ' + g.price + ' ℳ', 'gold')}
+  </article>`
+}
+function rotor() {
+  return `<svg class="boreas-plate" viewBox="0 0 170 128" aria-hidden="true">
+    <defs>
+      <linearGradient id="spun-brass" x2="1" y2="0.5">
+        <stop stop-color="#b97539"/><stop offset=".36" stop-color="#ffebb2"/><stop offset=".77" stop-color="#bf8741"/><stop offset="1" stop-color="#f9d896"/>
+      </linearGradient>
+    </defs>
+    <g transform="translate(85 62)" stroke="#cead73" fill="none">
+      <path d="M-78 0h156M0 -59v114" stroke-dasharray="3 3"/>
+      <circle r="56" opacity=".58"/>
+      ${Array.from({ length: 48 }, (_, i) => `<path transform="rotate(${i * 7.5})" d="M0 -56v${i % 4 ? 3 : 7}" />`).join('')}
+      <path d="M-64 4v45q0 7 11 7h106q11 0 11-7v-45M-59 61h118" stroke-width="4" stroke="url(#spun-brass)"/>
+      <g transform="rotate(-23)" stroke="url(#spun-brass)">
+        <circle r="44" stroke-width="4"/>
+        <ellipse rx="23" ry="44" stroke-width="2"/>
+        <path d="M0 -48v96" stroke-width="5"/>
+        <ellipse cy="3" rx="34" ry="11" fill="#795532" stroke-width="4"/>
+        <ellipse cy="-4" rx="34" ry="11" fill="#243d43" stroke-width="5"/>
+        <circle r="7" cy="-6" fill="#bba670"/>
+        <path d="M0 -44v42" stroke-width="4"/>
+      </g>
+      <path d="M-66 0h21M45 0h21" stroke-width="5"/>
+      <circle cx="-64" r="6" fill="#795532"/><circle cx="64" r="6" fill="#795532"/>
+    </g></svg>`
+}
+export function works(r) {
+  return `<div class="overline">${ports[r.port].name} &nbsp; / &nbsp; Instrument works · ${r.balance} ℳ</div>
+    <div class="boreas-lead">${rotor()}<div>
+      <h2>Boreas Gyrostat</h2>
+      <p>Park into wind over the field. At the helm, click the brass lever or press <b>U</b> to hold S04 where it is. Take over with any flight control.</p>
+    </div></div>
+    <div class="bids boreas-bids">${instruments.map((g, i) => drive(r, g, i)).join('')}</div>
+    <p class="terms">Both drives use the gyropilot. The needles show the correction. At the stops, a gust can still carry you outside. You choose when to release each load.</p>
+    <div class="foot">${button('dispatch', 'Back to freight office')}</div>`
 }
