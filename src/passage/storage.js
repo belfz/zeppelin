@@ -1,9 +1,10 @@
-import { decode, encode, format, version } from './snapshot.js'
+import { decode, encode } from './snapshot.js'
+import { storageKey } from '../save-file.js'
+export { storageKey }
 
 // One atomic write per slot. Never delete the previous port to make room
 // for a new one. On denial or quota failure, the local copy (if readable)
 // and the newer in-memory copy remain separately loadable and exportable.
-export const storageKey = (slot) => format + '.v' + version + '.' + slot
 export function archive(config, storage = () => localStorage, now = Date.now) {
   const memory = new Map()
   function prepare(trip, cabin, slot = 'voyage') {
@@ -60,5 +61,5 @@ export function archive(config, storage = () => localStorage, now = Date.now) {
   function open(raw) {
     return decode(raw, config)
   }
-  return { prepare, keep, entries, open, hasSaves }
+  return { prepare, keep, entries, open, hasSaves, hasSession: () => memory.size > 0 }
 }

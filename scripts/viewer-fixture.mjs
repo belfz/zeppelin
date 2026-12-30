@@ -113,7 +113,7 @@ export async function inspectViewer(callback) {
     return { page, paths, errors, ready, view, shot, cdp, swipe, finish }
   }
   try {
-    await callback({ open, base, out, name })
+    await callback({ open, base, out, name, browser })
   } finally {
     await browser.close()
     await server.close()
