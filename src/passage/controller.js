@@ -17,6 +17,7 @@ import { incident, impactSheet } from './incident.js'
 import { prepareImpact } from './impact-audio.js'
 import { approachDisplay, landingKeys } from './approach-display.js'
 import { FreightRun, castTime } from './freight.js'
+import { inbound } from './drop/inbound.js'
 import { outposts } from './drop/outposts.js'
 import { quotation } from './logistics.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
@@ -105,6 +106,7 @@ export function passageControl({
   const loadingBay = cargoStation({ world, walk, ambience, audio, touch, helm, release, pauseClock })
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
+  const inboundPanel = inbound(dock, command)
   const beacon = approachDisplay(dock, command, touch)
   const shot = incident({ ambience, controls, touch, skip: skipImpact })
   let lastSave
@@ -766,6 +768,7 @@ export function passageControl({
     if (!trip) return
     const nav = trip.fix
     const a = trip.ship
+    inboundPanel(trip)
     rig(a)
     table.update(a, trip.job?.site)
     const locomotive = terrain.update(trip, sky)

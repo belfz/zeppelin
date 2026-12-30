@@ -47,3 +47,22 @@ export function tamper(run, edit) {
   edit(packet.state)
   assert.throws(() => restore(JSON.stringify(packet)), /Invalid/)
 }
+
+// A repeatable short final for isolated manoeuvres. Full departures for
+// end-to-end trials use the bridge controls from the mast.
+export function atField({ ds = 0, dt = 0, phase = 0, velocity = 0, level, heading, ...options } = {}) {
+  const r = consignment(options)
+  const { site } = r.job
+  const a = r.ship
+  r.delivery.localTicks = Math.round(phase * 60)
+  a.s = site.s + ds
+  a.t = site.t + dt
+  a.heading = a.setHeading = heading ?? site.from
+  a.holdHeading = a.holdAltitude = true
+  a.altitude = a.setAltitude = level ?? (site.high + site.low) * 0.5
+  a.climb = a.turn = a.pitch = a.roll = 0
+  a.airspeed = a.order = site.wind + velocity
+  r.setCompression(r.compression)
+  advance(r, 1 / 60)
+  return r
+}

@@ -19,7 +19,9 @@ for (const key of keys) {
     const r = consignment({ from, key, docked: true })
     const { site, manifest, lots, fee } = r.job
     assert.equal(r.fix.destination, site)
-    assert.equal(r.fix.course, bearing(site.s - r.ship.s, site.t - r.ship.t))
+    const { hatch, range } = r.station
+    assert.equal(r.fix.course, bearing(site.s - hatch.s, site.t - hatch.t))
+    assert.equal(r.fix.range, range)
     assert.ok(Math.abs(site.bearing - r.fix.course) < 0.01)
     assert.equal(new Set(manifest).size, 3)
     assert.equal(

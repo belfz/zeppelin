@@ -1,3 +1,4 @@
+import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
 import { record } from './journey.js'
 import { consume } from './accounts.js'
@@ -67,8 +68,12 @@ export class FreightRun extends Crossing {
   get dropTarget() {
     return this.delivery && !this.delivery.direct ? this.job.site : null
   }
+  get station() {
+    return this.delivery ? observe(this) : null
+  }
   get wind() {
-    return localWind(this.ship, winds[this.weather])
+    const ambient = localWind(this.ship, winds[this.weather])
+    return this.delivery ? breeze(this.ship, this.job.site, this.delivery.localTicks, ambient) : ambient
   }
   get approach() {
     return approach(this.ship, this.to, this.wind, this.rate)
@@ -77,7 +82,8 @@ export class FreightRun extends Crossing {
   effectiveRate() {
     if (this.compression === 1) return 1
     if (this.phase === 'circuit') return Math.min(this.compression, circuitRate(this.ship, this.loop))
-    if (this.phase === 'cruise') return Math.min(this.compression, voyageRate(this.ship))
+    if (this.phase === 'cruise')
+      return Math.min(this.compression, voyageRate(this.ship), siteRate(this.ship, this.job?.site))
     return 1
   }
 
@@ -107,9 +113,9 @@ export class FreightRun extends Crossing {
       return this.phase === 'berth' ? 'Release the mast first.' : 'The winches have control.'
     if (!this.helm) return 'Take the helm in the pilots’ cabin.'
     const a = this.ship
+    if (this.dropTarget && (action === 'pattern' || action === 'slow')) return stationOrder(this, action)
     if (action === 'slow') a.order = slowAhead
     else if (action === 'pattern') {
-      if (this.dropTarget) return 'Plot the receiving mast on the chart first.'
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
     } else if (action === 'line') {
@@ -141,6 +147,7 @@ export class FreightRun extends Crossing {
     this.pilot(dt, voyage, input, response(this.trim), fieldClearance)
     if (this.impact) return
     a.pitchRate = (a.pitch - pitch) / dt
+    if (this.delivery) advanceStation(this)
     const f = this.approach
     if (f.along < 0 && !this.miss) {
       this.miss =

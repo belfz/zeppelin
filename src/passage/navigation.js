@@ -1,11 +1,13 @@
+import { project } from './drop/station.js'
 import { motion, steering } from './airship.js'
 import { angle, bearing, clamp, ports, route, vector } from './route.js'
 
 export function fix(passage, wind) {
   const { ship, to } = passage
   const destination = passage.dropTarget || ports[to]
-  const ds = destination.s - ship.s
-  const dt = (destination.t ?? 0) - ship.t
+  const origin = passage.dropTarget ? project(ship, passage.delivery.hatch) : ship
+  const ds = destination.s - origin.s
+  const dt = (destination.t ?? 0) - origin.t
   const range = Math.hypot(ds, dt)
   const course = range < 0.5 ? null : bearing(ds, dt)
   const ground = motion(ship, wind)

@@ -1,3 +1,4 @@
+import { safeSite, siteRate, settlingTicks } from './drop/station.js'
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt } from './route.js'
@@ -219,7 +220,7 @@ function validateFlight(r, elevation) {
   check(
     voyageRates.includes(r.compression) &&
       chartEdge(a) > 0 &&
-      close(r.rate, docked ? 1 : Math.min(r.compression, voyageRate(a))),
+      close(r.rate, docked ? 1 : Math.min(r.compression, voyageRate(a), siteRate(a, r.job?.site))),
     'chart scale',
   )
   if (docked) {
@@ -359,7 +360,13 @@ function validateOrder(r, plan, last) {
   const j = r.job
   check(
     j?.site
-      ? flag(r.delivery?.direct) && same(r.delivery, { direct: r.delivery.direct })
+      ? flag(r.delivery?.direct) &&
+          whole(r.delivery.localTicks, 0, r.steps) &&
+          whole(r.delivery.settled, 0, Math.min(settlingTicks, r.delivery.localTicks)) &&
+          same(r.delivery, {
+            ...fields(r.delivery, ['direct', 'localTicks', 'settled']),
+            hatch: plan.loading,
+          })
       : r.delivery === null,
     'delivery route',
   )
@@ -488,6 +495,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   validateFlight(r, elevation)
   const last = validateBooks(r)
   validateOrder(r, plan, last)
+  if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)
   validateCabin(cabin, r, nav, slot === 'port')
   // Recreate private terrain and clock bindings, leaving no animation,
@@ -496,5 +504,10 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     new FreightRun({ from: r.from, skySeed: r.skySeed }, terrain ?? elevation),
     Passage.restore(r),
   )
+  if (trip.delivery) {
+    const obs = trip.station
+    check(!trip.port || trip.delivery.localTicks === 0, 'site time')
+    check(!trip.delivery.settled || (obs.slow && !obs.error), 'station hold')
+  }
   return { trip, cabin, slot, savedAt }
 }
