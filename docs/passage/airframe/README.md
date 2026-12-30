@@ -2,6 +2,8 @@
 
 [Watch the shaft run up and coast down, 32 s](../films/airscrews.mp4) · [Watch a turn and reversal from astern, 16 s](../films/steering.mp4)
 
+The films show the earlier red livery. See [the navy paint at noon and dusk](../../viewer/model.md#navy-livery) or compare the tail through opposite turns below.
+
 ## In the control car
 
 The separate stations for heading and height, the engine orders and the open view forward take their cue from [these period control-car photographs](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/). The fittings and textures are original to Aurelia.
