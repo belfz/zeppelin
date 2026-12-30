@@ -1,14 +1,14 @@
 import { chronometer } from './journey.js'
 import { agreement } from './accounts.js'
-import { dockService } from './gyropilot.js'
+import { changePassage, dockService } from './gyropilot.js'
 import { assignCargo } from './stowage.js'
 import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
 import { station, safeSite } from './drop/station.js'
 import { outposts, approachSite } from './drop/outposts.js'
 
+// The office deals these in display order, starting with the lightest load.
 export const offers = {
-  ...outposts,
   optics: {
     key: 'optics',
     title: 'Survey optics',
@@ -30,6 +30,17 @@ export const offers = {
     ],
     instructions: 'Heavy. Two lifts. Balance across both sides and fore and aft.',
   },
+  ...outposts,
+}
+
+// Cruise winds belong to the route. A drop site's own winds and gusts
+// take over on approach. Keep the forecast outside the signed cargo data.
+export const missionWinds = {
+  optics: 'calm',
+  machinery: 'crosswind',
+  valley: 'calm',
+  alpine: 'crosswind',
+  ridge: 'crosswind',
 }
 
 export function quotation(key, origin) {
@@ -52,6 +63,7 @@ export function reserve(run, key, plan) {
   const freight = offer.lots.map(({ asset, mass, rig }, i) =>
     assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass, rig),
   )
+  if (!changePassage(run, missionWinds[key])) return 'Forecast unavailable.'
   // The receiving yard stocks the return flight on account. Settle
   // only fuel consumed on this contract, even on a hardship restart.
   const terms = agreement(offer, run)

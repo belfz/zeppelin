@@ -1,3 +1,4 @@
+import { browseTo } from './mission-fixture.mjs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
@@ -11,13 +12,12 @@ await review(
     await press('1')
     await click('#sail')
     await action('freight')
-    await action('scene-quiet')
     await shot('office')
     for (const key of ['ridge', 'alpine', 'valley']) {
-      await action('list-' + key)
+      await browseTo(page, action, key)
       await shot(key)
     }
-    await action('consign')
+    await action('accept')
     await use()
     const { raise, lower, travel } = crane(page)
     for (const [i, bay] of ['P03', 'S05', 'P06'].entries()) {

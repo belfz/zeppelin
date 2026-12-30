@@ -1,8 +1,20 @@
 # A freight delivery
 
-Start from **New Game → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Start in calm air to learn the approaches. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
+Start from **New Game → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Try **Survey optics** for a calm first crossing. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
 
 For a quick reference beside the keyboard, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
+
+## Choose a mission
+
+Turn the sheets with **← / →** or **Previous / Next**. The map, cruise wind and estimate follow the top sheet. **O** opens the Airship Equipment Market. Press **Esc** to return to the same offer. Only **Accept mission** books it and takes you to the S04 freight hatch. Press **T** at the mast to check the signed waybill.
+
+![Turbine bearings for Valdora, with approach heading and the two case weights](mast-mission.jpg)
+
+**Survey optics** and **Valley supplies** have calm air in cruise. **Turbine bearings**, **Alpine post** and **Ridge clinic** have a 2.4 m/s crosswind. Wind eases near the masts. For [airdrops](../parachute/README.md), read the separate field wind, gusts, radius and altitude before accepting. A [gyropilot fuse](maintenance.md) can fail on any of these trips. The estimate assumes a healthy circuit.
+
+![Alpine post for Lindenpass, with field limits and fees per case](airdrop-mission.jpg)
+
+## Inspect the airport
 
 ![Nose secured at Seeburg](pin.jpg)
 
@@ -98,7 +110,7 @@ The warehouse checks the order against the hold after the ship is secured. A suc
 
 Fuel comes from the same clock that moves the ship. The tank holds 4,100 kg. Check **T** for the current rate and bill. Each voyage hour uses (21 + 322 × squared engine demand) kg, multiplied by 1 + payload / 30,000. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
 
-A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg of fuel. Multiply whole kilograms by 18 ℳ per hundred and round to whole marks. The [fuse exercise](maintenance.md) quotes one 18 ℳ cartridge. Fitting it on board saves 12 ℳ of yard labour. There is no deadline or separate penalty. If a valid bearing is missing, its mate earns its share without the pair bonus. A conflicting ID or damaged seal prevents a claim. Damage and physical loss are test fixtures.
+A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg of fuel. Multiply whole kilograms by 18 ℳ per hundred and round to whole marks. A [blown fuse](maintenance.md) adds 18 ℳ for a cartridge. Fitting it on board saves 12 ℳ of yard labour. There is no deadline or separate penalty. If a valid bearing is missing, its mate earns its share without the pair bonus. A conflicting ID or damaged seal prevents a claim. Damage and physical loss are test fixtures.
 
 ![Calm delivery with itemized expenses](paid.jpg)
 
@@ -127,6 +139,7 @@ A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim a
 - `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.
 - `node scripts/stowage-review.mjs` checks the linked meshes against the measured bounds, collision and work-shadow updates. `node scripts/hoist-review.mjs` checks a cancelled lift, re-entering, an invalid orientation, a complete lift, restow and release. `npm run test:working` checks the inspection hold.
+- After `npm run build`, `node scripts/mission-review.mjs` browses both ways at each airport, checks the maps, fees, market return and reduced motion, then opens all ten waybills and hoists. It runs on the hosted build and the offline file. Add `--webkit` or `--firefox` for another browser engine.
 - After `npm run build`, use `node scripts/delivery-offline.mjs` and add `--touch` for the other direction. The touch run also tries an unsafe departure and then restows the heavy load. Both load the portable HTML with networking disabled. They accelerate frame timestamps on long stretches and use the actual controls.
 - The preloaded optics order remains a deterministic fixture in `scripts/delivery-test.mjs`. The normal game uses the hatch. The slider and the test skid belong only to inspection. The mast and its immediate surroundings are local, fictional scenery. No geography service or external assets are required.
 - `node scripts/apron-review.mjs` walks the stairs at both masts, saves on the ground, tries to seal the hatch while ashore, then delivers and disembarks again. Add `--touch` for the joystick or `--lap` for a full circuit of both shipside paths at each port.

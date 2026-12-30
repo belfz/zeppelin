@@ -1,3 +1,4 @@
+import { legacyBooking } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -11,7 +12,7 @@ const { elevation } = readRelief(gunzipSync(readFileSync('public/relief.bin')))
 import { holdPlan, commitPlacement } from '../src/passage/stowage.js'
 const plan = holdPlan(nav)
 function preload(r) {
-  const err = r.book('optics', plan)
+  const err = legacyBooking(r, 'optics')
   if (err) return err
   return commitPlacement(plan, r, r.job.manifest[0], 'P03', 0)
 }
@@ -127,7 +128,7 @@ for (const weather of ['calm', 'crosswind']) {
   for (let leg = 0; leg < 2; leg++) {
     if (!leg) assert.equal(preload(r), '')
     else {
-      assert.equal(r.book('machinery', plan), '')
+      assert.equal(legacyBooking(r, 'machinery'), '')
       assert.equal(r.job.mass, 2600)
       assert.ok(r.book('optics', plan))
       const [a, b] = r.job.manifest
@@ -244,7 +245,7 @@ for (const from of Object.keys(masts)) {
   for (const delay of [0, 0.8, 2.4]) {
     const r = new FreightRun({ from, scenario: 'wind' }, elevation)
     const home = from === 'seeburg'
-    assert.equal(r.book(home ? 'optics' : 'machinery', plan), '')
+    assert.equal(legacyBooking(r, home ? 'optics' : 'machinery'), '')
     r.job.manifest.forEach((id, i) => {
       assert.equal(commitPlacement(plan, r, id, i ? 'S05' : 'P03', 0), '')
     })

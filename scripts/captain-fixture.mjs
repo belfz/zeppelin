@@ -1,3 +1,4 @@
+import { browseTo, freightOffice } from './mission-fixture.mjs'
 import { climb } from './departure-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
 import assert from 'node:assert/strict'
@@ -41,14 +42,15 @@ export async function captain(page, out, errors, touch = false) {
     await click('nav button[data-mode="exterior"]')
     await click('#sail')
     await action(from)
-    await action('freight')
-    await action('scene-' + scenario)
+    await freightOffice(page, action, scenario === 'fuse' ? 1 : 2)
+    if (job === 'accept') await browseTo(page, action, scenario === 'quiet' ? 'optics' : 'machinery')
     await action(job)
   }
   const depart = async (scenario, from) => {
     await begin(scenario, 'accept', from)
     await use()
     await lift()
+    if (scenario !== 'quiet') await lift('S05')
     await load('bridge')
     await click('#quay')
     await click('#quay')

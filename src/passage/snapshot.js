@@ -8,10 +8,10 @@ import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap }
 import { limits, equip } from './airship.js'
 import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
-import { fuse, nextOperation, passages, progress } from './gyropilot.js'
+import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.js'
 import { agreement, invoice } from './accounts.js'
 import { equipment, instruments } from './catalogue.js'
-import { quotation, offers, matches } from './logistics.js'
+import { quotation, offers, matches, missionWinds } from './logistics.js'
 import { assignCargo, preview, marks } from './stowage.js'
 import { balance, weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
@@ -124,8 +124,9 @@ function validatePart(run) {
     on = g.state === 'powered'
   check(a.gyro === (good || on) && (a.gyro || (!a.holdHeading && !a.holdAltitude)), 'hold state')
   if (good) return check(same(g, fuse()), 'unused fuse')
+  const delay = fuseDelay(run.scenario, run.skySeed, run.serial)
   check(
-    run.scenario === 'fuse' &&
+    delay &&
       run.phase === 'cruise' &&
       ['blown', 'isolated', 'replaced', 'powered'].includes(g.state),
     'fault scenario',
@@ -141,7 +142,7 @@ function validatePart(run) {
   check(
     whole(g.failedStep, run.job.step, run.steps) &&
       date(g.failedAt, run.clock.utcMs) &&
-      g.failedAt - run.job.departed >= passages.fuse.tripAfter * 1000,
+      g.failedAt - run.job.departed >= delay * 1000,
     'failure time',
   )
   check(
@@ -333,10 +334,12 @@ function validateBooks(r) {
         whole(d.passes),
       'receipt times',
     )
+    const delay = fuseDelay(d.scenario, r.skySeed, n)
     check(
       whole(d.kg, 0, balance.fuel) &&
         ['healthy', 'blown', 'isolated', 'replaced', 'powered'].includes(d.fuse) &&
-        (d.fuse === 'healthy' || d.scenario === 'fuse'),
+        (!passages[d.scenario].incidents || d.scenario === missionWinds[d.key]) &&
+        (d.fuse === 'healthy' || (delay && (d.captured ?? d.utc) - d.departed >= delay * 1000)),
       'receipt supplies',
     )
     const terms = agreement(offer, { balance: cash, scenario: d.scenario })
@@ -532,6 +535,7 @@ function validateOrder(r, plan, { last, cash }) {
       j.booked >= last,
     'order',
   )
+  if (passages[r.scenario].incidents) check(r.scenario === missionWinds[j.key], 'mission forecast')
   const offer = quotation(j.key, r.from)
   const expected = {
     ...offer,

@@ -23,7 +23,7 @@ export function estimate(offer, scenario, rates = tariff) {
   const hours = rangeToPort(ports[offer.origin], ports[offer.destination]) / speed / 3600
   const kg = Math.round(hours * flow(route.cruise / limits.ahead, offer.mass))
   const fuel = fuelCharge(kg, rates)
-  // Assume a complete pair and a repair aboard if the fuse is selected.
+  // Preserve agreed costs on older scripted voyages. New orders only bill actual repairs.
   const parts = passage.tripAfter ? rates.cartridge : 0
   const bonus = offer.bonus
   return { kg, fuel, parts, bonus, net: offer.fee + bonus - fuel - parts }

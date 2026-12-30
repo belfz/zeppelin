@@ -2,7 +2,7 @@
 
 Use a keyboard and mouse. These instructions cover the desktop game, both served and offline. On a phone you can [explore the ship and export both saves](../viewer/README.md). A tablet with external controls can opt into the full download from **ⓘ → Full game options**. Touch gameplay is experimental.
 
-Choose **New Game** on the main menu. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). A [blown gyropilot fuse](maintenance.md) is optional.
+Choose **New Game** on the main menu. Select Seeburg or Valdora, choose a practice wind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). Each mission has a forecast. A [blown gyropilot fuse](maintenance.md) can interrupt any freight run.
 
 You can [save a voyage or recover a checkpoint](saves.md). To try just one manoeuvre, [import a sample passage](bookmarks/README.md) at the mast, on final, or in the lounge a few seconds before the warning bell.
 

@@ -1,13 +1,27 @@
+import { sample } from '../seed.js'
+import { rangeTo, stationLimits } from './drop/station.js'
 import { chartEdge } from './navigation.js'
 import { tick } from './route.js'
 import { portRange } from './mooring.js'
 
-// Select the same chart and wind on either leg. The test fuse opens one
-// voyage-hour after release, deferred until the ship is safely in cruise.
+// New bookings use a wind forecast. Keep the three original profiles for
+// signed orders, historical accounts and deterministic practice flights.
 export const passages = {
+  calm: { name: 'Calm', weather: 'calm', incidents: true },
+  crosswind: { name: 'Crosswind', weather: 'crosswind', incidents: true },
   quiet: { name: 'Calm', weather: 'calm' },
   wind: { name: 'Crosswind', weather: 'crosswind' },
-  fuse: { name: 'Crosswind + fuse', weather: 'crosswind', tripAfter: 3600 },
+  fuse: { name: 'Crosswind', weather: 'crosswind', tripAfter: 3600 },
+}
+
+// Once per order, independently of wind, cargo and destination. Use the
+// voyage seed and order number already stored on both sides of a reload.
+// Channels 1–4 belong to the sky. The clock here is voyage time in seconds.
+export function fuseDelay(scenario, seed, serial) {
+  const profile = passages[scenario]
+  if (!profile.incidents) return profile.tripAfter
+  if (sample(seed, serial, 5) >= 0.25) return
+  return 45 * 60 + Math.floor(45 * 60 * sample(seed, serial, 6))
 }
 
 export const operations = Object.freeze({
@@ -39,10 +53,11 @@ export function changePassage(run, key) {
 export function watch(run) {
   const part = run.gyropilot,
     a = run.ship
-  const delay = passages[run.scenario].tripAfter
-  if (!delay || part.state !== 'healthy' || run.phase !== 'cruise') return
-  if (run.clock.utcMs - run.job.departed < delay * 1000) return
+  if (part.state !== 'healthy' || run.phase !== 'cruise') return
+  const delay = fuseDelay(run.scenario, run.skySeed, run.serial)
+  if (!delay || run.clock.utcMs - run.job.departed < delay * 1000) return
   if (
+    (run.job.site && rangeTo(a, run.job.site) < stationLimits.approach) ||
     portRange(a) < 65000 ||
     chartEdge(a) < 12000 ||
     run.assisting ||

@@ -27,10 +27,12 @@ export function training({ from, weather }, routes) {
         .join('')}</div>
       <p>${ports[from].region} to ${ports[otherPort(from)].region}</p>
     </div><div>
-      <h3>Conditions</h3>
-      <div class="selector">${button('calm', 'Calm', weather === 'calm' ? 'chosen' : '')}
-        ${button('crosswind', 'Crosswind', weather === 'crosswind' ? 'chosen' : '')}</div>
-      <p>${weather === 'calm' ? 'A quiet passage at first light.' : 'Wind shifts the track. Use C to correct it.'}</p>
+      <h3><label for="practice-wind">Airborne practice wind</label></h3>
+      <select id="practice-wind">
+        <option value="calm"${weather === 'calm' ? ' selected' : ''}>Calm</option>
+        <option value="crosswind"${weather === 'crosswind' ? ' selected' : ''}>Crosswind</option>
+      </select>
+      <p>Freight missions have their own forecast.</p>
     </div></div>
     <div class="foot">${button('close', 'Back')}${button('files', 'Saved passages')}
       ${button('start', 'Airborne practice')}

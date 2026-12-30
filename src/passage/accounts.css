@@ -21,34 +21,6 @@
 #logbook .terms summary:hover {
   text-decoration: underline;
 }
-#logbook .quote {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  margin: 0 0 11px;
-  padding: 0;
-  gap: 2px 6px;
-  align-items: center;
-  border: none;
-  font-size: 12px;
-  color: #594632;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-#logbook .quote :is(dt, dd) {
-  margin: 0;
-  padding: 0;
-  line-height: 1.45;
-  font: inherit;
-  color: inherit;
-}
-#logbook .quote dd {
-  text-align: right;
-}
-#logbook .quote :nth-last-child(-n + 2) {
-  color: #134943;
-  font-size: 15px;
-  font-weight: 850;
-}
 #logbook .invoice {
   grid-column: 1/-1;
   border-collapse: collapse;
@@ -90,11 +62,6 @@
 #logbook .waybill.slip {
   row-gap: 11px;
 }
-@media (min-width: 561px) and (max-height: 900px) {
-  #logbook:has(.scenario) .strip {
-    display: none;
-  }
-}
 @media (max-width: 500px) {
   #logbook .invoice {
     font-size: 12px;
@@ -124,46 +91,6 @@
 #logbook .journey p {
   font-size: 13px;
   margin: 10px 0;
-}
-#logbook .order-tabs {
-  margin-bottom: 12px;
-}
-#logbook .order-tabs button {
-  font-size: 13px;
-  min-height: 34px;
-  padding: 6px 9px;
-}
-#logbook .bid.airbill {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 18px;
-}
-#logbook .airbill section {
-  display: flex;
-  flex-direction: column;
-}
-#logbook .airbill section + section {
-  padding-left: 17px;
-  border-left: 1px dashed #7b654a;
-}
-#logbook .airbill .quote,
-#logbook .airbill p {
-  margin: 0 0 8px;
-}
-#logbook .airbill p:last-child {
-  margin: 0;
-}
-#logbook .airbill i {
-  display: inline-block;
-  background: var(--cloth);
-  width: 10px;
-  height: 10px;
-  border-radius: 6px 6px 2px 2px;
-}
-#logbook:has(.airbill) .strip {
-  display: block;
-  width: min(100%, 55vh);
-  margin-inline: auto;
 }
 #logbook .drop-tally {
   display: grid;

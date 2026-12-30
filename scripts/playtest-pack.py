@@ -46,7 +46,8 @@ if args.airmail:
 Keep Observer.html for the observer. No data leaves this computer.
 
 To play from the start
-  New Game → Seeburg → Freight office → Calm → Drop · Valley.
+  New Game → Seeburg → Freight office. Press → twice for Valley supplies.
+  Select Accept mission. The cruise wind belongs to each order.
   Use the flight card for ordinary navigation and the mast approach.
   See Help → Deliver by parachute for the air delivery controls.
   P pauses the game. The ship keeps flying with the chart open.
@@ -98,8 +99,8 @@ Homeward
     files["Observer.html"] = observer(air / "watch.html")
 elif args.captain:
     target = output / "Aurelia-Captain.zip"
-    intro += """Choose New Game, Seeburg, Freight office and Calm. Take the survey
-optics to Valdora. Open Flight card.pdf for the controls and a guide to
+    intro += """Choose New Game → Seeburg → Freight office. Accept Survey optics for
+Valdora. Open Flight card.pdf for the controls and a guide to
 the approach. Print it on both sides of A4, flipping on the short edge.
 
 To try a single moment, choose Load Game, Import JSON.
