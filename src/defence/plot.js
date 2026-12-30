@@ -1,4 +1,4 @@
-import { stance, station } from './window.js'
+import { stance, station, sweep } from './window.js'
 
 // Ship coordinates, bow up. Preserve local distances and bearings around
 // Aurelia. Compress the outer rings so even the inbound leg stays in view.
@@ -59,7 +59,7 @@ function dial(hull) {
   <path transform="translate(0 ${(station - 125) * scale})" d="M-9.5 -4v8M9.5 -4v8"
     stroke="#ffe0a2" stroke-width="2.4" stroke-linecap="round"/>
   <g class="captain-dot" fill="#80ffdd" stroke="#092633" stroke-width="1.45">
-    <path class="view-sector" d="M0 0L45 -31Q65 0 45 31Z" fill="url(#rifle-sector)" stroke="none"/>
+    <path class="view-sector" fill="url(#rifle-sector)" stroke="none"/>
     <path class="view-heading" d="M2 -4.7L13 0L2 4.7Z" stroke-linejoin="round"/>
     <circle r="3.8"/>
   </g>`
@@ -101,7 +101,7 @@ function track(group) {
   }
 }
 
-export function tacticalPlot(panel, hull) {
+export function tacticalPlot(panel, hull, camera) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.id = 'raid-plot'
   svg.setAttribute('viewBox', '-112 -112 224 224')
@@ -122,6 +122,16 @@ export function tacticalPlot(panel, hull) {
     dot.setAttribute('transform', translate(point) + ' rotate(' + round((walk.yaw * 180) / Math.PI) + ')')
     heading.style.display = walk.active ? '' : 'none'
     sector.style.display = post ? '' : 'none'
+    if (post) {
+      // The pane is now behind the eye. Show the portion of the firing
+      // arc actually in view, even at the ends of the sweep.
+      const half = Math.atan(camera.aspect * Math.tan((camera.fov * Math.PI) / 360))
+      const yaw = walk.yaw - post.yaw
+      const tip = (a) => round(Math.cos(a) * 53) + ' ' + round(Math.sin(a) * 53)
+      const start = tip(Math.max(-half, -sweep - yaw))
+      const end = tip(Math.min(half, sweep - yaw))
+      sector.setAttribute('d', 'M0 0L' + start + 'A53 53 0 0 1 ' + end + 'Z')
+    }
     tracks.forEach((update, i) => update(raid.planes[i], raid.elapsed))
   }
 }

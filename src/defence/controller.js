@@ -3,7 +3,7 @@ import { decode, encode } from '../passage/snapshot.js'
 import { print } from '../passage/readings.js'
 import { formation, inboundRaid, pirateReason } from './patrol.js'
 import { cycle } from './raid.js'
-import { aperture, atWindow, eye, normalYaw, sideName, stance, station } from './window.js'
+import { aperture, atWindow, eye, normalYaw, sideName, stance, station, sweep } from './window.js'
 import { sashes } from './sashes.js'
 import { tacticalPlot } from './plot.js'
 import { rifleView } from './rifle-view.js'
@@ -35,13 +35,14 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   const trigger = $('#test-pirates'),
     size = $('#patrol-size')
   const openSash = sashes(world.ship)
-  const plot = tacticalPlot($('#integrity'), nav.hull)
+  const plot = tacticalPlot($('#integrity'), nav.hull, camera)
   const gun = rifleView(renderer, world.scene)
   const ray = new Vector3(),
     point = new Vector3(),
     facing = new Quaternion()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let post,
+    retreat,
     retry,
     lastHit = -Infinity,
     slide = 0,
@@ -85,13 +86,18 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   }
   function lower(immediate = false) {
     if (post) {
+      if (slide && !immediate && !reduced.matches)
+        retreat = { origin: post.origin.clone().lerp(post.eye, slide), amount: slide, time: 0 }
       walk.lookScale = 1
       walk.clearInput()
       document.body.classList.remove('rifle-up')
       sight.hidden = true
       post = null
     }
-    if (immediate || reduced.matches) slide = 0
+    if (immediate || reduced.matches) {
+      slide = 0
+      retreat = null
+    }
   }
   $('.rifle-keys button').onclick = () => lower()
   function clear() {
@@ -122,6 +128,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     glasses.clear()
     walk.clearInput()
     walk.land()
+    retreat = null
     post = {
       side,
       time: 0,
@@ -196,9 +203,13 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   function aim(raid, dt) {
     const { side, yaw } = post
     post.time += dt
-    slide = reduced.matches ? 1 : MathUtils.smoothstep(post.time, 0, 0.43)
-    walk.yaw = yaw + MathUtils.clamp(turn(walk.yaw - yaw), -0.85, 0.85)
-    walk.pitch = MathUtils.clamp(walk.pitch, -0.87, 0.42)
+    // The hinges have to clear first, even if the player was already
+    // standing at this window when the alarm sounded.
+    slide = reduced.matches
+      ? 1
+      : Math.min(MathUtils.smoothstep(post.time, 0, 0.53), MathUtils.smoothstep(opening, 0.12, 1))
+    walk.yaw = yaw + MathUtils.clamp(turn(walk.yaw - yaw), -sweep, sweep)
+    walk.pitch = MathUtils.clamp(walk.pitch, -1.32, 0.77)
     camera.position.lerpVectors(post.origin, post.eye, slide)
     camera.rotation.set(walk.pitch, -walk.yaw, 0, 'YXZ')
     facing.copy(camera.quaternion)
@@ -265,7 +276,17 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     }
     if (!root.hidden) instructions(r)
     if (post) aim(raid, dt)
-    else if (slide) slide = Math.max(0, slide - dt / 0.24)
+    else if (retreat) {
+      // Blend back to the walk camera, even if the player has already
+      // started backing across the cabin. Never move the collision body
+      // beyond the sill or hold a movement key during this transition.
+      retreat.time += dt
+      const blend = 1 - MathUtils.smoothstep(retreat.time, 0, 0.32)
+      slide = retreat.amount * blend
+      camera.position.lerp(retreat.origin, blend)
+      camera.updateMatrixWorld()
+      if (!blend) retreat = null
+    }
     if (attack) plot(r, walk, post)
     encounter.present(raid, lens, dt)
   }

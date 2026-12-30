@@ -77,15 +77,23 @@ for (const side of [-1, 1]) {
   assert.ok(canStand(nav, station, y, true))
   assert.equal(atWindow({ ...walk, y }), side)
   const origin = eye(nav, side)
+  assert.ok(side * origin.z > 1.86 && side * origin.z - stance > 0.9)
+  const inside = origin.clone().setZ(side * stance)
+  for (const x of [-3, -1.5, 1.5, 3]) {
+    const r = ray(x, 0.038, side)
+    assert.ok(!aperture(side, inside, r), 'blocked by the jamb from the old standing position')
+    assert.ok(aperture(side, origin, r), 'both ends of the broadside are open at full lean')
+  }
   assert.ok(aperture(side, origin, ray(0, 0.075, side)))
   assert.ok(aperture(side, origin, ray(0, -0.45, side)), 'both lower panes are open')
   assert.ok(new BridgeRaid(nav, setup(1), 30).shoot(side, origin, ray(0, -0.45, side)))
   for (const vector of [
     ray(-1, 0, 0),
     ray(0, 0, -side),
-    ray(0, -1.2, side),
-    ray(0, 0.32, side),
-    ray(1, 0.02, side),
+    ray(0, -3.2, side),
+    ray(0, 0.76, side),
+    ray(3.07, -4.98, side),
+    ray(3.3, 0.02, side),
   ]) {
     assert.equal(aperture(side, origin, vector), 0)
     const raid = new BridgeRaid(nav, setup(1, 1, side), 30)
@@ -114,10 +122,10 @@ function opportunities(count, seed) {
   const raid = new BridgeRaid(nav, setup(count, seed), 30)
   const result = []
   let current
-  const sightings = []
+  const abeam = []
   const previous = raid.planes.map((p) => p.position.clone())
   const nose = raid.planes.map((p) => p.heading.clone())
-  while (raid.elapsed < 34 && raid.state === 'attack') {
+  while (result.length < 2 && raid.elapsed < 36 && raid.state === 'attack') {
     raid.step(30)
     for (const p of raid.planes) {
       assert.ok(p.position.distanceTo(previous[p.id]) < 2)
@@ -138,8 +146,8 @@ function opportunities(count, seed) {
     })
     if (open && !current) {
       current = { start: raid.elapsed, side: Math.sign(open.position.z) }
-      sightings.push(open.position.y)
     }
+    if (open && Math.abs(open.position.x - raid.centre) < 0.1) abeam.push(open.position.y)
     if (!open && current) {
       const elapsed = raid.elapsed - current.start
       result.push({
@@ -151,13 +159,13 @@ function opportunities(count, seed) {
       current = null
     }
   }
-  if (count === 1) assert.ok(sightings[1] < sightings[0] - 10, 'the return pass uses the lower opening')
+  if (count === 1) assert.ok(abeam[1] < abeam[0] - 13, 'the return pass uses the lower opening')
   assert.deepEqual(
     result.map((r) => r.side),
     [1, -1],
   )
-  assert.ok(result[0].start > 14)
-  assert.ok(result.every((r) => r.shots === 3 && r.seconds >= 2 && r.seconds < 2.85))
+  assert.ok(result[0].start > 13)
+  assert.ok(result.every((r) => r.shots >= 5 && r.seconds >= 4.65 && r.seconds < 5.6))
   return result
 }
 for (const count of [1, 2])
@@ -165,6 +173,22 @@ for (const count of [1, 2])
     const passes = opportunities(count, seed)
     if (seed === 189) console.log(count, 'aircraft, firing windows', passes)
   }
+
+// A pilot can now be followed from the aft quarter all the way forward.
+// The first and fourth shots are both beyond the old window limits.
+for (const side of [-1, 1]) {
+  const raid = new BridgeRaid(nav, setup(1, 189, side), 30)
+  const origin = eye(nav, side)
+  for (const time of [14.2, 15.4, 16.6, 17.8]) {
+    while (raid.elapsed < time - tick / 2) raid.step(30)
+    const direction = aim(raid.planes[0], side)
+    if (Math.abs(time - 16) > 1)
+      assert.equal(aperture(side, origin.clone().setZ(stance * side), direction), 0)
+    assert.ok(raid.shoot(side, origin, direction))
+  }
+  assert.equal(raid.state, 'won')
+  assert.equal(raid.round, 4)
+}
 
 // Real loaded flight, actual commands. Reacquire after a complete miss,
 // take two aimed shots per pass and walk across during the gap.

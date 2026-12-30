@@ -38,6 +38,8 @@ await review(
           at: r.raid?.elapsed,
           dt: r.clock.utcMs,
           side: -Math.sign(lounge.walk.y),
+          eye: lounge.camera.position.z,
+          feet: -lounge.walk.y,
           yaw: lounge.walk.yaw,
           pitch: lounge.walk.pitch,
           scale: lounge.walk.lookScale,
@@ -174,6 +176,16 @@ await review(
       assert.notEqual(position.heading, 'none')
       assert.equal(position.cone, 'none')
       await press('e')
+      if ((await summary()).at === 0) {
+        // A captain already next to the window can beat the hinges.
+        // Don't let the eye, barrel or a round pass through closed glass.
+        await advance(0.42)
+        assert.ok(Math.abs((await summary()).eye) < 1.6)
+        assert.ok(!(await page.isVisible('#bead')))
+        await fire()
+        assert.equal((await summary()).shots, 0)
+        await advance(0.8)
+      }
       await wait('#bead')
       const angle = await page
         .locator('.captain-dot')
@@ -185,6 +197,8 @@ await review(
       assert.ok(s.raised && s.looking)
       assert.ok(!s.helm)
       assert.equal(s.side, side)
+      assert.ok(s.eye * side > 1.86 && s.eye * side < 2)
+      assert.ok(Math.abs(s.feet) <= 1 && (s.eye - s.feet) * side > 0.9)
     }
     const leave = async (side = 1) => {
       await press('e')
@@ -199,7 +213,7 @@ await review(
         const plane = passage.trip.raid.planes.find((p) => p.hp && p.position.z * walk.y < 0)
         const dir = plane.position.clone().sub(camera.position)
         const yaw = Math.atan2(dir.x, -dir.z)
-        const pitch = block ? -0.87 : Math.atan2(dir.y, Math.hypot(dir.x, dir.z))
+        const pitch = block ? -1.32 : Math.atan2(dir.y, Math.hypot(dir.x, dir.z))
         const scale = 0.003 * walk.lookScale
         for (let i = 0; i < 60; i++) {
           const turn = yaw - walk.yaw
@@ -214,8 +228,20 @@ await review(
       await wait(block ? '#bead.blocked' : '#bead.on-target')
     }
     const cross = async (side) => {
+      await page.evaluate(() => {
+        window.shoulder = []
+        const sample = () => {
+          const reach = Math.abs(lounge.camera.position.z)
+          window.shoulder.push(reach)
+          if (reach > 1.01 && window.shoulder.length < 180) requestAnimationFrame(sample)
+        }
+        sample()
+      })
       await press('e')
       await hidden('#bead')
+      await page.waitForFunction(() => window.shoulder.at(-1) <= 1.01)
+      const positions = await page.evaluate(() => window.shoulder)
+      assert.ok(positions[0] > 1.86 && positions.some((z) => z > 1.15 && z < 1.74), 'ease back from the sill')
       const lowered = await summary()
       assert.ok(!lowered.raised && lowered.scale === 1)
       await fire()
@@ -327,8 +353,16 @@ await review(
       await time(20)
       assert.equal((await summary()).damage, 17.5)
       await leave(-1)
+      await time(29.95)
+      await sight()
+      assert.ok(Math.abs((await summary()).yaw) > 0.85)
+      await shot('lean-inbound')
       await hit(31.1, 0, 'starboard-sight')
       await hit(32.55, 0)
+      await time(34.1)
+      await sight()
+      assert.ok(Math.abs((await summary()).yaw) > 0.85)
+      await shot('lean-outbound')
       await time(36)
       assert.ok((await checkPlot())[0][0] > 0)
       await time(41)

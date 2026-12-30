@@ -17,12 +17,18 @@ Watch the **red skulls**. Each arrow follows a plane and the dotted trail shows 
 ## Cross the cabin
 
 1. **H** takes the helm from elsewhere on the ship. **E** leaves the wheel. From there, hold **A** to step left or **D** to step right.
-2. Both halves of each side window open at the alarm. When **Raise rifle** appears, press **E**. The orange sight means the frame or hull is in the way.
+2. Both halves of each side window open at the alarm. When **Raise rifle** appears, press **E**. You automatically lean out over the sill. The orange sight means the frame or hull is in the way.
 3. Aim with the mouse. **Click** once when the sight turns green. The white ticks confirm a hit. Track the plane while the bolt cycles. Each plane takes four or five hits. Watch the health bar and the smoke.
-4. **E** lowers the rifle. If you’re still facing out, hold **S** to back across the cabin. Press **E** at the other window. Watch for a lower pass on the next lap.
+4. **E** lowers the rifle and brings you back inside. Face straight out of the window, then hold **S** to back across the cabin. Press **E** at the other window. Watch for a lower pass on the next lap.
 5. After the all-clear, the windows close, the normal lighting returns and the voyage resumes its previous time setting. Press **H** to check your course.
 
 ![The right glove lifts the bolt as the empty case clears the receiver](bolt.jpg)
+
+Start looking toward the tail as the skull comes up alongside. Follow the plane past the window toward the bow. You can turn 72° in either direction. A patient shot early in the pass can give you time to bring a plane down on the same lap.
+
+| Looking aft | Looking forward |
+| --- | --- |
+| ![First shot as the pirate comes up from the stern](inbound.jpg) | ![Following the same plane toward the bow](outbound.jpg) |
 
 | Both leaves open | A low pass to starboard |
 | --- | --- |
@@ -54,7 +60,7 @@ These are scripted trials with the starting rifle, measured from the alarm in si
 | Help, two planes | 4 + 4 | 15.10 s | 46.55 s | 52.5% |
 | Saved encounter, two planes | 4 + 4 | 15.10 s | 46.55 s | 52.5% |
 
-The first plane entered the opening at 14.93 s in both Help trials. The four measured openings lasted 2.23–2.35 s. The bolt needs 0.94 s between shots, leaving time for a third shot with very early aim. Ignoring the attack lost the ship at 111.78 s against one plane and 75.78 s against two.
+With the captain leaning 93 cm farther out, the first plane comes within the firing arc after 13.50 s solo or 13.57 s in a pair. The four measured openings last 4.85–5.02 s, up from 2.23–2.35 s at the previous standing position. The plane speeds and 0.94 s bolt cycle are unchanged. The [clip](rifle.mp4) shows a separate single-pass win at 14.2, 15.4, 16.6 and 17.8 s. Ignoring the attack lost the ship at 111.78 s against one plane and 75.78 s against two.
 
 - `npm test` checks the schedule, flight paths, shot limits, damage, saved flight and delivery after combat.
 - `node scripts/defence-review.mjs` exercises both windows, map orientation, camera changes, blocked shots, pause, defeat, retry and recovery. It controls the simulation clock between inputs.

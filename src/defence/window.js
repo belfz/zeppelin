@@ -4,10 +4,15 @@ import { Vector3 } from 'three'
 // console and chart table. Z is positive to port in ship-local space.
 // See car() in airship.py and the hinged panes in car_lining.casements().
 export const station = 43.24
+// Feet stay on the bridge floor beside the chart table. Brace at the
+// sill, with the eye just past the glass and the barrel in free air.
 export const stance = 0.96
+export const lean = 1.89
+export const sweep = (72 * Math.PI) / 180
+const tangent = Math.tan(sweep)
 export const sideName = (side) => (side > 0 ? 'Port' : 'Starboard')
 export const normalYaw = (side) => (side > 0 ? Math.PI : 0)
-export const eye = (nav, side) => new Vector3(station - 125, nav.bridge.floor + 1.66, side * stance)
+export const eye = (nav, side) => new Vector3(station - 125, nav.bridge.floor + 1.6, side * lean)
 
 export function atWindow(walk) {
   if (!walk.active || !walk.onBridge || walk.climb || walk.air || walk.level) return 0
@@ -22,21 +27,33 @@ const height = 1.34
 const front = (t) => middle - (5.74 + 0.26 * t) * Math.sin(cant)
 const width = (t) => 1.8 + 0.15 * t
 
-// Intersect the actual canted aperture. Both panes and the meeting
-// rails swing away. Only the jambs, the sill and the raised leaf remain.
-// Return the range to free air, or zero when steel or joinery intervenes.
+// Check the line of the shouldered rifle through the canted opening.
+// At full lean the stock crosses that plane just behind the eye, so
+// the intersection can be negative. Return the muzzle distance, or zero
+// if the stock, sight line or barrel would catch on the frame.
 export function aperture(side, origin, ray) {
-  if (!side || ray.z * side <= 0 || origin.z * side < 0.85) return 0
+  const out = ray.z * side
+  const z = origin.z * side
+  if (out <= 0 || z < 0.85 || z > lean + 0.01 || Math.abs(ray.x) > out * tangent + 1e-8) return 0
   let d = 0
   for (let i = 0; i < 4; i++) {
     const t = (origin.y + d * ray.y - base) / height
     const u = (origin.x + d * ray.x - middle) / (front(t) - middle)
-    d = (width(t) * (1 - u * (1 - Math.cos(cant))) - side * origin.z) / (side * ray.z)
+    d = (width(t) * (1 - u * (1 - Math.cos(cant))) - z) / out
   }
   const x = origin.x + d * ray.x
   const t = (origin.y + d * ray.y - base) / height
-  // Clear the raised upper leaf and its handle.
-  const reach = (2.51 - side * origin.z) / (side * ray.z)
-  if (origin.y + reach * ray.y > -18.7) return 0
-  return d > 0 && t > 0.064 && t < 0.93 && x > front(t) + 0.066 && x < middle - 0.066 ? d : 0
+  if (t <= 0.064 || t >= 0.93 || x <= front(t) + 0.066 || x >= middle - 0.066) return 0
+
+  // The lifted pane is almost horizontal. The bottom pane folds down
+  // and away. Check the outside edges and brass grips of both leaves.
+  const edge = ray.x < 0 ? -82.53 : -81.03
+  const along = ray.x ? (edge - origin.x) / ray.x : Infinity
+  const top = Math.min(along, (2.56 - z) / out)
+  const bottom = Math.min(along, (2.34 - z) / out)
+  // On a steep diagonal the ray may leave through the side of the
+  // trapezoidal lower pane, where the edge is closer to the sill.
+  const underside = -19.77 - (z + bottom * out - 1.82) * 0.96
+  if (origin.y + top * ray.y > -18.66 || origin.y + bottom * ray.y < underside) return 0
+  return Math.max(d, 0.84)
 }
