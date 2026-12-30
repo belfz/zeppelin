@@ -1,3 +1,4 @@
+import { inspectionPoints } from './inspection-points.js'
 import { titleScreen, titleFrame } from './title.js'
 import { passageControl } from './passage/controller.js'
 import { encounters } from './raid-control.js'
@@ -349,14 +350,14 @@ async function start() {
     }
     list.append(b)
   }
-  const pins = [pilots, 'Promenade', 'Cargo hold', 'Aft gallery'].map((stop, i) => {
+  const pins = inspectionPoints.map(({ name: stop, station, height }) => {
     const b = document.createElement('button')
     b.className = 'pin'
     b.textContent = stop
     b.title = 'Walk here'
     b.onclick = () => setMode('interior', stop)
     $('#pins').append(b)
-    return { b, pos: new T.Vector3([44, 78, 128, 168][i] - 125, i === 0 ? -20 : -15, 0) }
+    return { b, pos: new T.Vector3(station - 125, height, 0) }
   })
   function updatePins() {
     camera.updateMatrixWorld()

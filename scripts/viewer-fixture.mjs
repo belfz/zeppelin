@@ -13,6 +13,10 @@ function instrument() {
     scene.onAfterRender = (renderer, _, camera) => {
       if (renderer.getRenderTarget() || !camera.isPerspectiveCamera) return
       frames++
+      window.screenPoint = (x, y, z) => {
+        const p = camera.position.clone().set(x, y, z).project(camera)
+        return [((p.x + 1) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2]
+      }
       window.readView = () => {
         const angles = [],
           tail = [],
