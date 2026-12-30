@@ -118,7 +118,7 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 ## Airship Equipment Market
 
-While docked at either airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
+While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
 
 **Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while docked.
 
@@ -134,7 +134,7 @@ A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim a
 
 ## Check the run
 
-- `npm test` exercises both mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
+- `npm test` exercises all three mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
 - `node scripts/go-around-test.mjs` rejoins from 32 early and late requests including headings away from the pin, astern motion, high entries and a badly missed track. It checks every tangent, the speed of the turn, the load at handover and the manual return to the line.
 - `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.
