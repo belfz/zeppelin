@@ -1,0 +1,63 @@
+# The captain’s rifle
+
+[Download the five-second save](starboard.json) and open **Load Game → Import JSON**. You’re at the wheel of a flight from Seeburg to Valdora at 20×. Let it run. The siren brings you back to real time. Your course, speed and altitude orders stay in effect.
+
+To practise on your own voyage, wait for the departure lines to clear, then open **Help (?)**, select **1 plane** or **2 planes** and press **Pirate attack**. This uses the current flight and can cost you the ship. Save first if you want to keep a separate copy. A test replaces any attack scheduled for that job.
+
+[Watch a pass with sound](rifle.mp4) · [Fly the Lark in Sandbox](README.md)
+
+![Two attackers behind Aurelia on the overhead map](bridge-map.jpg)
+
+## Read the turn
+
+The map stays bow up. Port is left, starboard is right. The two gold marks beside the cabin are the open windows. The turquoise marker shows your position and facing. Raising the rifle adds a view cone. The outer ring squeezes distant contacts into view.
+
+Watch the **red skulls**. Each arrow follows a plane and the dotted trail shows where it came from. A lone attacker crosses the hull and comes back on the opposite side. With two attackers, watch the other side as the first one turns away. The engine sound pans past the open window.
+
+## Cross the cabin
+
+1. **H** takes the helm from elsewhere on the ship. **E** leaves the wheel. From there, hold **A** to step left or **D** to step right.
+2. Both halves of each side window open at the alarm. When **Raise rifle** appears, press **E**. The orange sight means the frame or hull is in the way.
+3. Aim with the mouse. **Click** once when the sight turns green. The white ticks confirm a hit. Track the plane while the bolt cycles. Each plane takes four or five hits. Watch the health bar and the smoke.
+4. **E** lowers the rifle. If you’re still facing out, hold **S** to back across the cabin. Press **E** at the other window. Watch for a lower pass on the next lap.
+5. After the all-clear, the windows close, the normal lighting returns and the voyage resumes its previous time setting. Press **H** to check your course.
+
+![The right glove lifts the bolt as the empty case clears the receiver](bolt.jpg)
+
+| Both leaves open | A low pass to starboard |
+| --- | --- |
+| ![The top pane above the opening and the lower one below the sill](casement.jpg) | ![Lining up a return pass below the old crossbar](starboard-low.jpg) |
+
+![A damaged fighter trailing smoke across the open port window](damaged.jpg)
+
+## Which jobs draw pirates?
+
+| Freight office job | Chance at departure |
+| --- | ---: |
+| Survey optics or Valley supplies | 10% |
+| Alpine post | 25% |
+| Turbine bearings | 55% |
+| Ridge clinic | 65% |
+
+Each job rolls once on departure. The encounter waits for open cruising conditions, clear of the port, the delivery site, repairs and cargo handling. A short or interrupted cruise can end before a pending attack has room to begin. Loading a save preserves the roll. A captain starts with the rifle for free.
+
+**Esc** pauses the fight. Saving resumes after the all-clear. If Aurelia is lost, **Retry raid** restarts at the alarm with the same cargo, orders and attackers. **Recover at port** gives up the job. Neither action overwrites your save slots.
+
+## Verification
+
+These are scripted trials with the starting rifle, measured from the alarm in simulation seconds. The first two runs deliberately let the first pass go. Each firing pass uses two shots.
+
+| Trial | Hits | First shot | Last shot | Health lost |
+| --- | ---: | ---: | ---: | ---: |
+| Help, one plane | 4 | 31.10 s | 48.55 s | 42.5% |
+| Five-hit solo, seed 6 | 5 | 31.10 s | 63.10 s | 52.5% |
+| Help, two planes | 4 + 4 | 15.10 s | 46.55 s | 52.5% |
+| Saved encounter, two planes | 4 + 4 | 15.10 s | 46.55 s | 52.5% |
+
+The first plane entered the opening at 14.93 s in both Help trials. The four measured openings lasted 2.23–2.35 s. The bolt needs 0.94 s between shots, leaving time for a third shot with very early aim. Ignoring the attack lost the ship at 111.78 s against one plane and 75.78 s against two.
+
+- `npm test` checks the schedule, flight paths, shot limits, damage, saved flight and delivery after combat.
+- `node scripts/defence-review.mjs` exercises both windows, map orientation, camera changes, blocked shots, pause, defeat, retry and recovery. It controls the simulation clock between inputs.
+- After `npm run build`, run `node scripts/defence-offline.mjs` for real-time shots and stereo sound in both served and offline builds. Run `node scripts/defence-offline.mjs --patrol` for a full-speed two-plane win using the save above. The test drives mouse movements from visible health bars. There is no automatic tracking in the game.
+
+The rifle and gloves are built in Blender from [the rifle script](../../scripts/rifle.py) and [the hand poses](../../scripts/right_glove.py). The report and action sounds were generated with Sound, edited and packed into local Web Audio cues. The clip pairs a 60 fps replay with the same pass recorded from the game’s stereo output.
