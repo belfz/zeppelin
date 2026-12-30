@@ -46,6 +46,13 @@ export class Crossing extends Passage {
     return (this.#watch ??= contactWatch(this.terrain, this.#ground))
   }
 
+  heightAt(s, t) {
+    return this.#ground.height(s, t)
+  }
+  slopeAt(s, t) {
+    return this.#ground.sample(s, t)
+  }
+
   // Vertical distance below the ship's centre, independent of attitude.
   // A wheel, fin or the bow can have considerably less clearance.
   get heightAGL() {

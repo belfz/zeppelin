@@ -8,6 +8,9 @@ import { workshop } from './outfitter.js'
 import { reserveKg } from './accounts.js'
 import { serviceStation } from './service.js'
 import { changePassage } from './gyropilot.js'
+import { watchLoads } from './drop/watch.js'
+import { cargoSound } from './drop/audio.js'
+import { fallingLoads } from './drop/flight-art.js'
 import { fieldWork } from './drop/crane.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
 import { pilots } from '../walk.js'
@@ -74,8 +77,10 @@ export function passageControl({
   const { access, scene, nav } = world
   const rig = bridgeRig(world.ship)
   const rope = hawser(scene)
+  const canopies = fallingLoads(world.freightArt)
   const cameraRun = dockCamera(camera, controls)
   const audio = signals(ambience)
+  const shrouds = cargoSound(ambience, audio)
   const valley = valleyAudio(ambience, walk, camera)
   const ui = document.createElement('section')
   ui.id = 'passage'
@@ -107,6 +112,7 @@ export function passageControl({
   const loadingBay = cargoStation({ world, walk, ambience, audio, touch, helm, release, pauseClock })
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
+  const watch = watchLoads(dock, controls)
   const inboundPanel = inbound(dock, command)
   const beacon = approachDisplay(dock, command, touch)
   const shot = incident({ ambience, controls, touch, skip: skipImpact })
@@ -275,6 +281,9 @@ export function passageControl({
     $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
     $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
     valley.reset()
+    watch.cancel()
+    canopies(null)
+    shrouds(null)
     ambience.passage = enabled
     ambience.sync()
     if (!enabled) rope(null)
@@ -640,6 +649,7 @@ export function passageControl({
       }
       return true
     }
+    if (watch.keydown(event)) return true
     const delta = paceStep(event)
     if (
       delta &&
@@ -780,6 +790,9 @@ export function passageControl({
     rig(a)
     table.update(a, trip.job?.site)
     const locomotive = terrain.update(trip, sky)
+    const loads = canopies(trip, terrain.root)
+    watch.frame(trip, terrain.root, loads, view() === 'exterior')
+    shrouds(trip)
     if (trip.impact) {
       shot.update(trip, terrain.root, sky)
       return
@@ -890,10 +903,14 @@ export function passageControl({
     latestSave,
     hasSession: files.hasSession,
     orbitFloor,
-    cancelShot: cameraRun.cancel,
+    cancelShot() {
+      cameraRun.cancel()
+      watch.cancel()
+    },
     target() {
       if (shot.active) return shot.camera
       if (loadingBay.active) return loadingBay.camera
+      if (watch.target) return watch.target
       if (trip) beacon.target(trip, camera, terrain.root)
     },
     get trip() {

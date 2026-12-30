@@ -67,8 +67,7 @@ await review(
         const { ship, passage } = lounge
         return (
           ship.getObjectByName('S04_gate').rotation.z > 1 &&
-          ship.children.find((f) => f.userData.orderId === passage.trip.freight[0].id)?.position.y <
-            -26.41
+          ship.parent.getObjectByName('Airdrop ' + passage.trip.freight[0].id)?.position.y < -26.41
         )
       }),
     )

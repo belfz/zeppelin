@@ -90,6 +90,7 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
 
   function render(force = false, cycle = false) {
     const { run, stage, pose, bay, attached, atHatch, waiting } = h
+    button('skip').hidden = !view.tracking || !h.moving
     if (h.airborne) {
       const goal = craneBrief(ui, h, detail, directions(h.quay))
       gear.indicate(h, null, goal)
@@ -260,6 +261,12 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
     }
     if (h.run.paused) return
     detail = ''
+    if ((code === 'skip' || code === 'close' || code === 'bridge') && view.tracking) {
+      h.skipped = h.released.id
+      view.follow(h)
+      render(true)
+    }
+    if (code === 'skip') return
     if (code === 'close') return close()
     if (h.airborne && code === 'bridge') return close(true)
     if (code === 'mute') {
@@ -281,7 +288,8 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
           gear.start(h)
           lifted = true
         }
-        audio.sound('lock', 0.68)
+        input.clear()
+        if (!h.pending) audio.sound('lock', 0.68)
       } else audio.sound('ratchet', 0.52)
     } else if (code === 'rotate') h.rotate()
     if (h.airborne && h.stage === 'staged') detail = ''
@@ -318,7 +326,8 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
         advised = null
         if (h.stage === 'cancelled') return close()
       }
-      audio.sound('lock', 0.78)
+      if (!h.airborne || (before !== 'watching' && !['reeling', 'watching'].includes(h.stage)))
+        audio.sound('lock', 0.78)
     } else if (h.moving && tick !== Math.floor(h.time * 4) && p.travel > 0.22)
       audio.sound('ratchet', 0.15 + 0.38 * p.travel)
     gear.draw(h)

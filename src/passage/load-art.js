@@ -83,5 +83,17 @@ export function loadArt(ship, nav, registry, lighting) {
     node.userData.orderId = item.id
     lighting.movingLoad(item, pose)
   }
-  return { plan, sync, move }
+  // Flight scenery shares the Blender geometry and its materials.
+  // It owns neither a walking footprint nor a second inventory entry.
+  function airborne(item) {
+    const node = registry.get(item.asset).node.clone()
+    node.name = 'Skid ' + item.id
+    node.getObjectByName('Cargo_parachute_rig')?.removeFromParent()
+    node.visible = true
+    node.position.set(0, 0, 0)
+    node.quaternion.identity()
+    node.scale.setScalar(item.scale)
+    return node
+  }
+  return { plan, sync, move, airborne }
 }

@@ -87,6 +87,10 @@ export function signals(ambience) {
         ring(2239, 0.015, 0.33, dt)
         ring(3242, 0.012, 0.22, dt)
       }
+    } else if (name === 'missed-drop') {
+      knock(0.77, 0.21, 0)
+      ring(233, 0.128, 0.39, 0, 0.026, -66)
+      ring(117, 0.095, 0.46, 0.025, 0.014, -24)
     } else if (name === 'snap') {
       knock(0.9, 0.38, 0)
       knock(1.36, 0.18, 0.066)
