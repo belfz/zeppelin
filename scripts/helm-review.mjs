@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+import { aglReading, altitudeASL } from '../src/passage/readings.js'
 import { storageKey } from '../src/passage/storage.js'
 
 const touch = process.argv.includes('--touch')
@@ -10,6 +11,36 @@ await review(
   async (page, out, errors) => {
     const { click, press, shot, action, advance, closer, stop } = await captain(page, out, errors, touch)
     const flip = () => click('[data-order=camera]')
+    let positions
+    async function altimeter() {
+      // Read the live fix and the HUD in one frame, including on a moving approach.
+      const dial = await page.evaluate(() => {
+        const r = lounge.passage.trip
+        const field = (name) => document.querySelector('[data-value=' + name + ']')
+        const agl = field('agl')
+        const asl = field('altitude')
+        return {
+          readings: [agl.textContent, asl.textContent, field('holdAltitude').textContent],
+          height: r.heightAGL,
+          ship: r.ship,
+          sizes: [agl, asl].map((node) => parseFloat(getComputedStyle(node).fontSize)),
+          positions: [agl, asl].map((node) => {
+            const { right, top } = node.getBoundingClientRect()
+            return [right, top]
+          }),
+        }
+      })
+      const { ship } = dial
+      assert.deepEqual(dial.readings, [
+        aglReading(dial.height),
+        String(Math.round(ship.altitude)),
+        ship.holdAltitude ? 'Hold ' + altitudeASL(ship.setAltitude) : 'Hold ASL',
+      ])
+      assert.ok(dial.sizes[0] > dial.sizes[1] && dial.positions[0][1] < dial.positions[1][1])
+      positions ??= dial.positions
+      assert.deepEqual(dial.positions, positions)
+      return dial.readings
+    }
     async function check(inside) {
       await page.waitForFunction(
         (inside) =>
@@ -29,6 +60,7 @@ await review(
             () => lounge.walk.onBridge && lounge.walk.x === 42.12 && !lounge.walk.climb,
           ),
         )
+      return altimeter()
     }
     async function importStage(name) {
       const active = await page.evaluate(() => !!lounge.passage.trip)
@@ -101,7 +133,19 @@ await review(
     await closer(400)
     await click('[data-landing=slow]')
     await closer(58)
+    const level = await altimeter()
+    assert.deepEqual(level.slice(0, 2), ['24.6', '857'])
+    assert.equal(await page.textContent('.deviations > div:nth-child(4) b'), '0 m')
     await shot('line')
+    await click('#halt')
+    await advance(2)
+    await action('close')
+    await flip()
+    assert.deepEqual(await check(true), level)
+    await page.mouse.move(0, 0)
+    await shot('line-bridge')
+    await flip()
+    await check(false)
     await click('[data-landing=line]')
     await page.waitForSelector('#quadrant', { state: 'hidden' })
     await advance(21)
@@ -113,6 +157,12 @@ await review(
     await flip()
     await check(false)
     await shot('crosswind')
+    await click('[data-order=altitude]')
+    await page.waitForSelector('[data-landing=pattern]')
+    assert.match(await page.textContent('[data-landing=pattern]'), /^Hold 465 m ASL/)
+    await click('[data-landing=pattern]')
+    await page.waitForSelector('[data-order=altitude][aria-pressed=true]')
+    assert.equal(await page.textContent('[data-value=holdAltitude]'), 'Hold 465 m ASL')
     await click('[data-order=plot]')
     await flip()
     await check(true)

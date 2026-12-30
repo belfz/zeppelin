@@ -7,6 +7,9 @@ export const degrees = (value) =>
         .toFixed(1)
         .padStart(5, '0') + '°'
 export const kmh = (value) => Math.round(value * 3.6)
+export const altitudeASL = (metres) => Math.round(metres) + ' m ASL'
+// Resolve tenths near the field and roll straight from 99.9 to 100.
+export const aglReading = (metres) => (metres < 99.95 ? metres.toFixed(1) : String(Math.round(metres)))
 export const distance = (value) =>
   Math.abs(value) < 1000 ? Math.round(value) + ' m' : (value / 1000).toFixed(1) + ' km'
 export const clockTime = (ms) => new Date(ms).toISOString().slice(11, 19)

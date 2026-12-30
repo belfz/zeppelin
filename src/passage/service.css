@@ -100,7 +100,7 @@
 @media (max-width: 940px), (max-height: 610px) {
   #gyro-alert.on-final {
     top: auto;
-    bottom: 180px;
+    bottom: 210px;
     padding: 7px;
     left: 8px;
   }
@@ -110,6 +110,35 @@
   }
   #gyro-alert.on-final button {
     min-height: 30px;
+  }
+}
+/* On final, keep the fuse controls clear of the descent instructions
+   and the helm. In a short window they share a row with the view switch. */
+@media (max-width: 625px), (max-height: 510px) {
+  .at-wheel #gyro-alert.on-final:not(.noted) {
+    display: flex;
+    align-items: center;
+    top: auto;
+    bottom: 304px;
+    max-width: calc(100vw - 16px);
+    padding: 4px;
+    gap: 5px;
+  }
+  .at-wheel #gyro-alert.on-final button {
+    width: auto;
+    margin: 0;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .at-wheel #gyro-alert.on-final div {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+@media (max-height: 510px) and (min-width: 480px) {
+  .at-wheel #gyro-alert.on-final:not(.noted) {
+    bottom: 117px;
+    max-width: calc(100vw - 190px);
   }
 }
 @media (max-height: 485px) and (min-width: 626px) {

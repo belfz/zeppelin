@@ -1,7 +1,7 @@
 import { reserveKg } from './accounts.js'
 import { helmInput } from './helm.js'
 import { angle, clamp, wrap } from './route.js'
-import { degrees, kmh, print, side } from './readings.js'
+import { aglReading, altitudeASL, degrees, kmh, print, side } from './readings.js'
 import './quadrant.css'
 
 function lever(name, glyph, key, title) {
@@ -58,11 +58,14 @@ export function quadrant(panel, command) {
         <kbd>C</kbd><span data-value="plot"></span></button></div>
     </div>
     <div class="dial elevator">
-      <small>Altitude <span data-value="climb"></span></small>
+      <small>Climb <span data-value="climb"></span></small>
       <div class="lever">${lever('descend', '−', '↓', 'Descend')}
-        <div><b data-value="altitude"></b><small>m ASL</small></div>
+        <div class="altimeter">
+          <b data-value="agl"></b><small title="Height above ground at the centre of the ship">m AGL</small>
+          <span data-value="altitude"></span><small title="Altitude above sea level">m ASL</small>
+        </div>
         ${lever('rise', '+', '↑', 'Climb')}</div>
-      <div class="detents"><button data-order="altitude"><kbd>J</kbd><span data-value="holdAltitude"></span></button></div>
+      <div class="detents"><button data-order="altitude" title="Hold altitude above sea level" aria-keyshortcuts="J"><kbd>J</kbd><span data-value="holdAltitude"></span></button></div>
     </div>
     <div class="bridge-line"><button data-order="camera"><kbd>1</kbd><span>Exterior</span></button>
       <span data-value="velocity"></span>
@@ -124,6 +127,7 @@ export function quadrant(panel, command) {
     }
     print(fields.airspeed, kmh(a.airspeed))
     print(fields.order, kmh(a.order) + ' km/h')
+    print(fields.agl, aglReading(trip.heightAGL))
     print(fields.altitude, Math.round(a.altitude))
     print(
       fields.climb,
@@ -135,11 +139,7 @@ export function quadrant(panel, command) {
     )
     print(
       fields.holdAltitude,
-      !a.gyro
-        ? 'Fuse out'
-        : a.holdAltitude
-          ? 'Hold ' + Math.round(a.setAltitude) + ' m'
-          : 'Hold altitude',
+      !a.gyro ? 'Fuse out' : a.holdAltitude ? 'Hold ' + altitudeASL(a.setAltitude) : 'Hold ASL',
     )
     print(fields.plot, (a.gyro ? 'Steer ' : 'Aim ') + degrees(nav.steer))
     fields.plot.previousElementSibling.hidden = !a.gyro

@@ -171,14 +171,14 @@ export function pausePage(trip) {
         ? ''
         : `${voyageOptions(trip)}
       <div class="hints"><p><b>W S</b> Power · <b>A D</b> Steer · <b>↑ ↓</b> Altitude<br>
-      <b>Shift+H</b> Heading hold · <b>J</b> Altitude hold<br>
+      <b>Shift+H</b> Heading hold · <b>J</b> Hold ASL<br>
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction<br>
       <b>&lt;</b> Slower time · <b>&gt;</b> Faster time</p>
       <p><b>E</b> Leave or take helm · <b>H</b> Bridge<br>
       <b>B</b> Binoculars in first person<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
       <b>T</b> Chart · <b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
-      ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach height · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
+      ${trip.kind === 'freight' ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>' : ''}`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}
     <div class="foot">${button('viewer', 'Main Menu')}${trip.kind === 'freight' ? button('files', 'Save / load') : ''}${next}

@@ -60,22 +60,22 @@ Press **K** once to stow the stairs and close the freight hatch. Press it again 
 
 You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag at any point to take over the camera. The yard gear keeps working.
 
-1. Order **V** (Cruise) or increase power with **W**. Hold **↑** or **Altitude +** to climb. The bow initially faces away from the destination.
+1. Order **V** (Cruise) or increase power with **W**. Hold **↑** or the **+** beside the altimeter to climb. The bow initially faces away from the destination.
 2. Turn either way with **A / D** or the steering arrows. Follow the BRG reading, about **122°** for Valdora or **302°** for Seeburg. The rudder keeps turning briefly after you release it.
 3. Use **C** (Steer) when nearly lined up. The gyropilot holds this heading. Check green track against amber bearing again 5 km beyond the sheltered field and press **C** again if needed.
-4. Ease off the climb just before **2,050 m** and press **J** (Hold altitude). Leave the helm with **E** and walk to the lounge. **H** brings you straight back.
+4. Ease off the climb just before **2,050 m ASL** and press **J** (Hold ASL). Leave the helm with **E** and walk to the lounge. **H** brings you straight back.
 
-Use **`<`** and **`>`** or **Esc → Time compression** to [choose the maximum pace](README.md#choose-the-pace). Above 1×, watch the altimeter as the ship accelerates out of the field. Climbing covers more metres each second.
+Use **`<`** and **`>`** or **Esc → Time compression** to [choose the maximum pace](README.md#choose-the-pace). Above 1×, watch the smaller [ASL reading](README.md#read-the-altimeter) as the ship accelerates out of the field. Climbing covers more metres each second.
 
 ## Fly the last mile
 
-With **Crash** selected, each **G** sets just one altitude. Press it at the **35 km** bell, again near **15 km** and once more at **1.5 km**. Follow the [stepped descent](incidents/README.md#approach) along the centre of the valley. Start lowering by hand at **550 m** and release **↓** as **High** approaches zero. The bow rises a few metres as the ship levels. The table below describes the default **No crash** approach.
+With **Crash** selected, each **G** sets one target in m ASL. Press it at the **35 km** bell, again near **15 km** and once more at **1.5 km**. Follow the [stepped descent](incidents/README.md#approach) along the centre of the valley. Start lowering by hand at **550 m** from the mast and release **↓** as **High** approaches zero. The bow rises a few metres as the ship levels. The table below describes the default **No crash** approach.
 
-Use the five readings at the top. They follow the tip of the nose, 125 m ahead of the chart position. A plus sign on the offset means your bow is right of the line, high or turned clockwise from the mast heading. The closing speed includes the swing of the nose.
+Use the five readings at the top. They follow the tip of the nose, 125 m ahead of the chart position. A plus sign on the offset means your bow is right of the line, high or turned clockwise from the mast heading. The closing speed includes the swing of the nose. **High 0 m** means the bow is level with the pin. The centre of a level ship is still about 25 m AGL at that point.
 
 | Cue | Action |
 | --- | --- |
-| Double bell at 35 km | Use **G** to descend to circuit height. Stay on course. |
+| Double bell at 35 km | Use **G** to descend to the displayed altitude in m ASL. Stay on course. |
 | Field in sight, about 2 km | Crosswind falls away on final. Use **C** now and again near 1.2 km when the wind has dropped completely. |
 | Inside 1 km | Lower the bow with **↓**. On a second pass the yard hands back control higher than usual. Start down as soon as the bow is aligned. |
 | Bow range about 400 m | Use **Z** for slow ahead. Give the ship room to lose speed. |

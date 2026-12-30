@@ -142,9 +142,23 @@
     padding: 6px;
   }
 }
-@media (max-height: 530px) and (min-width: 626px) {
+/* Give the instruction its own line when several orders compete with
+   a warning or a long absolute altitude on a narrow approach. */
+@media (max-width: 460px) {
+  .beacon-action:has(button:not([hidden]) ~ button:not([hidden])) {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .beacon-action:has(button:not([hidden]) ~ button:not([hidden])) span {
+    flex-basis: 100%;
+    text-align: center;
+    text-wrap: balance;
+    margin: 0;
+  }
+}
+@media (max-height: 530px), (max-width: 625px) and (max-height: 610px) {
   #beacon {
-    top: 16px;
+    top: 66px;
   }
   #beacon .deviations {
     padding: 5px 7px;
@@ -152,6 +166,7 @@
   }
   #beacon .deviations > div {
     min-width: 66px;
+    width: auto;
   }
   #beacon .deviations b {
     font-size: 12px;
@@ -167,5 +182,22 @@
   }
   .on-passage:has(#beacon:not([hidden])) :is(#reset, #full) {
     display: none;
+  }
+}
+@media (max-height: 530px) and (min-width: 626px) {
+  #beacon {
+    top: 16px;
+  }
+}
+@media (max-height: 610px) and (max-width: 800px) {
+  #beacon .deviations {
+    padding: 5px;
+    gap: 3px;
+  }
+  #beacon .deviations > div {
+    min-width: min(60px, 17.3vw);
+  }
+  #beacon .deviations b {
+    font-size: 11px;
   }
 }
