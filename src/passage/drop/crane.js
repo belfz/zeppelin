@@ -1,3 +1,4 @@
+import { damaged, needsRepair } from '../breakage.js'
 import { Handling, stroke } from '../handling.js'
 import { matches } from '../logistics.js'
 import { preview } from '../stowage.js'
@@ -76,12 +77,16 @@ export class AirCrane extends Handling {
         trim: without(this.run, this.item),
         error: this.rotation ? 'Turn lengthwise with R to clear S04.' : '',
       }
-    if (!this.attached && this.pickup) return { trim: without(this.run, this.pickup) }
+    if (!this.attached && this.pickup) {
+      if (damaged(this.run, this.pickup)) return { trim: this.run.trim, error: needsRepair(this.pickup) }
+      return { trim: without(this.run, this.pickup) }
+    }
     return super.goal
   }
   operate() {
     if (this.moving || this.pending) return 'Wait for the hook.'
     if (this.stage === 'staged') return requestRelease(this.run)
+    if (this.stage === 'idle' && damaged(this.run, this.pickup)) return needsRepair(this.pickup)
     if (this.stage === 'idle' && !this.pickup) return 'Move to a marked parachute case.'
     if (this.stage === 'raised' && this.atHatch) {
       if (!fieldWork(this.run) || this.run.clearance < 85)

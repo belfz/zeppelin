@@ -81,6 +81,10 @@ You can steer from outside, or press **3** or tap **Bridge** for the wheel. Drag
 
 Use **`<`** and **`>`** or **Esc → Time compression** to [choose the maximum pace](README.md#choose-the-pace). Above 1×, watch the smaller [ASL reading](README.md#read-the-altimeter) as the ship accelerates out of the field. Climbing covers more metres each second.
 
+## If a crate breaks
+
+The crash alert pauses the flight. When you resume, the ship keeps moving. Check your course before leaving the bridge. [Inspect the damage and fetch the tools](repair/README.md) or finish the repair after docking. You can take the line as usual. The crew waits to unload and pay until the last nail is in.
+
 ## Fly the last mile
 
 With **Crash** selected, each **G** sets one target in m ASL. Press it at the **35 km** bell, again near **15 km** and once more at **1.5 km**. Follow the [stepped descent](incidents/README.md#approach) along the centre of the valley. Start lowering by hand at **550 m** from the mast and release **↓** as **High** approaches zero. The bow rises a few metres as the ship levels. The table below describes the default **No crash** approach.

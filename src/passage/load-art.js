@@ -1,9 +1,11 @@
+import { repairArt } from './cargo/repair-art.js'
 import { parachuteRig } from './drop/pack.js'
 import { holdPlan } from './stowage.js'
 
 // Reuse the linked Blender loads. A job ID lives on the manifest and live
 // footprint. The original consignment ID remains the mesh asset key.
 export function loadArt(ship, nav, registry, lighting) {
+  const repairs = repairArt(ship, registry, lighting)
   const plan = holdPlan(nav)
   const home = plan.warehouse.map((asset) => {
     const { node, footprint } = registry.get(asset)
@@ -35,6 +37,7 @@ export function loadArt(ship, nav, registry, lighting) {
     node.userData.orderId = item.id
   }
   function sync(items = null) {
+    if (!items) repairs.reset()
     lighting.movingLoad(null)
     for (const pack of rigs.values()) pack.removeFromParent()
     // Replacing the list invalidates the walking spatial bins once.
@@ -95,5 +98,5 @@ export function loadArt(ship, nav, registry, lighting) {
     node.scale.setScalar(item.scale)
     return node
   }
-  return { plan, sync, move, airborne }
+  return { plan, sync, move, airborne, repairs }
 }

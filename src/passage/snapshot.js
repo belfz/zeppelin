@@ -1,3 +1,4 @@
+import { aisleFace, appointment, chosenCase, split, wooden, workTicks } from './breakage.js'
 import { fitted, lockOf } from './drop/boreas.js'
 import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
 import { earned, riskTicks } from './drop/release.js'
@@ -54,6 +55,8 @@ export function cannotSave(run, handling) {
   if (run?.airCrane) return 'Leave S04 to save between cases.'
   if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
+  if (run.breakage?.stage === 'alert') return 'Acknowledge the crash before saving.'
+  if (run.phase === 'secured' && split(run)) return ''
   switch (run.phase) {
     case 'cruise':
     case 'berth':
@@ -99,6 +102,7 @@ const sailing = [
   'job',
   'delivery',
   'freight',
+  'breakage',
   'port',
   'gyropilot',
   'scenario',
@@ -112,6 +116,7 @@ export function encode(run, cabin, slot = 'voyage', savedAt) {
   if (slot === 'port' && (!run.port || run.job)) throw Error('A checkpoint needs a clear berth.')
   const state = { ...fields(run, sailing), miss: run.miss || '', paused: false }
   if (!state.delivery) delete state.delivery
+  if (!state.breakage) delete state.breakage
   if (slot === 'port') state.helm = false
   return JSON.stringify({ format, version, slot, savedAt, state, cabin })
 }
@@ -127,7 +132,7 @@ function validatePart(run) {
   const delay = fuseDelay(run.scenario, run.skySeed, run.serial)
   check(
     delay &&
-      run.phase === 'cruise' &&
+      (run.phase === 'cruise' || run.phase === 'secured') &&
       ['blown', 'isolated', 'replaced', 'powered'].includes(g.state),
     'fault scenario',
   )
@@ -151,7 +156,8 @@ function validatePart(run) {
   )
   if (g.action !== null) {
     check(
-      isObject(g.action) &&
+      run.phase === 'cruise' &&
+        isObject(g.action) &&
         !on &&
         g.action.key === nextOperation(g) &&
         whole(g.action.step, g.failedStep, run.steps) &&
@@ -163,8 +169,42 @@ function validatePart(run) {
   check(same(g, fields(g, Object.keys(fuse()))), 'circuit state')
 }
 
+function validateBreakage(r) {
+  const b = r.breakage
+  if (b === null) return
+  check(r.job?.departed != null && isObject(b), 'crate incident')
+  const manual = b.manual === true
+  if (!manual) {
+    const expected = appointment(r)
+    check(expected && b.due === expected.due, 'crate incident')
+    if (b.stage === 'armed') return check(same(b, expected), 'pending incident')
+    check(b.due <= (r.job.captured ?? r.clock.utcMs), 'crate incident time')
+  }
+  const patched = b.stage === 'patched'
+  check(
+    ['spilled', 'inspected', 'tools', 'patched'].includes(b.stage) &&
+      whole(b.face, 0, 3) &&
+      whole(b.at, r.job.step + 1, r.steps) &&
+      whole(b.work, 0, Math.min(workTicks, r.steps - b.at)) &&
+      (patched ? b.work === workTicks : b.work < workTicks) &&
+      (patched || b.stage === 'tools' || b.work === 0) &&
+      same(b, fields(b, ['stage', manual ? 'manual' : 'due', 'at', 'id', 'face', 'work'])),
+    'crate repair',
+  )
+  const candidates = r.freight.filter((item) => wooden(item) && (!item.drop || item.drop.start > b.at))
+  const item = chosenCase(r, candidates)
+  check(
+    item &&
+      b.id === item.id &&
+      ((patched && r.job.site) || b.face === aisleFace(item)) &&
+      (item.location === 'secured' || (patched && item.drop?.start > b.at + b.work)),
+    'damaged cargo',
+  )
+}
+
 function validateFlight(r, elevation) {
   const docked = r.phase === 'berth',
+    awaiting = r.phase === 'secured' && split(r),
     a = r.ship
   check(
     r.kind === 'freight' &&
@@ -173,7 +213,11 @@ function validateFlight(r, elevation) {
       (r.job && !r.job.site
         ? r.to !== r.from
         : (r.job?.site && !docked) || r.to === otherPort(r.from)) &&
-      (docked ? r.port === r.from : r.port === null && r.phase === 'cruise' && r.sealed),
+      (docked
+        ? r.port === r.from
+        : awaiting
+          ? r.port === r.to && !r.sealed
+          : r.port === null && r.phase === 'cruise' && r.sealed),
     'route',
   )
   check(key(passages, r.scenario) && r.weather === passages[r.scenario].weather, 'forecast')
@@ -196,7 +240,8 @@ function validateFlight(r, elevation) {
       same(r.ballast, []),
     'stores',
   )
-  const expected = equip(alongside(r.from), 0)
+  const expected = equip(alongside(awaiting ? r.to : r.from), 0)
+  if (awaiting) expected.gyro = a.gyro
   if (r.job?.site && !docked && Object.hasOwn(a, 'slip')) {
     check(number(a.slip, -0.25, 0.25), 'lateral motion')
     expected.slip = 0
@@ -236,10 +281,13 @@ function validateFlight(r, elevation) {
   check(
     voyageRates.includes(r.compression) &&
       chartEdge(a) > 0 &&
-      close(r.rate, docked ? 1 : Math.min(r.compression, voyageRate(a), siteRate(a, r.job?.site))),
+      close(
+        r.rate,
+        docked || awaiting ? 1 : Math.min(r.compression, voyageRate(a), siteRate(a, r.job?.site)),
+      ),
     'chart scale',
   )
-  if (docked) {
+  if (docked || awaiting) {
     check(Object.keys(expected).every((k) => a[k] === expected[k]) && !a.pitchRate, 'mooring')
   } else {
     check(a.altitude >= elevation(a.s, a.t) && r.job !== null, 'altitude or manifest')
@@ -427,7 +475,7 @@ function validateDrop(r, item, original) {
   const d = item.drop
   const site = r.job.site
   check(
-    !r.port &&
+    r.phase !== 'berth' &&
       site &&
       isObject(d) &&
       whole(d.start, r.job.step + 1, r.steps - riskTicks) &&
@@ -555,8 +603,12 @@ function validateOrder(r, plan, { last, cash }) {
     check(validTimes(j.timings, r.steps - j.step), 'active passage timings')
     expected.timings = j.timings
   }
-  if (!r.port) {
-    check(date(j.departed, r.clock.utcMs) && j.departed >= j.booked, 'departure')
+  if (r.phase === 'secured') {
+    check(date(j.captured, r.clock.utcMs) && (!j.site || r.delivery.direct), 'secured arrival')
+    expected.captured = j.captured
+  }
+  if (r.phase !== 'berth') {
+    check(date(j.departed, j.captured ?? r.clock.utcMs) && j.departed >= j.booked, 'departure')
     expected.departed = j.departed
   }
   check(same(j, expected), 'signed terms')
@@ -570,7 +622,7 @@ function validateOrder(r, plan, { last, cash }) {
     if (item.drop) {
       validateDrop(r, item, original)
     } else if (item.bay === null) {
-      check(!r.sealed && r.port && same(item, original), 'warehouse inventory')
+      check(!r.sealed && r.phase === 'berth' && same(item, original), 'warehouse inventory')
       checked.push(original)
     } else {
       check(marks.includes(item.bay) && matches(j, item, i), 'secured load')
@@ -625,7 +677,7 @@ function validateCabin(data, r, nav, checkpoint) {
       'player position',
     )
     check(
-      !w.level || (!w.onBridge && (!outboard(w.level) || (r.phase === 'berth' && r.port && !r.sealed))),
+      !w.level || (!w.onBridge && (!outboard(w.level) || (r.port && !r.sealed))),
       'deck access',
     )
   } else check(w === null, 'view position')
@@ -699,6 +751,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     // Repeated imports of pre-aurora files must give the same sky.
     if (!Object.hasOwn(r, 'skySeed')) r.skySeed = 0
     if (!Object.hasOwn(r, 'delivery')) r.delivery = null
+    if (!Object.hasOwn(r, 'breakage')) r.breakage = null
   }
   check(
     ['voyage', 'port'].includes(slot) &&
@@ -711,6 +764,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   validateFlight(r, elevation)
   const books = validateBooks(r)
   validateOrder(r, plan, books)
+  validateBreakage(r)
   check(r.balance === books.cash + (r.delivery?.paidAt != null ? earned(r) : 0), 'balance')
   if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)
@@ -723,7 +777,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   )
   if (trip.delivery) {
     const obs = trip.station
-    check(!trip.port || trip.delivery.localTicks === 0, 'site time')
+    check(trip.phase !== 'berth' || trip.delivery.localTicks === 0, 'site time')
     check(!lockOf(trip) || !obs.error, 'Boreas position')
     check(!trip.delivery.settled || (obs.slow && !obs.error), 'station hold')
   }

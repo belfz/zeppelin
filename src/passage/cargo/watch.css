@@ -1,0 +1,129 @@
+#logbook:has(.crate-alarm) {
+  width: min(458px, 90vw);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 10%, #304957, transparent 80%), #102534;
+}
+.crate-alarm .overline {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  align-items: center;
+}
+.crate-alarm i {
+  width: 7px;
+  height: 10px;
+  border-inline: 2px solid currentColor;
+}
+.crate-alarm svg {
+  color: #ffce84;
+  margin-top: 20px;
+  width: 65px;
+  height: 55px;
+}
+#logbook .crate-alarm p {
+  margin: 0 auto 22px;
+  max-width: 32ch;
+  font-size: 16px;
+  text-wrap: balance;
+}
+#logbook .crate-alarm button {
+  margin-inline: auto;
+  padding-inline: 26px;
+}
+#cargo-duty,
+#repair-meter {
+  position: fixed;
+  z-index: 1;
+  border: 1px solid #deb273ac;
+  border-radius: 14px;
+  color: #f9d49b;
+  background: linear-gradient(146deg, #403129ef, #142531f5 85%);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  font-size: 13px;
+  font-weight: 720;
+  line-height: 1.4;
+}
+#cargo-duty {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  left: 3%;
+  top: 149px;
+  padding: 10px 13px;
+}
+.at-wheel #cargo-duty {
+  top: 101px;
+}
+#underway:has(#gyro-alert:not([hidden])) #cargo-duty {
+  top: 306px;
+}
+#cargo-duty.has-tools {
+  background: linear-gradient(146deg, #154441f0, #142531f5);
+  color: #9ceddc;
+  border-color: #8ad9caba;
+}
+#cargo-duty:hover {
+  border-color: currentColor;
+  filter: brightness(1.13);
+}
+#cargo-duty svg {
+  width: 32px;
+  height: 30px;
+}
+#cargo-duty strong {
+  display: block;
+  font-size: 14px;
+  color: inherit;
+}
+#cargo-duty span span {
+  color: #fff3da;
+}
+#cargo-duty i {
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 800;
+  width: 23px;
+  text-align: center;
+}
+#repair-meter {
+  pointer-events: none;
+  left: 50%;
+  bottom: max(175px, 20vh);
+  translate: -50% 0;
+  padding: 10px 15px 13px;
+  width: 256px;
+  background: #10232fec;
+  color: #fff5e3;
+  border-color: #dcbd8790;
+}
+#repair-meter div {
+  display: flex;
+  justify-content: space-between;
+}
+#repair-meter span {
+  color: #a0e9d8;
+  font-variant-numeric: tabular-nums;
+}
+#repair-meter progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 5px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: #395361;
+  accent-color: #8bedd4;
+}
+#repair-meter progress::-webkit-progress-bar {
+  background: #395361;
+}
+#repair-meter progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #4cbea9, #aff5d5);
+}
+#repair-meter progress::-moz-progress-bar {
+  background: #8bedd4;
+}

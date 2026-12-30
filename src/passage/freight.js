@@ -1,3 +1,4 @@
+import { appointment, checkLoad, mend } from './breakage.js'
 import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
 import { payDrops } from './drop/tally.js'
 import { advanceRelease, remaining, unloadResponse } from './drop/release.js'
@@ -55,6 +56,7 @@ export class FreightRun extends Crossing {
     this.receipts = []
     this.upgrades = { trim: null }
     this.job = null
+    this.breakage = null
     this.delivery = null
     this.freight = []
     this.port = this.from
@@ -136,6 +138,7 @@ export class FreightRun extends Crossing {
     this.transition('casting')
     this.passes = 0
     this.job.departed = this.clock.utcMs
+    this.breakage = appointment(this)
     return ''
   }
 
@@ -241,6 +244,7 @@ export class FreightRun extends Crossing {
       this.sealed = false
       this.transition('secured')
       this.job.captured = this.clock.utcMs
+      delete a.slip
       this.ship.gyro = ['healthy', 'powered'].includes(this.gyropilot.state)
     }
     this.distance += Math.hypot(a.s - s, a.t - t)
@@ -248,5 +252,9 @@ export class FreightRun extends Crossing {
     if (underway) consume(this, voyage)
     if (this.phase !== 'cruise') disengage(this)
     this.rate = this.effectiveRate()
+    if (this.breakage) {
+      checkLoad(this)
+      mend(this, input?.repair)
+    }
   }
 }

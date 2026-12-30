@@ -28,13 +28,15 @@ For a [parachute delivery](docs/parachute/README.md), choose **Valley supplies**
 
 Press **B** for [7× binoculars](docs/passage/optics/README.md) at the wheel or anywhere on foot. Move the mouse to scan the horizon. The number in the glass is the true bearing of your sightline. Press **B** again to lower them without losing your aim.
 
-Choose **Walk outside** at either freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **T** or the route card reopens the office.
+Choose **Walk outside** at any freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **T** or the route card reopens the office.
 
 At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **H** takes the helm. Press **K** to stow the stairs and seal the hatch, then **K** again to undock.
 
 The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m ASL. [See the departure guide](docs/passage/delivery.md#undock).
 
 While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading. The [altimeter](docs/passage/README.md#read-the-altimeter) shows height above ground in large type and altitude above sea level below. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
+
+If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
 
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
@@ -118,7 +120,7 @@ Open **Help → Interior → Sound** to adjust the volume. The browser remembers
 
 The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. Inspection uses steady cruise.
 
-In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Listen for a passing locomotive at the windows, the yard waking up at dawn and the line winding in. The [gyropilot bell](docs/passage/maintenance.md) and the two approach chimes also have visible cues. The mute button and volume setting cover the entire passage.
+In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Listen for a passing locomotive at the windows, the yard waking up at dawn and the line winding in. The [gyropilot bell](docs/passage/maintenance.md) and the two approach chimes also have visible cues. The [crate recording](public/audio/crate.mp3) combines splintering wood, a spill, the tool latch and four hammer sounds. A strike plays as each nail seats. The mute button and volume setting cover the entire passage.
 
 ## Model and scope
 

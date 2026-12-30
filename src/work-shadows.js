@@ -35,7 +35,7 @@ export function workShadows(renderer, ship, lamps, stats) {
       )
         continue
       root.traverse((node) => {
-        if (!node.isMesh || node.material.name === 'Opal') return
+        if (!node.isMesh || node.material.name === 'Opal' || node.userData.skipWorkShadow) return
         const proxy = new T.Mesh(node.geometry, opaque)
         proxy.matrixAutoUpdate = false
         proxy.matrix.multiplyMatrices(inverse, node.matrixWorld)

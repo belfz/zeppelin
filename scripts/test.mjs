@@ -20,6 +20,8 @@ import './outpost-test.mjs'
 import './station-test.mjs'
 import './release-test.mjs'
 import './air-crane-test.mjs'
+import './breakage-test.mjs'
+import { verifyPanels } from './breakage-mesh.mjs'
 import './drop-plot-test.mjs'
 import './descent-test.mjs'
 import './tally-test.mjs'
@@ -116,6 +118,7 @@ const glb = readFileSync('public/aurelia.glb')
 assert.equal(glb.toString('ascii', 0, 4), 'glTF')
 const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
 verifyCircuits(nav.electrical,gltf,glb)
+verifyPanels(nav,gltf,glb)
 verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)

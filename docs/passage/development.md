@@ -30,6 +30,14 @@ The [flight trials](trials.md) reproduce two deliveries. To follow the implement
 | `impact` → `wreck` | In Crash mode [the sweep](../../src/passage/contact.js) stops the current flight tick at first contact. The [exterior sequence](../../src/passage/incident.js) moves the ship in real seconds with the voyage clock frozen. The outcome prevents a receipt, save or checkpoint write. Reload, restart or recover at the original port. |
 | `outside` or `stranded` | Stop at the chart boundary or on empty tanks. Recovery returns the consignment to its original yard. It keeps the spent order number and pays nothing. |
 
+### Split crates
+
+[Breakage](../../src/passage/breakage.js) draws the chance, voyage time and case from channels 7–9 of the existing voyage seed. A pending incident waits for a safe stretch of cruise. It pauses through the normal fixed step so a slow frame can't advance past the alert. The [cargo controls](../../src/passage/cargo/watch.js) send the captain's current pose only while the repair input is held. The simulation tests reach again. Work uses 306 fixed steps at all time rates.
+
+The [visual repair](../../src/passage/cargo/repair-art.js) cuts a temporary copy of the Blender panel and attaches the debris to the chosen local face. Construction runs in stages behind the alert. Only the original case owns a mass and walking footprint. The patch restores its uncut geometry and stays on that face when the crane turns. The [audio cues](../../src/passage/cargo/foley.js) follow progress crossings and share the game's volume and mute controls.
+
+The normal winch can enter `secured` with a broken case. This is the one saved state between line capture and settlement. [Settlement](../../src/passage/settlement.js) checks the repair before the yard clears the manifest, books the invoice and writes a checkpoint. The [exercise files](repair/README.md) cover both mast delivery and a partly delivered field order.
+
 ### Airport equipment
 
 [Catalogue entries](../../src/passage/catalogue.js) define prices, instructions and prerequisites. A single fitting stores one receipt. A graded family appends receipts in order and runs the latest drive. [Fitting rules](../../src/passage/fitting.js) quote by ID and recheck the same conditions at purchase. The [Airship Equipment Market](../../src/passage/market.js) draws the cards from the catalogue. Give each new ID a [drawing](../../src/passage/market-art.js) and update the ledger checks in [snapshot.js](../../src/passage/snapshot.js) for any new receipt shape.

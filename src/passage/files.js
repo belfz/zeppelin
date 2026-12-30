@@ -1,3 +1,4 @@
+import { split, workTicks } from './breakage.js'
 import { fitted } from './drop/boreas.js'
 import { earned, remaining } from './drop/release.js'
 import { cannotSave, fileLimit } from './snapshot.js'
@@ -15,13 +16,21 @@ function description(r) {
   const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
   const due =
     r.delivery && !r.port ? ' · ' + earned(r) + ' ℳ due · ' + remaining(r).length + ' aboard' : ''
+  const repair = split(r)
+    ? ' · ' +
+      (r.breakage.stage === 'tools'
+        ? 'Repair ' + Math.floor((100 * r.breakage.work) / workTicks) + '%'
+        : 'Broken crate')
+    : r.breakage?.stage === 'patched'
+      ? ' · Crate repaired'
+      : ''
   const status = !r.ship.gyro ? ' · Gyropilot off' : ''
   const kit =
     (r.upgrades.trim ? ' · Trim assist' : '') + (fitted(r) ? ' · Boreas ' + fitted(r).name : '')
   const date = new Date(r.clock.utcMs).toISOString().slice(0, 10)
   return `<strong>${loc}</strong>
     <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${kit}</p>
-    <p>${goods}${due}${status}</p>`
+    <p>${goods}${due}${repair}${status}</p>`
 }
 function line({ id, trip, session, invalid, slot, savedAt }) {
   const title =

@@ -297,17 +297,15 @@ export function dockLights(plan) {
       const occupied = h.run.freight.some((f) => f !== h.item && f.bay === lamp.id)
       const aligned = lamp.id === id
       const color =
-        aligned && h.attached
+        aligned && (h.attached || occupied)
           ? goal.error
             ? 0xff7350
             : 0x74ffce
-          : aligned && occupied
-            ? 0x74ffce
-            : occupied
-              ? 0x705543
-              : lamp.id === choice?.bay
-                ? 0x8eedff
-                : 0xf7cb77
+          : occupied
+            ? 0x705543
+            : lamp.id === choice?.bay
+              ? 0x8eedff
+              : 0xf7cb77
       lamp.mat.color.setHex(color)
     }
   }

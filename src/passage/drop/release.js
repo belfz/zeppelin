@@ -1,3 +1,4 @@
+import { damaged, needsRepair } from '../breakage.js'
 import { project } from './station.js'
 import { tick } from '../route.js'
 import { weigh } from '../trim.js'
@@ -24,6 +25,7 @@ export function suspend(r, item, pose) {
     !r.delivery ||
     r.phase !== 'cruise' ||
     !item?.rig ||
+    damaged(r, item) ||
     !r.freight.includes(item) ||
     !['secured', 'hook'].includes(item.location) ||
     r.freight.some((f) => f !== item && f.location === 'hook')
@@ -53,6 +55,7 @@ export function interlock(r) {
   if (underway(r)) return 'Wait for full inflation.'
   if (!h || h.stage !== 'staged' || h.door !== 1) return 'Open the doors and lower through S04.'
   const { item, pose: p } = h
+  if (damaged(r, item)) return needsRepair(item)
   const i = r.freight.indexOf(item)
   if (
     i < 0 ||

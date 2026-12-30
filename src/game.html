@@ -101,6 +101,10 @@
       </p>
       <section id="field-guide" aria-label="Captain’s pocket guide">
         <h3>Captain’s pocket guide<span> · Paused</span></h3>
+        <div class="event-entry" id="crate-event" hidden>
+          <span id="crate-hint"></span>
+          <button id="break-crate" aria-describedby="crate-hint" disabled>Break cargo crate</button>
+        </div>
         <details class="freight-only">
           <summary>Load and undock</summary>
           <p>Use <b>← / →</b> or <b>Previous</b> and <b>Next</b> to browse missions at the freight office.
@@ -205,6 +209,12 @@
         </details>
         <details class="freight-only">
           <summary>Service and saves</summary>
+          <p class="freight-only">After a crash in the hold, check your course before leaving the wheel.
+            The flight resumes when you close the alert. Walk to the marked bay or select the task
+            to visit it. Face the broken crate and press <b>E</b> to inspect it.</p>
+          <p class="freight-only">Press <b>E</b> at the toolbox in the <b>Aft gallery</b>. Go back and
+            hold <b>E</b> to repack and nail the boards. You can stop and resume the repair.
+            The yard waits for you at the mast. At a drop, you can still send the other cases.</p>
           <p>If both holds drop out, steer by hand. <b>N</b> silences the warning. Use the ladder
             aft of the wheel or <b>I</b> to reach Forward service. Face the switchboard and follow
             the prompts. Return to the helm to re-engage the holds.</p>
@@ -218,7 +228,7 @@
         <dt>Voyage time</dt>
         <dd><time id="voyage-time"></time></dd>
       </dl>
-      <div class="raid-entry"><span>Random event</span><button id="attack">Pirate attack</button></div>
+      <div class="event-entry raid-entry"><span>Random event</span><button id="attack">Pirate attack</button></div>
       <label id="berth-control" for="berth">Ship state
         <select id="berth">
           <option value="flight">In flight</option>

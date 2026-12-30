@@ -1,3 +1,4 @@
+import { split } from '../breakage.js'
 import { tick } from '../route.js'
 import { matches, matchesLot, quotation } from '../logistics.js'
 import { earned, latestDrop, riskSeconds, riskTicks } from './release.js'
@@ -45,6 +46,7 @@ export function paymentTime(run) {
 export function payDrops(run, paidAt = run.clock.utcMs) {
   if (
     !run.delivery ||
+    split(run) ||
     run.delivery.paidAt != null ||
     run.balance !== run.job.terms.opening ||
     !run.freight.every((f) => f.drop?.end != null) ||

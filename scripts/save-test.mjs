@@ -61,7 +61,7 @@ for (const from of ['seeburg', 'valdora']) {
   ])
     assert.throws(() => load(ground(...xy)), /player position/)
 }
-const trips = prepared()
+const trips = prepared({ skySeed: 1 })
 assert.match(cannotSave(trips), /departure lines/)
 assert.match(cannotSave(trips, true), /lift/)
 assert.throws(() => save(trips))

@@ -24,6 +24,7 @@ export function inbound({
   reaction = 1,
   change = 0,
   lead = 0,
+  onCruise,
   crash = false,
   compression = 20,
   ...options
@@ -32,6 +33,7 @@ export function inbound({
   r.setCrash(crash)
   r.setCompression(compression)
   flyDeparture(r)
+  onCruise?.(r)
   for (const x of [7800, 4200, 1200]) {
     for (let j = 0; r.fix.range > x && j < 110000; j++) advance(r, 0.1)
     assert.ok(r.fix.range <= x)

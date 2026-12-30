@@ -18,6 +18,7 @@ export function craneBrief(ui, h, detail, keys) {
   const paid = r.delivery.paidAt != null
   if (paid) paymentNote($('#drop-account'), r)
   const goal = h.goal
+  const blocked = !attached && !!goal.error
   const outlook = ui.board.update(r)
   ui.track(h, goal)
   ui.place(h, null, null, goal)
@@ -26,7 +27,11 @@ export function craneBrief(ui, h, detail, keys) {
   print($('.cargo-title span'), item ? item.id + ' · ' + feeFor(r.job, item.id) + ' ℳ' : feeStatus(r))
   print(
     $('.weight span'),
-    item && (h.atHatch || !attached) ? '│ Now  ◆ After release' : '│ Now  ◆ Projected',
+    blocked
+      ? '│ Current trim'
+      : item && (h.atHatch || !attached)
+        ? '│ Now  ◆ After release'
+        : '│ Now  ◆ Projected',
   )
   button('suggest').hidden = true
   button('close').disabled = h.leaving || h.pending
@@ -47,6 +52,12 @@ export function craneBrief(ui, h, detail, keys) {
   } else if (h.leaving) {
     title = pose.label || 'Securing S04'
     hint = 'Returning the case and closing the doors.'
+  } else if (blocked && !moving) {
+    title = goal.error
+    hint =
+      count > 1
+        ? 'Lift another case or press Esc to leave S04'
+        : 'Press Esc to leave S04 and check the crate'
   } else if (last?.location === 'falling') {
     title =
       'Case ' + last.id.split('-').at(-1) + ' · ' + timeLeft(riskSeconds - age(r, last)) + ' s to clear'
@@ -89,7 +100,7 @@ export function craneBrief(ui, h, detail, keys) {
     }
   }
   print($('[role=status] strong'), title)
-  print($('[role=status] span'), paid ? hint : detail || hint)
-  desk.classList.toggle('obstructed', !!detail || (staged && !!goal.error))
+  print($('[role=status] span'), paid || blocked ? hint : detail || hint)
+  desk.classList.toggle('obstructed', !!detail || ((staged || !attached) && !!goal.error))
   return goal
 }
