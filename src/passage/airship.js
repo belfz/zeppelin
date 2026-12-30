@@ -50,6 +50,11 @@ export function hold(ship, axis, on, target) {
 
 export function motion(ship, wind) {
   const air = vector(ship.heading, ship.airspeed)
+  if (ship.slip) {
+    const lateral = vector(ship.heading + 90, ship.slip)
+    air.s += lateral.s
+    air.t += lateral.t
+  }
   const s = ship.tow?.s ?? air.s + wind.s,
     t = ship.tow?.t ?? air.t + wind.t
   const speed = Math.hypot(s, t)
@@ -101,7 +106,9 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
   const vertical = ship.holdAltitude
     ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -climbLimit, climbLimit)
     : lift * climbLimit
-  ship.climb = damp(ship.climb, vertical, 1.45, dt)
+  const buoyancy = load?.heave ?? 0
+  ship.climb = damp(ship.climb, vertical + buoyancy, 1.45, dt)
+  if (load?.leeway != null) ship.slip = damp(ship.slip ?? 0, load.leeway, 0.7, dt)
   const floor = tuning.floor ?? 0
   ship.altitude = clamp(ship.altitude + ship.climb * voyage, floor, tuning.ceiling)
   if (ship.altitude === floor || ship.altitude === tuning.ceiling) ship.climb = 0

@@ -83,7 +83,10 @@ function chartFix(trip, nav) {
     ...(trip.job
       ? [
           ['Tank', Math.round(trip.fuel) + ' kg'],
-          ['Fuel rate', Math.round(flow(trip.ship.rpm, trip.job.mass)) + ' kg/h'],
+          [
+            'Fuel rate',
+            Math.round(flow(trip.ship.rpm, trip.delivery ? trip.trim.payload : trip.job.mass)) + ' kg/h',
+          ],
           ['Fuel used', fuelCharge(trip.job.terms.fuel - trip.fuel, trip.job.terms.rates) + ' ℳ'],
         ]
       : []),

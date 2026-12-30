@@ -1,4 +1,5 @@
 import { safeSite, siteRate, settlingTicks } from './drop/station.js'
+import { riskTicks } from './drop/release.js'
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt } from './route.js'
@@ -44,6 +45,8 @@ const orderId = (n) => 'AL-' + String(n).padStart(4, '0')
 const manifest = (id, offer) => offer.lots.map((_, i) => id + '-' + (i + 1))
 
 export function cannotSave(run, handling) {
+  if (run?.airCrane || run?.freight?.some((f) => f.location === 'hook' || f.location === 'falling'))
+    return 'Wait for the canopy to open and leave S04 before saving.'
   if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
   switch (run.phase) {
@@ -185,6 +188,10 @@ function validateFlight(r, elevation) {
     'stores',
   )
   const expected = equip(alongside(r.from), 0)
+  if (r.job?.site && !docked && Object.hasOwn(a, 'slip')) {
+    check(number(a.slip, -0.25, 0.25), 'lateral motion')
+    expected.slip = 0
+  }
   check(
     isObject(a) && !Object.keys(a).some((k) => !Object.hasOwn(expected, k) && k !== 'pitchRate'),
     'bridge',
@@ -356,15 +363,59 @@ function validateBooks(r) {
   return previousTime
 }
 
+function validateDrop(r, item, original) {
+  const d = item.drop
+  const site = r.job.site
+  check(
+    !r.port &&
+      site &&
+      isObject(d) &&
+      whole(d.start, r.job.step + 1, r.steps - riskTicks) &&
+      d.end === d.start + riskTicks &&
+      number(d.heading, 0, 360) &&
+      number(d.pitch, -12, 12) &&
+      number(d.roll, -14, 14) &&
+      number(d.origin?.altitude, site.low - 32, site.high - 20) &&
+      Math.hypot(d.origin.s - site.s, d.origin.t - site.t) <= site.radius + 2 &&
+      number(d.velocity?.up, -20, 20) &&
+      Math.hypot(d.velocity.s, d.velocity.t) <= 1.3501,
+    'drop flight',
+  )
+  const fault = d.failure
+  if (fault !== null) {
+    check(
+      isObject(fault) &&
+        ['radius', 'low', 'high'].includes(fault.limit) &&
+        number(fault.margin, 0, 500) &&
+        whole(fault.step, d.start, d.end) &&
+        same(fault, fields(fault, ['limit', 'margin', 'step'])),
+      'drop loss',
+    )
+  }
+  check(
+    same(item, {
+      ...original,
+      location: fault ? 'lost' : 'delivered',
+      drop: {
+        ...fields(d, ['heading', 'roll', 'pitch', 'failure', 'start', 'end']),
+        origin: fields(d.origin, ['s', 't', 'altitude']),
+        velocity: fields(d.velocity, ['s', 't', 'up']),
+      },
+    }),
+    'drop record',
+  )
+}
+
 function validateOrder(r, plan, last) {
   const j = r.job
   check(
     j?.site
       ? flag(r.delivery?.direct) &&
           whole(r.delivery.localTicks, 0, r.steps) &&
+          number(r.delivery.heave, 0, 7) &&
           whole(r.delivery.settled, 0, Math.min(settlingTicks, r.delivery.localTicks)) &&
           same(r.delivery, {
-            ...fields(r.delivery, ['direct', 'localTicks', 'settled']),
+            ...fields(r.delivery, ['direct', 'localTicks', 'settled', 'heave']),
             hatch: plan.loading,
           })
       : r.delivery === null,
@@ -408,7 +459,9 @@ function validateOrder(r, plan, last) {
       lot = offer.lots[i]
     check(isObject(item) && item.id === id, 'cargo ID')
     const original = assignCargo(plan, id, r.to, lot.asset, lot.mass, lot.rig)
-    if (item.bay === null) {
+    if (item.drop) {
+      validateDrop(r, item, original)
+    } else if (item.bay === null) {
       check(!r.sealed && r.port && same(item, original), 'warehouse inventory')
       checked.push(original)
     } else {
@@ -418,7 +471,8 @@ function validateOrder(r, plan, last) {
       checked.push(proposal.candidate)
     }
   }
-  if (r.sealed) check(weigh(checked, balance.fuel, r.ballast).safe, 'departure trim')
+  if (r.sealed && (!j.site || r.port))
+    check(weigh(checked, balance.fuel, r.ballast).safe, 'departure trim')
 }
 
 function validateCabin(data, r, nav, checkpoint) {

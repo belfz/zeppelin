@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { nav, terrain, checks, plan, advance } from './dispatch-fixture.mjs'
+import { dropFloor, suspend } from '../src/passage/drop/release.js'
 import { Circuits } from '../src/circuits.js'
 import { FreightRun } from '../src/passage/freight.js'
 import { commitPlacement } from '../src/passage/stowage.js'
@@ -65,4 +66,15 @@ export function atField({ ds = 0, dt = 0, phase = 0, velocity = 0, level, headin
   r.setCompression(r.compression)
   advance(r, 1 / 60)
   return r
+}
+
+// Minimal mechanical fixture to exercise the simulation without a renderer.
+export function staged(r, i = 0) {
+  const item = r.freight[i]
+  r.helm = false
+  const [x, y] = r.delivery.hatch
+  const pose = { x, y, z: dropFloor, turn: 0, sling: 1 }
+  assert.ok(suspend(r, item, pose))
+  r.airCrane = { item, pose, stage: 'staged', door: 1 }
+  return item
 }

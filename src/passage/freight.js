@@ -1,3 +1,4 @@
+import { advanceRelease, unloadResponse } from './drop/release.js'
 import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
 import { record } from './journey.js'
@@ -80,7 +81,7 @@ export class FreightRun extends Crossing {
   }
 
   effectiveRate() {
-    if (this.compression === 1) return 1
+    if (this.compression === 1 || this.airCrane) return 1
     if (this.phase === 'circuit') return Math.min(this.compression, circuitRate(this.ship, this.loop))
     if (this.phase === 'cruise')
       return Math.min(this.compression, voyageRate(this.ship), siteRate(this.ship, this.job?.site))
@@ -144,10 +145,14 @@ export class FreightRun extends Crossing {
     const a = this.ship
     watch(this)
     const pitch = a.pitch
-    this.pilot(dt, voyage, input, response(this.trim), fieldClearance)
+    const load = unloadResponse(this, response(this.trim), voyage)
+    this.pilot(dt, voyage, input, load, fieldClearance)
     if (this.impact) return
     a.pitchRate = (a.pitch - pitch) / dt
-    if (this.delivery) advanceStation(this)
+    if (this.delivery) {
+      advanceStation(this)
+      advanceRelease(this)
+    }
     const f = this.approach
     if (f.along < 0 && !this.miss) {
       this.miss =

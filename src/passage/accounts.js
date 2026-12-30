@@ -39,7 +39,7 @@ export function agreement(offer, run) {
   }
 }
 export function consume(run, voyage) {
-  const demand = flow(run.ship.rpm, run.job.mass)
+  const demand = flow(run.ship.rpm, run.delivery ? run.trim.payload : run.job.mass)
   run.fuel = Math.max(0, run.fuel - (demand * voyage) / 3600)
   if (run.fuel === 0 && run.phase !== 'hauling' && run.phase !== 'secured') {
     run.transition('stranded')
