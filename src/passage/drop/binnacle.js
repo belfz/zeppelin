@@ -242,8 +242,10 @@ export function binnacle(world, canvas, camera, available, toggle) {
     return ray.intersectObject(art.handle, true).length > 0
   }
   canvas.addEventListener('pointermove', (e) => canvas.classList.toggle('at-clutch', hit(e)))
+  // Consume the same click that would otherwise enter mouse look.
+  // The lever moves when operated, so only hit-test it once.
   canvas.addEventListener(
-    'pointerdown',
+    'click',
     (e) => {
       if (e.button !== 0 || !hit(e)) return
       e.preventDefault()

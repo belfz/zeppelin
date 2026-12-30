@@ -16,14 +16,10 @@ const player = { x: 123.9, y: 2.63 }
 export const rigCrane = (r) => new AirCrane(plan, access, r, player)
 export const round = (n) => Math.round(n * 100) / 100
 
-// Use the three fixes in the flight card. The optional speed change
-// varies arrival against the published gust cycle without changing it.
-export function inbound({
+// Fly from the mast through the three fixes on the flight card.
+export function finalApproach({
   carrier,
   key = 'valley',
-  reaction = 1,
-  change = 0,
-  lead = 0,
   onCruise,
   crash = false,
   compression = 20,
@@ -40,6 +36,12 @@ export function inbound({
     if (x === 7800) assert.equal(r.order('pattern'), '')
     assert.equal(r.order('plot'), '')
   }
+  return r
+}
+
+// The optional speed change varies arrival against the published gust cycle.
+export function inbound({ reaction = 1, change = 0, lead = 0, ...options } = {}) {
+  const r = finalApproach(options)
   if (change) {
     advance(r, Math.abs(change) / 7, { throttle: Math.sign(change) })
     assert.equal(r.order('plot'), '')

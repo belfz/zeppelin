@@ -190,7 +190,8 @@ async function pass(offline) {
     assert.ok(angle(helm, helmLook) > 0.01)
     assert.deepEqual(helmLook.pos, helm.pos)
     assert.deepEqual(await orders(), before)
-    assert.equal(await page.textContent('.field-bearing b'), '123°')
+    // Valdora is due east. A 34 px pan at 7× adds 0.835° to the true course.
+    assert.equal(await page.textContent('.field-bearing b'), '091°')
     await wait('#quadrant')
     await press('Escape')
     await wait('#logbook[open]')

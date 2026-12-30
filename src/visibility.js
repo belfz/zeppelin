@@ -18,9 +18,10 @@ const bit = (layer) => 1 << layer
 const occupied = bit(port) | bit(starboard) | bit(inboard)
 const all = ((1 << 6) - 1) | occupied | bit(aisleDoors) | bit(galleyGear)
 const accommodation = occupied | bit(rooms)
+export { cockpit as cockpitLayer }
 // The main view gets all the scenery. Reflection cubes only need the
 // mountain silhouette and colour beneath the sky, at 64 or 128 px per face.
-export const countrysideLayer = 24, horizonLayer = 25
+export const countrysideLayer = 24, horizonLayer = 25, sightLayer = 26
 export function distantExterior(position, distance) {
   return distance >= 110 || position.y <= -24
 }

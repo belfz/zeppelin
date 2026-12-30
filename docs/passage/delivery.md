@@ -128,13 +128,13 @@ While docked at any airport, press **O** or choose **Airship Equipment Market**.
 
 After a purchase, **Equipped** opens with the new fitting, the price paid and the airport where it was installed. When Mk II replaces Mk I, only Mk II stays in service. Select **Market** to keep shopping. With the keyboard, use **Tab** or **Shift + Tab** to focus the tabs, then **← / →** to switch.
 
-| Market after buying Mk I at Valdora | Equipped with Trim assist and Mk II at Seeburg |
+| Market after buying Mk I at Valdora | Equipped after fitting the sight at Valdora |
 | --- | --- |
-| ![The two remaining items and how much more each costs](market.jpg) | ![The active instruments and where they were installed](equipped.jpg) |
+| ![The remaining instruments with costs and balance preview](market.jpg) | ![The active instruments and where they were installed](equipped.jpg) |
 
 The receipt keeps the balance on arrival. The market and freight office show your current funds.
 
-A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim assist](trim.md#trim-assist) costs 280 ℳ and suggests balanced positions. For a parachute run, [Boreas Mk I](../parachute/README.md#flying-with-boreas) costs 300 ℳ and helps hold the hatch over the field. You can fly either job by hand.
+A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim assist](trim.md#trim-assist) costs 280 ℳ and suggests balanced positions. The [S04 Drop Sight](../parachute/sight/README.md) costs 240 ℳ and shows you where the hatch is above the field. [Boreas Mk I](../parachute/README.md#flying-with-boreas) costs 300 ℳ and helps hold your position once parked. You can buy either instrument first or fly by hand.
 
 ## Check the run
 

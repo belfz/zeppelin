@@ -1,6 +1,6 @@
 // Prices also validate historical purchases. The drive settings stay
 // independent of the instructions shown in the market.
-export const equipment = Object.freeze({ trim: 280 })
+export const equipment = Object.freeze({ trim: 280, sight: 240 })
 // Each differential limits changes to engine order (m/s), heading (°)
 // and climb (m/s). Neither drive overrides position or scoring.
 export const instruments = [
@@ -42,4 +42,12 @@ export const catalogue = [
     'Holds steady in stronger winds.',
     'Face the wind, stop and press U. This upgrade corrects drift faster than Mk I.',
   ),
+  {
+    id: 'sight',
+    family: 'sight',
+    name: 'S04 Drop Sight',
+    price: equipment.sight,
+    benefit: 'Look down from the cargo hatch.',
+    notes: 'At the helm, line up the field centre with the crosshair on approach.',
+  },
 ]

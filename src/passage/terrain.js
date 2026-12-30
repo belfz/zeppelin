@@ -3,7 +3,7 @@ import { mapDisplay } from '../exposure.js'
 import { naturalLight } from '../natural-light.js'
 import { attitude } from '../ship-shadows.js'
 import { shipDirection } from '../voyage-clock.js'
-import { countrysideLayer, horizonLayer } from '../visibility.js'
+import { countrysideLayer, horizonLayer, sightLayer } from '../visibility.js'
 import { deg, ports, route } from './route.js'
 import { serviceYard } from './depot.js'
 import { streets, townSurface } from './basin.js'
@@ -330,7 +330,10 @@ export function countryside(scene, relief, renderer) {
   surface.renderOrder = 20
   root.add(surface)
   cloudbank(root, uniforms, relief)
-  const field = outpostArt(root, relief, uniforms)
+  const station = new T.Group()
+  station.name = 'S04 · field and ground'
+  root.add(station)
+  const field = outpostArt(station, relief, uniforms)
   const settlements = villages(root, relief, uniforms)
   const skyline = falkenau(root, relief, uniforms)
   const fields = portArt(root, uniforms, renderer)
@@ -370,5 +373,29 @@ export function countryside(scene, relief, renderer) {
       .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
     return locomotive
   }
-  return { root, update, grain: uniforms.grain.value }
+  // Only draw the nearby relief and the real outpost batches into the
+  // glass. Crop the same 12 m grid without changing its sample positions
+  // or resolution. A close ridge approach needs only 16 × 16 cells.
+  let fill, patch, crops
+  function renderField(camera, radius) {
+    if (!patch) {
+      crops = [8, 16, 32, 64].map((half) => ({
+        extent: (half - 1) * groundStep,
+        geometry: rings(half, groundStep, groundStep),
+      }))
+      patch = new T.Mesh(crops[0].geometry, surface.material)
+      patch.frustumCulled = false
+      patch.layers.set(sightLayer)
+      fill = new T.AmbientLight(0xfff4e3)
+      fill.layers.set(sightLayer)
+      station.add(patch, fill, camera)
+      camera.layers.set(countrysideLayer)
+      camera.layers.enable(sightLayer)
+    }
+    const reach = radius + Math.hypot(camera.position.x, camera.position.z)
+    patch.geometry = crops.find((crop) => crop.extent >= reach).geometry
+    fill.intensity = 0.18 + 2.9 * uniforms.diffuse.value
+    renderer.render(station, camera)
+  }
+  return { root, update, renderField, grain: uniforms.grain.value }
 }

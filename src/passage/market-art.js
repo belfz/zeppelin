@@ -159,7 +159,50 @@ function heavy() {
   </g>`
 }
 
-const drawings = { trim, 'boreas-1': standard, 'boreas-2': heavy }
+// Side elevation with an enlarged view through the graduated eyecup.
+function sight() {
+  return `<g transform="translate(96 35)">
+    <path d="M-59 132v9q59 12 118 0v-9Z" fill="${cast}"/>
+    <ellipse cy="132" rx="59" ry="9" fill="${brass}"/>
+    <path d="M-28 132l9-27h38l9 27q-28 6-56 0Z" fill="${cast}"/>
+    <path d="M-17 19h34v91q-17 4-34 0Z" fill="${cast}"/>
+    <path d="M-17 46h13v64h-13Z" fill="${line}" stroke="none"/>
+    <path d="M8 46v60" stroke="#698978" stroke-width="4"/>
+    ${opposed(`<path d="M22 131v-13l18 13Z" fill="${brass}"/>
+      <use href="#works-screw" x="48" y="133"/>
+      <path d="M22 59v37" stroke-width="3"/><use href="#works-screw" x="22" y="75"/>`)}
+    ${[36, 48, 96, 108].map((y) => `<rect x="-21" y="${y}" width="42" height="7" rx="2" fill="${brass}"/>`).join('')}
+    <g transform="translate(8 19) rotate(-23)">
+      <path d="M0-15h45l17 4v22l-17 4H0Z" fill="${brass}"/>
+      <path d="M43-12h14v24H43Z" fill="${cast}"/>
+      <rect x="33" y="-18" width="11" height="36" rx="2" fill="${brass}"/>
+      ${repeat(8, (i) => `<path d="M34 ${i * 4 - 14}h9" stroke-width="1"/>`)}
+      <path d="M55-13q11 0 15-8h8v42h-8q-4-8-15-8Z" fill="${cast}"/>
+      <ellipse cx="78" rx="6" ry="21" fill="#192628"/><ellipse cx="79" rx="3" ry="13" fill="#7fa7a3"/>
+    </g>
+    <path d="M-25 16L-8-6H16L28 21 18 37H-25Z" fill="${cast}" stroke-width="2.2"/>
+    <path d="M-19 20L-5 1h16" fill="none" stroke="#c58e45"/>
+    <circle cy="19" r="13" fill="${brass}"/><circle cy="19" r="8" fill="${cast}"/>
+    <use href="#works-screw" y="19"/>
+  </g>
+  <g transform="translate(234 115)">
+    <circle r="58" fill="${cast}" stroke-width="2.5"/><circle r="54" fill="${brass}"/>
+    <circle r="48" fill="#ffefc6"/><circle r="44" fill="none" stroke="#ad915c"/>
+    <g class="sight-target">
+      <circle r="30" fill="none" stroke-dasharray="4.7 3.15" stroke="#b65c2d" stroke-width="3"/>
+      <circle r="13" fill="#c14e27" stroke="none"/>
+      <path d="M0-10V10M-10 0H10" stroke="#fff4d2" stroke-width="5"/>
+    </g>
+    ${repeat(
+      4,
+      (i) => `<g transform="rotate(${90 * i})">
+      <path d="M0-45V0M-5-21h10m-8 9h6m-6-18h6"/>
+      <path d="M-3-47h6L0-39Z"/></g>`,
+    )}
+  </g>`
+}
+
+const drawings = { trim, 'boreas-1': standard, 'boreas-2': heavy, sight }
 export function sketch(id) {
   return `<svg class="etching" aria-hidden="true" viewBox="0 0 320 198">
     <g stroke="#192e32" stroke-width="1.6" stroke-linejoin="round">
