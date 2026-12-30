@@ -1,3 +1,4 @@
+import { instrumentsAtHatch } from './drop/instruments.js'
 import { marks } from './stowage.js'
 import { print } from './readings.js'
 import { clamp } from './route.js'
@@ -72,13 +73,20 @@ export function instruments(plan, view, touch) {
   const button = (s) => $('[data-load="' + s + '"]')
   const [along, across] = desk.querySelectorAll('[role=meter]')
   const field = $('.hold-window')
+  const board = instrumentsAtHatch(field)
   const pads = new Map([...marks, plan.transfer].map((id) => [id, $('[data-pad="' + id + '"]')]))
   const fore = $('[data-dial=fore]'),
     side = $('[data-dial=side]')
   const weight = $('.weight strong')
   const progress = $('.load-time')
   function resize() {
-    if (desk.open) view.frame(field.getBoundingClientRect(), innerWidth, innerHeight)
+    if (desk.open)
+      view.frame(
+        field.getBoundingClientRect(),
+        innerWidth,
+        innerHeight,
+        board.card.getBoundingClientRect().width,
+      )
   }
   const observer = new ResizeObserver(resize)
   function show() {
@@ -86,6 +94,7 @@ export function instruments(plan, view, touch) {
     document.body.append(desk)
     desk.showModal()
     observer.observe(field)
+    observer.observe(board.card)
     resize()
   }
   function hide() {
@@ -149,5 +158,5 @@ export function instruments(plan, view, touch) {
       print(el.querySelector('b'), mark)
     }
   }
-  return { desk, $, button, show, hide, pause, track, place }
+  return { desk, $, button, show, hide, pause, track, place, board }
 }

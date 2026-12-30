@@ -197,11 +197,18 @@ export function hoistCamera() {
     target = new T.Vector3()
   let narrow = false,
     below = false
-  function frame(rect, width, height) {
+  function frame(rect, width, height, inset = 0) {
     narrow = rect.width < rect.height
     const usable = Math.max(0.35, rect.height / height)
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(0.52 / usable))
-    camera.setViewOffset(width, height, 0, height * 0.5 - rect.top - rect.height * 0.5, width, height)
+    camera.setViewOffset(
+      width,
+      height,
+      -inset * 0.5,
+      height * 0.5 - rect.top - rect.height * 0.5,
+      width,
+      height,
+    )
   }
   function follow(h, dt) {
     const p = h.pose

@@ -1,3 +1,4 @@
+import { timeLeft } from './plot.js'
 import { print } from '../readings.js'
 import { units } from '../hoist-desk.js'
 import { riskSeconds, latestDrop, earned, age, feeFor, remaining } from './release.js'
@@ -13,6 +14,7 @@ export function craneBrief(ui, h, detail, keys) {
   const result = last?.drop.failure
   const count = remaining(r).length
   const goal = h.goal
+  ui.board.update(r)
   ui.track(h, goal)
   ui.place(h, null, null, goal)
   print($('.cargo-title small'), 'S04 · ' + count + ' aboard')
@@ -43,11 +45,7 @@ export function craneBrief(ui, h, detail, keys) {
     hint = 'Returning the case and closing the doors.'
   } else if (last?.location === 'falling') {
     title =
-      'Case ' +
-      last.id.split('-').at(-1) +
-      ' · ' +
-      (riskSeconds - age(r, last)).toFixed(1) +
-      ' s to clear'
+      'Case ' + last.id.split('-').at(-1) + ' · ' + timeLeft(riskSeconds - age(r, last)) + ' s to clear'
     hint = result ? 'Lost · ' + infringement(result) : 'Opening canopy · Both limits still count'
   } else if (moving) {
     title = pose.label || 'Waiting for clearance'
