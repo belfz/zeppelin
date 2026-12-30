@@ -1,3 +1,4 @@
+import { parachuteRig } from './drop/pack.js'
 import { holdPlan } from './stowage.js'
 
 // Reuse the linked Blender loads. A job ID lives on the manifest and live
@@ -15,7 +16,19 @@ export function loadArt(ship, nav, registry, lighting) {
     }
   })
   const belongs = new Set(home.map((item) => item.footprint))
+  const rigs = new Map()
+  function rig(node, item) {
+    if (!item.rig) return
+    let pack = rigs.get(item.asset)
+    if (!pack) {
+      pack = parachuteRig(item)
+      lighting.prepare(pack)
+      rigs.set(item.asset, pack)
+    }
+    if (!pack.parent) node.add(pack)
+  }
   function position(node, item) {
+    rig(node, item)
     node.position.set(item.x - 125, item.z, -item.y)
     node.scale.setScalar(item.scale)
     node.rotation.set(0, (item.rotation * Math.PI) / 2, 0)
@@ -23,6 +36,7 @@ export function loadArt(ship, nav, registry, lighting) {
   }
   function sync(items = null) {
     lighting.movingLoad(null)
+    for (const pack of rigs.values()) pack.removeFromParent()
     // Replacing the list invalidates the walking spatial bins once.
     const furniture = nav.furniture.filter((f) => !belongs.has(f) && !f.orderId)
     for (const entry of home) {
@@ -60,6 +74,7 @@ export function loadArt(ship, nav, registry, lighting) {
   }
   function move(item, pose) {
     const node = registry.get(item.asset).node
+    rig(node, item)
     if (!node.parent) ship.add(node)
     node.visible = true
     node.position.set(pose.x - 125, pose.z, -pose.y)

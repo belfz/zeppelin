@@ -201,3 +201,22 @@
     font-size: 11px;
   }
 }
+#mast-mark.drop-sight {
+  width: 30px;
+  height: 30px;
+  border: 2px dashed #ffedbe;
+  border-radius: 50%;
+  outline-color: #9c3d22;
+  rotate: 0deg;
+}
+#mast-mark.drop-sight::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e8532a;
+  box-shadow: 0 0 0 2px #fff3d4;
+}

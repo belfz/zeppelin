@@ -94,7 +94,7 @@ export function cargoGear(world) {
     access.tackle(park)
   }
   const pad = strikingPlates(freightArt.plan.stations)
-  const clamps = [bridle(), bridle()]
+  const clamps = [bridle(), bridle(), bridle()]
   for (const piece of [base, pad, ...clamps]) deckLighting.prepare(piece)
   function sync(items = null) {
     for (const item of [pad, ...clamps]) item.removeFromParent()

@@ -1,6 +1,7 @@
 // Metres, kilograms. The original Blender pallet is 2.46 × 1.812 m.
 // The express skids fit through S04 lengthwise with 11 cm per end.
 export const skidScale = 0.72
+export const carryHeight = 1.94
 export const expressAssets = ['P01-A', 'P03-A', 'S02-A']
 export const marks = ['P02', 'P03', 'P05', 'P06', 'S02', 'S03', 'S05', 'S06']
 export const aisleHalfWidth = 2.2
@@ -73,14 +74,17 @@ export function holdPlan(nav) {
   }
 }
 
-export function assignCargo(plan, id, destination, asset, mass) {
+export function assignCargo(plan, id, destination, asset, mass, rig) {
   const source = plan.sources[asset]
   if (!source || !(mass > 0 && Number.isFinite(mass))) throw Error('Invalid freight')
+  if (rig && (source.height + rig.height >= carryHeight || rig.mass >= mass))
+    throw Error('Packed load exceeds crane limits')
   const [a, b, c, d] = plan.well
   if (source.width > b - a - 2 * railClearance || source.depth > d - c - 2 * railClearance)
     throw Error('Cannot pass through the deck well')
   return {
     ...source,
+    ...(rig ? { rig: { ...rig }, height: source.height + rig.height } : {}),
     id,
     mass,
     destination,

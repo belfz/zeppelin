@@ -75,6 +75,23 @@ export function chartWatch(run, nav) {
       'Gyropilot fuse',
       'Both holds are out. Steer by hand or visit the switchboard in Forward service.',
     ]
+  if (run.dropTarget) {
+    const site = run.dropTarget
+    return [
+      'Parachute field · ' + site.name,
+      site.radius +
+        ' m radius · ' +
+        site.low +
+        '–' +
+        site.high +
+        ' m ASL · Wind from ' +
+        site.from +
+        '° at ' +
+        site.wind +
+        ' m/s, gusts to ' +
+        site.gust,
+    ]
+  }
   if (run.kind === 'freight' && (run.miss || nav.past))
     return ['Mast astern', 'Return to the helm and order a go-around for another pass.']
   if (run.kind !== 'freight' && nav.past)

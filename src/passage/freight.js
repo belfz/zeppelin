@@ -47,6 +47,7 @@ export class FreightRun extends Crossing {
     this.receipts = []
     this.upgrades = { trim: null }
     this.job = null
+    this.delivery = null
     this.freight = []
     this.port = this.from
     this.phase = 'berth'
@@ -62,6 +63,9 @@ export class FreightRun extends Crossing {
 
   get trim() {
     return weigh(this.freight, this.fuel, this.ballast)
+  }
+  get dropTarget() {
+    return this.delivery && !this.delivery.direct ? this.job.site : null
   }
   get wind() {
     return localWind(this.ship, winds[this.weather])
@@ -105,17 +109,20 @@ export class FreightRun extends Crossing {
     const a = this.ship
     if (action === 'slow') a.order = slowAhead
     else if (action === 'pattern') {
+      if (this.dropTarget) return 'Plot the receiving mast on the chart first.'
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
     } else if (action === 'line') {
       const fix = this.approach
       const why = refusal(fix)
       if (why) return why
+      if (this.delivery) this.delivery.direct = true
       this.line = winch(a, this.to, this.wind, fix)
       this.transition('hauling')
       a.order = 0
       a.holdHeading = a.holdAltitude = false
     } else if (action === 'wave') {
+      if (this.dropTarget) return 'Plot the receiving mast on the chart first.'
       if (this.fix.range > 8000 && !this.fix.past && this.approach.along > 245)
         return 'Enter the mast area first.'
       this.loop = circuit(a, this.to, this.terrain.elevation)

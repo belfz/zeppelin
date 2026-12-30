@@ -17,6 +17,8 @@ import { incident, impactSheet } from './incident.js'
 import { prepareImpact } from './impact-audio.js'
 import { approachDisplay, landingKeys } from './approach-display.js'
 import { FreightRun, castTime } from './freight.js'
+import { outposts } from './drop/outposts.js'
+import { quotation } from './logistics.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
 import { settle, surrender, recover } from './settlement.js'
 import { ports, voyageRates } from './route.js'
@@ -106,6 +108,7 @@ export function passageControl({
   const beacon = approachDisplay(dock, command, touch)
   const shot = incident({ ambience, controls, touch, skip: skipImpact })
   let lastSave
+  let listing = null
   let trip, relief, terrain, chart, table, page, preview, message, until, lastChart, loading
   const panel = serviceStation({
     world,
@@ -196,7 +199,7 @@ export function passageControl({
       files: files.render,
       load: files.confirm,
       leaving: files.leaving,
-      dispatch: dispatchPage,
+      dispatch: (r) => dispatchPage(r, listing),
       assist: workshop,
       chart: chartPage,
       pause: trip?.impact ? impactSheet : pausePage,
@@ -224,7 +227,12 @@ export function passageControl({
     }
     const canvas = book.querySelector('canvas.strip')
     if (canvas)
-      chart?.(canvas, next === 'practice' ? null : trip?.ship, next === 'chart' ? trip.fix.ground : null)
+      chart?.(
+        canvas,
+        next === 'practice' ? null : trip?.ship,
+        next === 'chart' ? trip.fix.ground : null,
+        trip?.job?.site || (next === 'dispatch' && listing ? quotation(listing, trip.port).site : null),
+      )
     if (next === 'chart') {
       audio.sound('paper')
       lastChart = trip.steps
@@ -287,6 +295,7 @@ export function passageControl({
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
     panel.mount(freight)
+    listing = null
     trip = saved?.trip || (freight ? new FreightRun(patch, relief) : new Crossing(practice, relief))
     const moored = !!trip.port && !trip.sealed
     gearArt.dock(moored)
@@ -500,10 +509,22 @@ export function passageControl({
       files.checkpoint()
       return show('dispatch')
     }
-    if (action === 'accept' || action === 'machinery') {
+    if (action.startsWith('list-') && !trip.job) {
+      listing = Object.hasOwn(outposts, action.slice(5)) ? action.slice(5) : null
+      return show('dispatch')
+    }
+    if (action === 'target' && trip.delivery) {
+      trip.delivery.direct = !trip.delivery.direct
+      return show('chart')
+    }
+    if (action === 'accept' || action === 'machinery' || (action === 'consign' && listing)) {
       files.firstPort()
-      const reason = trip.book(action === 'accept' ? 'optics' : 'machinery', world.freightArt.plan)
+      const reason = trip.book(
+        action === 'consign' ? listing : action === 'accept' ? 'optics' : 'machinery',
+        world.freightArt.plan,
+      )
       if (reason) return report(reason)
+      listing = null
       return hatch()
     }
     if (action === 'apron' && trip?.phase === 'berth' && nav.access.field) {
@@ -746,7 +767,7 @@ export function passageControl({
     const nav = trip.fix
     const a = trip.ship
     rig(a)
-    table.update(a)
+    table.update(a, trip.job?.site)
     const locomotive = terrain.update(trip, sky)
     if (trip.impact) {
       shot.update(trip, terrain.root, sky)
@@ -759,7 +780,7 @@ export function passageControl({
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
-      chart(book.querySelector('canvas'), a, nav.ground)
+      chart(book.querySelector('canvas'), a, nav.ground, trip.job?.site)
       chartReadings(book, trip, nav, touch)
     }
     if (trip.helm) draw(trip, nav, walk.active)

@@ -91,12 +91,21 @@ export function approachDisplay(parent, command, touch) {
   const pos = new Vector3()
   function target(r, camera, root) {
     mark.hidden = true
-    if (panel.hidden || !r?.helm || r.phase !== 'cruise') return
+    const site = r?.dropTarget
+    if ((!site && panel.hidden) || !r?.helm || r.phase !== 'cruise') return
     const a = r.ship,
       m = masts[r.to]
-    pos.set(a.s - m.s, m.altitude - a.altitude, a.t).applyQuaternion(root.quaternion)
+    if (site) {
+      // At short range the foredeck obscures the field. The crane plot
+      // takes over before the sight would cross the wheel and console.
+      const dy = r.terrain.elevation(site.s, site.t) - a.altitude
+      if (Math.hypot(site.s - a.s, site.t - a.t) < -dy * 4.65) return
+      pos.set(a.s - site.s, dy, a.t - site.t)
+    } else pos.set(a.s - m.s, m.altitude - a.altitude, a.t)
+    pos.applyQuaternion(root.quaternion)
     const range = pos.length()
-    if (range > 6500 || range < 230) return
+    if (range > (site ? 12000 : 6500) || range < 230) return
+    mark.classList.toggle('drop-sight', !!site)
     camera.updateMatrixWorld()
     pos.project(camera)
     if (pos.z > 1 || pos.z < 0 || Math.abs(pos.x) > 0.96 || Math.abs(pos.y) > 0.9) return
@@ -105,7 +114,7 @@ export function approachDisplay(parent, command, touch) {
     mark.style.top = (0.5 - pos.y * 0.5) * 100 + '%'
   }
   function draw(r, nav, override, alert) {
-    const near = nav.range <= radioRange || nav.past
+    const near = !r.dropTarget && (nav.range <= radioRange || nav.past)
     panel.hidden = !(r.kind === 'freight' && (r.phase === 'hauling' || (r.phase === 'cruise' && near)))
     if (panel.hidden) return false
     const f = r.approach
