@@ -109,7 +109,7 @@ async function exercise({ id, offline = false, touch = false, reduced = false })
         await wait('[data-action=read-voyage]')
         const raw = JSON.parse((await stored())[0])
         assert.ok(raw.savedAt > 0 && raw.state.crash)
-        assert.equal(raw.state.compression, false)
+        assert.equal(raw.state.compression, 1)
         await action('close')
       }
       await resume()

@@ -7,23 +7,25 @@ import { Crossing } from '../src/passage/crossing.js'
 import { settle } from '../src/passage/settlement.js'
 
 const watch = contactWatch(terrain)
-const automatic = !process.argv.includes('--real-time')
+const rate = process.argv.includes('--real-time')
+  ? 1
+  : Number(process.argv.find((arg) => arg.startsWith('--rate='))?.split('=')[1] ?? 20)
 const wave = process.argv.includes('--wave')
 for (const from of ['seeburg', 'valdora'])
   for (const scenario of ['quiet', 'wind'])
     for (const job of ['optics', 'machinery']) {
       const run = prepared({ from, scenario, job })
       run.setCrash(true)
-      run.setCompression(automatic)
+      run.setCompression(rate)
       flyDeparture(run)
       const levels = [33000, 14500, 1510],
         course = [32000, 2000, 1200]
       let warning = 0,
         low = Infinity,
         level = false
-      for (let n = 0; n < (automatic ? 15000 : 120000) && run.phase === 'cruise'; n++) {
+      for (let n = 0; n < 15000 + 110000 / rate && run.phase === 'cruise'; n++) {
         const f = run.approach
-        if (!automatic) assert.equal(run.rate, 1)
+        assert.ok(run.rate >= 1 && run.rate <= rate)
         if (f.range < levels[0]) {
           assert.equal(run.order('pattern'), '')
           levels.shift()
@@ -38,7 +40,7 @@ for (const from of ['seeburg', 'valdora'])
             assert.ok(run.miss)
             assert.equal(run.order('wave'), '')
             for (let count = 0; count < 3200 && run.phase === 'circuit'; count++) {
-              if (!automatic) assert.equal(run.rate, 1)
+              assert.ok(run.rate >= 1 && run.rate <= rate)
               advance(run, 0.2)
               if (count % 3 === 0) assert.ok(watch.clearance(run.ship) > 0)
             }
@@ -57,7 +59,7 @@ for (const from of ['seeburg', 'valdora'])
       }
       assert.equal(run.passes, Number(wave))
       assert.equal(warning, 0, from + ' ' + scenario + ' ' + job)
-      if (!automatic) assert.ok(Math.abs(run.realSeconds - run.elapsed) < 0.0001 && run.elapsed >= 10000)
+      if (rate === 1) assert.ok(Math.abs(run.realSeconds - run.elapsed) < 0.0001 && run.elapsed >= 10000)
       assert.ok(low > 0 && !run.impact && run.phase === 'hauling' && !run.assisting)
       advance(run, 18)
       assert.equal(run.phase, 'secured')

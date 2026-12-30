@@ -1,7 +1,7 @@
 import { chartWatch } from './pilotage.js'
 import { flow, fuelCharge } from './accounts.js'
-import { clockTime, degrees, distance, duration, kmh, print, side } from './readings.js'
-import { otherPort, ports, tick } from './route.js'
+import { clockTime, degrees, distance, duration, kmh, print, side, paceReading } from './readings.js'
+import { otherPort, ports, tick, voyageRates } from './route.js'
 
 export function button(action, label, style = '') {
   return `<button data-action="${action}" class="${style}">${label}</button>`
@@ -101,10 +101,11 @@ export function terrainWarning(trip, touch = false) {
   return contactTime(trip.warning) + ' · ' + action
 }
 
-const pace = (trip) =>
-  trip.compression
-    ? ['On · Automatic', 'Up to 20× in open cruise']
-    : ['Off · Real time', '1× for the entire passage']
+export function paceDetail(trip) {
+  if (trip.compression === 1) return 'Real time throughout'
+  if (trip.rate < trip.compression) return paceReading(trip)
+  return 'Cruise up to ' + trip.compression + '×'
+}
 
 function collision(trip) {
   if (!trip.crash) return ['No crash', 'Reserve lift keeps you clear']
@@ -116,14 +117,15 @@ function collision(trip) {
 }
 
 function voyageOptions(trip) {
-  const [state, detail] = pace(trip)
   const [risk, advice] = collision(trip)
   return `<div class="voyage-options">
-    <button type="button" role="switch" data-action="compression" aria-checked="${trip.compression}"
-        aria-labelledby="pace-label" aria-describedby="pace-detail">
-      <span id="pace-label">Time compression</span><strong>${state}</strong>
-      <small id="pace-detail">${detail}</small>
-    </button>
+    <div class="pace">
+      <span id="pace-label">Time compression</span>
+      <div role="radiogroup" aria-labelledby="pace-label" aria-describedby="pace-detail">
+        ${voyageRates.map((rate) => `<label><input type="radio" name="pace" value="${rate}"${trip.compression === rate ? ' checked' : ''}><span>${rate}×</span></label>`).join('')}
+      </div>
+      <small id="pace-detail">${paceDetail(trip)}</small>
+    </div>
     <button type="button" role="switch" data-action="collision" aria-checked="${trip.crash}"
         aria-labelledby="risk-label" aria-describedby="risk-detail">
       <span id="risk-label">Collision mode</span><strong>${risk}</strong>
@@ -133,12 +135,10 @@ function voyageOptions(trip) {
 }
 
 // Keep native Space/Enter handling, focus and scroll position when toggled.
-export function toggleOption(button, trip) {
-  const risk = button.dataset.action === 'collision'
-  if (risk) trip.setCrash(!trip.crash)
-  else trip.setCompression(!trip.compression)
-  const [state, detail] = risk ? collision(trip) : pace(trip)
-  button.setAttribute('aria-checked', String(risk ? trip.crash : trip.compression))
+export function toggleCollision(button, trip) {
+  trip.setCrash(!trip.crash)
+  const [state, detail] = collision(trip)
+  button.setAttribute('aria-checked', String(trip.crash))
   button.querySelector('strong').textContent = state
   button.querySelector('small').textContent = detail
 }
@@ -172,7 +172,8 @@ export function pausePage(trip) {
         : `${voyageOptions(trip)}
       <div class="hints"><p><b>W S</b> Power · <b>A D</b> Steer · <b>↑ ↓</b> Altitude<br>
       <b>Shift+H</b> Heading hold · <b>J</b> Altitude hold<br>
-      <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction</p>
+      <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction<br>
+      <b>&lt;</b> Slower time · <b>&gt;</b> Faster time</p>
       <p><b>E</b> Leave or take helm · <b>H</b> Bridge<br>
       <b>B</b> Binoculars in first person<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>

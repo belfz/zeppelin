@@ -30,7 +30,7 @@ At the freight hatch press **E** to operate the crane, then **E** to lift. Drive
 
 The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m. [See the departure guide](docs/passage/delivery.md#cast-off).
 
-While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading and **J** holds altitude. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
+While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading and **J** holds altitude. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 

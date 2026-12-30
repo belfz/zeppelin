@@ -28,5 +28,5 @@ export function hazard({ r, h, rate = 1 }) {
   })
   r.helm = airspeed !== 0
   r.weather = airspeed ? 'calm' : 'crosswind'
-  r.setCompression(rate === 20)
+  r.setCompression(rate)
 }

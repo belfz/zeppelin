@@ -76,16 +76,40 @@ advance(trips, 201.053 - trips.realSeconds)
 const source = save(trips)
 const legacyPace = JSON.parse(source)
 delete legacyPace.state.compression
-assert.equal(load(JSON.stringify(legacyPace)).compression, true)
+assert.equal(load(JSON.stringify(legacyPace)).compression, 20)
+legacyPace.state.compression = true
+assert.equal(load(JSON.stringify(legacyPace)).compression, 20)
+for (const invalid of [0, -1, 4, 9.9, 21, null, '10', {}, []]) {
+  const bad = JSON.parse(source)
+  bad.state.compression = invalid
+  assert.throws(() => load(JSON.stringify(bad)), /chart scale/)
+}
+for (const rate of [1, 5, 10, 20]) {
+  const airborne = load(source)
+  airborne.setCompression(rate)
+  const port = new FreightRun({ compression: rate }, elevation)
+  const checkpoint = load(encode(port, atPort, 'port'))
+  assert.equal(checkpoint.compression, rate)
+  assert.equal(checkpoint.rate, 1)
+  const resumed = load(save(airborne))
+  assert.equal(resumed.compression, rate)
+  assert.equal(resumed.rate, rate)
+  advance(airborne, 9.731)
+  advance(resumed, 9.731)
+  assert.equal(save(airborne), save(resumed))
+}
 legacyPace.state.compression = 1
 assert.throws(() => load(JSON.stringify(legacyPace)), /chart scale/)
 const realTime = load(source)
-realTime.setCompression(false)
+realTime.setCompression(1)
 const resumed = load(save(realTime))
-assert.equal(resumed.compression, false)
+assert.equal(resumed.compression, 1)
+legacyPace.state.compression = false
+legacyPace.state.rate = 1
+assert.equal(load(JSON.stringify(legacyPace)).compression, 1)
 assert.equal(resumed.rate, 1)
 assert.deepEqual(resumed.ship, trips.ship)
-resumed.setCompression(true)
+resumed.setCompression(20)
 assert.equal(resumed.rate, trips.rate)
 const airborne = JSON.parse(source)
 airborne.state.helm = false
@@ -132,6 +156,7 @@ to(2280)
 assert.ok(r.rate > 1 && r.rate < 20)
 compare(0.017)
 to(90)
+for (const item of [r, trips]) item.setCompression(10)
 assert.equal(r.rate, 1)
 compare(0.031)
 to(60.5)
@@ -147,6 +172,8 @@ for (const item of [r, trips]) {
 assert.equal(save(r), save(trips))
 const yard = encode(r, atPort, 'port')
 r = load(yard)
+assert.equal(r.compression, 10)
+assert.equal(r.rate, 1)
 assert.equal(r.receipts.length, 1)
 assert.equal(r.receipts[0].sparesUsed, 1)
 const { timings } = r.receipts[0]
@@ -180,6 +207,8 @@ assert.ok(r.trim.safe)
 assert.equal(r.leave(checks), '')
 flyDeparture(r)
 advance(r, 60)
+assert.equal(r.compression, 10)
+assert.equal(r.rate, 10)
 assert.equal(save(load(save(r))), save(r))
 
 // A load never trusts object keys, user-facing labels, signed amounts,

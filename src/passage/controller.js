@@ -19,7 +19,7 @@ import { approachDisplay, landingKeys } from './approach-display.js'
 import { FreightRun, castTime } from './freight.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
 import { settle, surrender, recover } from './settlement.js'
-import { ports } from './route.js'
+import { ports, voyageRates } from './route.js'
 import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
 import { countryside } from './terrain.js'
@@ -28,11 +28,28 @@ import { plotter } from './plotter.js'
 import { axes, orders, bridgeRig } from './helm.js'
 import { quadrant } from './quadrant.js'
 import { chartEdge } from './navigation.js'
-import { clockTime, degrees, distance, print } from './readings.js'
-import { chartReadings, chartPage, pausePage, toggleOption, training, terrainWarning } from './book.js'
+import { clockTime, degrees, distance, print, paceReading } from './readings.js'
+import {
+  chartReadings,
+  chartPage,
+  pausePage,
+  paceDetail,
+  toggleCollision,
+  training,
+  terrainWarning,
+} from './book.js'
 import './passage.css'
 
 const $ = (selector) => document.querySelector(selector)
+function paceStep({ key, code, shiftKey }) {
+  // The actual character takes priority on international layouts.
+  if (key === '<') return -1
+  if (key === '>') return 1
+  if (shiftKey && code === 'Comma') return -1
+  if (shiftKey && code === 'Period') return 1
+  return 0
+}
+
 export function passageControl({
   world,
   renderer,
@@ -60,7 +77,9 @@ export function passageControl({
   ui.id = 'passage'
   ui.innerHTML = `
     <div id="underway" hidden>
-      <button id="route-card" title="Chart (T)"><strong></strong><span></span></button>
+      <button id="route-card" title="Chart (T)"><strong></strong>
+        <span><time></time> · <b id="route-speed"></b><span id="route-task"></span></span>
+      </button>
       <button id="to-helm" title="Return to the helm (H)">Helm <kbd>H</kbd></button>
       <div id="orders" role="status" hidden></div>
       <button id="quay" hidden></button>
@@ -115,12 +134,15 @@ export function passageControl({
   })
   const patch = { from: 'seeburg', weather: 'calm' }
   const routeName = $('#route-card strong'),
-    clock = $('#route-card span'),
+    clock = $('#route-card time'),
+    speed = $('#route-speed'),
+    task = $('#route-task'),
     notice = $('#orders')
   const shortcuts = $('#to-helm')
   const routeCard = $('#route-card')
   const quay = $('#quay')
   const help = $('dialog')
+  let paceUntil = 0
   let resumeLook = false
   walk.onEscape = () => {
     if (trip && !trip.impact && !book.open && !help.open && !loadingBay.active && $('#list').hidden)
@@ -260,7 +282,7 @@ export function passageControl({
     standDown()
     fold()
     files.reset()
-    until = 0
+    paceUntil = until = 0
     if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop, fittings: cabin.fittings() }
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
@@ -425,13 +447,18 @@ export function passageControl({
     e.preventDefault()
     cancel()
   }
+  book.onchange = (e) => {
+    if (page !== 'pause' || e.target.name !== 'pace') return
+    trip.setCompression(Number(e.target.value))
+    print($('#pace-detail'), paceDetail(trip))
+    paceUntil = trip.realSeconds + 1.6
+  }
   book.onclick = (e) => {
     const control = e.target.closest('[data-action]')
     const action = control?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
-    if (page === 'pause' && ['compression', 'collision'].includes(action))
-      return toggleOption(control, trip)
+    if (page === 'pause' && action === 'collision') return toggleCollision(control, trip)
     if (action === 'skip') return skipImpact()
     if (page === 'wreck' && action === 'last-save') return lastSave?.open()
     if (page === 'wreck' && action === 'restart') {
@@ -585,6 +612,21 @@ export function passageControl({
       }
       return true
     }
+    const delta = paceStep(event)
+    if (
+      delta &&
+      !event.isComposing &&
+      !event.defaultPrevented &&
+      !event.target.closest?.('input, textarea, select, [contenteditable], dialog')
+    ) {
+      event.preventDefault()
+      if (!event.repeat) {
+        const rate = voyageRates[voyageRates.indexOf(trip.compression) + delta]
+        if (rate) trip.setCompression(rate)
+        paceUntil = trip.realSeconds + 1.6
+      }
+      return true
+    }
     if (code === 'Tab' && walk.looking) {
       event.preventDefault()
       walk.releaseMouse()
@@ -649,7 +691,8 @@ export function passageControl({
   }
   function beforeFrame(time) {
     if (!trip) {
-      if (import.meta.env.MODE === 'baseline') sail.hidden = !!(flight.active || flight.raid || walk.active)
+      if (import.meta.env.MODE === 'baseline')
+        sail.hidden = !!(flight.active || flight.raid || walk.active)
       return
     }
     if (help.open && !trip.paused) {
@@ -744,13 +787,10 @@ export function passageControl({
         ? ports[trip.port].name + '  ·  Moored'
         : nav.destination.name + '  ·  ' + distance(nav.range),
     )
-    print(
-      clock,
-      clockTime(trip.clock.utcMs) +
-        ' UTC   ·   ' +
-        Number(trip.rate.toFixed(1)) +
-        (trip.port ? '×   ·   Freight' : '×   ·   Chart'),
-    )
+    print(clock, clockTime(trip.clock.utcMs) + ' UTC')
+    print(speed, paceReading(trip))
+    print(task, trip.port ? ' · Freight' : ' · Chart')
+    routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
     const caution =
       trip.fuel < reserveKg
         ? 'Low fuel · ' + Math.ceil(trip.fuel) + ' kg · Pause to recover'

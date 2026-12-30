@@ -32,6 +32,6 @@ The yard assist is 33 seconds shorter. In the scripted run the captain spends th
 
 ## Reproduce the checks
 
-- `node scripts/compression-test.mjs` compares distance, UTC, fuel, wind, the chart estimate, fuse, pause and circuit rates. At 108 km/h a minute covers 1.8 km in real time or 36 km at full compression.
+- `node scripts/compression-test.mjs` compares distance, UTC, fuel, wind, the chart estimate, fuse, pause and circuit rates. At 108 km/h a minute covers 1.8, 9, 18 or 36 km. Use `node scripts/flight-options.mjs` to check the four controls in both builds. `node scripts/impact-trial.mjs --rate=5` flies both directions at that limit with calm and crosswind, light and heavy freight. Add `--wave` to miss the first pass.
 - `node scripts/departure-review.mjs` checks the camera and helm through release, pause, view selection, handover and save. Repeat with `--touch` and `--touch --wide`.
 - After `npm run build`, run `node scripts/flight-options.mjs` for both builds, then `node scripts/delivery-offline.mjs` with and without `--touch`. Use `node scripts/freight-trial.mjs --quick --served` for two jobs including a mid-flight repair and reload. Omit `--quick` for a normal clock run.

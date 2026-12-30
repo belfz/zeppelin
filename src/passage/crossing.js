@@ -39,6 +39,13 @@ export class Crossing extends Passage {
     this.#nextWarning = 0
   }
 
+  setCompression(value) {
+    if (this.impact) return
+    super.setCompression(value)
+    // The old warning horizon may now be off by a factor of twenty.
+    this.#nextWarning = 0
+  }
+
   setCrash(enabled) {
     if (this.impact) return
     this.crash = enabled

@@ -1,6 +1,6 @@
 import { envelope } from './envelope.js'
 import { groundSurface } from './surface.js'
-import { angle, deg, mix, route, vector, wrap } from './route.js'
+import { angle, deg, mix, vector, wrap } from './route.js'
 import { localWind, voyageRate } from './mooring.js'
 import { fly, limits, winds } from './airship.js'
 
@@ -69,7 +69,7 @@ export function contactWatch(relief) {
     const freight = run.kind === 'freight'
     const wind = winds[run.weather]
     const horizon = 16
-    const lead = horizon * (run.compression ? route.compression : 1)
+    const lead = horizon * run.compression
     if (relief.ceiling) {
       // Clear high-level cruise is very common. Include the maximum
       // reachable turn and throttle error in the broad test for a bend.
@@ -139,7 +139,7 @@ export function contactWatch(relief) {
       const breeze = freight ? localWind(b, wind) : wind
       fly(b, input, breeze, dt, dt * rate, limits, load)
       seconds += dt
-      if (freight && run.compression) rate = voyageRate(b)
+      if (freight && run.compression > 1) rate = Math.min(run.compression, voyageRate(b))
     }
     return null
   }

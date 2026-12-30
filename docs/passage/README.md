@@ -58,9 +58,11 @@ On touch screens hold the large pairs of controls and tap the labelled orders. U
 
 ### Choose the pace
 
-Press **Esc** or tap **Pause** and use **Time compression** before departure or in flight. You can also focus the switch with **Tab** and press **Space**. **On · Automatic** lets freight speed up smoothly from 1× near the mast to 20× in open cruise. **Off · Real time** keeps the entire voyage at 1×, including go-arounds. The change applies when you resume. The route card shows the current multiplier. Saves and return orders remember the switch, including at the mast.
+Press **`<`** for slower time and **`>`** for faster time. On a US keyboard these are **Shift+comma** and **Shift+period**. Each press changes one step at the helm, on foot or in either orbit view. You can also use **Esc → Time compression**. Click, tap or tab to the selected rate and press the arrow keys. You stay paused until you resume.
 
-The route is always 300 km. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. Each minute of cruise covers 1.8 km at 1× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
+The [pause controls](pace/start.jpg) also work on a [touch screen](pace/touch.jpg). The selected rate is a maximum. **20×** is the default. **1×** keeps real time even on a go-around. Freight flights slow smoothly near the mast. The route card shows the current rate and highlights your choice after a change. For example, [**1× · max 10×** on final](pace/final.jpg) means real time now and 10× once clear. You can also change the limit [during a go-around](pace/wave.jpg). Return orders, both save slots and exported files remember the maximum.
+
+The route is always 300 km. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. A minute of open cruise covers 1.8 km at 1×, 9 km at 5×, 18 km at 10× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
 
 ### Choose the risk
 

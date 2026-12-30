@@ -10,6 +10,13 @@ export const kmh = (value) => Math.round(value * 3.6)
 export const distance = (value) =>
   Math.abs(value) < 1000 ? Math.round(value) + ' m' : (value / 1000).toFixed(1) + ' km'
 export const clockTime = (ms) => new Date(ms).toISOString().slice(11, 19)
+// Don't announce 1× on final while the last part of the automatic
+// slowdown still applies, even if a rounded dial would read exactly 1.
+export function paceReading({ rate, compression }) {
+  const rounded = Number(rate.toFixed(1))
+  const value = rounded === 1 && rate > 1 ? '≈1' : rounded
+  return value + '×' + (rounded < compression ? ' · max ' + compression + '×' : '')
+}
 export function duration(seconds) {
   if (!Number.isFinite(seconds)) return '—'
   const hours = Math.floor(seconds / 3600)
