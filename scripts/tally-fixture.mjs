@@ -21,12 +21,16 @@ export function twoDown() {
   assert.equal(sendCase(r, 1).drop.failure.limit, 'radius')
   return r
 }
-export function regain(trip = restore(record(twoDown()))) {
+export function realign(trip) {
   trip.helm = true
   advance(trip, 0.8, { throttle: 1 })
   advance(trip, 10)
   assert.equal(trip.order('slow'), '')
   advance(trip, 16)
+  return trip
+}
+export function regain(trip = restore(record(twoDown()))) {
+  realign(trip)
   assert.equal(sendCase(trip, 2).location, 'delivered')
   return trip
 }

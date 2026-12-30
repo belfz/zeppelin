@@ -76,8 +76,8 @@ export function approachSite(site, origin) {
   const ds = site.s - ports[origin].s
   return {
     ...site,
-    bearing: bearing(ds, site.t),
-    distance: Math.hypot(ds, site.t),
+    bearing: bearing(ds, site.t - ports[origin].t),
+    distance: Math.hypot(ds, site.t - ports[origin].t),
     from: wrap(route.course + (ds > 0 ? 0 : 180)),
   }
 }

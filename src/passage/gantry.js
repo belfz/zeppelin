@@ -237,6 +237,31 @@ export function gantry({ ship, deckLighting }) {
   return { draw, dock, lift, power }
 }
 
+// Four short luminous sleeves at the corners of the raised S04 guard.
+// One batch, no point lights. They follow the same colour code as the beds.
+function wellMarkers(plan) {
+  const tips = bench('S04_clearance')
+  const [a, b, c, d] = plan.well
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const x = (sx < 0 ? a : b) + sx * 0.052 - 125
+      const z = -((sy < 0 ? c : d) + sy * 0.052)
+      tips.rod([x, 1.08, z], [x - sx * 0.34, 1.08, z], 0.042, ivory)
+      tips.rod([x, 1.08, z], [x, 1.08, z + sy * 0.34], 0.042, ivory)
+      tips.rod([x, 0.92, z], [x, 1.1, z], 0.049, ivory)
+    }
+  const group = tips.finish()
+  group.position.y = plan.deck
+  return group
+}
+
+function indicator(group) {
+  const mat = new T.MeshBasicMaterial({ toneMapped: false })
+  group.children[0].material.dispose()
+  group.children[0].material = mat
+  return mat
+}
+
 // Pilot lamps at the actual stops pick out available beds. They stay
 // below the case and move with the deck, even from a low camera angle.
 export function dockLights(plan) {
@@ -257,13 +282,16 @@ export function dockLights(plan) {
     }
     const group = parts.finish()
     group.position.set(spot.x - 125, plan.deck, -spot.y)
-    const indicator = new T.MeshBasicMaterial({ toneMapped: false })
-    group.children[0].material.dispose()
-    group.children[0].material = indicator
-    indicators.push({ mat: indicator, id: spot.id })
+    indicators.push({ mat: indicator(group), id: spot.id })
     root.add(group)
   }
+  const well = wellMarkers(plan)
+  const lens = indicator(well)
+  root.add(well)
   function show(h, choice, goal) {
+    well.visible = !!h.airborne && h.door >= 0.25
+    if (well.visible)
+      lens.color.setHex(h.atHatch && h.attached ? (goal.error ? 0xff7350 : 0x74ffce) : 0xffbc48)
     const id = h.bay
     for (const lamp of indicators) {
       const occupied = h.run.freight.some((f) => f !== h.item && f.bay === lamp.id)

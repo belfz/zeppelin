@@ -35,6 +35,16 @@ await review(
       await press('e')
       await status()
       await wait('idle')
+      await page.waitForFunction(() => {
+        const { passage, ship } = lounge
+        const h = passage.handling
+        return (
+          h.door === 1 &&
+          !h.attached &&
+          ship.children.some((part) => part.userData.accessPart === 'S04 safety rail')
+        )
+      })
+      assert.ok(await page.locator('[data-pad=S04].source').isVisible())
       await shot('start')
       await raise()
       await shot('carrying')
@@ -42,7 +52,7 @@ await review(
       await shot('above')
       await page.keyboard.down('e')
       await page.waitForTimeout(1450)
-      await shot('opening')
+      await shot('lowering')
       await wait('staged')
       // Another keydown without a keyup is a repeat, even after this long stroke.
       await page.keyboard.down('e')

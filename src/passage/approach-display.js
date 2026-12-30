@@ -101,7 +101,7 @@ export function approachDisplay(parent, command, touch) {
       const dy = r.terrain.elevation(site.s, site.t) - a.altitude
       if (Math.hypot(site.s - a.s, site.t - a.t) < -dy * 4.65) return
       pos.set(a.s - site.s, dy, a.t - site.t)
-    } else pos.set(a.s - m.s, m.altitude - a.altitude, a.t)
+    } else pos.set(a.s - m.s, m.altitude - a.altitude, a.t - m.t)
     pos.applyQuaternion(root.quaternion)
     const range = pos.length()
     if (range > (site ? 12000 : 6500) || range < 230) return

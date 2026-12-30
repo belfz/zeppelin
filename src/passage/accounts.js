@@ -1,5 +1,5 @@
 import { limits, winds } from './airship.js'
-import { route, clamp } from './route.js'
+import { route, clamp, ports, rangeToPort } from './route.js'
 import { balance } from './trim.js'
 import { passages } from './gyropilot.js'
 
@@ -19,9 +19,8 @@ export function fuelCharge(kg, rates = tariff) {
 export function estimate(offer, scenario, rates = tariff) {
   const passage = passages[scenario]
   const wind = winds[passage.weather]
-  const speed =
-    Math.sqrt(route.cruise ** 2 - wind.t ** 2) + (offer.origin === 'seeburg' ? wind.s : -wind.s)
-  const hours = route.length / speed / 3600
+  const speed = Math.sqrt(route.cruise ** 2 - wind.t ** 2) - ports[offer.origin].dir * wind.s
+  const hours = rangeToPort(ports[offer.origin], ports[offer.destination]) / speed / 3600
   const kg = Math.round(hours * flow(route.cruise / limits.ahead, offer.mass))
   const fuel = fuelCharge(kg, rates)
   // Assume a complete pair and a repair aboard if the fuse is selected.

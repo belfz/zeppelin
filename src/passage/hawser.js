@@ -29,7 +29,7 @@ export function hawser(scene) {
     if (!mesh.visible) return
     const a = trip.ship,
       m = masts[casting ? trip.from : trip.to]
-    socket.set(a.s - m.s, m.altitude - a.altitude, a.t).applyQuaternion(rotation)
+    socket.set(a.s - m.s, m.altitude - a.altitude, a.t - m.t).applyQuaternion(rotation)
     const gap = nose.distanceTo(socket)
     const throwEnd = casting ? 1 - ramp(2.4, 4.25, trip.phaseTime) : ramp(0, 0.68, trip.phaseTime)
     const sag =

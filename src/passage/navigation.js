@@ -11,7 +11,7 @@ export function fix(passage, wind) {
   const range = Math.hypot(ds, dt)
   const course = range < 0.5 ? null : bearing(ds, dt)
   const ground = motion(ship, wind)
-  const dir = to === 'valdora' ? 1 : -1
+  const dir = passage.dropTarget ? -ports[passage.from].dir : ports[to].dir
   const steer = course == null ? null : steering(course, ship.order, wind)
   return {
     destination,

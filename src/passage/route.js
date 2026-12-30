@@ -9,11 +9,35 @@ function checkedRate(value) {
   if (!voyageRates.includes(value)) throw new RangeError('Invalid voyage rate')
   return value
 }
+// Each airport publishes its own approach direction, field elevation
+// and two descent levels. The scheduled mast service has a fixed next
+// stop. A parachute crew can instead plot any entry on this chart.
 export const ports = {
-  seeburg: { id: 'seeburg', name: 'Seeburg', region: 'Lake Constance', s: 0 },
-  valdora: { id: 'valdora', name: 'Valdora', region: 'Southern Alps', s: route.length },
+  seeburg: {
+    id: 'seeburg',
+    name: 'Seeburg',
+    region: 'Lake Constance',
+    s: 0,
+    t: 0,
+    dir: -1,
+    elevation: 416,
+    descent: [650, 550],
+    next: 'valdora',
+  },
+  valdora: {
+    id: 'valdora',
+    name: 'Valdora',
+    region: 'Southern Alps',
+    s: route.length,
+    t: 0,
+    dir: 1,
+    elevation: 832,
+    descent: [1250, 1060],
+    next: 'seeburg',
+  },
 }
-export const otherPort = (id) => (id === 'seeburg' ? 'valdora' : 'seeburg')
+export const otherPort = (id) => ports[id].next
+export const rangeToPort = (ship, port) => Math.hypot(ship.s - port.s, ship.t - port.t)
 export const deg = Math.PI / 180
 export const wrap = (a) => ((a % 360) + 360) % 360
 export const angle = (a) => wrap(a + 180) - 180
@@ -65,11 +89,11 @@ export class Passage {
     compression = route.compression,
     skySeed = newSkySeed(),
   } = {}) {
-    const heading = wrap(route.course + (from === 'seeburg' ? 0 : 180))
+    const heading = wrap(route.course + (ports[from].dir < 0 ? 0 : 180))
     this.skySeed = skySeed
     this.from = from
     this.to = otherPort(from)
-    this.ship = { s: ports[from].s, t: 0, altitude: 2050, heading, pitch: 0, roll: 0 }
+    this.ship = { s: ports[from].s, t: ports[from].t, altitude: 2050, heading, pitch: 0, roll: 0 }
     this.clock = new VoyageClock({ rate: 1, utcMs, observer: observerAt(this.ship) })
     this.compression = this.rate = checkedRate(compression)
     this.steps = this.remainder = this.elapsed = this.fractionMs = 0

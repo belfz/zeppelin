@@ -1,8 +1,63 @@
 import { tick } from '../route.js'
-import { riskTicks } from './release.js'
+import { matches, matchesLot, quotation } from '../logistics.js'
+import { earned, latestDrop, riskSeconds, riskTicks } from './release.js'
 
-// The signed offer and each case are the only live ledger. Freeze three
-// lines when the yard closes the order, before it takes the skids back.
+// The original cargo destination stays on each seal, even if the captain
+// chooses a different airport. Check the same manifest in flight and in port.
+export function validAirbill(run) {
+  const j = run.job
+  const offer = quotation(j.key, j.origin)
+  return (
+    run.delivery &&
+    j.destination === offer.destination &&
+    j.bonus === offer.bonus &&
+    offer.site &&
+    j.fee === offer.fee &&
+    j.manifest.length === offer.lots.length &&
+    j.lots.length === offer.lots.length &&
+    run.freight.length === j.manifest.length &&
+    j.manifest.every((code, i) => {
+      const item = run.freight[i],
+        lot = offer.lots[i]
+      if (
+        code !== j.id + '-' + (i + 1) ||
+        !matchesLot(j, item, i) ||
+        j.lots[i].fee !== lot.fee ||
+        item.mass !== lot.mass ||
+        item.asset !== lot.asset
+      )
+        return false
+      if (!item.drop) return matches(j, item, i)
+      return item.bay === null && !item.suspension && ['delivered', 'lost'].includes(item.location)
+    }) &&
+    coherentDrops(run)
+  )
+}
+
+// The account changes on the last tick of the last canopy, including a
+// final loss. Fuel and repairs are metered separately until we reach port.
+// Reconstruct this instant for a save from before in-flight payment.
+export function paymentTime(run) {
+  const last = latestDrop(run)
+  const since = run.elapsed - last.drop.separatedAt - riskSeconds
+  return Math.round(run.clock.utcMs + run.fractionMs - since * 1000)
+}
+export function payDrops(run, paidAt = run.clock.utcMs) {
+  if (
+    !run.delivery ||
+    run.delivery.paidAt != null ||
+    run.balance !== run.job.terms.opening ||
+    !run.freight.every((f) => f.drop?.end != null) ||
+    !validAirbill(run)
+  )
+    return false
+  run.delivery.paidAt = paidAt
+  run.balance += earned(run)
+  run.delivery.direct = true
+  return true
+}
+
+// Freeze the individual lines when the yard takes the skids back.
 export function line(job, index, state, failure = null) {
   const quoted = job.lots[index].fee
   return {

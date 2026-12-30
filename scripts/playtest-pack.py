@@ -6,7 +6,9 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
+kit = parser.add_mutually_exclusive_group()
+kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
+kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
@@ -26,8 +28,75 @@ and gzip decompression support. Use a keyboard and mouse. The game runs
 offline. Keep the tab visible.
 
 """
+
+
+def observer(path):
+    sheet = path.read_text(encoding="utf-8")
+    field = '<input id="build"'
+    if sheet.count(field) != 1:
+        raise SystemExit(f"Missing build field in {path.name}.")
+    return sheet.replace(field, f'{field} value="{build}"').encode()
+
+
 files = {"Aurelia.html": data}
-if args.captain:
+if args.airmail:
+    target = output / "Aurelia-Air-Post.zip"
+    air = root / "docs/parachute"
+    intro += """For an independent first watch, give the captain only Aurelia.html.
+Keep Observer.html for the observer. No data leaves this computer.
+
+To play from the start
+  New Game → Seeburg → Freight office → Calm → Drop · Valley.
+  Use the flight card for ordinary navigation and the mast approach.
+  See Help → Deliver by parachute for the air delivery controls.
+  P pauses the game. The ship keeps flying with the chart open.
+
+To try one moment
+  Choose Load Game → Import JSON and open a file from Practice.
+  Use a fresh browser profile or export your current saves first.
+  Import leaves your slots alone. A purchase or settlement changes
+  your port checkpoint. A manual save replaces your voyage slot.
+
+01  Approach      G for field altitude, C for course. Correct again
+                  at 4 km and 1.2 km. Z on the match wind signal.
+02  Parked        E leaves the wheel. Tab frees the cursor. Choose
+                  Freight hatch on the location list. E to work.
+03  Ceiling       The second case can lift you out of the band.
+04  Workshop      Buy Mk I from the first crossing's earnings.
+05  Alpine        Try the next delivery with Mk I already engaged.
+06  Ridge         Hand flying, with Mk II available on U.
+07  Ridge         Same position and weather, Mk II engaged.
+08  Recover       Case two lost. V and C, then Z at about 175 m.
+09  Paid          The 440 ℳ is on account. Take the line with L.
+
+Loading and release
+  At port try P03, S05 and P06. Use WASD to move the actual crane.
+  At the field E opens S04 and raises the guard. Lift a numbered
+  case with E. Carry it to the corners marked in amber and press
+  E to lower it. Check drift, estimated rise and both limits. Wait
+  for a lull. A fresh E trips the catch. Stay inside for 5.2 seconds.
+  R raises a staged case. H stows it and returns you to the helm.
+  The last canopy pays all successful cases at once. A missed case
+  pays nothing. Check the payment slip for the new balance.
+  For a worked example with one loss, watch Films/hatch.mp4.
+
+Homeward
+  Choose any airport on the slip or change it on the chart with T.
+  H to the wheel, then V and C. Climb to 2,050 m ASL and press J.
+  Correct again once clear of the field wind. Fuel and repairs are
+  billed on arrival. With cargo still aboard, choose Return early
+  on the chart to collect successful drops at the mast.
+"""
+    files["Flight card.pdf"] = (docs / "flight-card.pdf").read_bytes()
+    samples = sorted((air / "bookmarks").glob("[0-9][0-9]-*.json"))
+    if [p.name[:2] for p in samples] != [f"{i:02}" for i in range(1, 10)]:
+        raise SystemExit("Expected the nine air post exercises.")
+    for path in samples:
+        files["Practice/" + path.name] = path.read_bytes()
+    for name in ("bloom.mp4", "ridge.mp4", "hatch.mp4"):
+        files["Films/" + name] = (air / name).read_bytes()
+    files["Observer.html"] = observer(air / "watch.html")
+elif args.captain:
     target = output / "Aurelia-Captain.zip"
     intro += """Choose New Game, Seeburg, Freight office and Calm. Take the survey
 optics to Valdora. Open Flight card.pdf for the controls and a guide to
@@ -76,12 +145,7 @@ or fitting equipment updates the port checkpoint.
         files["Impact exercises/" + sample.name] = sample.read_bytes()
 else:
     target = output / "Aurelia-Alpine-Express.zip"
-    sheet = (docs / "first-watch.html").read_text(encoding="utf-8")
-    field = '<input id="build"'
-    if sheet.count(field) != 1:
-        raise SystemExit("Missing build field in the observer's notebook.")
-    sheet = sheet.replace(field, f'{field} value="{build}"')
-    files["Observer/first-watch.html"] = sheet.encode()
+    files["Observer/first-watch.html"] = observer(docs / "first-watch.html")
     files["Observer/first-watch.md"] = (docs / "first-watch.md").read_bytes()
     intro += """For an observed trial, give the player only Aurelia.html. The Observer
 folder is for the person taking notes.

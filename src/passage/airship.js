@@ -76,6 +76,18 @@ export function damp(value, target, response, seconds) {
   return value + (target - value) * -Math.expm1(-response * seconds)
 }
 
+// The S04 plot can run this one axis ahead on a copy of the controls.
+export function verticalSpeed(ship, lift, dt, voyage, tuning, load) {
+  const rate = voyage / dt
+  const climbLimit = tuning.climb * (load?.lift ?? 1)
+  const vertical = ship.holdAltitude
+    ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -climbLimit, climbLimit)
+    : lift * climbLimit
+  const buoyancy = load?.heave ?? 0
+  const demand = load?.liftBias ? clamp(vertical + load.liftBias, -climbLimit, climbLimit) : vertical
+  return damp(ship.climb, demand + buoyancy, 1.45, dt)
+}
+
 // Orders and surfaces respond in real seconds so a key tap means the same
 // thing at the mast and in cruise. Only the resulting velocity advances the
 // chart in voyage seconds. The wind never enters the heading controller.
@@ -101,14 +113,7 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
   ship.turn = damp(ship.turn, turn, 1.75, dt)
   ship.heading = wrap(ship.heading + ship.turn * dt)
 
-  const rate = voyage / dt
-  const climbLimit = tuning.climb * (load?.lift ?? 1)
-  const vertical = ship.holdAltitude
-    ? clamp(((ship.setAltitude - ship.altitude) * 0.65) / rate, -climbLimit, climbLimit)
-    : lift * climbLimit
-  const buoyancy = load?.heave ?? 0
-  const demand = load?.liftBias ? clamp(vertical + load.liftBias, -climbLimit, climbLimit) : vertical
-  ship.climb = damp(ship.climb, demand + buoyancy, 1.45, dt)
+  ship.climb = verticalSpeed(ship, lift, dt, voyage, tuning, load)
   if (load?.leeway != null) ship.slip = damp(ship.slip ?? 0, load.leeway, 0.7, dt)
   const floor = tuning.floor ?? 0
   ship.altitude = clamp(ship.altitude + ship.climb * voyage, floor, tuning.ceiling)

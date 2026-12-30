@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { pilot } from './drop-browser.mjs'
-import { atField } from './drop-fixture.mjs'
-import { twoDown, regain, sendCase, flyToMast } from './tally-fixture.mjs'
+import { atField, restore } from './drop-fixture.mjs'
+import { twoDown, realign, sendCase, flyToMast } from './tally-fixture.mjs'
 import { advance as fly } from './dispatch-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
@@ -62,19 +62,71 @@ await review(
       await advance(21)
       await page.waitForSelector('.invoice')
     }
-    await arrive(regain())
+    // Restore the same two outcomes after a manual correction, then
+    // finish the last case at the controls and choose a return on the slip.
+    await loadFlight(realign(twoDown()))
+    await press('e')
+    await page.evaluate(() => lounge.walk.go('Freight hatch'))
+    await press('e')
+    await wait('idle')
+    await advance(1.4)
+    await shot('well')
+    await h.raise()
+    await h.travel('S04')
+    await h.operate()
+    await advance(5.5)
+    await wait('staged')
+    await page.waitForSelector('[data-load=operate].release:enabled', { timeout: 26000 })
+    await h.operate()
+    await advance(2)
+    assert.equal((await state())[0], 0)
+    assert.ok(!(await page.locator('#drop-account').isVisible()))
+    await advance(3.42)
+    await page.waitForSelector('#drop-account')
+    assert.deepEqual(await state(), [440, 0, 'AL-0001', ['delivered', 'lost', 'delivered']])
+    assert.equal(await page.locator('.crane-pad').isVisible(), false)
+    await shot('credited')
+    await advance(6)
+    assert.match(await page.locator('#drop-account').innerText(), /440 ℳ credited/)
+    assert.equal(await page.locator('.field-slip .lost b').innerText(), '0 ℳ')
+    await load('port-seeburg')
+    await shot('payout')
+    await press('h')
+    await page.waitForSelector('#quadrant')
+    await page.waitForSelector('#route-card strong:has-text("Seeburg")')
+    assert.match(await page.locator('#drop-paid').innerText(), /440 ℳ paid/)
+    await press('t')
+    await page.waitForSelector('[data-action=port-seeburg][aria-pressed=true]')
+    await shot('home')
+    const overflow = await page.locator('#logbook').evaluate((el) => el.scrollHeight - el.clientHeight)
+    assert.ok(overflow <= 1, 'Return chart clipped by ' + overflow)
+    await action('port-valdora')
+    await page.waitForSelector('[data-action=port-valdora][aria-pressed=true]')
+    if (!small) await action('port-seeburg')
+    await press('t')
+    await press('p')
+    await action('files')
+    await action('write')
+    await page.waitForSelector('#file-result:has-text("saved locally")')
+    const saved = await page.evaluate((k) => localStorage.getItem(k), storageKey('voyage'))
+    const resumed = restore(saved)
+    assert.equal(resumed.to, small ? 'valdora' : 'seeburg')
+    assert.equal(resumed.balance, 440)
+    await page.locator('.save-record button', { hasText: 'Resume voyage' }).click()
+    await action('open-record')
+    await page.waitForSelector('#drop-paid')
+    assert.equal((await state())[0], 440)
+    await arrive(resumed)
     await shot('slip')
-    const bounds = await page
-      .locator('#logbook')
-      .evaluate((el) => ({
-        inside: el.scrollHeight - el.clientHeight,
-        width: el.scrollWidth - el.clientWidth,
-      }))
+    const bounds = await page.locator('#logbook').evaluate((el) => ({
+      inside: el.scrollHeight - el.clientHeight,
+      width: el.scrollWidth - el.clientWidth,
+    }))
     console.log('overflow', bounds)
     assert.ok(bounds.width <= 1 && bounds.inside <= 1)
     const rows = await page.locator('.invoice .slip-case').allInnerTexts()
     assert.equal(rows.length, 3)
-    assert.match(rows[1], /Lost/)
+    assert.match(rows[1], /Lost at [\d.]+ s · Outside circle by/)
     assert.match(await page.locator('.invoice .gross').innerText(), /440 ℳ/)
     const paid = await state()
     assert.deepEqual(paid.slice(1), [1, '', []])
@@ -83,6 +135,10 @@ await review(
     assert.deepEqual(await state(), paid)
     const port = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), storageKey('port'))
     assert.equal(port.state.receipts[0].fee, 440)
+    assert.equal(port.state.receipts[0].paidAt, JSON.parse(saved).state.delivery.paidAt)
+    assert.equal(port.state.port, small ? 'valdora' : 'seeburg')
+    assert.equal(port.state.balance, 440 - port.state.receipts[0].bunker)
+    assert.match(await page.locator('.invoice .gross').innerText(), /Paid in flight/)
     await action('close')
     if (!small) {
       const early = atField()

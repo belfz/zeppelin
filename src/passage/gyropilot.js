@@ -1,5 +1,6 @@
 import { chartEdge } from './navigation.js'
-import { route, tick } from './route.js'
+import { tick } from './route.js'
+import { portRange } from './mooring.js'
 
 // Select the same chart and wind on either leg. The test fuse opens one
 // voyage-hour after release, deferred until the ship is safely in cruise.
@@ -41,10 +42,8 @@ export function watch(run) {
   const delay = passages[run.scenario].tripAfter
   if (!delay || part.state !== 'healthy' || run.phase !== 'cruise') return
   if (run.clock.utcMs - run.job.departed < delay * 1000) return
-  const leg = Math.abs(a.s - (run.from === 'seeburg' ? 0 : route.length))
   if (
-    leg < 65000 ||
-    leg > route.length - 65000 ||
+    portRange(a) < 65000 ||
     chartEdge(a) < 12000 ||
     run.assisting ||
     a.altitude < 1450 ||

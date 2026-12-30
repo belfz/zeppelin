@@ -1,6 +1,6 @@
 import { equip, motion } from './airship.js'
-import { angle, clamp, mix, ramp, vector, wrap } from './route.js'
-import { alongside, masts, portRange, berthHeight } from './mooring.js'
+import { angle, clamp, mix, ramp, vector, ports, rangeToPort, wrap } from './route.js'
+import { alongside, masts, nearestMast, berthHeight } from './mooring.js'
 import { clearance } from './navigation.js'
 
 // A short line is thrown to the pin. The winch can take up slack but
@@ -25,8 +25,8 @@ export const radioRange = 35000
 // when to descend, corrects the track and takes over for the last metres.
 export function approachHeight(run, range = run.approach.range) {
   if (run.crash) {
-    if (range > 15000) return run.to === 'seeburg' ? 650 : 1250
-    if (range > 1550) return run.to === 'seeburg' ? 550 : 1060
+    if (range > 15000) return ports[run.to].descent[0]
+    if (range > 1550) return ports[run.to].descent[1]
   }
   return masts[run.to].altitude + patternHeight
 }
@@ -50,9 +50,9 @@ export function refusal(f, limits = catchLimits) {
 // Outside the field, keep ordinary terrain protection (including hills
 // between an off-course ship and the mast).
 export function fieldClearance(a, v, elevation, voyage) {
-  const range = portRange(a)
+  const m = nearestMast(a)
+  const range = rangeToPort(a, m)
   if (range >= 2600) return clearance(a, v, elevation, voyage)
-  const m = a.s < (masts.valdora.s + masts.seeburg.s) / 2 ? masts.seeburg : masts.valdora
   const w = ramp(840, 2600, range)
   const assisted = clearance(a, v, elevation, voyage, mix(berthHeight + 0.5, 88, w))
   if (a.altitude < m.altitude) a.altitude = m.altitude

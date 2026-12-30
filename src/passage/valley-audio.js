@@ -1,8 +1,8 @@
 import { Quaternion, Vector3 } from 'three'
 import { outboard } from './apron.js'
 import { decode, loopBuffer } from '../ambience.js'
-import { masts, portRange } from './mooring.js'
-import { clamp, ramp, route } from './route.js'
+import { nearestMast } from './mooring.js'
+import { clamp, ramp, rangeToPort } from './route.js'
 
 // Windows admit more of the valley than an enclosed cabin or the hold.
 // Filter and pan only the valley sources, leaving bell and motor cues alone.
@@ -13,10 +13,10 @@ export function aperture(w) {
   return 0.16
 }
 export function birds(ship, sun) {
-  const mast = ship.s < route.length / 2 ? masts.seeburg : masts.valdora
+  const mast = nearestMast(ship)
   return (
     ramp(-5, 5, sun) *
-    (1 - ramp(320, 1250, portRange(ship))) *
+    (1 - ramp(320, 1250, rangeToPort(ship, mast))) *
     (1 - ramp(50, 460, ship.altitude - mast.altitude))
   )
 }

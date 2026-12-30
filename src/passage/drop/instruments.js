@@ -38,12 +38,12 @@ export function instrumentsAtHatch(field) {
     state = $('section strong'),
     note = $('section span'),
     progress = $('section div')
-  let lastRun, lastStep
+  let lastRun, lastStep, prediction
   function update(r) {
-    if (lastRun === r && lastStep === r.steps) return
+    if (lastRun === r && lastStep === r.steps) return prediction
     lastRun = r
     lastStep = r.steps
-    const prediction = forecast(r)
+    prediction = forecast(r)
     const { fix, seconds, opening, distance: predicted } = prediction
     const { site, hatch, ground, altitude: level, climb, direction: from, wind: w } = fix
     const [code, glyph, title, hint] = bulletin(r, prediction)
@@ -88,6 +88,7 @@ export function instrumentsAtHatch(field) {
       `${site.name} · ${site.radius} m radius · ${site.low} to ${site.high} m ASL · S04 range ${distance(fix.range)} · Heading ${hd}`,
     )
     plot(r, prediction)
+    return prediction
   }
   return { card, update }
 }

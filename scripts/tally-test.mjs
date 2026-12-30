@@ -2,17 +2,23 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { advance, plan, checks } from './dispatch-fixture.mjs'
 import { atField, staged, restore, record, tamper } from './drop-fixture.mjs'
-import { twoDown, regain, sendCase, flyToMast } from './tally-fixture.mjs'
+import { twoDown, realign, regain, sendCase, flyToMast } from './tally-fixture.mjs'
 import { requestRelease, earned, riskTicks } from '../src/passage/drop/release.js'
+import { portChoices } from '../src/passage/drop/return.js'
+import { chartPage } from '../src/passage/book.js'
+import { payDrops } from '../src/passage/drop/tally.js'
+import { mast, masts, alongside } from '../src/passage/mooring.js'
 import { settle, recover } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
 import { cannotSave } from '../src/passage/snapshot.js'
-import { tick } from '../src/passage/route.js'
+import { ports, tick } from '../src/passage/route.js'
 import { balance } from '../src/passage/trim.js'
 
 const field = twoDown()
 const { id, manifest } = field.job
 assert.equal(field.balance, 0)
+assert.equal(payDrops(field), false)
+assert.equal(field.delivery.paidAt, undefined)
 assert.equal(earned(field), 180)
 assert.equal(field.trim.payload, 400)
 assert.equal(field.delivery.direct, false)
@@ -36,15 +42,65 @@ for (const mutate of [
   (s) => (s.freight[0].location = 'secured'),
   (s) => s.job.lots[2].fee++,
   (s) => (s.balance += 180),
+  (s) => (s.delivery.paidAt = s.clock.utcMs),
 ])
   tamper(field, mutate)
+// The last trigger, skipping the film, and a paused penultimate tick
+// cannot pay early. Only the authoritative inflation result moves cash.
+const edge = realign(restore(record(field)))
+staged(edge, 2)
+assert.equal(requestRelease(edge), '')
+advance(edge, riskTicks * tick)
+assert.equal(edge.balance, 0)
+assert.equal(edge.freight[2].location, 'falling')
+edge.pause(true)
+advance(edge, 10)
+assert.equal(edge.balance, 0)
+edge.pause(false)
+advance(edge, tick)
+assert.equal(edge.balance, 440)
+assert.equal(edge.delivery.paidAt, edge.clock.utcMs)
+assert.equal(payDrops(edge), false)
+assert.equal(edge.balance, 440)
+
+// A missed last case must still release the fees for earlier successes.
+const lastLost = realign(restore(record(field)))
+lastLost.ship.altitude = lastLost.ship.setAltitude = lastLost.job.site.high - 0.1
+assert.equal(sendCase(lastLost, 2).drop.failure.limit, 'high')
+assert.equal(lastLost.delivery.paidAt, lastLost.clock.utcMs)
+assert.equal(restore(record(lastLost)).balance, 180)
+
 const done = regain(copy)
 assert.equal(earned(done), 440)
-assert.equal(done.balance, 0)
+assert.equal(done.balance, 440)
+assert.equal(done.delivery.paidAt, done.clock.utcMs)
 done.toggleTarget()
 assert.equal(done.dropTarget, null)
 assert.equal(done.trim.payload, 0)
 assert.deepEqual(regain(field).freight, done.freight)
+assert.equal(payDrops(done), false)
+assert.ok(settle(done, id).error)
+assert.equal(done.balance, 440)
+for (const mutate of [
+  (s) => (s.balance += 440),
+  (s) => (s.delivery.paidAt -= 50),
+  (s) => delete s.delivery.paidAt,
+  (s) => (s.job.terms.opening += 440),
+  (s) => (s.to = 'unknown'),
+  (s) => (s.delivery.direct = false),
+])
+  tamper(done, mutate)
+
+// A crew already flying home in the previous version gets the credit
+// on import, once. Restoring a saved payment must preserve its instant.
+const oldFlight = JSON.parse(record(done))
+delete oldFlight.state.delivery.paidAt
+oldFlight.state.balance = 0
+const migrated = restore(JSON.stringify(oldFlight))
+assert.equal(migrated.balance, 440)
+assert.equal(restore(record(migrated)).delivery.paidAt, done.delivery.paidAt)
+assert.equal(restore(record(migrated)).balance, 440)
+
 const paid = flyToMast(restore(record(done)))
 assert.equal(paid.phase, 'secured')
 const f = paid.freight[0]
@@ -53,6 +109,7 @@ assert.ok(settle(paid, id).error)
 f.mass--
 const { receipt } = settle(paid, id)
 assert.equal(receipt.fee, 440)
+assert.equal(receipt.paidAt, done.delivery.paidAt)
 assert.equal(receipt.mass, 1000)
 assert.deepEqual(receipt.manifest, [manifest[0], manifest[2]])
 assert.equal(receipt.cases[1].failure.limit, 'radius')
@@ -77,6 +134,8 @@ for (const mutate of [
   (d) => d.manifest.push(d.manifest[0]),
   (d) => d.mass++,
   (d) => (d.fee += 220),
+  (d) => (d.paidAt = d.utc + 1),
+  (d) => (d.destination = 'missing'),
 ])
   tamper(paid, (s) => mutate(s.receipts[0]))
 tamper(paid, (s) => s.receipts.push(s.receipts[0]))
@@ -107,6 +166,8 @@ for (const [count, level, fee] of [
     advance(r, i === 2 ? 20 : 28.78)
     sendCase(r, i)
   }
+  assert.equal(r.balance, count === 3 ? fee : 0)
+  assert.equal(r.delivery.paidAt != null, count === 3)
   const trip = flyToMast(restore(record(r)))
   const { receipt: d } = settle(trip, trip.job.id)
   assert.equal(d.fee, fee)
@@ -117,6 +178,81 @@ for (const [count, level, fee] of [
   assert.equal(d.relief, fee ? 0 : d.bunker)
   assert.equal(restore(record(trip)).book('optics', plan), '')
 }
+// A return route never rewrites the fee schedule or the seals. Test
+// a real approach to the dispatching airport, followed by mast freight.
+const home = restore(record(done))
+assert.equal(home.selectPort('missing'), false)
+assert.ok(home.selectPort(home.from))
+assert.equal(home.job.destination, 'valdora')
+assert.equal(home.fix.destination.id, 'seeburg')
+assert.equal(home.balance, 440)
+const returning = restore(record(home))
+flyToMast(returning)
+assert.equal(returning.selectPort('valdora'), false)
+const local = settle(returning, id).receipt
+assert.equal(local.destination, local.origin)
+assert.equal(local.fee, 440)
+assert.ok(local.bunker < receipt.bunker)
+assert.equal(local.balance, 440 - local.bunker)
+const next = restore(record(returning, 'port'))
+assert.equal(next.book('optics', plan), '')
+assert.equal(next.job.origin, 'seeburg')
+assert.equal(next.job.destination, 'valdora')
+assert.equal(next.selectPort('seeburg'), false)
+tamper(next, (s) => (s.to = 'seeburg'))
+
+// Early returns can change airports too. The crew may turn back to
+// finish a case until a mast has the line.
+const early = twoDown()
+assert.ok(early.selectPort('seeburg'))
+early.toggleTarget()
+assert.equal(restore(record(early)).dropTarget.name, 'Auenhof')
+early.toggleTarget()
+const shortened = settle(flyToMast(early), id).receipt
+assert.equal(shortened.fee, 180)
+assert.equal(shortened.paidAt, undefined)
+assert.equal(shortened.destination, 'seeburg')
+assert.equal(restore(record(early)).balance, shortened.balance)
+
+// Recovery closes the fuel bill without taking back a completed job.
+const rescued = restore(record(done))
+assert.ok(recover(rescued))
+const afterRescue = restore(record(rescued, 'port'))
+assert.equal(afterRescue.receipts[0].captured, null)
+assert.equal(afterRescue.balance, 440 - afterRescue.receipts[0].bunker)
+assert.equal(settle(afterRescue, id).receipt.paidAt, done.delivery.paidAt)
+assert.equal(afterRescue.receipts.length, 1)
+
+// Add an isolated third chart entry off the centreline. Use real line
+// capture and haul physics, including a visual approach without replanning.
+ports.test = { ...ports.valdora, id: 'test', name: 'Test field', s: 295000, t: 1700, elevation: 1600 }
+masts.test = mast('test')
+try {
+  const turn = restore(record(done))
+  assert.ok(turn.selectPort('test'))
+  const extra = restore(record(turn))
+  assert.equal(extra.fix.destination.id, 'test')
+  for (const choices of [chartPage(extra), portChoices(extra, 'load')]) {
+    assert.equal(choices.match(/data-port=/g).length, Object.keys(ports).length)
+    assert.match(choices, /data-port="test" aria-pressed="true"/)
+    assert.match(choices, /Test field/)
+  }
+  assert.ok(extra.selectPort('seeburg'))
+  const berth = alongside('test')
+  Object.assign(extra.ship, berth, { s: berth.s - 32, airspeed: 3, turn: 0, climb: 0, pitchRate: 0 })
+  extra.helm = true
+  extra.setCompression(1)
+  assert.equal(extra.order('line'), '')
+  assert.equal(extra.to, 'test')
+  advance(extra, 20)
+  assert.equal(extra.port, 'test')
+  assert.equal(settle(extra, id).receipt.fee, 440)
+  assert.equal(restore(record(extra, 'port')).from, 'test')
+} finally {
+  delete masts.test
+  delete ports.test
+}
+
 const interrupted = atField()
 const item = staged(interrupted)
 advance(interrupted, 3.2)

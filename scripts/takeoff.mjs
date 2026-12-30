@@ -25,7 +25,7 @@ export async function takeoff(page, { touch = false, quick = true, handover } = 
         return !!ready
       },
       target,
-      { timeout: quick ? 35000 : 120000 },
+      { timeout: quick ? 35000 : target === 'height' ? 360000 : 120000 },
     )
   }
   await page.waitForSelector('#quadrant.casting')

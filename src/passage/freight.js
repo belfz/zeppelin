@@ -1,4 +1,5 @@
 import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
+import { payDrops } from './drop/tally.js'
 import { advanceRelease, remaining, unloadResponse } from './drop/release.js'
 import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
@@ -10,7 +11,7 @@ import { Crossing } from './crossing.js'
 import { damp, equip, hold, winds } from './airship.js'
 import { observerAt, ramp } from './route.js'
 import { chartEdge } from './navigation.js'
-import { alongside, approach, localWind, masts, voyageRate } from './mooring.js'
+import { alongside, approach, localWind, masts, nearestMast, voyageRate } from './mooring.js'
 import {
   fieldClearance,
   refusal,
@@ -70,10 +71,29 @@ export class FreightRun extends Crossing {
   get dropTarget() {
     return this.delivery && !this.delivery.direct ? this.job.site : null
   }
+  get returnPort() {
+    return this.delivery?.direct ? masts[this.to] : undefined
+  }
   toggleTarget() {
     if (!this.delivery || this.phase !== 'cruise' || !remaining(this).length) return
     disengage(this)
     this.delivery.direct = !this.delivery.direct
+  }
+  // Plot a navigation target only. The signed cargo IDs and the
+  // captain's current helm orders stay intact until they steer or press C.
+  selectPort(id) {
+    if (
+      !this.delivery ||
+      this.phase !== 'cruise' ||
+      !Object.hasOwn(masts, id) ||
+      (this.airCrane && this.delivery.paidAt == null)
+    )
+      return false
+    disengage(this)
+    this.delivery.direct = true
+    this.to = id
+    this.miss = ''
+    return true
   }
   get station() {
     return this.delivery ? observe(this) : null
@@ -132,7 +152,13 @@ export class FreightRun extends Crossing {
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
     } else if (action === 'line') {
-      if (this.dropTarget) return 'Plot the mast on the chart first. Undropped cases earn zero.'
+      if (this.dropTarget) return 'Choose Return early on the chart. Undropped cases earn zero.'
+      // A captain flying by sight can take a valid line even if the
+      // chart still shows a different airport. Keep every capture limit.
+      if (this.delivery) {
+        const { id } = nearestMast(a)
+        if (id !== this.to && !refusal(approach(a, id, this.wind, this.rate))) this.selectPort(id)
+      }
       const fix = this.approach
       const why = refusal(fix)
       if (why) return why
@@ -142,7 +168,7 @@ export class FreightRun extends Crossing {
       a.order = 0
       a.holdHeading = a.holdAltitude = false
     } else if (action === 'wave') {
-      if (this.dropTarget) return 'Plot the receiving mast on the chart first.'
+      if (this.dropTarget) return 'Choose Return early on the chart first.'
       if (this.fix.range > 8000 && !this.fix.past && this.approach.along > 245)
         return 'Enter the mast area first.'
       this.loop = circuit(a, this.to, this.terrain.elevation)
@@ -165,7 +191,7 @@ export class FreightRun extends Crossing {
     a.pitchRate = (a.pitch - pitch) / dt
     if (this.delivery) {
       advanceStation(this)
-      advanceRelease(this)
+      if (advanceRelease(this)) payDrops(this)
       checkLock(this)
     }
     const f = this.approach

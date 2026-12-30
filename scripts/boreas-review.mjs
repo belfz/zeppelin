@@ -56,8 +56,13 @@ await review(
     }
     const r = rig(mk, { phase: 17 })
     fly(r, 4)
-    await loadFlight(r)
-    await page.waitForSelector('#drop-inbound [data-field=boreas]')
+    const park = async () => {
+      await loadFlight(r)
+      // The gust can end during the approach. Wait for all three
+      // seconds below the speed limit, including on a second load.
+      await page.waitForSelector('#drop-inbound.made [data-field=boreas]')
+    }
+    await park()
     const steer = () => page.evaluate(() => !!lounge.passage.trip.delivery.lock)
     await shot('standby')
     const point = await page.evaluate(() => {
@@ -95,7 +100,7 @@ await review(
     await page.waitForFunction(() => !lounge.passage.trip.delivery.lock)
     await page.keyboard.up('w')
     await shot('takeover')
-    await loadFlight(r)
+    await park()
     await press('u')
     assert.ok(await steer())
     await press('e')

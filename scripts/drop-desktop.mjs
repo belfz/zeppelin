@@ -22,9 +22,7 @@ await page.route(/^https?:/, (route) => {
 })
 const press = (key) => page.keyboard.press(key)
 const wait = (sel) => page.waitForSelector(sel, { timeout: 16000 })
-try {
-  await openGame(page, url, false)
-  await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+async function fly() {
   const r = atField({ phase: 8, utcMs: Date.UTC(1936, 5, 1, 13, 35) })
   await page.click('[data-title=load]')
   await page.setInputFiles('#trip-import', {
@@ -64,6 +62,15 @@ try {
   await page.waitForSelector('#watch-loads', { state: 'hidden', timeout: 2000 })
   assert.deepEqual(errors, [])
   console.log(served ? 'Served' : 'Offline', '· parachute flight, award, follow and return OK')
+}
+try {
+  await openGame(page, url, false)
+  await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+  if (process.argv.includes('--practice-files')) {
+    const { playFiles } = await import('./airmail-files.mjs')
+    await playFiles(page)
+  } else await fly()
+  assert.deepEqual(errors, [])
 } catch (e) {
   console.error(
     errors,

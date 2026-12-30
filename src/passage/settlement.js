@@ -2,9 +2,10 @@ import { invoice } from './accounts.js'
 import { balance } from './trim.js'
 import { equip } from './airship.js'
 import { dockService } from './gyropilot.js'
-import { observerAt, otherPort, tick } from './route.js'
-import { matches, matchesLot, quotation } from './logistics.js'
-import { coherentDrops, statement } from './drop/tally.js'
+import { observerAt, otherPort, ports, tick } from './route.js'
+import { matches, matchesLot } from './logistics.js'
+import { statement, validAirbill } from './drop/tally.js'
+import { earned } from './drop/release.js'
 import { alongside } from './mooring.js'
 
 // The signed order is separate from the movable inventory. An arrival
@@ -22,35 +23,22 @@ function validate(run, id) {
   const j = run.job
   if (!j || id !== j.id) return 'No matching order.'
   if (run.phase !== 'secured' || !j.captured) return 'Catch the line before claiming the order.'
-  if (run.port !== j.destination || run.port === j.origin) return 'This is not the receiving mast.'
+  if (
+    !Object.hasOwn(ports, run.port) ||
+    run.port !== run.to ||
+    (!j.site && (run.port === j.origin || run.port !== j.destination))
+  )
+    return 'This is not the receiving mast.'
   const berth = alongside(run.port)
-  if (Math.hypot(run.ship.s - berth.s, run.ship.t, run.ship.altitude - berth.altitude) > 0.01)
+  if (Math.hypot(run.ship.s - berth.s, run.ship.t - berth.t, run.ship.altitude - berth.altitude) > 0.01)
     return 'Wait for the nose to meet the mast.'
   if (j.site) {
-    const offer = quotation(j.key, j.origin)
+    const paid = run.delivery?.paidAt != null
     const valid =
-      run.delivery &&
       !run.airCrane &&
-      offer.site &&
-      j.fee === offer.fee &&
-      j.manifest.length === offer.lots.length &&
-      j.lots.length === offer.lots.length &&
-      run.freight.length === j.manifest.length &&
-      j.manifest.every((code, i) => {
-        const item = run.freight[i],
-          lot = offer.lots[i]
-        if (
-          code !== j.id + '-' + (i + 1) ||
-          !matchesLot(j, item, i) ||
-          j.lots[i].fee !== lot.fee ||
-          item.mass !== lot.mass ||
-          item.asset !== lot.asset
-        )
-          return false
-        if (!item.drop) return matches(j, item, i)
-        return item.bay === null && !item.suspension && ['delivered', 'lost'].includes(item.location)
-      }) &&
-      coherentDrops(run)
+      validAirbill(run) &&
+      paid === run.freight.every((f) => f.drop?.end != null) &&
+      run.balance === j.terms.opening + (paid ? earned(run) : 0)
     return valid ? '' : 'The parachute record does not match the order.'
   }
   const count = delivered(run, j).length
@@ -89,12 +77,22 @@ export function settle(run, id) {
   if (previous) return { receipt: previous }
   const error = validate(run, id)
   if (error) return { error }
+  const receipt = closeAccount(run)
+  unload(run, run.job)
+  return { receipt }
+}
+
+// Reconcile against the original opening balance. For a paid field job
+// the only new deductions are operating expenses, never a second fee.
+function closeAccount(run, recovered = false) {
   const job = run.job
+  const id = job.id
   const accepted = delivered(run, job)
   const receipt = {
     id,
     origin: job.origin,
-    destination: job.destination,
+    destination: run.port,
+    ...(run.delivery?.paidAt != null ? { paidAt: run.delivery.paidAt } : {}),
     title: job.title,
     manifest: accepted,
     ...(job.site ? { cases: statement(run) } : {}),
@@ -105,7 +103,7 @@ export function settle(run, id) {
     key: job.key,
     booked: job.booked,
     departed: job.departed,
-    captured: job.captured,
+    captured: recovered ? null : job.captured,
     utc: run.clock.utcMs,
     ...(job.timings ? { timings: { ...job.timings } } : {}),
     seconds: (run.steps - job.step) * tick,
@@ -121,8 +119,7 @@ export function settle(run, id) {
   // result or the still-secured consignment waiting to be processed.
   run.receipts.push(receipt)
   run.balance = receipt.balance
-  unload(run, job)
-  return { receipt }
+  return receipt
 }
 
 // A rejected case can be returned to the warehouse without payment.
@@ -132,13 +129,14 @@ export function surrender(run) {
   return true
 }
 
-// Return the entire consignment to its original yard. Keep the account,
-// upgrades and spent job number. There is no capture, receipt or credit.
+// An unfinished order can be abandoned. A completed field job has
+// already paid, so close its running expenses even on recovery.
 export function recover(run) {
   const j = run.job
   if (!j || run.receipts.some((r) => r.id === j.id) || ['secured', 'hauling'].includes(run.phase))
     return false
   run.port = j.origin
+  if (run.delivery?.paidAt != null) closeAccount(run, true)
   unload(run, j)
   run.ship = equip(alongside(run.from), 0)
   run.resetContact()
