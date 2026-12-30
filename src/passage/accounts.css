@@ -165,3 +165,91 @@
   width: min(100%, 55vh);
   margin-inline: auto;
 }
+#logbook .drop-tally {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 11px 15px;
+  margin: 12px 0 8px;
+  border: 1px solid #e8ca8852;
+  border-radius: 12px;
+  color: #ffe2ae;
+  background: #05162064;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#logbook .drop-tally ol {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  list-style: none;
+  padding: 8px 0 0;
+  margin: 0;
+}
+#logbook .drop-tally li {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #fffaef;
+  gap: 6px;
+}
+#logbook .drop-tally li b {
+  width: 21px;
+  line-height: 19px;
+  text-align: center;
+  border: 1px solid;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+#logbook .drop-tally li strong {
+  white-space: nowrap;
+}
+#logbook .drop-tally .delivered {
+  color: #a9ecd4;
+}
+#logbook .drop-tally .lost {
+  color: #ffb096;
+}
+#logbook .slip-case {
+  font-size: 13px;
+}
+#logbook .slip-case.lost {
+  color: #893b24;
+}
+#logbook .invoice thead th {
+  color: #665335;
+  font-size: 11px;
+  padding-bottom: 4px;
+  letter-spacing: .095em;
+  text-transform: uppercase;
+}
+#logbook .invoice thead th:not(:first-child) {
+  text-align: right;
+}
+#logbook .invoice .slip-case td:first-of-type {
+  color: #624e34;
+  font-weight: 560;
+}
+#logbook .gross {
+  border-top: 1px solid #7b654a;
+  color: #145349;
+}
+@media (max-height: 825px) {
+  #logbook:has(.slip-case) {
+    padding: 18px 24px;
+  }
+  #logbook .slip:has(.slip-case) {
+    padding: 16px 21px;
+    row-gap: 5px;
+  }
+  #logbook:has(.slip-case) :is(.numbers,.journey,.yard-ready,h2) {
+    margin: 6px 0;
+  }
+  #logbook:has(.slip-case) .invoice td {
+    padding-block: 2px;
+  }
+  #logbook:has(.slip-case) .foot {
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+}

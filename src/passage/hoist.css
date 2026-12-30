@@ -352,6 +352,12 @@
   text-align: center;
   padding: 25px;
 }
+.crane-pause p {
+  margin: 0;
+  color: #ebdcc4;
+  font-size: 14px;
+  line-height: 1.48;
+}
 .crane-pause h2 {
   margin: 0;
   font-size: 19px;

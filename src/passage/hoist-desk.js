@@ -69,7 +69,11 @@ export function instruments(plan, view, touch) {
       </div>
     </div>
   </div>
-  <div class="crane-pause" hidden><div><h2>Crane paused</h2><button data-load="resume">Resume <kbd>P</kbd></button></div></div>`
+  <div class="crane-pause" hidden><div><h2>Crane paused</h2>
+    <p hidden></p>
+    <button data-load="resume">Resume <kbd>P</kbd></button>
+    <button data-load="files" hidden>Leave crane &amp; save…</button>
+  </div></div>`
   const $ = (s) => desk.querySelector(s)
   const button = (s) => $('[data-load="' + s + '"]')
   const [along, across] = desk.querySelectorAll('[role=meter]')

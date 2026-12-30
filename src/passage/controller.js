@@ -109,7 +109,20 @@ export function passageControl({
     '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
   pause.hidden = true
   $('.tools').prepend(pause)
-  const loadingBay = cargoStation({ world, walk, ambience, audio, touch, helm, release, pauseClock })
+  const loadingBay = cargoStation({
+    world,
+    walk,
+    ambience,
+    audio,
+    touch,
+    helm,
+    release,
+    pauseClock,
+    openSaves() {
+      show('pause')
+      files.action('files')
+    },
+  })
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const watch = watchLoads(dock, controls)
@@ -513,6 +526,7 @@ export function passageControl({
       clearIncident()
       until = 0
       standDown()
+      access.delivery(false)
       access.apply(true, 5, {})
       gearArt.sync(trip.freight)
       gearArt.dock(true)
@@ -521,6 +535,7 @@ export function passageControl({
       return show('dispatch')
     }
     if (action === 'surrender' && surrender(trip)) {
+      access.delivery(false)
       gearArt.sync(trip.freight)
       files.checkpoint()
       return show('dispatch')
@@ -530,7 +545,7 @@ export function passageControl({
       return show('dispatch')
     }
     if (action === 'target' && trip.delivery) {
-      trip.delivery.direct = !trip.delivery.direct
+      trip.toggleTarget()
       return show('chart')
     }
     if (action === 'accept' || action === 'machinery' || (action === 'consign' && listing)) {
@@ -751,7 +766,8 @@ export function passageControl({
       impactFrame()
       return trip.clock
     }
-    loadingBay.advance()
+    if (trip.phase === 'stranded' || trip.phase === 'outside') loadingBay.interrupt()
+    else loadingBay.advance()
     if (phase === 'casting' && trip.phase === 'cruise') {
       keys.clear()
       until = 0

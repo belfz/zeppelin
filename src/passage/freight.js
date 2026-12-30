@@ -1,4 +1,4 @@
-import { advanceRelease, unloadResponse } from './drop/release.js'
+import { advanceRelease, remaining, unloadResponse } from './drop/release.js'
 import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
 import { record } from './journey.js'
@@ -69,6 +69,10 @@ export class FreightRun extends Crossing {
   get dropTarget() {
     return this.delivery && !this.delivery.direct ? this.job.site : null
   }
+  toggleTarget() {
+    if (!this.delivery || this.phase !== 'cruise' || !remaining(this).length) return
+    this.delivery.direct = !this.delivery.direct
+  }
   get station() {
     return this.delivery ? observe(this) : null
   }
@@ -120,6 +124,7 @@ export class FreightRun extends Crossing {
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
     } else if (action === 'line') {
+      if (this.dropTarget) return 'Plot the mast on the chart first. Undropped cases earn zero.'
       const fix = this.approach
       const why = refusal(fix)
       if (why) return why

@@ -3,7 +3,8 @@ import { balance } from './trim.js'
 import { equip } from './airship.js'
 import { dockService } from './gyropilot.js'
 import { observerAt, otherPort, tick } from './route.js'
-import { matches } from './logistics.js'
+import { matches, matchesLot, quotation } from './logistics.js'
+import { coherentDrops, statement } from './drop/tally.js'
 import { alongside } from './mooring.js'
 
 // The signed order is separate from the movable inventory. An arrival
@@ -11,7 +12,9 @@ import { alongside } from './mooring.js'
 export function delivered(run, job) {
   return job.manifest.filter((id, i) => {
     const candidates = run.freight.filter((item) => item.id === id)
-    return candidates.length === 1 && matches(job, candidates[0], i)
+    if (candidates.length !== 1) return false
+    const [item] = candidates
+    return job.site ? item.location === 'delivered' && matchesLot(job, item, i) : matches(job, item, i)
   })
 }
 
@@ -23,6 +26,33 @@ function validate(run, id) {
   const berth = alongside(run.port)
   if (Math.hypot(run.ship.s - berth.s, run.ship.t, run.ship.altitude - berth.altitude) > 0.01)
     return 'Wait for the nose to meet the mast.'
+  if (j.site) {
+    const offer = quotation(j.key, j.origin)
+    const valid =
+      run.delivery &&
+      !run.airCrane &&
+      offer.site &&
+      j.fee === offer.fee &&
+      j.manifest.length === offer.lots.length &&
+      j.lots.length === offer.lots.length &&
+      run.freight.length === j.manifest.length &&
+      j.manifest.every((code, i) => {
+        const item = run.freight[i],
+          lot = offer.lots[i]
+        if (
+          code !== j.id + '-' + (i + 1) ||
+          !matchesLot(j, item, i) ||
+          j.lots[i].fee !== lot.fee ||
+          item.mass !== lot.mass ||
+          item.asset !== lot.asset
+        )
+          return false
+        if (!item.drop) return matches(j, item, i)
+        return item.bay === null && !item.suspension && ['delivered', 'lost'].includes(item.location)
+      }) &&
+      coherentDrops(run)
+    return valid ? '' : 'The parachute record does not match the order.'
+  }
   const count = delivered(run, j).length
   // A genuinely missing case can earn a partial fee. A conflicting
   // destination, duplicate lot, broken seal or incorrect ID needs review.
@@ -60,14 +90,14 @@ export function settle(run, id) {
   const error = validate(run, id)
   if (error) return { error }
   const job = run.job
-  // The receiving mast never buys undropped outpost freight.
-  const accepted = job.site ? [] : delivered(run, job)
+  const accepted = delivered(run, job)
   const receipt = {
     id,
     origin: job.origin,
     destination: job.destination,
     title: job.title,
     manifest: accepted,
+    ...(job.site ? { cases: statement(run) } : {}),
     mass: job.lots.reduce(
       (sum, item, i) => sum + (accepted.includes(job.manifest[i]) ? item.mass : 0),
       0,

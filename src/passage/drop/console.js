@@ -17,7 +17,7 @@ export function craneBrief(ui, h, detail, keys) {
   ui.board.update(r)
   ui.track(h, goal)
   ui.place(h, null, null, goal)
-  print($('.cargo-title small'), 'S04 · ' + count + ' aboard')
+  print($('.cargo-title small'), 'S04 · ' + count + ' aboard' + (item ? ' · ' + earned(r) + ' ℳ' : ''))
   print($('.cargo-title strong'), item ? 'Case ' + choice + ' · ' + units(item.mass) : r.job.title)
   print(
     $('.cargo-title span'),
@@ -72,13 +72,13 @@ export function craneBrief(ui, h, detail, keys) {
       ? 'E · Lift case ' + choice + ' from ' + bay
       : count
         ? 'WASD · Move to a marked case'
-        : 'Manifest finished · H to take the helm'
+        : 'H · Return to the bridge, then V for cruise'
     hint = 'S04 · ' + r.station.status
     if (last && (age(r, last) < riskSeconds + 7 || !count)) {
       hint =
         last.id +
         ' · ' +
-        (result ? 'Lost · ' + infringement(result) : 'Delivered · +' + feeFor(r.job, last.id) + ' ℳ') +
+        (result ? '0 ℳ · ' + infringement(result) : 'Delivered · +' + feeFor(r.job, last.id) + ' ℳ') +
         ' · ' +
         earned(r) +
         ' ℳ total'

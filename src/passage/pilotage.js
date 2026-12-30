@@ -92,6 +92,11 @@ export function chartWatch(run, nav) {
         site.gust,
     ]
   }
+  if (run.delivery && run.station.range < 1200 && a.order <= run.job.site.wind + 1)
+    return [
+      'Next stop · ' + nav.destination.name + ' mast',
+      'Resume cruise with V and correct the heading with C. Climb to 2,050 m ASL for the pass.',
+    ]
   if (run.kind === 'freight' && (run.miss || nav.past))
     return ['Mast astern', 'Return to the helm and order a go-around for another pass.']
   if (run.kind !== 'freight' && nav.past)

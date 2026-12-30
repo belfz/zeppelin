@@ -1,5 +1,6 @@
 import { safeSite, siteRate, settlingTicks } from './drop/station.js'
 import { riskTicks } from './drop/release.js'
+import { coherentDrops, line } from './drop/tally.js'
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt } from './route.js'
@@ -45,8 +46,11 @@ const orderId = (n) => 'AL-' + String(n).padStart(4, '0')
 const manifest = (id, offer) => offer.lots.map((_, i) => id + '-' + (i + 1))
 
 export function cannotSave(run, handling) {
-  if (run?.airCrane || run?.freight?.some((f) => f.location === 'hook' || f.location === 'falling'))
-    return 'Wait for the canopy to open and leave S04 before saving.'
+  if (run?.freight?.some((f) => f.location === 'falling'))
+    return 'Wait for the canopy to open and the hook to return before saving.'
+  if (run?.freight?.some((f) => f.location === 'hook'))
+    return 'Finish the lift or press Esc to return the case before saving.'
+  if (run?.airCrane) return 'Leave S04 to save between cases.'
   if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
   switch (run.phase) {
@@ -243,6 +247,24 @@ function validateFlight(r, elevation) {
   )
 }
 
+function reconcileCases(lines, job, accepted) {
+  check(Array.isArray(lines) && lines.length === job.lots.length, 'parachute receipt')
+  return lines.map((row, i) => {
+    const paid = accepted.includes(job.manifest[i])
+    if (paid) return line(job, i, 'delivered')
+    if (row?.state === 'returned') return line(job, i, 'returned')
+    const fault = row?.failure
+    check(
+      isObject(fault) &&
+        ['radius', 'low', 'high'].includes(fault.limit) &&
+        number(fault.margin, 0, 500) &&
+        whole(fault.ticks, 0, riskTicks),
+      'parachute loss',
+    )
+    return line(job, i, 'lost', fields(fault, ['limit', 'margin', 'ticks']))
+  })
+}
+
 // Rebuild every invoice from the applicable tariff and accepted cases.
 // Account for the one equipment transaction at the correct point between
 // orders. Replaying a receipt is never a way to increase the balance.
@@ -272,9 +294,10 @@ function validateBooks(r) {
     if (port) check(port === d.origin, 'departure port')
     const offer = quotation(d.key, d.origin)
     const cases = manifest(d.id, offer)
+    const job = { ...offer, manifest: cases }
     check(
       Array.isArray(d.manifest) &&
-        (offer.site ? d.manifest.length === 0 : d.manifest.length > 0) &&
+        (offer.site || d.manifest.length > 0) &&
         same(
           d.manifest,
           cases.filter((m) => d.manifest.includes(m)),
@@ -302,7 +325,7 @@ function validateBooks(r) {
     const terms = agreement(offer, { balance: cash, scenario: d.scenario })
     const part = { state: d.fuse, used: Number(['powered', 'replaced'].includes(d.fuse)) }
     const totals = invoice(
-      { job: { ...offer, terms }, gyropilot: part, fuel: balance.fuel - d.kg },
+      { job: { ...job, terms }, gyropilot: part, fuel: balance.fuel - d.kg },
       d.manifest,
     )
     const valid = {
@@ -325,6 +348,7 @@ function validateBooks(r) {
       title: offer.title,
       key: offer.key,
       sparesUsed: part.used,
+      ...(offer.site ? { cases: reconcileCases(d.cases, job, d.manifest) } : {}),
       mass: offer.lots.reduce((sum, l, i) => sum + (d.manifest.includes(cases[i]) ? l.mass : 0), 0),
       ...totals,
     }
@@ -378,8 +402,12 @@ function validateDrop(r, item, original) {
       number(d.pitch, -12, 12) &&
       number(d.roll, -14, 14) &&
       number(d.origin?.altitude, site.low - 32, site.high - 20) &&
+      Number.isFinite(d.origin.s) &&
+      Number.isFinite(d.origin.t) &&
       Math.hypot(d.origin.s - site.s, d.origin.t - site.t) <= site.radius + 2 &&
       number(d.velocity?.up, -20, 20) &&
+      Number.isFinite(d.velocity.s) &&
+      Number.isFinite(d.velocity.t) &&
       Math.hypot(d.velocity.s, d.velocity.t) <= 1.3501,
     'drop flight',
   )
@@ -481,6 +509,10 @@ function validateOrder(r, plan, last) {
       check(!proposal.error && same(item, proposal.candidate), 'cargo footprint')
       checked.push(proposal.candidate)
     }
+  }
+  if (j.site) {
+    check(coherentDrops(r), 'release sequence')
+    check(r.delivery.direct || checked.length > 0, 'completed field')
   }
   if (r.sealed && (!j.site || r.port))
     check(weigh(checked, balance.fuel, r.ballast).safe, 'departure trim')
