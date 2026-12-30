@@ -114,7 +114,7 @@ section(
     8,
     52,
     "Aurelia    /    93 m    •    Port boarding stair",
-    "Moored     /     30 rises of 180 mm     /     7.20 m run     /     stage −24.28 m",
+    "Docked     /     30 rises of 180 mm     /     7.20 m run     /     stage −24.28 m",
     [
         (-10, -24.28, "Boarding stage"),
         (-4, -20.68, "3 folding sections"),
@@ -130,7 +130,7 @@ if not galley:
         11,
         88,
         "Aurelia    /    126 m    •    S04",
-        "Moored     /     deck opening 2.00 × 1.80 m     /     skid 1.20 × 1.22 m     /     2.55 m trolley travel",
+        "Docked     /     deck opening 2.00 × 1.80 m     /     skid 1.20 × 1.22 m     /     2.55 m trolley travel",
         [
             (1.4, -16, "Centre bypass"),
             (4.55, -20.3, "Lifting axis"),

@@ -270,6 +270,8 @@ try {
   await page.click('#help')
   assert.ok(await page.locator('#guide').isVisible())
   await page.selectOption('#berth', 'moored')
+  assert.equal(await page.textContent('#berth option:checked'), 'Docked preview')
+  assert.match(await page.textContent('#guide'), /While docked, press O/)
   await page.locator('#hoist').press('Home')
   await page.selectOption('#berth', 'flight')
   assert.equal(await page.inputValue('#berth'), 'moored')

@@ -110,7 +110,7 @@ export function dispatchPage(trip, key = null) {
   const stage =
     problem ||
     (trip.sealed
-      ? 'Doors sealed · Ready for release'
+      ? 'Doors sealed · Ready to undock'
       : 'Freight aboard · Stow the stairs and close the freight hatch')
   return (
     header +
@@ -161,7 +161,7 @@ function logEntries(r, extra = '') {
   return `<details class="terms journey">
     <summary>Passage log · ${passages[r.scenario].name}${extra ? ' · ' + distance(r.metres) + ' · ' + duration(r.seconds) : ''}</summary>
     ${extra}
-    <p>Released ${clockTime(r.departed)} · ${r.captured == null ? 'Recovered' : 'Secured'} ${clockTime(r.captured ?? r.utc)} UTC</p>
+    <p>Undocked ${clockTime(r.departed)} · ${r.captured == null ? 'Recovered' : 'Docked'} ${clockTime(r.captured ?? r.utc)} UTC</p>
     <dl>${breakdown(r.timings)
       .map(([label, seconds]) => `<dt>${label}</dt><dd>${duration(seconds)}</dd>`)
       .join('')}</dl>

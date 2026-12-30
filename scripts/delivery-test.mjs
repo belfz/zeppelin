@@ -20,15 +20,16 @@ const advance = (r, s, keys = {}) => r.advance(s, (dt, v) => r.step(dt, v, keys)
 for (const from of Object.keys(masts)) {
   const r = new FreightRun({ from, weather: 'crosswind' }, elevation)
   assert.equal(r.port, from)
+  assert.equal(r.order('cruise'), 'Undock first.')
   assert.ok(r.leave(checks))
   assert.equal(preload(r), '')
   assert.ok(preload(r))
   assert.equal(r.freight.length, 1)
   assert.notEqual(r.freight[0].bay, nav.access.bay)
-  assert.ok(r.leave(checks))
+  assert.equal(r.leave(checks), 'Take the helm before undocking.')
   r.helm = true
+  assert.equal(r.leave({ ...checks, aboard: false }), 'Return aboard before undocking.')
   for (const [key, label] of [
-    ['aboard', 'aboard'],
     ['lashings', 'hook'],
     ['hatch', 'hatch'],
   ])
@@ -55,7 +56,7 @@ for (const from of Object.keys(masts)) {
   assert.ok(!r.port)
   assert.equal(r.balance, 0)
 }
-console.log('Verified unique freight IDs, cast-off interlocks and departure geometry from both masts.')
+console.log('Verified unique freight IDs, undocking interlocks and departure geometry from both masts.')
 
 for (const from of Object.keys(masts))
   for (const fps of [20, 60, 144]) {

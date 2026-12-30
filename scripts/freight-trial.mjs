@@ -372,7 +372,7 @@ async function leg(index) {
   }
   if (!index && !wave) await bookmark('01-departure')
   await press('k')
-  await page.waitForFunction(() => document.querySelector('#quay').textContent.includes('Cast off'))
+  await page.waitForFunction(() => document.querySelector('#quay').textContent.includes('Undock'))
   await press('k')
   await event('Departure')
   await takeoff(page, { quick, handover: () => event('Handover') })
@@ -456,6 +456,8 @@ async function leg(index) {
   await page.waitForTimeout(660)
   await shot(index + '-receipt')
   await click('.journey summary')
+  assert.match(await page.innerText('.journey'), /Undocked .* · Docked .* UTC/)
+  assert.equal(await page.innerText('.journey dt:has-text("Undocking") + dd'), '0m 10s')
   await shot(index + '-log')
   save()
 }

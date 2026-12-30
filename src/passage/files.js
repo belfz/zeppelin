@@ -10,7 +10,7 @@ import './files.css'
 
 function description(r) {
   const loc = r.port
-    ? ports[r.port].name + ' · Moored'
+    ? ports[r.port].name + ' · Docked'
     : r.fix.destination.name + ' · ' + distance(r.fix.range) + ' left'
   const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
   const due =
@@ -91,7 +91,7 @@ export function saveDesk({
       const place = trip.port
         ? ports[trip.port].name
         : trip.fix.destination.name + ' · ' + distance(trip.fix.range)
-      const task = trip.job?.title || 'Moored'
+      const task = trip.job?.title || 'Docked'
       const date = new Date(trip.clock.utcMs).toISOString()
       const when = date.slice(8, 10) + '/' + date.slice(5, 7) + ' · ' + date.slice(11, 16) + ' UTC'
       return `<button data-action="continue-${id}"><small>${slot === 'port' ? 'Port checkpoint' : 'Resume voyage'}${session ? ' · This tab' : ''}</small>

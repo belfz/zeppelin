@@ -1,6 +1,6 @@
 # First watch at the helm
 
-[Watch cast-off and the first turn with sound](films/cast-off.mp4) · [Flight card](flight-card.pdf) · [Flight instructions](delivery.md#cast-off)
+[Watch undocking and the first turn with sound](films/cast-off.mp4) · [Flight card](flight-card.pdf) · [Flight instructions](delivery.md#undock)
 
 ![Taking the helm at Seeburg](handover.jpg)
 
@@ -19,7 +19,7 @@ These handovers match across 420 kg optics and 2,600 kg bearings, calm and cross
 
 ## Time on the route
 
-`node scripts/delivery-test.mjs` times a prepared order from cast-off to the end of winching at automatic pace. The earlier comparison uses the same routes, cargo and final approach on `b5e1099` with the former assisted turn. All times are rounded active seconds. Neither run includes the crane or office. A captain who spends time getting bearings at the mast will take longer.
+`node scripts/delivery-test.mjs` times a prepared order from undocking to the end of winching at automatic pace. The earlier comparison uses the same routes, cargo and final approach on `b5e1099` with the former assisted turn. All times are rounded active seconds. Neither run includes the crane or office. A captain who spends time getting bearings at the mast will take longer.
 
 | Route | Earlier | Manual take-off | Change |
 | --- | ---: | ---: | ---: |

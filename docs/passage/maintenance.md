@@ -24,7 +24,7 @@ You can aim at the part itself. Trying the wrong one explains the interlock. Wal
 
 ## Reproduce the test
 
-The fuse opens after one **voyage** hour from release, once safely in cruise. On the fixture this is a little over four real minutes after casting off. A ship close to terrain or the chart edge, turning hard, low, slow or near either mast defers the fault. The bell repeats every fifteen **real** seconds until acknowledged. The isolator, fuse and closing stroke take about 0.73, 2.08 and 0.83 real seconds respectively. Pausing freezes all three.
+The fuse opens after one **voyage** hour from release, once safely in cruise. On the fixture this is a little over four real minutes after undocking. A ship close to terrain or the chart edge, turning hard, low, slow or near either mast defers the fault. The bell repeats every fifteen **real** seconds until acknowledged. The isolator, fuse and closing stroke take about 0.73, 2.08 and 0.83 real seconds respectively. Pausing freezes all three.
 
 - `npm test` checks the same trigger at 20, 30, 60 and 144 frames per second, pause, unpowered and powered approaches, invalid actions, single spare consumption, both manual arrivals and a quiet passage.
 - `node scripts/gyro-review.mjs` leaves the bridge, trips the fuse in the lounge, counts bell strikes on the Web Audio graph, tries a live socket, interrupts and resumes work, checks the forward lighting circuit and traverses the aisle. Add `--touch` for the muted tap repair. Both advance the test clock between events and run the actual repair at human speed.

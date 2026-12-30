@@ -5,7 +5,7 @@ import { ports, rangeToPort, tick } from './route.js'
 // a consignment, not elapsed calendar time or time spent reading a menu.
 export const stages = {
   berth: 'Loading',
-  casting: 'Cast off',
+  casting: 'Undocking',
   cruise: 'Cruise',
   approach: 'Approach',
   circuit: 'Extra circuit',

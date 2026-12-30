@@ -29,6 +29,7 @@ export async function takeoff(page, { touch = false, quick = true, handover } = 
     )
   }
   await page.waitForSelector('#quadrant.casting')
+  await page.waitForSelector('#orders:has-text("Undocking")')
   await wait('hand', 430)
   if (handover) await handover()
   assert.match(await page.textContent('#orders'), /You have control/)

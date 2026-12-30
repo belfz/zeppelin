@@ -2,9 +2,9 @@
 
 Go to **Sandbox Mode → Interior → Saloon stairs** or turn inboard at the aft end of the lounge. Walk forward down the stairs and turn right on B Deck. The two landing lamps share the aisle circuit. In flight, inspect the four dogs on the closed doors.
 
-Choose **Help → Ship state → Moored preview**. From the landing face the exit, descend to the timber platform, turn and walk back. The two small platforms are inspection stands at a local ground datum. The voyage sky and distant landscape stay in place. This inspection does not move the ship. Use [Fly Aurelia](../passage/delivery.md) for a working hoist and mooring approach.
+Choose **Help → Ship state → Docked preview**. From the landing face the exit, descend to the timber platform, turn and walk back. The two small platforms are inspection stands at a local ground datum. The voyage sky and distant landscape stay in place. This inspection does not move the ship. Use [Fly Aurelia](../passage/delivery.md) for a working hoist and mooring approach.
 
-| In flight | Moored |
+| In flight | Docked |
 | --- | --- |
 | ![Passenger threshold](landing-flight.jpg) | ![Open threshold](landing-moored.jpg) |
 | ![Stowed steps](underside-flight.jpg) | ![Steps deployed](underside-moored.jpg) |
@@ -35,4 +35,4 @@ The load passes between frames 120 and 135. Its 1.20 × 1.22 m footprint clears 
 
 ![Hold and lifting beam](station-126.svg)
 
-Run `npm run model`, `bash scripts/sections.sh docs/boarding`, `npm test`, `npm run build`, `npm run test:browser` and `node scripts/boarding-review.mjs`. The sections intersect the packed Blender meshes in the moored configuration. Coordinates are ship-local metres with positive Y to starboard. The manifest in `public/deck.json` includes the port threshold, stage, S04 well, attachment positions and load size. The viewer tracks the current stop and lashing state in the live copy.
+Run `npm run model`, `bash scripts/sections.sh docs/boarding`, `npm test`, `npm run build`, `npm run test:browser` and `node scripts/boarding-review.mjs`. The sections intersect the packed Blender meshes in the docked configuration. Coordinates are ship-local metres with positive Y to starboard. The manifest in `public/deck.json` includes the port threshold, stage, S04 well, attachment positions and load size. The viewer tracks the current stop and lashing state in the live copy.

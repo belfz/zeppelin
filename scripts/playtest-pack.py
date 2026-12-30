@@ -105,7 +105,7 @@ the approach. Print it on both sides of A4, flipping on the short edge.
 To try a single moment, choose Load Game, Import JSON.
 Pick a file from Saved passages. Press P to pause when you arrive.
 
-01  Departure     Stow the stairs and cast off.
+01  Departure     Stow the stairs and undock.
 02  Silver Pass   Watch the Alps from the starboard windows.
 03  Final         Bring the bow to the Valdora mast.
 04  Valdora       Press O to see Trim assist. Try the heavier load.
