@@ -67,22 +67,25 @@ To try one moment
 06  Ridge         Hand flying, with Mk II available on U.
 07  Ridge         Same position and weather, Mk II engaged.
 08  Recover       Case two lost. V and C, then Z at about 175 m.
-09  Collect       Press L as soon as the line is offered. Check fees.
+09  Paid          The 440 ℳ is on account. Take the line with L.
 
 Loading and release
   At port try P03, S05 and P06. Use WASD to move the actual crane.
-  At the field lift a numbered case with E. Return to S04 and press
+  At the field E opens S04 and raises the guard. Lift a numbered
+  case with E. Carry it to the corners marked in amber and press
   E to lower it. Check drift, estimated rise and both limits. Wait
   for a lull. A fresh E trips the catch. Stay inside for 5.2 seconds.
   R raises a staged case. H stows it and returns you to the helm.
-  The case leaves the ship only once the hook opens. A missed case
-  pays nothing. You keep the other fees, payable at the mast.
+  The last canopy pays all successful cases at once. A missed case
+  pays nothing. Check the payment slip for the new balance.
+  For a worked example with one loss, watch Films/hatch.mp4.
 
 Homeward
+  Choose any airport on the slip or change it on the chart with T.
   H to the wheel, then V and C. Climb to 2,050 m ASL and press J.
-  Correct again once clear of the field wind. To return early with
-  cargo still aboard, open the chart with T, select Plot Valdora mast
-  (or Plot Seeburg mast), then order cruise and correct course.
+  Correct again once clear of the field wind. Fuel and repairs are
+  billed on arrival. With cargo still aboard, choose Return early
+  on the chart to collect successful drops at the mast.
 """
     files["Flight card.pdf"] = (docs / "flight-card.pdf").read_bytes()
     samples = sorted((air / "bookmarks").glob("[0-9][0-9]-*.json"))
@@ -90,7 +93,7 @@ Homeward
         raise SystemExit("Expected the nine air post exercises.")
     for path in samples:
         files["Practice/" + path.name] = path.read_bytes()
-    for name in ("bloom.mp4", "ridge.mp4"):
+    for name in ("bloom.mp4", "ridge.mp4", "hatch.mp4"):
         files["Films/" + name] = (air / name).read_bytes()
     files["Observer.html"] = observer(air / "watch.html")
 elif args.captain:

@@ -31,17 +31,20 @@ export async function playFiles(page) {
     }
     await wait('#quadrant')
     if (name.includes('collect')) {
+      await wait('#drop-paid')
+      assert.match(await page.locator('#drop-paid').innerText(), /440 ℳ paid/)
       await wait('[data-landing=line]:enabled')
       await press('l')
       const invoice = page.locator('.invoice .gross')
       await invoice.waitFor({ timeout: 26000 })
-      assert.match(await invoice.innerText(), /440 ℳ/)
+      assert.match(await invoice.innerText(), /Paid in flight.*440 ℳ/s)
       break
     }
     await wait('#drop-inbound')
     if (index >= 4 && index <= 6) {
       const key = page.locator('#drop-inbound [data-field=boreas]')
-      assert.equal(await key.getAttribute('aria-pressed'), String(!name.includes('hand')))
+      // Allow the first instrument frame of the imported flight to replace the previous one.
+      await wait('#drop-inbound [data-field=boreas][aria-pressed=' + !name.includes('hand') + ']')
       assert.match(await key.innerText(), name.includes('alpine') ? /Mk I$/ : /Mk II$/)
     }
     if (index === 7) {
@@ -53,5 +56,7 @@ export async function playFiles(page) {
       await press('t')
     }
   }
-  console.log('All nine practice files resumed. Fees settled at 440 ℳ.')
+  console.log(
+    'All nine practice files resumed. Verified 440 ℳ paid in flight and reconciled at the airport.',
+  )
 }

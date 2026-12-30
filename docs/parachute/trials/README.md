@@ -2,7 +2,7 @@
 
 30 December 2026 · [Fly the missions](../README.md) · [Playtest brief](https://github.com/belfz/zeppelin/issues/150)
 
-**Scripted flights.** Every captain in these tables follows a fixed procedure. The results describe those inputs in this build. Human observations are still outstanding.
+**Scripted flights.** Every captain in these tables follows a fixed procedure. The results describe those inputs in this build. The first player feedback prompted an earlier hatch opening and a visible payment at the field. We still need a sample of new players to measure how often they succeed or choose to upgrade.
 
 ## What changes at the wheel
 
@@ -14,7 +14,7 @@ This is schedule 7 with no throttle adjustment and a 1.1 second response to the 
 
 ## Full crossings
 
-Each row covers 48 attempts, or 144 cases. A full delivery means payment for all three at the destination mast. Returned cases include early departures when the crane never got a safe release. Only a committed case can be lost. Net is the average signed result after operating costs, before relief or equipment purchases.
+Each row covers 48 attempts, or 144 cases. A full delivery means all three cases earned their fees. The last canopy settles those fees in flight. If a crew brings cases back, the yard settles only the successful drops when they dock. Returned cases include early departures when the crane never got a safe release. Only a committed case can be lost. Net is the average signed result after operating costs, before relief or equipment purchases.
 
 | Contract | Drive | Full | Any fee | Paid cases | Lost | Returned | Mean net, ℳ | Mean away, s | Largest rise, m |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -73,9 +73,24 @@ At three seconds the lines have only just stretched. Eight seconds would penalis
 
 ## Flights in the desktop game
 
+### After the first playtest
+
+Taking the crane now opens the guarded hatch immediately. The [last release](../hatch.mp4) shows a mixed job. The [payment slip](../payout.jpg) credits **440 ℳ** for cases one and three. The second earned zero. The [return chart](../return.jpg) plots the shorter flight back to Seeburg. The crew can change airports in flight.
+
+Two accelerated browser flights started at Seeburg with empty accounts. Each earned **660 ℳ** over Auenhof and bought Mk I after docking. The offline flight took the shorter route home. The served flight changed the plotted return to Valdora on the chart.
+
+| Return airport | Credited at Auenhof | Fuel at port | Balance before purchase |
+| --- | ---: | ---: | ---: |
+| Seeburg | 660 ℳ | 57 ℳ | 603 ℳ |
+| Valdora | 660 ℳ | 138 ℳ | 522 ℳ |
+
+Repeating the 432 matched jobs and 240 manual approaches preserved every drop outcome, fee and net result. In 94 runs that brought cargo back, maximum drift or range changed by at most 6 cm. In two manual runs, time inside changed by at most 0.05 s. The separate 108 station watches and 210 exposure records were identical.
+
+### Original timing baseline
+
 Both production flights started a new game in calm conditions at Seeburg. The [keyboard pilot](../../../scripts/airmail-trial.mjs) read the visible instruments, loaded with WASD, matched the headwind, left the wheel and walked up the ladder and along the hold. It saved and reloaded after the first fee, paused during case two, watched all three parachutes from outside, returned to the helm, crossed Silver Pass, took the line and bought Mk I with the proceeds. Both used the automatic 20× maximum and normal browser time. The game dropped to 1× at the field.
 
-| Desktop build | Terrain collisions | Mast approach | Walk to S04 | Booking to payment | Fees / net, ℳ |
+| Desktop build | Terrain collisions | Mast approach | Walk to S04 | Booking to port receipt | Fees / net, ℳ |
 | --- | --- | --- | ---: | ---: | ---: |
 | Portable, network disabled | Off | First attempt | 36.87 s | 15 min 57 s | 660 / 522 |
 | Served locally | On | Missed once, flew the circuit | 36.87 s | 19 min 12 s | 660 / 520 |
@@ -95,10 +110,10 @@ The resource probe saw three airborne loads and four sets of gear, including the
 
 ### Recovery checks
 
-- **Gust** and **unloading climb** each left the same invoice after saving and resuming. The first case paid 180 ℳ, the second zero and the third 260 ℳ. The third release required repositioning or a descent. Both journeys paid 440 ℳ before costs.
+- **Gust** and **unloading climb** each left the same invoice after saving and resuming. The first case paid 180 ℳ, the second zero and the third 260 ℳ. The third release required repositioning or a descent. Both journeys earned 440 ℳ before costs. A separate test lost the final case and still credited 180 ℳ for the first one.
 - From the same saved partial delivery, a deliberate descent in assisted mode stopped clear of the ground. With collisions enabled, recovering after impact cancelled the unpaid order and kept the existing balance, receipts and both upgrades. The untouched earlier save still held the first 180 ℳ.
 - The [route tests](../../../scripts/airmail-test.mjs) also cover a downward crossing with a rapid recovery, a complete loss and the next ordinary freight job. The [settlement tests](../../../scripts/tally-test.mjs) cover an early return, repeated settlement and malformed saves.
-- Offline Chromium, Brave, Firefox and WebKit each opened the game, worked the crane, earned the first fee, followed the descent and returned to the interior. Both Chromium builds imported all nine practice files, including the final line capture and mixed receipt. Brave repeated all nine imports directly from the unpacked playtest ZIP with networking blocked.
+- Offline Chromium, Brave, Firefox and WebKit each opened the game, worked the crane, earned the first fee, followed the descent and returned to the interior. Both Chromium builds, Brave, Firefox and WebKit imported all nine practice files, including the final line capture and mixed receipt. Brave repeated all nine imports directly from the unpacked playtest ZIP with networking blocked.
 - The [practice file generator](../../../scripts/airmail-bookmarks.mjs) also compared eight continuous flights to eight copies saved and restored at 96 irregular intervals each. All 768 comparisons preserved the ship, weather, control state and manifest.
 
 ## How to reproduce
@@ -119,6 +134,7 @@ python3 scripts/playtest-pack.py --airmail
 node scripts/drop-desktop.mjs --practice-files
 node scripts/drop-desktop.mjs --served --practice-files
 node scripts/freight-trial.mjs --airdrop
+node scripts/freight-trial.mjs --airdrop --quick --home
 node scripts/freight-trial.mjs --airdrop --served --crash --wave
 node scripts/freight-trial.mjs --airdrop --real --quick --crash --wave
 ```

@@ -2,7 +2,7 @@
 
 The village at Auenhof has no mast. Bring Aurelia to a standstill over the village, leave the wheel and walk back to the freight hatch. By the time the first crate is hanging under the keel the wind may have turned.
 
-**Start a run** in the [desktop game](../../README.md#fly-aurelia) with **New Game → Seeburg → Freight office → Calm → Drop · Valley → Load at S04**. Allow about 16 minutes on the default 20× setting for a direct run. The game returns to 1× at the field.
+**Start a run** in the [desktop game](../../README.md#fly-aurelia) with **New Game → Seeburg → Freight office → Calm → Drop · Valley → Load at S04**. Allow about 16 minutes at the default 20× setting if you continue to Valdora. Flying back to Seeburg is shorter. The game returns to 1× at the field.
 
 **Just try the crane** with [02 · Parked](bookmarks/02-parked.json). Use **Load Game → Import JSON**. Press **E** to leave the wheel. Use **Tab** to free the cursor, choose **Freight hatch** from the location list and press **E** at the stand. All three cases are on board.
 
@@ -26,10 +26,13 @@ Each field accepts three cases. With the parachutes fitted they weigh 600, 480 a
 2. **Cast off.** Use **H** for the helm and **K** for port duties. After the ten-second handover, use **V** for cruise. Hold **↑** to climb, turn toward the amber bearing with **A/D**, then use **C** for wind correction. Level off near 2,050 m ASL and press **J**. [Departure instructions](../passage/delivery.md#cast-off).
 3. **Approach.** The field strip appears about 8 km out. Use **G** for the middle of the band and **C** for course. Check again at 4 km and 1.2 km. Watch the ASL figure below the large clearance reading. The clock eases down to 1×.
 4. **Park.** Press **Z** when the strip says **Match wind now**. The bow turns into the wind. The propellers stay busy. The hatch has to be in the circle and the ship in the altitude band, moving at most 1.35 m/s over the ground for three seconds. If you stopped short, use a little **W**, then **Z**. **S** lets the wind carry you back.
-5. **Leave the wheel.** When parked, press **E**. Back up to the ladder with **S** and climb with **E**. Follow the centre aisle into the cargo hold. Turn left at the starboard hatch or choose **Freight hatch** from the location list. Press **E** at the control stand.
-6. **[Lower through S04](hatch.mp4).** Drive over a numbered case. Lift with **E** and carry it to **S04**. Use **R** to turn lengthwise if needed. Press **E** to lower it through the doors. The safety catch still holds it. If the wind picks up, wait. **R** raises the case and **H** stows it and takes you back to the helm.
+5. **Leave the wheel.** When parked, press **E**. Back up to the ladder with **S** and climb with **E**. Follow the centre aisle into the cargo hold. Turn left at the starboard hatch or choose **Freight hatch** from the location list. Press **E** at the control stand. The guard rises and the [doors open](open.jpg) while the hook is still empty. The amber corners mark S04 between drops.
+6. **[Lower through S04](hatch.mp4).** Drive over a numbered case. Lift with **E** and carry it to **[S04](well.jpg)**. Use **R** to turn lengthwise if needed. The corners turn green when the load is aligned. Press **E** to lower it through the doors. The safety catch still holds it. If the wind picks up, wait. **R** raises the case and **H** stows it and takes you back to the helm.
 7. **Release.** Check the red hatch point, the projection arrow and the height strip. A heavy case can make you rise more than three metres. A fresh **E** opens the catch. Stay inside the circle and altitude band for **5.2 seconds**, until the silk fills. Speed only governs when you can start. Pressing **Space** skips the shot while the ship and risk clock keep moving.
-8. **Settle.** The chart plots the receiving mast automatically after your last case. Use **H**, **V** and **C**. Climb back to 2,050 m ASL for the pass and press **J**. Check **C** again as you leave the field wind. [Catch the line](../passage/delivery.md) to collect the fees, less operating costs.
+8. **Check the payment.** As soon as the last canopy fills, the office credits the sum of all successful cases. Losing case two on Valley pays **180 + 0 + 260 = 440 ℳ**. A final miss still pays earlier successes. Your balance stays visible on the way home.
+9. **Choose any airport** on the payment slip, or change it on the **T** chart. The blue arrow marks the return leg. Use **H** for the wheel, **V** for cruise, then **C** to steer. Climb to 2,050 m ASL and press **J**. Check **C** again as you leave the field wind. [Catch the line](../passage/delivery.md) to settle actual fuel and service costs. The [port account](mixed.jpg) shows the time of the earlier credit.
+
+[![Two successful cases, 440 ℳ credited and the shorter route home selected](payout.jpg)](return.jpg)
 
 ![The crane view below the ship warns that releasing the heavy case could lift Aurelia above 1,600 m](ceiling.jpg)
 
@@ -39,9 +42,9 @@ The dotted trail shows recent drift. The arrow estimates where S04 will be at fu
 
 **Before the catch trips**, a rejection leaves the case on the hook. Make a fresh attempt in a lull. **After it trips**, the first boundary crossing [loses just this case](gust.mp4). Returning inside cannot undo it. Once the canopy fills, the fee is safe even if the crate drifts downwind of the marker.
 
-- **Save between cases** with **P → Leave crane & save** when the doors are shut and the hook is clear. Resume on foot beside the stand. Use **P** to pause while thinking. The chart stays live.
+- **Save between cases** with **P → Leave crane & save** once the hook is clear. The crew seals S04 when you leave. Resume on foot beside the stand. Use **P** to pause while thinking. The chart stays live.
 - **Watch the descent** by leaving the idle crane with **Esc**, pressing **1** for exterior, then **4**. Press **3** to go back inside.
-- **Reposition** with **H**. Check the chart with **T**. You can plot the receiving mast early or return to the field before taking the line. The yard takes back undelivered cases for zero.
+- **Reposition** with **H**. Check the [running tally](tally.jpg) with **T**. Choose **Return early** to plot an airport with cases still aboard. You can fly back to the field until you take the line. On an early return the yard pays successful drops at the mast and takes back undelivered cases for zero.
 - **Upgrade at port.** Mk I costs 300 ℳ. Mk II costs another 900 ℳ. Try a Valley delivery, buy Mk I and earn the second upgrade with a return Post job. A regular optics order also covers Mk I on a routine run. If every delivery misses, a fresh job is still available.
 
 ## Flying with Boreas
@@ -64,6 +67,6 @@ Download the raw JSON, then use **Load Game → Import JSON**. The passage runs 
 | [06 · Ridge by hand](bookmarks/06-ridge-hand.json) | Take on the narrow circle. Mk II is fitted and switched off. |
 | [07 · Ridge with a lock](bookmarks/07-ridge-held.json) | Same ship, weather, position and fuel. Watch the first gust on the dials. |
 | [08 · One more chance](bookmarks/08-recover.json) | A gust took case two. Press **V**, then **C**. Match with **Z** near 175 m and deliver case three. |
-| [09 · Collect 440 ℳ](bookmarks/09-collect.json) | Take the line with **L** as soon as offered. Check the three invoice lines. |
+| [09 · Paid in flight](bookmarks/09-collect.json) | Check the 440 ℳ already on account. Take the line with **L** as soon as offered. Verify the fee appears once, with fuel billed separately. |
 
-After building the game, run `python3 scripts/playtest-pack.py --airmail` to make `artifacts/lounge/playtest/Aurelia-Air-Post.zip`. It includes the game, all nine saves, the mast flight card, two short films and an [offline observer sheet](watch.html). See [flight trials and tuning data](trials/README.md) for reproduction steps and limits.
+After building the game, run `python3 scripts/playtest-pack.py --airmail` to make `artifacts/lounge/playtest/Aurelia-Air-Post.zip`. It includes the game, all nine saves, the mast flight card, three short films and an [offline observer sheet](watch.html). See [flight trials and tuning data](trials/README.md) for reproduction steps and limits.

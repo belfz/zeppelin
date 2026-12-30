@@ -22,7 +22,7 @@ The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an ite
 
 Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
-For a [parachute delivery](docs/parachute/README.md), choose **Drop · Valley** at the freight office. Load three cases, bring the ship to a stop over Auenhof and walk back to S04. Each catch starts a 5.2-second window until the canopy fills. Spend the proceeds on the Boreas Gyrostat or try the next job by hand. [Nine practice saves](docs/parachute/README.md#nine-practice-files) let you start at the field or recover a partial delivery.
+For a [parachute delivery](docs/parachute/README.md), choose **Drop · Valley** at the freight office. Load three cases, bring the ship to a stop over Auenhof and walk back to S04. Taking the crane opens the guarded hatch. Each catch starts a 5.2-second window until the canopy fills. The last result pays all successful drops. Choose any airport on the slip or chart and settle operating costs there. Spend the proceeds on the Boreas Gyrostat or try the next job by hand. [Nine practice saves](docs/parachute/README.md#nine-practice-files) let you start at the field or recover a partial delivery.
 
 Press **B** for [7× binoculars](docs/passage/optics/README.md) at the wheel or anywhere on foot. Move the mouse to scan the horizon. The number in the glass is the true bearing of your sightline. Press **B** again to lower them without losing your aim.
 
@@ -131,7 +131,7 @@ In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Liste
 
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including all four bathrooms and showers and every cabin. It also checks flight, mooring, loading, fuse work, accounts and saves.
-- `node scripts/freight-trial.mjs --airdrop` flies a [complete three-case contract](docs/parachute/trials/README.md) with a walk to S04 and a save between drops.
+- `node scripts/freight-trial.mjs --airdrop` flies a [complete three-case contract](docs/parachute/trials/README.md) with a walk to S04 and a save between drops. Add `--home` to return to the departure airport.
 - `node scripts/freight-trial.mjs` takes two orders in the offline game at normal speed. Use `--served` for the production site or `--wave` for a separate missed approach. See the [run sheet](docs/passage/trials.md).
 - `npm run test:working` checks load removal, shadow changes and the round trip past the inspection desk. It saves eye-level and cutaway views in `artifacts/lounge/working/`.
 - `npm run baseline` repeats the [port lounge measurements and reference views](docs/lounge/README.md) and writes fresh results to `artifacts/lounge/`.

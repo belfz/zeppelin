@@ -37,7 +37,7 @@
       <h1>Observer’s notebook</h1>
       <p>Use a fresh sheet for one attempt. Ask permission to take anonymous notes. Leave out names. This page sends nothing. Download or print your notes before closing.</p>
       <p>For a first watch, open a fresh game at Seeburg in calm conditions. Read the goal once. Allow the captain to stop, look for help or take another job.</p>
-      <blockquote>“Take Valley supplies to Auenhof. Deliver what you can, then reach Valdora and collect your pay.”</blockquote>
+      <blockquote>“Take Valley supplies to Auenhof. Deliver what you can, check your pay and land at the airport of your choice.”</blockquote>
     </header>
     <form autocomplete="off">
     <section>
@@ -146,7 +146,9 @@
         heading + drive,
         ...rows,
         Math.round(j.timings.offHelm / 60) + ' s away from the helm',
-        active ? 'Fees pending at the mast' : j.fee + ' ℳ gross · ' + j.net + ' ℳ net',
+        active
+          ? total + (s.delivery.paidAt != null ? ' ℳ paid in flight' : ' ℳ earned so far')
+          : j.fee + ' ℳ gross · ' + j.net + ' ℳ net',
       ].join('\n')
     }
     byId('file').onchange = async (e) => {
