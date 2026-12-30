@@ -2,7 +2,7 @@
 
 These are ordinary in-game exports for revisiting one part of a crossing. They contain spoilers. For an independent [first watch](../first-watch.md), start in a fresh profile and leave these files aside.
 
-With a fresh profile open **Fly Aurelia → Saved passages → Import JSON** and choose one of the files below. The simulation starts straight away. Use **P** to pause at any time. Importing leaves both previous slots alone, but finishing or releasing an order or buying equipment updates the port checkpoint. Export your own saves first if you use the same profile.
+With a fresh profile open **Load Game → Import JSON** and choose one of the files below. The simulation starts straight away. Use **P** to pause at any time. Importing leaves both previous slots alone, but finishing or releasing an order or buying equipment updates the port checkpoint. Export your own saves first if you use the same profile.
 
 | File | Where you take over |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Boarding and freight inspection
 
-Go to **Interior → Saloon stairs** or turn inboard at the aft end of the lounge. Walk forward down the stairs and turn right on B Deck. The two landing lamps share the aisle circuit. In flight, inspect the four dogs on the closed doors.
+Go to **Sandbox Mode → Interior → Saloon stairs** or turn inboard at the aft end of the lounge. Walk forward down the stairs and turn right on B Deck. The two landing lamps share the aisle circuit. In flight, inspect the four dogs on the closed doors.
 
 Choose **Help → Ship state → Moored preview**. From the landing face the exit, descend to the timber platform, turn and walk back. The two small platforms are inspection stands at a local ground datum. The voyage sky and distant landscape stay in place. This inspection does not move the ship. Use [Fly Aurelia](../passage/delivery.md) for a working hoist and mooring approach.
 

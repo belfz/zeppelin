@@ -32,7 +32,7 @@ export function impactSheet(run, last) {
       ${
         pause
           ? button('skip', 'Skip sequence') + button('close', 'Resume', 'gold')
-          : (freight ? '' : button('viewer', 'Exit to viewer')) +
+          : (freight ? '' : button('viewer', 'Main Menu')) +
             (last ? button('last-save', 'Load last save') : '') +
             (freight
               ? button('recover', 'Recover at port', 'gold')

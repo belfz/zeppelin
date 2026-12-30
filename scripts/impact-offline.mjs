@@ -81,7 +81,11 @@ async function exercise({ id, offline = false, touch = false, reduced = false })
     if (offline) await page.context().setOffline(true)
     await page.goto(offline ? pathToFileURL('dist/Aurelia.html').href : server.resolvedUrls.local[0])
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
-    if (touch) await use('#sound')
+    if (touch) {
+      await use('[data-title=settings]')
+      await use('#audio-pref')
+      await use('#menu-back')
+    }
     await use('#sail')
     if (practice) {
       await action('start')

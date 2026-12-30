@@ -1,6 +1,6 @@
 # A freight delivery
 
-Start from **Exterior → Fly Aurelia → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Start in calm air to learn the approaches. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
+Start from **New Game → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km to the southeast. Start in calm air to learn the approaches. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
 
 For a quick reference beside the keyboard, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
 

@@ -1,6 +1,6 @@
 # Alpine express · Flying Aurelia
 
-Choose **Fly Aurelia** from Exterior. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). A [blown gyropilot fuse](maintenance.md) is optional.
+Choose **New Game** on the main menu. Select Seeburg or Valdora, calm or crosswind, then **Airborne practice**. The airborne exercise ends within 1 km of the other mast. There is no time limit. For a paid crossing, follow [the freight and approach guide](delivery.md). A [blown gyropilot fuse](maintenance.md) is optional.
 
 You can [save a voyage or recover a checkpoint](saves.md). To try just one manoeuvre, [import a sample passage](bookmarks/README.md) at the mast, on final, or in the lounge a few seconds before the warning bell.
 
@@ -48,10 +48,10 @@ With the chart open, use **C** at the wheel to set the indicated heading, **B** 
 | B | Return directly to the helm. |
 | 1 / 2 / 3 | Orbit, cutaway or first person. Switching cameras keeps you at the wheel if you were steering. |
 | T | Open the live chart. At the mast, open the freight office. |
-| Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the viewer. |
+| Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the main menu. |
 | R / M | Centre view or mute. Click the glass to look around and use Tab for the cursor without pausing. |
 
-On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and moored inspection live in the independent viewer.
+On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and moored inspection are in Sandbox Mode.
 
 ### Choose the pace
 

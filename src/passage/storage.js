@@ -22,6 +22,15 @@ export function archive(config, storage = () => localStorage, now = Date.now) {
       return 'session'
     }
   }
+  // Defer fetching the terrain used to validate saves until one exists.
+  function hasSaves() {
+    if (memory.size) return true
+    try {
+      return ['voyage', 'port'].some((slot) => storage().getItem(storageKey(slot)) !== null)
+    } catch {
+      return false
+    }
+  }
   function entries() {
     const choices = []
     let denied = false
@@ -51,5 +60,5 @@ export function archive(config, storage = () => localStorage, now = Date.now) {
   function open(raw) {
     return decode(raw, config)
   }
-  return { prepare, keep, entries, open }
+  return { prepare, keep, entries, open, hasSaves }
 }

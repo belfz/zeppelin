@@ -8,7 +8,9 @@ Run `npm ci` and `npm run build` with Node 24, then open **dist/Aurelia.html** i
 
 ## Fly Aurelia
 
-Choose **Fly Aurelia → Seeburg → Freight office → Calm** in Exterior. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
+The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an item. **Continue** resumes the most recent valid game. **Load Game** opens [both save slots and JSON import](docs/passage/saves.md). **Settings** applies to passages and Sandbox alike. Press **Esc** to go back.
+
+Choose **New Game → Seeburg → Freight office → Calm**. Try the survey optics on your first trip to Valdora. A routine crossing takes about 12 minutes. Use the proceeds to fit trim assist and try a heavier load on the return. Choose **Crosswind + fuse** for a repair at altitude.
 
 Choose **Walk outside** at either freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **T** or the route card reopens the office.
 
@@ -16,7 +18,7 @@ At the freight hatch press **E** to operate the crane, then **E** to lift. Drive
 
 The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m. [See the departure guide](docs/passage/delivery.md#cast-off).
 
-While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the viewer. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
+While steering, **1** moves the camera outside and **3** returns to the wheel. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **Esc** or **P** to pause, [fly at real speed](docs/passage/README.md#choose-the-pace), save or return to the main menu. Use **Tab** to release mouse look while you keep flying. Touch controls follow the same steps.
 
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **B** and hold **↑** to climb.
 
@@ -32,7 +34,7 @@ After building the game, `python3 scripts/playtest-pack.py --captain` packs the 
 
 ## Explore
 
-The starting viewer keeps the ship available for inspection, Lark flights and independent pirate raids. Return to the viewer for the following controls.
+Choose **Sandbox Mode** for inspection, Lark flights and independent pirate raids. Use the home button to return to the main menu. Sandbox time and position stay separate from saved passages.
 
 | View | Controls |
 | --- | --- |
@@ -69,7 +71,7 @@ Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained
 
 Every new Alpine passage starts at 04:30 UTC on 1 June 1936. The ship’s position and time set the sky. At cruise the clock advances 20 seconds for each real second and eases down to 1× near the masts. A save restores the same instant. **T** opens the chart or freight office.
 
-In the inspection viewer press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
+In Sandbox press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
 
 The inspection starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. Both modes share the same observer and astronomical calculations.
 

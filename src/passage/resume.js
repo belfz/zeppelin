@@ -43,20 +43,22 @@ export function cabinState({ world, doors, walk, view, setMode }) {
     else {
       // Check with the restored doors, stairs, cargo and panel in place.
       // An obsolete position falls back inside the pilots' cabin.
-      setMode('interior', pilots, false)
       const w = record.walk
       const clear = w.onBridge
         ? canStand(nav, w.x, w.y, true)
         : boardingStep(nav, w.level, w.x, w.y, canStand) === w.level
-      walk.bob = 0
-      if (!clear) return false
+      if (!clear) {
+        setMode('interior', pilots, false)
+        return false
+      }
       walk.x = w.x
       walk.y = w.y
       walk.yaw = w.yaw
       walk.pitch = w.pitch
       walk.onBridge = w.onBridge
       walk.level = w.level
-      if (record.camera) setMode(record.camera)
+      // Publish the saved room and view together on the first frame.
+      setMode(record.camera || 'interior', null, false)
     }
     return true
   }

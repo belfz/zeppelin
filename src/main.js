@@ -1,3 +1,4 @@
+import { titleScreen, titleFrame } from './title.js'
 import { passageControl } from './passage/controller.js'
 import { encounters } from './raid-control.js'
 import { flightDeck } from './flight.js'
@@ -14,6 +15,7 @@ import {
   RotateCcw,
   CircleHelp,
   Clock3,
+  House,
   Maximize,
   Orbit,
   Layers,
@@ -43,6 +45,7 @@ const icons = {
   RotateCcw,
   CircleHelp,
   Clock3,
+  House,
   Maximize,
   Orbit,
   Layers,
@@ -61,7 +64,7 @@ const icons = {
 const refreshIcons = () => createIcons({ icons })
 const canvas = $('#view')
 const touch = matchMedia('(pointer:coarse)').matches
-const help = $('dialog')
+const help = $('#guide')
 const list = $('#list'),
   location = $('#location'),
   joystick = $('#joystick')
@@ -167,7 +170,8 @@ async function start() {
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
-  let mode, homeDistance, passage, fieldView = false
+  let mode, homeDistance, passage, title, fieldView = false
+  let titleDirty = true
   const resolution = new RenderScale()
   const quality = $('#render-scale')
   function resetDensity() {
@@ -178,6 +182,7 @@ async function start() {
     world.textureQuality(quality.value === 'economy')
   }
   function resize() {
+    titleDirty = true
     resetDensity()
     renderer.setSize(innerWidth, innerHeight, false)
     camera.aspect = innerWidth / innerHeight
@@ -407,6 +412,8 @@ async function start() {
   })
   const encounter = encounters(world, scout, walk, camera, ambience, setMode, touch)
   passage = passageControl({
+    home: () => title?.home(),
+    play: () => title?.leave(),
     world, walk, ambience, flight, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
   })
   $('#reset').onclick = reset
@@ -429,6 +436,7 @@ async function start() {
   )
   window.addEventListener('keydown', (e) => {
     if (encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (title?.keydown(e)) return
     if (flight.active) return scout.keydown(e)
     if (passage.keydown(e)) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
@@ -466,11 +474,43 @@ async function start() {
       walk, camera, renderer, voyage, controls, passage, lighting: world.deckLighting,
       flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
-  } else setMode('exterior')
+  } else {
+    title = titleScreen({
+      passage, ambience,
+      standby() {
+        ambience.silenced = true
+        ambience.sync()
+        encounter.stop()
+        walk.go('Scout bay')
+        setMode('exterior')
+        controls.enabled = false
+        voyage.disconnect()
+      },
+      play() {
+        voyage.disconnect()
+        ambience.silenced = false
+        ambience.sync()
+        setMode('exterior')
+      },
+      redraw() { titleDirty = true },
+    })
+    $('#to-menu').hidden = false
+    $('#to-menu').onclick = () => title.home()
+    await title.home()
+  }
   document.addEventListener('visibilitychange', () => voyage.disconnect())
   let last = performance.now()
   let preparedBridge = false
   renderer.setAnimationLoop((time) => {
+    if (title?.active) {
+      last = time
+      if (titleDirty) {
+        titleFrame(world, renderer, eyes)
+        titleDirty = false
+        $('#loading').hidden = true
+      }
+      return
+    }
     const scale = resolution.sample(time - last, flight.phase === 'flying')
     if (scale) renderer.setPixelRatio(scale)
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)

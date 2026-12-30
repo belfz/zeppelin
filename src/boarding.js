@@ -215,7 +215,8 @@ export function inspectionControls(access, walk) {
       slider.disabled ||
       !walk.nav.access.moored ||
       event.repeat ||
-      document.querySelector('dialog').open ||
+      document.body.classList.contains('at-title') ||
+      document.querySelector('dialog[open]') ||
       !document.querySelector('#voyage').hidden ||
       event.ctrlKey ||
       event.metaKey ||

@@ -28,11 +28,11 @@ and gzip decompression support. The game runs offline. Keep the tab visible.
 files = {"Aurelia.html": data}
 if args.captain:
     target = output / "Aurelia-Captain.zip"
-    intro += """Choose Fly Aurelia, Seeburg, Freight office and Calm. Take the survey
+    intro += """Choose New Game, Seeburg, Freight office and Calm. Take the survey
 optics to Valdora. Open Flight card.pdf for the controls and a guide to
 the approach. Print it on both sides of A4, flipping on the short edge.
 
-To try a single moment, choose Fly Aurelia, Saved passages, Import JSON.
+To try a single moment, choose Load Game, Import JSON.
 Pick a file from Saved passages. Press P to pause when you arrive.
 
 01  Departure     Stow the stairs and cast off.

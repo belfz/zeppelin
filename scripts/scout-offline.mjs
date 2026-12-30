@@ -33,6 +33,7 @@ try {
     await page.context().setOffline(true)
     await page.goto(pathToFileURL('dist/Aurelia.html').href)
     await page.locator('#loading').waitFor({ state: 'hidden', timeout: 45000 })
+    await page.click('[data-title=sandbox]')
     const use = (locator) => (mobile ? locator.tap() : locator.click())
     const label = (word, timeout = 16000) =>
       page.locator('.flight-caption').filter({ hasText: word }).waitFor({ timeout })

@@ -47,6 +47,8 @@ export function passageControl({
   controls,
   doors,
   view,
+  home,
+  play,
 }) {
   const { access, scene, nav } = world
   const rig = bridgeRig(world.ship)
@@ -57,11 +59,6 @@ export function passageControl({
   const ui = document.createElement('section')
   ui.id = 'passage'
   ui.innerHTML = `
-    <button id="sail" aria-label="Fly Aurelia">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/>
-        <path d="M17 7 9 10 7 17 14 14z" fill="currentColor"/></svg>
-      Fly Aurelia
-    </button>
     <div id="underway" hidden>
       <button id="route-card" title="Chart (T)"><strong></strong><span></span></button>
       <button id="to-helm" title="Return to the helm (B)">Helm <kbd>B</kbd></button>
@@ -159,6 +156,13 @@ export function passageControl({
     release()
   }
   function show(next) {
+    if (!next) {
+      fold()
+      home()
+      return
+    }
+    const previousPage = page
+    const previousAction = document.activeElement?.dataset.action
     if (trip?.impact && next === 'pause' && trip.impact.done) next = 'wreck'
     if (next === 'pause' && page !== 'files' && page !== 'leaving' && page !== 'abandon')
       resumeLook = walk.active && walk.looking
@@ -190,6 +194,11 @@ export function passageControl({
     if (!book.open) {
       document.body.append(book)
       book.showModal()
+    } else if (!trip) {
+      // Replacing a dialog's contents clears browser focus. Return to the
+      // invoking control on Back and keep keyboard selection on port changes.
+      const id = previousPage === 'files' ? 'files' : previousPage === next ? previousAction : 'import'
+      book.querySelector('[data-action="' + id + '"]')?.focus()
     }
     const canvas = book.querySelector('canvas.strip')
     if (canvas)
@@ -237,7 +246,8 @@ export function passageControl({
     ambience.sync()
     if (!enabled) rope(null)
     dock.hidden = pause.hidden = !enabled
-    sail.hidden = $('#clock-toggle').hidden = enabled
+    $('#clock-toggle').hidden = enabled
+    if (import.meta.env.MODE === 'baseline') sail.hidden = enabled
     terrain.root.visible = enabled
     table.active(enabled)
     $('#berth').disabled = $('#hoist').disabled = enabled
@@ -245,6 +255,7 @@ export function passageControl({
   }
   function begin(freight = false, saved = null, practice = patch) {
     if (!relief) return
+    if (!trip) play()
     clearIncident()
     standDown()
     fold()
@@ -309,6 +320,7 @@ export function passageControl({
     access.apply(preview.moored, preview.stop, {})
     cabin.restoreFittings(preview.fittings)
     setMode('exterior')
+    home()
   }
   function clearIncident() {
     shot.clear()
@@ -404,7 +416,7 @@ export function passageControl({
     if (page === 'refusal') return
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
-    if (page === 'practice' && trip) return show('pause')
+    if (page === 'practice') return show(trip ? 'pause' : null)
     const recapture = page === 'pause' && resumeLook
     fold()
     if (recapture) walk.lookAround()
@@ -487,29 +499,36 @@ export function passageControl({
     if (action === 'calm' || action === 'crosswind') patch.weather = action
     show('practice')
   }
-  sail.onclick = async () => {
-    if (loading || flight.active || flight.raid || walk.climb) return
+  async function latestSave() {
+    if (!files.hasSaves()) return null
+    relief ??= await fetchRelief()
+    return files.latest()
+  }
+  async function enter(which, expected) {
+    if (loading || flight.active || flight.raid || walk.climb) return false
     release()
-    loading = sail.disabled = true
-    const label = sail.lastChild
-    label.textContent = 'Opening chart…'
+    loading = true
     try {
-      if (!relief) {
-        const data = await fetchRelief()
-        terrain = countryside(scene, data, renderer)
+      relief ??= await fetchRelief()
+      if (!terrain) {
+        terrain = countryside(scene, relief, renderer)
         terrain.root.visible = false
-        chart = stripChart(data)
-        table = plotter(world.ship, nav, data, chart)
-        relief = data
+        chart = stripChart(relief)
+        table = plotter(world.ship, nav, relief, chart)
       }
-      if (!flight.active && !flight.raid && !help.open) show('practice')
-      label.textContent = 'Fly Aurelia'
-    } catch (error) {
-      console.error(error)
-      label.textContent = 'Retry chart'
+      if (flight.active || flight.raid || help.open) return false
+      if (which === 'continue') return files.resume(expected)
+      if (which === 'load') files.action('files')
+      else show('practice')
+      return true
     } finally {
-      loading = sail.disabled = false
+      loading = false
     }
+  }
+  if (import.meta.env.MODE === 'baseline') {
+    // Keep the measurement harness independent of the title screen.
+    ui.prepend(sail)
+    sail.onclick = () => enter('new')
   }
   routeCard.onclick = () => show('chart')
   shortcuts.onclick = helm
@@ -629,7 +648,7 @@ export function passageControl({
   }
   function beforeFrame(time) {
     if (!trip) {
-      sail.hidden = !!(flight.active || flight.raid || walk.active)
+      if (import.meta.env.MODE === 'baseline') sail.hidden = !!(flight.active || flight.raid || walk.active)
       return
     }
     if (help.open && !trip.paused) {
@@ -794,6 +813,8 @@ export function passageControl({
     }
   }
   return {
+    enter,
+    latestSave,
     orbitFloor,
     cancelShot: cameraRun.cancel,
     target() {
