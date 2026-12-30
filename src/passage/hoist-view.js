@@ -1,6 +1,8 @@
 import { advice } from './trim-assist.js'
 import { winchDrive } from './signals.js'
 import { stowageProblem } from './logistics.js'
+import { AirCrane, fieldWork } from './drop/crane.js'
+import { craneBrief } from './drop/console.js'
 import { Handling } from './handling.js'
 import { cargoGear, hoistCamera } from './hoist-art.js'
 import { instruments, units, pct } from './hoist-desk.js'
@@ -27,7 +29,19 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
   const headline = $('[role=status] strong'),
     sub = $('[role=status] span')
   const move = touch ? 'Use the arrows' : 'Use WASD'
-  let h, lastTime, detail, tip, choice, options, advised, previous, rolling
+  let lastStage,
+    lifted,
+    toBridge,
+    ratchet,
+    h,
+    lastTime,
+    detail,
+    tip,
+    choice,
+    options,
+    advised,
+    previous,
+    rolling
 
   function directions(target) {
     const dx = target.x - h.pose.x,
@@ -76,6 +90,11 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
 
   function render(force = false, cycle = false) {
     const { run, stage, pose, bay, attached, atHatch, waiting } = h
+    if (h.airborne) {
+      const goal = craneBrief(ui, h, detail, directions(h.quay))
+      gear.indicate(h, null, goal)
+      return
+    }
     const goal = h.goal
     ui.track(h, goal)
     const rotation = planMove(cycle)
@@ -169,25 +188,56 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
     desk.classList.toggle('obstructed', !!detail || !!(attached && bay && goal.error))
   }
 
-  function close() {
+  function close(bridge = false) {
     if (!h) return
     input.clear()
+    if (h.airborne) {
+      toBridge ||= bridge
+      // Backing out during the input frame cancels a still-latched request.
+      h.pending = false
+      if (h.stage === 'watching' || h.stage === 'reeling') {
+        h.exitAfter = true
+        return
+      }
+    }
     if (h.attached) {
       if (h.cancel()) render(true)
       return
     }
+    if (h.airborne && !h.detach()) return
     drive(null)
     gear.operate(false)
     h = null
     ui.hide()
     release()
+    if (toBridge) helm()
   }
   function open(run) {
-    if (h || !run.job || run.phase !== 'berth' || !nav.access.moored || run.sealed) return
+    if (h || !run.job) return
+    const airborne = fieldWork(run)
+    if (airborne) {
+      if (
+        nav.access.moored ||
+        !nav.access.lashed ||
+        nav.access.stop !== 5 ||
+        !world.access.clearWell(walk)
+      )
+        return
+    } else if (run.phase !== 'berth' || !nav.access.moored || run.sealed) return
     release()
-    walk.go('Freight hatch')
+    if (!airborne) walk.go('Freight hatch')
     lastTime = run.realSeconds
-    h = new Handling(plan, nav.access, run, walk)
+    h = airborne ? new AirCrane(plan, nav.access, run, walk) : new Handling(plan, nav.access, run, walk)
+    if (airborne) h.controls = input.read
+    desk.classList.toggle('air-crane', !!airborne)
+    print($('.cargo-title small'), 'Freight crane')
+    print($('.weight span'), '│ Now  ◆ Projected  ·  ±100%')
+    print(button('rotate').firstChild, '↻ Turn')
+    button('operate').classList.remove('release')
+    print(button('mute'), ambience.muted ? 'Unmute' : 'Mute')
+    lastStage = h.stage
+    ratchet = 0
+    lifted = toBridge = false
     detail = ''
     advised = null
     rolling = false
@@ -211,6 +261,7 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
     if (h.run.paused) return
     detail = ''
     if (code === 'close') return close()
+    if (h.airborne && code === 'bridge') return close(true)
     if (code === 'mute') {
       ambience.toggle()
       print(button('mute'), ambience.muted ? 'Unmute' : 'Mute')
@@ -226,10 +277,14 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
       const lifting = !h.attached
       detail = h.operate()
       if (!detail) {
-        if (lifting) gear.start(h)
+        if (lifting) {
+          gear.start(h)
+          lifted = true
+        }
         audio.sound('lock', 0.68)
       } else audio.sound('ratchet', 0.52)
     } else if (code === 'rotate') h.rotate()
+    if (h.airborne && h.stage === 'staged') detail = ''
     render(true, code === 'suggest')
   }
   function advance() {
@@ -237,11 +292,18 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
     const dt = h.run.realSeconds - lastTime
     lastTime = h.run.realSeconds
     if (dt <= 0) return
-    const [dx, dy] = input.read(dt)
-    if (dx || dy) detail = ''
-    const before = h.stage,
-      tick = Math.floor(h.time * 4)
-    h.advance(dt, dx, dy)
+    const before = h.airborne ? lastStage : h.stage
+    const tick = h.airborne ? ratchet : Math.floor(h.time * 4)
+    if (!h.airborne) {
+      const [dx, dy] = input.read(dt)
+      if (dx || dy) detail = ''
+      h.advance(dt, dx, dy)
+    } else {
+      if (h.pose.travel > 0) detail = ''
+      lastStage = h.stage
+      ratchet = Math.floor(h.time * 4)
+      if (h.exitAfter && h.stage === 'idle') return close()
+    }
     const p = h.pose
     drive(p.travel > 0.01 ? p : null)
     if (!h.moving && p.travel > 0.38) rolling = true
@@ -249,8 +311,9 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
       rolling = false
       audio.sound('lock', 0.32)
     }
-    if (before !== h.stage) {
-      if (!h.attached) {
+    if (before !== h.stage || (lifted && !h.attached)) {
+      if (!h.attached && lifted) {
+        lifted = false
         gear.sync(h.run.freight)
         advised = null
         if (h.stage === 'cancelled') return close()
@@ -262,11 +325,26 @@ export function cargoStation({ world, walk, ambience, audio, touch, helm, releas
     view.follow(h, dt)
     render()
   }
+  function interrupt() {
+    if (!h?.airborne) return
+    input.clear()
+    drive(null)
+    world.access.freightDoor(0)
+    gear.operate(false)
+    delete h.run.airCrane
+    h = null
+    ui.pause(false)
+    ui.hide()
+  }
   return {
     gear,
+    interrupt,
     open,
     advance,
     camera: view.camera,
+    get below() {
+      return !!h && view.below
+    },
     keydown(e) {
       if (!h) return false
       input.keydown(e)

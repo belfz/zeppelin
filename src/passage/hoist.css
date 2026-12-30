@@ -498,3 +498,15 @@
     display: none;
   }
 }
+#loading-desk .crane-use button.release:not(:disabled) {
+  color: #fff3de;
+  border-color: #ffc489;
+  background: linear-gradient(160deg, #b44e25, #87341d);
+}
+#loading-desk.air-crane [data-pad].stored b {
+  color: #ffe1a3;
+  font-size: 13px;
+}
+#loading-desk.air-crane [data-pad].stored.active b {
+  color: #142a33;
+}

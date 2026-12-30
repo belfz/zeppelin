@@ -101,7 +101,42 @@ export function boarding(ship, nav, lighting) {
   const skid = [x - 0.81, x + 0.81, y - 0.79, y + 0.79]
   const occupied = ([a, b, c, d], p) =>
     !p.level && within(p.x, a - 0.28, b + 0.28) && within(p.y, c - 0.28, d + 0.28)
+  let dispensing = false
+  function barriers(open) {
+    nav.walls = fixed.concat(
+      open ? [guard] : [],
+      express ? (open || dispensing ? [[124.61, 124.87, 3.55, 3.85]] : []) : [skid],
+    )
+  }
+  // The receiving well has its own storm shutter. Slide the two steel
+  // covers down and into their pockets, then draw the outer linen inboard.
+  // Leave the passenger aperture and every mooring interlock untouched.
+  let stroke = 0
+  const leaves = ['S04 cover 1', 'S04 cover 2', 'freight linen panel'].map((key) => {
+    const node = nodes.get(key)
+    return { node, home: node.position.clone() }
+  })
+  function freightDoor(amount) {
+    if (stroke === amount || plan.moored) return
+    const rail = nodes.get('S04 safety rail')
+    if (amount > 0 && !rail.parent) ship.add(rail)
+    if (!amount) rail.removeFromParent()
+    if (!stroke !== !amount) barriers(amount > 0)
+    stroke = amount
+    const lower = Math.min(1, amount * 4)
+    for (const [i, { node, home }] of leaves.entries()) {
+      node.position.copy(home)
+      if (i < 2) {
+        node.position.y -= 0.406 * lower
+        node.position.x += (i === 0 ? -1 : 1) * 1.13 * Math.max(0, (amount - 0.25) / 0.75)
+      } else {
+        node.position.y += 0.31 * lower
+        node.position.x += 2.16 * Math.max(0, (amount - 0.25) / 0.75)
+      }
+    }
+  }
   function apply(moored, stop, player) {
+    if (stroke) return false
     if (!Number.isInteger(stop) || stop < 0 || stop > 5 || (!moored && stop !== 5)) return false
     if (
       !moored &&
@@ -113,10 +148,7 @@ export function boarding(ship, nav, lighting) {
     if (moored && !plan.moored && occupied(guard, player)) return false
     const pose = rigPosition(plan, stop)
     Object.assign(plan, { moored, stop, lashed: pose.secured, field: moored && express })
-    nav.walls = fixed.concat(
-      moored ? [guard] : [],
-      express ? (moored ? [[124.61, 124.87, 3.55, 3.85]] : []) : [skid],
-    )
+    barriers(moored)
     for (const [id, root] of nodes) {
       const state = root.userData.berthState
       let visible = state === 'fixed' || state === (moored ? 'moored' : 'flight')
@@ -171,6 +203,14 @@ export function boarding(ship, nav, lighting) {
   return {
     apply,
     tackle,
+    freightDoor,
+    clearWell(player) {
+      return !occupied(guard, player)
+    },
+    delivery(active) {
+      dispensing = active
+      barriers(plan.moored || stroke > 0)
+    },
     express(active) {
       express = active
     },

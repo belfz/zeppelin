@@ -1,0 +1,93 @@
+import { print } from '../readings.js'
+import { units } from '../hoist-desk.js'
+import { riskSeconds, latestDrop, earned, age, feeFor, remaining } from './release.js'
+import { infringement } from './station.js'
+
+export function craneBrief(ui, h, detail, keys) {
+  const { desk, $, button } = ui
+  const { run: r, pose, stage, attached, moving, bay } = h
+  const item = h.item || h.pickup
+  const choice = item && r.job.manifest.indexOf(item.id) + 1
+  const last = latestDrop(r)
+  const staged = stage === 'staged'
+  const result = last?.drop.failure
+  const count = remaining(r).length
+  const goal = h.goal
+  ui.track(h, goal)
+  ui.place(h, null, null, goal)
+  print($('.cargo-title small'), 'S04 · ' + count + ' aboard')
+  print($('.cargo-title strong'), item ? 'Case ' + choice + ' · ' + units(item.mass) : r.job.title)
+  print(
+    $('.cargo-title span'),
+    item ? item.id + ' · ' + feeFor(r.job, item.id) + ' ℳ' : earned(r) + ' ℳ earned',
+  )
+  print(
+    $('.weight span'),
+    item && (h.atHatch || !attached) ? '│ Now  ◆ After release' : '│ Now  ◆ Projected',
+  )
+  button('suggest').hidden = true
+  button('close').disabled = h.leaving || h.pending
+  print(button('close').firstChild, attached ? 'Return & exit' : 'Leave')
+  button('bridge').hidden = attached || moving
+  button('rotate').hidden = stage !== 'raised' && !staged
+  button('rotate').disabled = !!h.turning || h.pending
+  print(button('rotate').firstChild, staged ? '↑ Raise' : '↻ Turn')
+  const operate = button('operate')
+  operate.hidden = moving || !count
+  operate.disabled = h.pending || h.turning > 0 || !item || !!goal.error
+  operate.classList.toggle('release', staged)
+  print(operate.firstChild, staged ? 'Release' : attached ? (h.atHatch ? 'Stage' : 'Lower') : 'Lift')
+  let title, hint
+  if (h.leaving) {
+    title = pose.label || 'Securing S04'
+    hint = 'Returning the case and closing the doors.'
+  } else if (last?.location === 'falling') {
+    title =
+      'Case ' +
+      last.id.split('-').at(-1) +
+      ' · ' +
+      (riskSeconds - age(r, last)).toFixed(1) +
+      ' s to clear'
+    hint = result ? 'Lost · ' + infringement(result) : 'Opening canopy · Both limits still count'
+  } else if (moving) {
+    title = pose.label || 'Waiting for clearance'
+    hint =
+      stage === 'staging'
+        ? 'The safety catch stays locked until you press E again.'
+        : 'S04 · ' + r.station.status
+  } else if (staged) {
+    title = goal.error || 'Press E to release case ' + choice
+    hint = goal.error
+      ? 'Wait for station or R to raise the case.'
+      : 'Hold both limits for ' + riskSeconds + ' s · R to raise'
+  } else if (attached) {
+    title = h.atHatch
+      ? goal.error || 'E · Lower through S04'
+      : 'Carry to S04' + (keys ? ' · ' + keys : '')
+    hint = h.atHatch
+      ? 'Release requires a separate press.'
+      : bay && !goal.error
+        ? 'E to stow in ' + bay + ' instead.'
+        : 'WASD to move · R to turn lengthwise'
+  } else {
+    title = item
+      ? 'E · Lift case ' + choice + ' from ' + bay
+      : count
+        ? 'WASD · Move to a marked case'
+        : 'Manifest finished · H to take the helm'
+    hint = 'S04 · ' + r.station.status
+    if (last && (age(r, last) < riskSeconds + 7 || !count)) {
+      hint =
+        last.id +
+        ' · ' +
+        (result ? 'Lost · ' + infringement(result) : 'Delivered · +' + feeFor(r.job, last.id) + ' ℳ') +
+        ' · ' +
+        earned(r) +
+        ' ℳ total'
+    }
+  }
+  print($('[role=status] strong'), title)
+  print($('[role=status] span'), detail || hint)
+  desk.classList.toggle('obstructed', !!detail || (staged && !!goal.error))
+  return goal
+}

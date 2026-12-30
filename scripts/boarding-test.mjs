@@ -119,6 +119,37 @@ export function verifyAccess(data, gltf) {
   assert.ok(canStand(nav, 126, 4.55))
   assert.ok(!access.apply(true, 5, { x: 126, y: 4.55 }))
   assert.equal(!!plan.field, false)
+  // Open the hold alone, with the landing still sealed. Test the
+  // animated GLB anchors and the same collision list used when walking.
+  access.express(true)
+  access.delivery(true)
+  const cover = parts.get('S04 cover 1')
+  const linen = parts.get('freight linen panel')
+  const home = cover.position.clone(),
+    skin = linen.position.clone()
+  assert.ok(!access.clearWell({ x: 126, y: 4.55 }))
+  assert.ok(access.clearWell({ x: 123.9, y: 2.6 }))
+  for (const fraction of [0.1, 0.5, 1, 0.25]) {
+    access.freightDoor(fraction)
+    assert.ok(!canStand(nav, 126, 4.55))
+    assert.ok(canStand(nav, 126, 0))
+    assert.ok(parts.get('Nested stairs').parent)
+    assert.ok(parts.get('Boarding storm doors').parent)
+    assert.ok(parts.get('S04 safety rail').parent)
+    assert.ok(!plan.moored && !access.apply(true, 5, p))
+    if (fraction === 1) {
+      assert.ok(cover.position.x < home.x - 1)
+      assert.ok(parts.get('S04 cover 2').position.x > 1)
+      assert.ok(linen.position.x > skin.x + 2)
+    }
+  }
+  access.freightDoor(0)
+  assert.ok(!parts.get('S04 safety rail').parent)
+  assert.ok(cover.position.equals(home) && linen.position.equals(skin))
+  assert.ok(canStand(nav, 126, 4.55))
+  access.delivery(false)
+  access.express(false)
+  assert.ok(access.apply(false, 5, p))
   assert.equal(boardingStep(nav, 'apron', 93, -20, canStand), false)
   console.log(
     'Walked A Deck to the stage and back. Verified landing, hoist clearance, hatch interlocks and hold bypass.',

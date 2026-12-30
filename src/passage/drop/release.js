@@ -103,6 +103,7 @@ function separate(r, h) {
   // Releasing load increases excess lift until the crew re-trims. This is
   // a transient climb demand, not an instantaneous altitude adjustment.
   r.delivery.heave += item.mass * 0.0046
+  h.separated?.(item)
 }
 
 export function advanceRelease(r) {
