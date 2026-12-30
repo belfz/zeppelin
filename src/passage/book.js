@@ -173,6 +173,7 @@ export function terrainWarning(trip, touch = false) {
 }
 
 export function paceDetail(trip) {
+  if (trip.raid) return '1× during the raid · ' + trip.compression + '× maximum afterwards'
   if (trip.compression === 1) return 'Real time throughout'
   if (trip.rate < trip.compression) return paceReading(trip)
   return 'Cruise up to ' + trip.compression + '×'

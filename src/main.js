@@ -438,7 +438,7 @@ async function start() {
   passage = passageControl({
     home: () => title?.home(),
     play: () => title?.leave(),
-    world, walk, ambience, flight, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
+    world, walk, ambience, flight, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
@@ -596,11 +596,12 @@ async function start() {
       if (mode === 'cutaway') updatePins()
     }
     // Project the mast marker through the same optics as the terrain.
-    if (firstPerson()) glasses.update(dt, sky)
+    if (firstPerson() && !passage.defence.raised) glasses.update(dt, sky)
     else glasses.clear()
     const frameCamera = passage.target() ?? camera
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)
+    passage.defence.update(frameCamera, dt)
     const outside = flight.raid?.state === 'burning' || (flight.active && flight.lift > 0.32)
     // Keep the walk camera (including its near plane) while the field
     // uses the complete exterior hull, sky reflections and exposure.
@@ -630,6 +631,7 @@ async function start() {
     resetExposure = false
     renderer.render(world.scene, frameCamera)
     passage.renderSight(glasses.active)
+    passage.defence.render(sky)
     if (import.meta.env.MODE === 'baseline') window.lounge.endRender?.(sky)
     if (import.meta.env.MODE === 'baseline' && !$('#loading').hidden) {
       performance.mark('first-interior-render')

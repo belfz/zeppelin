@@ -1,3 +1,5 @@
+import { pirateWatch } from '../defence/patrol.js'
+import { BridgeRaid, shipFire } from '../defence/raid.js'
 import { appointment, checkLoad, mend } from './breakage.js'
 import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
 import { payDrops } from './drop/tally.js'
@@ -56,6 +58,8 @@ export class FreightRun extends Crossing {
     this.receipts = []
     this.upgrades = { trim: null }
     this.job = null
+    this.pirateDue = null
+    this.raid = null
     this.breakage = null
     this.delivery = null
     this.freight = []
@@ -113,11 +117,23 @@ export class FreightRun extends Crossing {
   }
 
   effectiveRate() {
-    if (this.compression === 1 || this.airCrane) return 1
+    if (this.compression === 1 || this.airCrane || this.raid) return 1
     if (this.phase === 'circuit') return Math.min(this.compression, circuitRate(this.ship, this.loop))
     if (this.phase === 'cruise')
       return Math.min(this.compression, voyageRate(this.ship), siteRate(this.ship, this.job?.site))
     return 1
+  }
+
+  beginRaid(nav, setup) {
+    this.raid = new BridgeRaid(nav, setup, this.ship.airspeed)
+    this.pirateDue = null
+    this.rate = this.effectiveRate()
+    this.clock.disconnect()
+  }
+
+  endRaid() {
+    this.raid = null
+    if (!this.impact) this.rate = this.effectiveRate()
   }
 
   book(key, plan, destination) {
@@ -139,6 +155,7 @@ export class FreightRun extends Crossing {
     this.passes = 0
     this.job.departed = this.clock.utcMs
     this.breakage = appointment(this)
+    this.pirateDue = pirateWatch(this)
     return ''
   }
 
@@ -147,6 +164,7 @@ export class FreightRun extends Crossing {
       return this.phase === 'berth' ? 'Undock first.' : 'The winches have control.'
     if (!this.helm) return 'Take the helm in the pilots’ cabin.'
     const a = this.ship
+    if (this.raid && ['line', 'wave'].includes(action)) return 'Drive off the pirates first.'
     if (action === 'boreas') return switchBoreas(this)
     if (
       this.delivery?.lock &&
@@ -189,7 +207,7 @@ export class FreightRun extends Crossing {
 
   navigate(dt, voyage, input) {
     const a = this.ship
-    watch(this)
+    if (!this.raid) watch(this)
     const pitch = a.pitch
     this.airCrane?.tick?.(dt)
     const load = unloadResponse(this, response(this.trim), voyage)
@@ -251,8 +269,17 @@ export class FreightRun extends Crossing {
     if (this.impact) return
     if (underway) consume(this, voyage)
     if (this.phase !== 'cruise') disengage(this)
+    if (this.raid && this.phase === 'cruise') {
+      this.raid.step(a.airspeed)
+      if (this.raid.state === 'burning') {
+        this.impact = shipFire(this.raid, this)
+        this.helm = false
+        this.transition('impact')
+        disengage(this)
+      }
+    }
     this.rate = this.effectiveRate()
-    if (this.breakage) {
+    if (this.breakage && !this.raid) {
       checkLoad(this)
       mend(this, input?.repair)
     }

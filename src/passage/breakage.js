@@ -37,6 +37,7 @@ const stowedCase = (f) => f.location === 'secured' && f.bay && wooden(f)
 // The same single repair stays with the order until unloading.
 export function breakReason(r) {
   if (r?.kind !== 'freight' || r.job?.departed == null) return 'Undock first'
+  if (r.raid) return 'Raid in progress'
   if (r.breakage?.stage === 'patched') return 'Already repaired'
   if (split(r)) return 'Repair in progress'
   if (r.phase !== 'cruise' || r.impact) return 'Wait for cruise'

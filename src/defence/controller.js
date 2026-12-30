@@ -1,0 +1,292 @@
+import { MathUtils, Quaternion, Vector3 } from 'three'
+import { decode, encode } from '../passage/snapshot.js'
+import { print } from '../passage/readings.js'
+import { formation, inboundRaid, pirateReason } from './patrol.js'
+import { cycle } from './raid.js'
+import { aperture, atWindow, eye, normalYaw, sideName, stance, station } from './window.js'
+import { sashes } from './sashes.js'
+import { tacticalPlot } from './plot.js'
+import { rifleView } from './rifle-view.js'
+import './defence.css'
+
+const $ = (selector) => document.querySelector(selector)
+const turn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle))
+
+export function defence({ world, walk, camera, renderer, glasses, encounter, run, cabin, release, begin }) {
+  const { nav } = world
+  const root = document.createElement('section')
+  root.id = 'defence'
+  root.hidden = true
+  root.innerHTML = `
+    <div id="lookout"><strong></strong><span></span></div>
+    <div id="rifle" hidden>
+      <div id="bead"></div><div id="contact" role="meter" aria-label="Pirate health"><i></i></div>
+      <div id="strike" hidden></div>
+      <div class="rifle-keys"><span></span><button><kbd>E</kbd> Lower rifle</button></div>
+    </div>`
+  document.body.append(root)
+  const call = $('#lookout strong'),
+    hint = $('#lookout span')
+  const sight = $('#rifle'),
+    bead = $('#bead'),
+    strike = $('#strike')
+  const contact = $('#contact'),
+    bars = $('#contact i')
+  const trigger = $('#test-pirates'),
+    size = $('#patrol-size')
+  const openSash = sashes(world.ship)
+  const plot = tacticalPlot($('#integrity'), nav.hull)
+  const gun = rifleView(renderer, world.scene)
+  const ray = new Vector3(),
+    point = new Vector3(),
+    facing = new Quaternion()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let post,
+    retry,
+    lastHit = -Infinity,
+    slide = 0,
+    opening = 0
+
+  function reason() {
+    return pirateReason(run()) || (walk.air || walk.climb ? 'Finish moving first' : '')
+  }
+  function guide() {
+    const why = reason()
+    trigger.disabled = size.disabled = !!why
+    print($('#pirate-hint'), why || 'Test event')
+  }
+  function start(setup) {
+    const r = run()
+    if (reason()) return
+    // A one-use retry point in memory, separate from both player slots.
+    // Restore the ship, cargo and clock rather than paying or moving twice.
+    retry = { raw: encode(r, cabin.read(r)), setup }
+    r.beginRaid(nav, setup)
+    root.hidden = false
+    document.body.classList.add('under-attack')
+    gun.prepare()
+  }
+  trigger.onclick = () => {
+    if (!$('#guide').open || reason()) return
+    $('#guide').close()
+    start({ count: Number(size.value), seed: 189, side: 1 })
+  }
+  function consider() {
+    const r = run()
+    if (!inboundRaid(r) || reason()) return
+    release()
+    start(formation(r))
+  }
+  function restart() {
+    const { raw, setup } = retry
+    const saved = decode(raw, { nav, plan: world.freightArt.plan, terrain: run().terrain })
+    begin(true, saved)
+    start(setup)
+  }
+  function lower(immediate = false) {
+    if (post) {
+      walk.lookScale = 1
+      walk.clearInput()
+      document.body.classList.remove('rifle-up')
+      sight.hidden = true
+      post = null
+    }
+    if (immediate || reduced.matches) slide = 0
+  }
+  $('.rifle-keys button').onclick = () => lower()
+  function clear() {
+    const r = run()
+    if (!retry) return
+    lower(true)
+    retry = null
+    lastHit = -Infinity
+    opening = 0
+    openSash(0)
+    document.body.classList.remove('under-attack')
+    root.hidden = true
+    encounter.clearEffects()
+    r.endRaid()
+  }
+  function windowSide() {
+    const r = run()
+    if (r?.raid?.state !== 'attack' || r.helm || r.paused || r.phase !== 'cruise') return 0
+    return atWindow(walk)
+  }
+  function prompt() {
+    const side = windowSide()
+    if (side) return post ? 'Lower rifle' : 'Raise rifle · ' + sideName(side)
+  }
+  function raise() {
+    const side = windowSide()
+    if (!side) return
+    glasses.clear()
+    walk.clearInput()
+    walk.land()
+    post = {
+      side,
+      time: 0,
+      origin: camera.position.clone(),
+      rotation: camera.quaternion.clone(),
+      eye: eye(nav, side),
+      yaw: normalYaw(side),
+    }
+    walk.x = station
+    walk.y = -side * stance
+    walk.yaw = post.yaw
+    walk.pitch = 0.079
+    walk.lookScale = 0.53
+    if (!walk.looking) walk.lookAround()
+    document.body.classList.add('rifle-up')
+    run().raid.event('raise')
+  }
+  function keydown(event) {
+    if (!post) return false
+    if (event.code === 'KeyE') {
+      if (!event.repeat) lower()
+      return true
+    }
+    if (['KeyB', 'Space'].includes(event.code)) {
+      event.preventDefault()
+      return true
+    }
+    if (!event.repeat && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) lower()
+    return false
+  }
+  function ready() {
+    return (
+      post &&
+      slide === 1 &&
+      opening === 1 &&
+      camera.position.distanceToSquared(post.eye) < 0.0001 &&
+      windowSide() === post.side &&
+      walk.looking &&
+      !walk.lockOnEscapeUp &&
+      !document.hidden &&
+      !$('#guide').open &&
+      $('#list').hidden &&
+      !$('dialog[open]')
+    )
+  }
+  // Fire once on a fresh primary press. A click to recapture the cursor,
+  // a held button, an orbit drag or a click on the HUD never fires.
+  $('#view').addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary || !ready()) return
+    const raid = run().raid
+    if (raid.shoot(post.side, camera.position, camera.getWorldDirection(ray))) event.preventDefault()
+  })
+
+  function instructions(r) {
+    const won = r.raid.state === 'won'
+    call.parentNode.hidden = !won && (!!post || (walk.active && walk.onBridge && !!windowSide()))
+    print(call, won ? 'All clear · Aurelia ' + Math.ceil(r.raid.health) + '%' : 'Pirate attack')
+    print(
+      hint,
+      won
+        ? r.helm
+          ? 'Raid repelled'
+          : 'H · Return to helm'
+        : r.helm
+          ? 'E · Leave the helm to defend Aurelia'
+          : walk.active && walk.onBridge
+            ? 'Step to either side window'
+            : 'H · Return to the pilots’ cabin',
+    )
+  }
+
+  function aim(raid, dt) {
+    const { side, yaw } = post
+    post.time += dt
+    slide = reduced.matches ? 1 : MathUtils.smoothstep(post.time, 0, 0.43)
+    walk.yaw = yaw + MathUtils.clamp(turn(walk.yaw - yaw), -0.85, 0.85)
+    walk.pitch = MathUtils.clamp(walk.pitch, -0.87, 0.42)
+    camera.position.lerpVectors(post.origin, post.eye, slide)
+    camera.rotation.set(walk.pitch, -walk.yaw, 0, 'YXZ')
+    facing.copy(camera.quaternion)
+    camera.quaternion.slerpQuaternions(post.rotation, facing, slide)
+    camera.updateMatrixWorld()
+
+    const shot = raid.sight(side, camera.position, camera.getWorldDirection(ray))
+    const wait = raid.next - raid.elapsed
+    sight.hidden = slide < 1
+    bead.className = !shot ? 'blocked' : wait > 0 ? 'cycling' : shot.target ? 'on-target' : ''
+    strike.hidden = raid.elapsed - lastHit > 0.18
+    bead.hidden = raid.state === 'won'
+    print(
+      $('.rifle-keys span'),
+      !walk.looking
+        ? 'Click to aim'
+        : wait > 0
+          ? 'Cycling'
+          : raid.state === 'won'
+            ? 'All clear'
+            : !shot
+              ? 'Frame in the way'
+              : 'Click to fire',
+    )
+    const p = raid.planes.find((p) => p.hp && Math.sign(p.position.z) === side)
+    contact.hidden = true
+    if (!p) return
+    point.subVectors(p.position, camera.position)
+    if (point.length() > 105 || !aperture(side, camera.position, point.normalize())) return
+    point.copy(p.position).project(camera)
+    if (point.z > 1 || Math.abs(point.x) > 0.97 || Math.abs(point.y) > 0.94) return
+    contact.hidden = false
+    contact.style.left = (point.x + 1) * 50 + '%'
+    contact.style.top = (1 - point.y) * 50 + '%'
+    contact.setAttribute('aria-valuenow', Math.round((100 * p.hp) / p.maxHp))
+    bars.style.setProperty('--remaining', p.hp / p.maxHp)
+  }
+
+  function update(lens, dt) {
+    const r = run()
+    if (!r?.raid) return
+    const raid = r.raid
+    const attack = raid.state === 'attack'
+    if (
+      (!attack && raid.ending >= 4 && raid.state === 'won') ||
+      (r.phase !== 'cruise' && r.impact?.kind !== 'pirates')
+    )
+      return clear()
+    if (r.paused || document.hidden) dt = 0
+    // Keep both windows open while crossing the cabin. Finish the last
+    // bolt cycle before the rifle comes down and the crew shut the sashes.
+    opening = Math.min(1, raid.elapsed / 1.14) * (1 - MathUtils.clamp((raid.ending - 1.25) / 1.2, 0, 1))
+    if (reduced.matches) opening = raid.ending < 1.25 ? 1 : 0
+    openSash(opening)
+    if (
+      (post || slide) &&
+      (!walk.active || !walk.onBridge || r.helm || lens !== camera || raid.state === 'burning')
+    )
+      lower(true)
+    if (post && !attack && raid.ending >= cycle) lower()
+    if (!attack && raid.state === 'burning') root.hidden = true
+    for (const e of raid.events) {
+      if (e.type === 'hit' || e.type === 'kill') lastHit = raid.elapsed
+    }
+    if (!root.hidden) instructions(r)
+    if (post) aim(raid, dt)
+    else if (slide) slide = Math.max(0, slide - dt / 0.24)
+    if (attack) plot(r, walk, post)
+    encounter.present(raid, lens, dt)
+  }
+  function render(sky) {
+    const raid = run()?.raid
+    if (raid && slide) gun.draw(camera, sky, slide, raid.elapsed, raid.elapsed - raid.firedAt, cycle)
+  }
+  return {
+    guide,
+    consider,
+    restart,
+    prepare: gun.prepare,
+    update,
+    render,
+    clear,
+    lower,
+    keydown,
+    prompt,
+    raise,
+    get raised() {
+      return !!post
+    },
+  }
+}

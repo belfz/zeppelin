@@ -1,0 +1,55 @@
+import { sample } from '../seed.js'
+import { split } from '../passage/breakage.js'
+import { chartEdge } from '../passage/airway.js'
+import { passages } from '../passage/gyropilot.js'
+import { portRange } from '../passage/mooring.js'
+import { rangeTo, stationLimits } from '../passage/drop/station.js'
+
+// The office advertises risk, never the outcome. Separate random streams
+// keep the contract independent of the fuse, cargo mishap and night sky.
+export const risk = { optics: 0.1, valley: 0.1, machinery: 0.55, alpine: 0.25, ridge: 0.65 }
+
+export function pirateWatch({ skySeed, serial, job, scenario }) {
+  if (!passages[scenario]?.incidents || sample(skySeed, serial, 10) >= risk[job.key]) return null
+  const spread = sample(skySeed, serial, 11)
+  const minutes = job.site ? 9 + 12 * spread : 22 + 39 * spread
+  return job.departed + Math.round(60000 * minutes)
+}
+
+export function formation({ skySeed, serial, job }) {
+  const seed = Math.floor(sample(skySeed, serial, 12) * 0x100000000)
+  const pair = sample(skySeed, serial, 13) < (risk[job.key] > 0.5 ? 0.52 : 0.18)
+  return { seed, count: pair ? 2 : 1, side: seed & 1 ? 1 : -1 }
+}
+
+export function pirateReason(r) {
+  if (r?.kind !== 'freight' || r.job?.departed == null) return 'Undock first'
+  if (r.raid) return 'Raid in progress'
+  if (r.phase !== 'cruise' || r.impact) return 'Wait for cruise'
+  if (r.airCrane || r.freight.some((c) => ['hook', 'falling'].includes(c.location)))
+    return 'Finish the lift first'
+  if (split(r)) return 'Repair the crate first'
+  if (!r.ship.gyro) return 'Restore the gyropilot first'
+  return ''
+}
+
+// Once due, wait for a clear stretch of the current leg. The test button
+// can bypass the distance and flight envelope, never a competing incident.
+export function inboundRaid(r) {
+  if (r.pirateDue == null || r.clock.utcMs < r.pirateDue || r.paused || pirateReason(r)) return false
+  const a = r.ship
+  if (
+    r.warning ||
+    r.assisting ||
+    a.airspeed < 8 ||
+    Math.abs(a.turn) > 2.5 ||
+    portRange(a) < 16000 ||
+    chartEdge(a) < 10000 ||
+    r.heightAGL < 160 ||
+    (r.job.site && rangeTo(a, r.job.site) < stationLimits.approach + 6000)
+  )
+    return false
+  const fix = r.fix
+  if (fix.regional && ((fix.next && fix.legRange < 16000) || Math.abs(fix.turn) > 10)) return false
+  return !!r.dropTarget || fix.range > 40000
+}

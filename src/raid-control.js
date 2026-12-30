@@ -64,6 +64,48 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     call.textContent = message
     until = f.raid.elapsed + seconds
   }
+  function integrity(r) {
+    const attack = r.state === 'attack'
+    bar.hidden = !attack
+    if (attack) {
+      const hp = Math.max(1, Math.round(r.health))
+      if (
+        meter.value !== hp ||
+        bar.dataset.count !== String(r.remaining) ||
+        bar.dataset.warning !== String(r.warning)
+      ) {
+        meter.value = hp
+        bar.dataset.count = r.remaining
+        bar.dataset.warning = r.warning
+        bar.querySelector('span').textContent = hp + '%'
+        bar.querySelector('b').textContent = r.remaining + (r.remaining === 1 ? ' pirate' : ' pirates')
+        bar.querySelector('small').textContent = ['Raid', 'Damage', 'Critical'][r.warning]
+      }
+    }
+  }
+  // The campaign owns its clock, weapon and recovery. Share the sandbox
+  // meshes, particles, crew, blackout and health meter without mounting a
+  // second HUD or switching the Lark into flight.
+  function present(r, lens, dt) {
+    view ??= raidView(world.scene)
+    root.hidden = false
+    guns.hidden = result.hidden = call.hidden = true
+    integrity(r)
+    circuits.blackout(r.state === 'attack')
+    emergency.update(r.state === 'attack' ? r.elapsed : null)
+    world.deckLighting.burnAge.value = r.state === 'burning' ? r.ending : -1
+    sound.update(r, lens, f, walk, dt)
+    view.draw(r, lens, dt)
+    r.events.length = 0
+  }
+  function clearEffects() {
+    root.hidden = result.hidden = true
+    sound.stop()
+    world.deckLighting.burnAge.value = -1
+    view?.reset()
+    emergency.update(null)
+    circuits.blackout(false)
+  }
   function start(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     if (!controller.available) return false
     menu.close()
@@ -94,16 +136,11 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
   function stop() {
     if (!f.raid) return
     release()
-    root.hidden = result.hidden = true
+    clearEffects()
     document.body.classList.remove('raid-loss')
-    sound.stop()
     ambience.combat = false
     ambience.sync()
-    world.deckLighting.burnAge.value = -1
-    view.reset()
     f.raid = null
-    emergency.update(null)
-    circuits.blackout(false)
     $('#berth').disabled = false
   }
   function leave(retry) {
@@ -207,22 +244,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
       }
     }
     if (r.state === 'won' && r.ending >= 3) return stop()
-    bar.hidden = !attack
-    if (attack) {
-      const hp = Math.max(1, Math.round(r.health))
-      if (
-        meter.value !== hp ||
-        bar.dataset.count !== String(r.remaining) ||
-        bar.dataset.warning !== String(r.warning)
-      ) {
-        meter.value = hp
-        bar.dataset.count = r.remaining
-        bar.dataset.warning = r.warning
-        bar.querySelector('span').textContent = hp + '%'
-        bar.querySelector('b').textContent = r.remaining + (r.remaining === 1 ? ' pirate' : ' pirates')
-        bar.querySelector('small').textContent = ['Raid', 'Damage', 'Critical'][r.warning]
-      }
-    }
+    integrity(r)
     guns.hidden = !attack || f.phase !== 'flying' || r.paused
     if (!guns.hidden) aim(r)
     call.hidden = controller.lost || r.elapsed > until || r.paused
@@ -233,6 +255,8 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
   const controller = {
     start,
     stop,
+    present,
+    clearEffects,
     update,
     get tracking() {
       return tracking
@@ -242,7 +266,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     },
     get available() {
       return (
-        !f.raid && !world.nav.access.moored && !f.course && !f.guide && (!f.active || f.phase === 'flying')
+        !ambience.passage && !f.raid && !world.nav.access.moored && !f.course && !f.guide && (!f.active || f.phase === 'flying')
       )
     },
   }

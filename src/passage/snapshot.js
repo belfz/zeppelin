@@ -1,3 +1,4 @@
+import { pirateWatch } from '../defence/patrol.js'
 import { aisleFace, appointment, chosenCase, split, wooden, workTicks } from './breakage.js'
 import { fitted, lockOf } from './drop/boreas.js'
 import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
@@ -52,6 +53,7 @@ export function cannotSave(run, handling) {
     return 'Wait for the canopy to open and the hook to return before saving.'
   if (run?.freight?.some((f) => f.location === 'hook'))
     return 'Finish the lift or press Esc to return the case before saving.'
+  if (run?.raid) return 'Wait for the all-clear before saving.'
   if (run?.airCrane) return 'Leave S04 to save between cases.'
   if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
@@ -103,6 +105,7 @@ const sailing = [
   'delivery',
   'freight',
   'breakage',
+  'pirateDue',
   'port',
   'gyropilot',
   'scenario',
@@ -117,6 +120,7 @@ export function encode(run, cabin, slot = 'voyage', savedAt) {
   const state = { ...fields(run, sailing), miss: run.miss || '', paused: false }
   if (!state.delivery) delete state.delivery
   if (!state.breakage) delete state.breakage
+  if (state.pirateDue == null) delete state.pirateDue
   if (slot === 'port') state.helm = false
   return JSON.stringify({ format, version, slot, savedAt, state, cabin })
 }
@@ -756,6 +760,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     if (!Object.hasOwn(r, 'skySeed')) r.skySeed = 0
     if (!Object.hasOwn(r, 'delivery')) r.delivery = null
     if (!Object.hasOwn(r, 'breakage')) r.breakage = null
+    if (!Object.hasOwn(r, 'pirateDue')) r.pirateDue = null
   }
   check(
     ['voyage', 'port'].includes(slot) &&
@@ -769,6 +774,8 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   const books = validateBooks(r)
   validateOrder(r, plan, books)
   validateBreakage(r)
+  if (r.pirateDue !== null)
+    check(r.job?.departed != null && r.pirateDue === pirateWatch(r), 'pending pirate raid')
   check(r.balance === books.cash + (r.delivery?.paidAt != null ? earned(r) : 0), 'balance')
   if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)

@@ -1,4 +1,3 @@
-import { pirateHealth } from './raid.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -237,9 +236,17 @@ export function raidView(scene) {
       )
       mesh.children[0].rotation.x = t * 143
       mesh.material.emissiveIntensity = p.hit > 0 ? 0.5 : 0
-      if (p.hp <= pirateHealth / 2 && dt && (!p.lastSmoke || t - p.lastSmoke > 0.054)) {
+      const smoking = p.hp <= p.maxHp / 2 && dt && raid.state !== 'burning'
+      if (smoking && (!p.lastSmoke || t - p.lastSmoke > (raid.rifle ? 0.015 : 0.054))) {
+        // The faster passes cover several metres between frames. Sample
+        // that distance at simulation frequency, even on a 30 Hz display.
+        // Bound catch-up after a stall. Two trails need at most 302 sprites.
+        const steps = raid.rifle && p.lastSmoke ? Math.min(6, Math.round((t - p.lastSmoke) * 60)) : 1
+        for (let j = steps - 1; j >= 0; j--) {
+          const at = p.position.clone().addScaledVector(p.velocity, -j / 60)
+          trails.push({ at, time: t - j / 60 })
+        }
         p.lastSmoke = t
-        trails.push({ at: p.position.clone(), time: t })
       }
       if (!p.hp && p.fall < 0.83) {
         const { x, y, z } = p.position
@@ -266,16 +273,38 @@ export function raidView(scene) {
         trails.splice(i, 1)
         continue
       }
+      // The exhaust expands and loses density in the slipstream. Use
+      // emission time to keep eddies stable when older particles expire.
+      const drift = raid.rifle ? age : 0
       smoke.puff(
         camera,
-        at.x + age * 30,
-        at.y + age * 3,
-        at.z,
-        3 + age * 6,
+        at.x + age * (raid.airspeed ?? 30),
+        at.y + age * 3 + drift * Math.sin(time * 8),
+        at.z + drift * Math.cos(time * 6),
+        raid.rifle ? (4.6 + age * 7) * (1 + 0.12 * Math.cos(time * 21)) : 3 + age * 6,
         0x27232a,
-        0.86 - age * 0.34,
-        age + i,
+        raid.rifle ? 0.62 * (1 - age / 2.5) ** 2 / (1 + age) : 0.86 - age * 0.34,
+        age + time * 143,
       )
+    }
+    // Let the slipstream pull the puff away from the open window. Keep
+    // it at the point of discharge as the player pans with the target.
+    if (raid.discharge && t - raid.firedAt < 0.46) {
+      const { x, y, z } = raid.discharge
+      const age = t - raid.firedAt
+      for (let i = 0; i < 3; i++) {
+        const drift = age * (0.7 + i * 0.2)
+        smoke.puff(
+          camera,
+          x + drift * raid.airspeed * 0.12,
+          y + drift * 0.52,
+          z + Math.sign(z) * (i * 0.064 + drift),
+          0.11 + 1.5 * drift,
+          0xbec5ce,
+          0.16 * (1 - age / 0.46) ** 2,
+          i * 1.9 + drift,
+        )
+      }
     }
     for (const b of raid.tracers) {
       if (lines.count >= 64) break
@@ -284,13 +313,16 @@ export function raidView(scene) {
       to.lerpVectors(b.from, b.to, Math.min(1, u * 1.35 + 0.03))
       helper.position.lerpVectors(from, to, 0.5)
       helper.lookAt(to)
-      const width = Math.max(0.052, 0.0017 * camera.position.distanceTo(helper.position))
+      const width = Math.max(
+        raid.rifle && b.friendly ? 0.009 : 0.052,
+        0.0017 * camera.position.distanceTo(helper.position),
+      )
       helper.scale.set(width, width, from.distanceTo(to))
       helper.updateMatrix()
       lines.setMatrixAt(lines.count, helper.matrix)
       lines.setColorAt(lines.count++, colour.set(b.friendly ? 0xffef9d : 0xff7142).multiplyScalar(2))
       const source = b.from
-      if (b.age < 0.057)
+      if (b.age < 0.057 && !(b.friendly && raid.rifle))
         flames.puff(camera, source.x, source.y, source.z, b.friendly ? 1.55 : 4, 0xffbf57, 1, 0)
       if (b.hull && b.age > 0.08) flames.puff(camera, b.to.x, b.to.y, b.to.z, 3, 0xff8a42, 1, u)
     }
