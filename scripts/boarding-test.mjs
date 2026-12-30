@@ -125,6 +125,8 @@ export function verifyAccess(data, gltf) {
   access.delivery(true)
   const cover = parts.get('S04 cover 1')
   const linen = parts.get('freight linen panel')
+  const guard = parts.get('S04 safety rail')
+  const height = guard.position.y
   const home = cover.position.clone(),
     skin = linen.position.clone()
   assert.ok(!access.clearWell({ x: 126, y: 4.55 }))
@@ -135,7 +137,11 @@ export function verifyAccess(data, gltf) {
     assert.ok(canStand(nav, 126, 0))
     assert.ok(parts.get('Nested stairs').parent)
     assert.ok(parts.get('Boarding storm doors').parent)
-    assert.ok(parts.get('S04 safety rail').parent)
+    assert.ok(guard.parent)
+    if (fraction < 0.25) {
+      assert.ok(guard.position.y < height)
+      assert.equal(cover.position.x, home.x)
+    } else assert.equal(guard.position.y, height)
     assert.ok(!plan.moored && !access.apply(true, 5, p))
     if (fraction === 1) {
       assert.ok(cover.position.x < home.x - 1)

@@ -137,7 +137,7 @@ export function instruments(plan, view, touch) {
     for (const [id, el] of pads) {
       const stored = h.run.freight.some((f) => f.bay === id && f !== h.item)
       const source =
-        id === plan.transfer && (h.airborne ? h.attached : !!h.waiting && h.waiting !== h.item)
+        id === plan.transfer && (h.airborne ? h.door > 0 : !!h.waiting && h.waiting !== h.item)
       const valid = tip?.valid[id]
       const best = id === choice?.bay
       const turn = !!valid && valid.rotation !== (h.item ? h.rotation : 0)

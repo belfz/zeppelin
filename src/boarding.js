@@ -116,14 +116,18 @@ export function boarding(ship, nav, lighting) {
     const node = nodes.get(key)
     return { node, home: node.position.clone() }
   })
+  const rail = nodes.get('S04 safety rail')
+  const railSeat = rail.position.y
   function freightDoor(amount) {
     if (stroke === amount || plan.moored) return
-    const rail = nodes.get('S04 safety rail')
     if (amount > 0 && !rail.parent) ship.add(rail)
     if (!amount) rail.removeFromParent()
     if (!stroke !== !amount) barriers(amount > 0)
     stroke = amount
     const lower = Math.min(1, amount * 4)
+    // Raise the guard during the initial unseating stroke, before the
+    // covers slide. The collision boundary is live for the full travel.
+    rail.position.y = railSeat - (amount ? 1 - lower : 0) * 1.12
     for (const [i, { node, home }] of leaves.entries()) {
       node.position.copy(home)
       if (i < 2) {

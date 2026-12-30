@@ -271,7 +271,7 @@ export function cargoStation({
   }
   function use(code) {
     if (!h) return
-    const canExit = h.airborne && h.stage === 'idle' && !h.attached && !h.pending && !h.door
+    const canExit = h.airborne && h.stage === 'idle' && !h.attached && !h.pending
     if (code === 'files' && h.run.paused && canExit) {
       ui.pause(false)
       close()

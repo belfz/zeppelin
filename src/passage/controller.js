@@ -753,6 +753,8 @@ export function passageControl({
   function interact() {
     if (panel.interact(trip)) return
     if (byHoist()) {
+      if (!trip.port && trip.clearance < 85)
+        return report('Climb to 85 m clear of the ground before opening S04.')
       if (trip.delivery && !trip.port && !access.clearWell(walk))
         return report('Step away from the S04 covers first.')
       return loadingBay.open(trip)

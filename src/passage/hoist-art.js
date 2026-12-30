@@ -223,11 +223,16 @@ export function hoistCamera() {
     const x = (p.x - 125.5) * 0.91 + 0.5
     const close = 1 - ramp(-16.5, -12.1, p.hook)
     const back = narrow ? 1.15 : 1
-    const dx = (4.12 - close * 1.1) * back
+    // Looking diagonally from P03 put the empty hook directly in
+    // front of the opening. Look more squarely across the aisle from
+    // the forward beds, blending back to the oblique view at the well.
+    const forward = h.airborne ? ramp(125, 120, p.x) * ramp(116, 120, p.x) * ramp(2, -2, p.y) : 0
+    const dx = (4.12 - close * 1.1 - forward * 2.85) * back
     const dz = (5.4 - close * 1.8) * back
-    const z = Math.min(8.95, -p.y * 0.87 + dz)
-    eye.set(x - dx, -11.72 - close * 0.94, z)
-    target.set(x, -13.55 - close * 1.44, -p.y * 0.93)
+    const aft = h.airborne ? ramp(126, 135, p.x) : 0
+    const z = Math.min(8.95, -p.y * 0.87 + dz + forward * 0.55 + aft * 3.1)
+    eye.set(x - dx - aft * 3.9, -11.72 - close * 0.94, z)
+    target.set(x - aft * 4.5, -13.55 - close * 1.44 - forward * 0.22, -p.y * 0.93)
     // Cut cleanly across the skin. A continuous camera path through a
     // two-metre well would pass through the sling and deck plating.
     const bottom = !!h.airborne && !fall && h.door === 1 && p.hook < -17.75
