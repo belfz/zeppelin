@@ -1,7 +1,7 @@
 #passage #sail,
 #route-card,
 #watch-loads,
-#to-outfitter,
+#to-market,
 #to-helm,
 #orders {
   position: fixed;
@@ -77,13 +77,13 @@
     transition: color 0.3s, background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
   }
 }
-.at-wheel #to-outfitter,
+.at-wheel #to-market,
 #to-helm {
   left: 3%;
   top: max(97px, calc(env(safe-area-inset-top) + 72px));
   padding: 8px 18px;
 }
-#to-outfitter,
+#to-market,
 #watch-loads {
   left: 3%;
   top: max(149px, calc(env(safe-area-inset-top) + 124px));
@@ -93,7 +93,7 @@
   border-color: #efc285;
   color: #ffedc8;
 }
-#to-outfitter kbd,
+#to-market kbd,
 #watch-loads kbd,
 #to-helm kbd {
   font: inherit;

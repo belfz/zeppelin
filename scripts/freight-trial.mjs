@@ -513,7 +513,7 @@ try {
     })
   } else {
     await leg(0)
-    await action('outfitter')
+    await action('market')
     await page.check('[name=instrument][value=trim]')
     await action('fit')
     assert.equal((await slot('port')).balance, result.legs[0].receipt.balance - 280)

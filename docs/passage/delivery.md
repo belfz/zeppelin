@@ -102,11 +102,19 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 **P → Release order** returns you to the departure mast without charging or crediting the trip. The same choice appears after fuel exhaustion or leaving the chart. The yard provisions a new order with fuel and one spare on account. If operating costs exceed the fee and funds combined, the yard waives the shortfall without crediting cash. You can always take another optics job.
 
-## Outfitter
+## Airship Equipment Market
 
-While moored at either airport, press **O** or choose **Outfitter**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
+While moored at either airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
 
-Click an instrument or use **← / →** to preview the balance after fitting. **Operating notes** explains its controls. Choose **Buy & fit** to install it and save a [port checkpoint](saves.md). The receipt keeps the balance on arrival. The shop and freight office show your current funds. Once you take an order, you can still browse until you finish or release it.
+**Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while moored.
+
+After a purchase, **Equipped** opens with the new fitting, the price paid and the airport where it was installed. When Mk II replaces Mk I, only Mk II stays in service. Select **Market** to keep shopping. With the keyboard, use **Tab** or **Shift + Tab** to focus the tabs, then **← / →** to switch.
+
+| Market after buying Mk I at Valdora | Equipped with Trim assist and Mk II at Seeburg |
+| --- | --- |
+| ![The two remaining items and how much more each costs](market.jpg) | ![The active instruments and where they were installed](equipped.jpg) |
+
+The receipt keeps the balance on arrival. The market and freight office show your current funds.
 
 A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim assist](trim.md#trim-assist) costs 280 ℳ and suggests balanced positions. For a parachute run, [Boreas Mk I](../parachute/README.md#flying-with-boreas) costs 300 ℳ and helps hold the hatch over the field. You can fly either job by hand.
 

@@ -229,7 +229,7 @@ export function pausePage(trip) {
             (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
             ' · <b>E</b> Crane at Freight hatch</p>'
           : trip.phase === 'berth'
-            ? '<p><b>T</b> Freight office · <b>O</b> Outfitter · <b>K</b> Port duties</p>'
+            ? '<p><b>T</b> Freight office · <b>O</b> Airship Equipment Market · <b>K</b> Port duties</p>'
             : trip.kind === 'freight'
               ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
               : ''

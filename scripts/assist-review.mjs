@@ -17,7 +17,7 @@ await review(
       await receive()
       await page.locator('.stamp').evaluate((seal) => Promise.all(seal.getAnimations().map((a) => a.finished)))
       await shot('invoice')
-      await action('outfitter')
+      await action('market')
       await page.check('[name=instrument][value=trim]')
       await shot('offer')
       const opening = await page.evaluate(() => lounge.passage.trip.balance)

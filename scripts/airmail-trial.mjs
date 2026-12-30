@@ -262,7 +262,7 @@ export async function airmail({
   await page.waitForTimeout(700)
   await shot('receipt')
   await action('dispatch')
-  await action('outfitter')
+  await action('market')
   await page.check('[name=instrument][value=boreas-1]')
   await action('fit')
   await action('close')

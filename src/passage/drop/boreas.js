@@ -11,7 +11,7 @@ export const canFitBoreas = (r, grade) => quote(r, driveId(grade)).error
 export const fitBoreas = (r, grade) => fitEquipment(r, driveId(grade))
 export const lockOf = (r) => r?.delivery?.lock
 export function acquireProblem(r) {
-  if (!fitted(r)) return 'Fit Boreas at the Outfitter.'
+  if (!fitted(r)) return 'Fit Boreas at the Airship Equipment Market.'
   if (!r.helm || r.phase !== 'cruise' || !r.dropTarget || r.rate !== 1)
     return 'Take the helm at the plotted field.'
   if (!r.ship.gyro) return 'Restore the gyropilot first.'

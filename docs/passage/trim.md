@@ -18,7 +18,7 @@ A legal load can still list up to 1.25° and change pitch by up to 0.84°. At ra
 
 ## Trim assist
 
-After a delivery, open the [Outfitter](delivery.md#outfitter) with **O**. Select **Trim assist** and choose **Buy & fit** for **280 ℳ** before accepting the next order. The first routine optics delivery covers the price. Having no money left never prevents a departure.
+After a delivery, open the [Airship Equipment Market](delivery.md#airship-equipment-market) with **O**. Select **Trim assist** and choose **Buy & fit** for **280 ℳ** before accepting the next order. The first routine optics delivery covers the price. Having no money left never prevents a departure.
 
 ![At Valdora, fitting Trim assist leaves 62 ℳ from the first 342 ℳ](assist-shop.jpg)
 

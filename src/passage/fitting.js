@@ -1,6 +1,6 @@
 import { catalogue } from './catalogue.js'
 
-export const atOutfitter = (run) => run?.kind === 'freight' && !!run.port && run.phase === 'berth'
+export const atMarket = (run) => run?.kind === 'freight' && !!run.port && run.phase === 'berth'
 
 const find = (id) => catalogue.find((item) => item.id === id)
 
@@ -14,16 +14,14 @@ function purchase(run, item) {
 export function quote(run, id) {
   const item = find(id)
   if (!item) return { error: 'Unknown instrument.' }
-  if (!atOutfitter(run)) return { error: 'Fit equipment at a mast.' }
+  if (!atMarket(run)) return { error: 'Fit equipment at a mast.' }
   const record = purchase(run, item)
   if (record) {
-    const grade = item.grade && run.upgrades[item.family].length
-    const active = !item.grade || grade === item.grade
-    const replacement = !active && catalogue.find((p) => p.family === item.family && p.grade === grade)
+    const previous = item.grade > 1 && find(item.requires)
     return {
       installed: true,
-      active,
-      replacedBy: replacement?.model,
+      active: !item.grade || run.upgrades[item.family].length === item.grade,
+      upgradedFrom: previous?.model,
       port: record.port,
       error: item.grade ? 'Already fitted.' : item.name + ' already fitted.',
     }
@@ -39,6 +37,19 @@ export function quote(run, id) {
   const after = run.balance - item.price
   if (after < 0) return { short: -after, error: `Earn another ${-after} ℳ.` }
   return { after, error: '' }
+}
+
+// A replaced grade stays on the account but belongs on neither shelf.
+export function marketStock(run) {
+  const market = []
+  const equipped = []
+  for (const [index, item] of catalogue.entries()) {
+    const offer = quote(run, item.id)
+    const entry = { item, offer, figure: index + 1 }
+    if (!offer.installed) market.push(entry)
+    else if (offer.active) equipped.push(entry)
+  }
+  return { market, equipped }
 }
 
 export function fitEquipment(run, id) {

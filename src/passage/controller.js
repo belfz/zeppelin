@@ -3,8 +3,8 @@ import { outboard } from './apron.js'
 import { passages as decks } from '../boarding.js'
 import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
-import { atOutfitter, fitEquipment } from './fitting.js'
-import { outfitterPage, mountOutfitter, updateOutfitter } from './outfitter.js'
+import { atMarket, fitEquipment } from './fitting.js'
+import { marketName, marketPage, mountMarket } from './market.js'
 import { gyroDrive } from './drop/whirr.js'
 import { binnacle } from './drop/binnacle.js'
 import { fitted, lockOf } from './drop/boreas.js'
@@ -97,7 +97,7 @@ export function passageControl({
         <span id="drop-paid" hidden></span>
       </button>
       <button id="to-helm" title="Return to the helm (H)">Helm <kbd>H</kbd></button>
-      <button id="to-outfitter" aria-keyshortcuts="O" hidden>Outfitter <kbd>O</kbd></button>
+      <button id="to-market" aria-keyshortcuts="O" hidden>${marketName} <kbd>O</kbd></button>
       <div id="orders" role="status" hidden></div>
       <button id="quay" hidden></button>
       <div id="quadrant" hidden></div>
@@ -180,7 +180,7 @@ export function passageControl({
     dropPaid = $('#drop-paid'),
     notice = $('#orders')
   const shortcuts = $('#to-helm')
-  const outfitter = $('#to-outfitter')
+  const market = $('#to-market')
   const routeCard = $('#route-card')
   const quay = $('#quay')
   const help = $('dialog')
@@ -234,14 +234,14 @@ export function passageControl({
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
     page = next
-    pauseClock(!['chart', 'receipt', 'dispatch', 'outfitter'].includes(next))
-    book.setAttribute('aria-label', next === 'outfitter' ? 'Outfitter' : 'Captain’s log')
+    pauseClock(!['chart', 'receipt', 'dispatch', 'market'].includes(next))
+    book.setAttribute('aria-label', next === 'market' ? marketName : 'Captain’s log')
     const render = {
       files: files.render,
       load: files.confirm,
       leaving: files.leaving,
       dispatch: (r) => dispatchPage(r, listing),
-      outfitter: outfitterPage,
+      market: marketPage,
       chart: chartPage,
       pause: trip?.impact ? impactSheet : pausePage,
       wreck: (r) => impactSheet(r, lastSave),
@@ -282,9 +282,9 @@ export function passageControl({
     }
   }
   function canVisit() {
-    return atOutfitter(trip) && (!page || page === 'dispatch' || page === 'receipt')
+    return atMarket(trip) && (!page || page === 'dispatch' || page === 'receipt')
   }
-  function visitOutfitter() {
+  function visitMarket() {
     if (!canVisit()) return
     const focus = document.activeElement
     shopOrigin = {
@@ -294,11 +294,11 @@ export function passageControl({
       expanded: !!book.querySelector('details[open]'),
       looking: walk.active && walk.looking,
     }
-    show('outfitter')
-    mountOutfitter(book, trip)
+    show('market')
+    mountMarket(book, trip)
     audio.sound('paper', 0.6)
   }
-  function leaveOutfitter(key) {
+  function leaveMarket(key) {
     const origin = shopOrigin
     shopOrigin = null
     if (!origin.page) {
@@ -311,7 +311,7 @@ export function passageControl({
     // or passage log, reading position and original keyboard control.
     show(origin.page)
     if (origin.expanded) book.querySelector('details').open = true
-    const action = origin.focus?.dataset.action || 'outfitter'
+    const action = origin.focus?.dataset.action || 'market'
     const target = origin.focus?.matches('summary') ? 'summary' : '[data-action="' + action + '"]'
     book.querySelector(target)?.focus({ preventScroll: true })
     book.scrollTop = origin.scroll
@@ -359,7 +359,7 @@ export function passageControl({
     ambience.sync()
     if (!enabled) rope(null)
     dock.hidden = pause.hidden = !enabled
-    outfitter.hidden = !atOutfitter(trip)
+    market.hidden = !atMarket(trip)
     $('#clock-toggle').hidden = enabled
     if (import.meta.env.MODE === 'baseline') sail.hidden = enabled
     terrain.root.visible = enabled
@@ -498,7 +498,7 @@ export function passageControl({
     } else {
       const reason = trip.leave(gear)
       if (reason) return report(reason)
-      outfitter.hidden = true
+      market.hidden = true
       setView('exterior')
       cameraRun.start(trip)
       until = 0
@@ -536,7 +536,7 @@ export function passageControl({
   function cancel(key) {
     if (page === 'wreck') return
     if (page === 'files' || page === 'load') return files.back()
-    if (page === 'outfitter') return leaveOutfitter(key)
+    if (page === 'market') return leaveMarket(key)
     if (page === 'refusal') return
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
@@ -560,17 +560,17 @@ export function passageControl({
     const action = control?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
-    if (action === 'outfitter') return visitOutfitter()
-    if (page === 'outfitter' && action === 'fit') {
+    if (action === 'market') return visitMarket()
+    if (page === 'market' && action === 'fit') {
       const choice = book.querySelector('input:checked')
+      if (!choice || control.disabled) return
       const problem = fitEquipment(trip, choice.value)
       if (!problem) {
         files.checkpoint()
         audio.sound('lock', 0.59)
         audio.sound('ding', 0.7)
       }
-      updateOutfitter(book, trip, !problem, files.warning)
-      choice.focus({ preventScroll: true })
+      mountMarket(book, trip, !problem && choice.value, files.warning)
       return
     }
     if (page === 'pause' && action === 'collision') return toggleCollision(control, trip)
@@ -685,7 +685,7 @@ export function passageControl({
   }
   routeCard.onclick = () => show('chart')
   shortcuts.onclick = helm
-  outfitter.onclick = visitOutfitter
+  market.onclick = visitMarket
   pause.onclick = () => show('pause')
   document.addEventListener('visibilitychange', () => {
     if (!trip) return
@@ -713,7 +713,7 @@ export function passageControl({
     }
     if (code === 'KeyO' && !event.isComposing && canVisit() && $('#list').hidden) {
       event.preventDefault()
-      if (!event.repeat) visitOutfitter()
+      if (!event.repeat) visitMarket()
       return true
     }
     if (book.open) {
@@ -917,7 +917,7 @@ export function passageControl({
       chartReadings(book, trip, nav, touch)
     }
     if (trip.helm) draw(trip, nav, walk.active)
-    outfitter.hidden = !atOutfitter(trip)
+    market.hidden = !atMarket(trip)
     quay.hidden =
       trip.phase !== 'berth' ||
       (byHoist() && !!loadingProblem(trip)) ||

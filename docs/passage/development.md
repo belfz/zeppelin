@@ -32,9 +32,9 @@ The [flight trials](trials.md) reproduce two deliveries. To follow the implement
 
 ### Airport equipment
 
-[Catalogue entries](../../src/passage/catalogue.js) define prices, instructions and prerequisites. A single fitting stores one receipt. A graded family appends receipts in order and runs the latest drive. [Fitting rules](../../src/passage/fitting.js) quote by ID and recheck the same conditions at purchase. The [Outfitter](../../src/passage/outfitter.js) draws the cards from the catalogue. Give each new ID a [drawing](../../src/passage/outfitter-art.js) and update the ledger checks in [snapshot.js](../../src/passage/snapshot.js) for any new receipt shape.
+[Catalogue entries](../../src/passage/catalogue.js) define prices, instructions and prerequisites. A single fitting stores one receipt. A graded family appends receipts in order and runs the latest drive. [Fitting rules](../../src/passage/fitting.js) quote by ID and recheck the same conditions at purchase. The [Airship Equipment Market](../../src/passage/market.js) draws the cards from the catalogue. Give each new ID a [drawing](../../src/passage/market-art.js) and update the ledger checks in [snapshot.js](../../src/passage/snapshot.js) for any new receipt shape.
 
-After building, run `node scripts/outfitter-review.mjs` to exercise purchases and reloads in the hosted and standalone games. The script captures both sides of the transaction at 1280 × 720 in `artifacts/lounge/outfitter/`.
+The market lists unowned items, including those with an unmet prerequisite. Equipped shows the active items. Older grades stay on the ledger for save validation. After building, run `node scripts/market-review.mjs` to exercise both tabs, purchases and reloads in the hosted and standalone games. The script captures both sides of the transaction at 1280 × 720 in `artifacts/lounge/market/`.
 
 ### Terrain and contact
 

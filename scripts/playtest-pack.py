@@ -62,7 +62,7 @@ To try one moment
 02  Parked        E leaves the wheel. Tab frees the cursor. Choose
                   Freight hatch on the location list. E to work.
 03  Ceiling       The second case can lift you out of the band.
-04  Outfitter     Press O, choose Boreas Mk I, then Buy & fit.
+04  Equipment     Press O, choose Boreas Mk I, then Buy & fit.
 05  Alpine        Try the next delivery with Mk I already engaged.
 06  Ridge         Hand flying, with Mk II available on U.
 07  Ridge         Same position and weather, Mk II engaged.

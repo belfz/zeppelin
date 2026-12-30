@@ -1,6 +1,6 @@
 import { earned } from './drop/release.js'
 import { infringement } from './drop/station.js'
-import { outfitterButton } from './outfitter.js'
+import { marketButton } from './market.js'
 import { estimate, tariff } from './accounts.js'
 import './accounts.css'
 import { passages } from './gyropilot.js'
@@ -81,7 +81,7 @@ export function dispatchPage(trip, key = null) {
   const request = trip.job
   const port = masts[trip.port]
   const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
-    <div class="dispatch-title"><h2>Freight for ${request?.site?.name || outposts[key]?.site.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong>${outfitterButton}</div>`
+    <div class="dispatch-title"><h2>Freight for ${request?.site?.name || outposts[key]?.site.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong>${marketButton}</div>`
   const inspect =
     button('close', 'Inspect port') +
     (!trip.sealed ? button('apron', 'Walk outside') : '') +
@@ -193,7 +193,7 @@ export function receiptPage(trip) {
   const row = (name, amt, style = '') =>
     `<tr class="${style}"><th colspan="${r.cases ? 2 : 1}">${name}</th><td>${marks(amt)}</td></tr>`
   return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${clockTime(r.utc)} UTC</div>
-    <div class="receipt-title"><h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>${outfitterButton}</div>
+    <div class="receipt-title"><h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>${marketButton}</div>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${r.cases ? outposts[r.key].site.name + ' → ' : ''}${destination}</small>
         <strong>${r.title}</strong></div>

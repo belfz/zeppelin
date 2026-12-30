@@ -1,23 +1,30 @@
 import assert from 'node:assert/strict'
 import { FreightRun } from '../src/passage/freight.js'
 import { catalogue } from '../src/passage/catalogue.js'
-import { atOutfitter, fitEquipment, quote } from '../src/passage/fitting.js'
+import { atMarket, fitEquipment, marketStock, quote } from '../src/passage/fitting.js'
 import { fitted } from '../src/passage/drop/boreas.js'
 import { ports } from '../src/passage/route.js'
 import { terrain, plan, prepared } from './dispatch-fixture.mjs'
 import { workshopLoad } from './boreas-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 
+function stock(run, marketIds, fittedIds) {
+  const { market, equipped } = marketStock(run)
+  const id = ({ item }) => item.id
+  assert.deepEqual(market.map(id), marketIds)
+  assert.deepEqual(equipped.map(id), fittedIds)
+}
 const ids = catalogue.map(({ id }) => id)
 assert.equal(new Set(ids).size, ids.length)
-assert.equal(atOutfitter(null), false)
+assert.equal(atMarket(null), false)
 const inFlight = prepared()
-assert.equal(atOutfitter(inFlight), false)
+assert.equal(atMarket(inFlight), false)
 assert.match(fitEquipment(inFlight, 'trim'), /mast/)
 
 for (const from of Object.keys(ports)) {
   const r = new FreightRun({ from }, terrain)
-  assert.ok(atOutfitter(r))
+  assert.ok(atMarket(r))
+  stock(r, ids, [])
   r.balance = 230
   const before = JSON.stringify(r)
   assert.equal(quote(r, 'trim').short, 50)
@@ -28,6 +35,7 @@ for (const from of Object.keys(ports)) {
   assert.equal(quote(r, 'trim').after, 0)
   assert.equal(fitEquipment(r, 'trim'), '')
   assert.ok(quote(r, 'trim').installed)
+  stock(r, ['boreas-1', 'boreas-2'], ['trim'])
   assert.ok(fitEquipment(r, 'trim'))
   assert.equal(r.balance, 0)
   assert.equal(r.upgrades.trim.port, from)
@@ -36,7 +44,8 @@ for (const from of Object.keys(ports)) {
   busy.balance = 2000
   assert.equal(quote(busy, 'boreas-1').after, 1700)
   assert.equal(busy.book('optics', plan), '')
-  assert.ok(atOutfitter(busy))
+  assert.ok(atMarket(busy))
+  stock(busy, ids, [])
   for (const id of ids) assert.match(fitEquipment(busy, id), /active order/)
   assert.equal(busy.balance, 2000)
 }
@@ -60,6 +69,8 @@ for (const [id, after] of [
 }
 assert.equal(quote(yard, 'boreas-1').active, false)
 assert.equal(quote(yard, 'boreas-1').installed, true)
+stock(yard, [], ['trim', 'boreas-2'])
+assert.equal(quote(yard, 'boreas-2').upgradedFrom, 'Mk I')
 assert.equal(fitted(yard).name, 'Mk II')
 assert.equal(yard.upgrades.boreas.length, 2)
-console.log('Outfitter quotes, order locks, fittings and port checkpoints verified.')
+console.log('Airship Equipment Market quotes, order locks, fittings and port checkpoints verified.')

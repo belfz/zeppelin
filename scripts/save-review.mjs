@@ -28,7 +28,7 @@ await review('saves', async (page, out, errors) => {
     await depart('quiet')
     await receive()
     assert.equal((await record('port')).state.balance, 342)
-    await action('outfitter')
+    await action('market')
     await page.check('[name=instrument][value=trim]')
     await action('fit')
     assert.equal((await record('port')).state.balance, 62)

@@ -17,7 +17,7 @@ await review(
     const { press, shot, loadFlight, advance, wait, action } = await pilot(page, out, errors)
     if (shop) {
       await action('freight')
-      await action('outfitter')
+      await action('market')
       await page.check('[name=instrument][value=boreas-1]')
       await shot('short')
       assert.ok(await page.isDisabled('[data-action=fit]'))
@@ -39,6 +39,7 @@ await review(
         page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.state, storageKey('port'))
       await press('o')
       for (let i = 1; i <= 2; i++) {
+        if (i > 1) await page.click('#market-tab')
         await page.check('[name=instrument][value=boreas-' + i + ']')
         await shot('offer-' + i)
         await action('fit')
@@ -49,7 +50,7 @@ await review(
       await shot('both')
       assert.ok(await page.isDisabled('[data-action=fit]'))
       await press('Escape')
-      await action('outfitter')
+      await action('market')
       await page.check('[name=instrument][value=trim]')
       await action('fit')
       await shot('installed')
