@@ -1,5 +1,6 @@
 import { dockCamera } from './camera.js'
-import { fieldName, outboard } from './apron.js'
+import { outboard } from './apron.js'
+import { passages as decks } from '../boarding.js'
 import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
 import { fit } from './trim-assist.js'
@@ -468,8 +469,8 @@ export function passageControl({
     }
     if (action === 'apron' && trip?.phase === 'berth' && nav.access.field) {
       fold()
-      setMode('interior', fieldName)
-      report('Green lamps mark the boarding ramp · Helm takes you back aboard', 5)
+      setMode('interior', decks.boarding)
+      report('Straight ahead to the apron · Green lamps mark the way back', 4)
       return
     }
     if (action === 'hatch') return hatch()

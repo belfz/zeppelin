@@ -128,7 +128,21 @@ try {
   assert.match(await page.locator('#logbook').textContent(), /AL-0001/)
   if (mobile) assert.match(await page.locator('#logbook').textContent(), /AL-0001-2/)
   await action('apron')
-  await page.locator('#location span').filter({ hasText: 'Airport apron' }).waitFor()
+  const location = (name) => page.locator('#location span').filter({ hasText: name }).waitFor({ timeout: 9500 })
+  await location('Boarding stairs')
+  await shot('disembark')
+  if (mobile) {
+    const b = await page.locator('#joystick').boundingBox()
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 - 36 }],
+    })
+  } else await page.keyboard.down('w')
+  await location('Boarding platform')
+  await location('Boarding ramp')
+  await location('Airport apron')
+  if (mobile) await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  else await page.keyboard.up('w')
   await shot('ashore')
   if (!mobile) await page.keyboard.press('Tab')
   await use('nav button[data-mode="exterior"]')

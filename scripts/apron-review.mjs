@@ -6,6 +6,8 @@ import { storageKey } from '../src/passage/storage.js'
 import { apron, fieldName, rampName } from '../src/passage/apron.js'
 
 const touch = process.argv.includes('--touch')
+const from = process.argv.includes('--return') ? 'valdora' : 'seeburg'
+const to = from === 'seeburg' ? 'valdora' : 'seeburg'
 const lap = process.argv.includes('--lap')
 const viewport = touch ? { width: 390, height: 844 } : { width: 1440, height: 900 }
 
@@ -40,15 +42,17 @@ await review(
     // Hold actual movement controls. The optional lap also renders every step
     // around the mast and along both sides of the hull at normal walk speed.
     async function travel(axis, to) {
-      const initial = (await state())[axis]
+      const pos = await state()
+      const initial = pos[axis]
       const sign = Math.sign(to - initial)
-      const key = axis === 'x' ? (sign > 0 ? 'd' : 'a') : sign > 0 ? 'w' : 's'
+      const aim = Math.cos(pos.yaw) < 0 ? -sign : sign
+      const key = axis === 'x' ? (aim > 0 ? 'd' : 'a') : aim > 0 ? 'w' : 's'
       const run = !touch && Math.abs(initial - to) > 4
       if (touch) {
         const b = await page.locator('#joystick').boundingBox()
         const point = {
-          x: b.x + b.width / 2 + (axis === 'x' ? 36 * sign : 0),
-          y: b.y + b.height / 2 - (axis === 'y' ? 36 * sign : 0),
+          x: b.x + b.width / 2 + (axis === 'x' ? 36 * aim : 0),
+          y: b.y + b.height / 2 - (axis === 'y' ? 36 * aim : 0),
         }
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
       } else {
@@ -111,15 +115,30 @@ await review(
       await at('apron', port)
       if (lap) await circle(port)
     }
-    try {
-      await begin('quiet', 'apron', 'seeburg')
-      await at('apron', 'seeburg')
+    async function descend(port) {
+      await at('boarding', port)
+      const pos = await state()
+      assert.equal(pos.x, 93)
+      assert.ok(pos.y < -1.6 && pos.y > -8.8 && pos.pitch < 0 && Math.cos(pos.yaw) < -0.999)
       await advance(6)
-      await shot('seeburg')
+      await shot(port + '-stairs')
+      await travel('y', -11)
+      await at('stage', port)
+      await travel('y', -17)
+      await at('apron', port)
+      await page.evaluate(() => Object.assign(lounge.walk, { yaw: 0, pitch: 0.1 }))
+      await aboard()
+    }
+    try {
+      await begin('quiet', 'apron', from)
+      await descend(from)
+      await stop(fieldName)
+      await at('apron', from)
+      await shot(from)
       const start = await state()
       await click('nav button[data-mode="exterior"]')
       await click('nav button[data-mode="interior"]')
-      await at('apron', 'seeburg')
+      await at('apron', from)
       assert.deepEqual(await state(), start)
       // The mast lies forward of station 0, where a save used to be invalid.
       assert.ok((await state()).x < 0)
@@ -138,7 +157,7 @@ await review(
       await action('files')
       await action('read-voyage')
       await action('open-record')
-      await at('apron', 'seeburg')
+      await at('apron', from)
       assert.deepEqual(await state(), record.cabin.walk)
       // The ground position travels with the active camera. Loading it
       // from inside a different room must restore both parts together.
@@ -158,7 +177,7 @@ await review(
       await action('open-record')
       assert.equal(await page.getAttribute(orbitButton, 'aria-pressed'), 'true')
       await click('nav button[data-mode="interior"]')
-      await at('apron', 'seeburg')
+      await at('apron', from)
       assert.deepEqual(await state(), start)
       await stop(rampName)
       await advance(3)
@@ -179,7 +198,7 @@ await review(
       await use()
       await lift()
       await load('close')
-      await walkOut('seeburg')
+      await walkOut(from)
       await press('k')
       await page.locator('#orders').filter({ hasText: 'back aboard' }).waitFor()
       assert.ok(await page.evaluate(() => !lounge.passage.trip.sealed && lounge.walk.nav.access.field))
@@ -194,11 +213,17 @@ await review(
       await climb(page)
       await receive()
       await action('apron')
-      await at('apron', 'valdora')
-      assert.ok(await page.evaluate(() => lounge.passage.trip.balance === 342))
-      await advance(6)
-      await shot('valdora')
-      await walkOut('valdora')
+      await descend(to)
+      const { balance, receipts } = await page.evaluate(() => {
+        const { balance, receipts } = lounge.passage.trip
+        return { balance, receipts }
+      })
+      assert.equal(receipts.length, 1)
+      assert.equal(balance, receipts[0].net)
+      if (from === 'seeburg') assert.equal(balance, 342)
+      await stop(fieldName)
+      await shot(to)
+      await walkOut(to)
       await aboard()
       await stop(fieldName)
       // Change the light only for the last two reference frames.
