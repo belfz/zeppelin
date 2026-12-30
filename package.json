@@ -7,6 +7,8 @@
     "build": "vite build && node scripts/portable.mjs",
     "preview": "vite preview",
     "model": "bash scripts/build.sh",
+    "model:viewer": "node scripts/viewer-assets.mjs",
+    "test:models": "node scripts/viewer-assets-review.mjs",
     "baseline": "node scripts/baseline.mjs",
     "test": "node scripts/test.mjs",
     "test:light": "node scripts/light-review.mjs",
@@ -26,6 +28,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "meshoptimizer": "1.3.0",
     "playwright": "^1.66.1",
     "vite": "^8.4.6"
   }

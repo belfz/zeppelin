@@ -1,5 +1,7 @@
 # Aurelia on smaller screens
 
+[See how the two viewing assets are derived, measured and compared with the desktop ship.](model.md)
+
 ## Entry points
 
 The served game decides once at startup, before importing Three.js or touching a ship file. Resizing, rotating the screen, changing pointer, and entering fullscreen keep the running session. To leave a voyage press **Esc → Main Menu** and choose save, discard or Back before changing experience.
