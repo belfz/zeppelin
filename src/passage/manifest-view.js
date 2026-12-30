@@ -110,7 +110,7 @@ export function dispatchPage(trip, key = null) {
   const stage =
     problem ||
     (trip.sealed
-      ? 'Doors sealed · Ready for release'
+      ? 'Doors sealed · Ready to undock'
       : 'Freight aboard · Stow the stairs and close the freight hatch')
   return (
     header +
