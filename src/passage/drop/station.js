@@ -156,14 +156,25 @@ export function observe(r) {
   }
 }
 
+// Keep only the last 24 seconds of fixes. A new chart or a restored
+// session starts a clean pencil trace without changing the saved flight.
+const traces = new WeakMap()
+export const traceOf = (r) => traces.get(r.delivery) || []
 export function advanceStation(r) {
   const d = r.delivery
   if (rangeTo(r.ship, r.job.site) > stationLimits.local) {
     d.settled = 0
+    traces.delete(d)
     return
   }
   d.localTicks++
   const obs = observe(r)
+  if (d.localTicks % 15 === 0) {
+    const trace = traceOf(r)
+    if (!trace.length) traces.set(d, trace)
+    trace.push(obs.hatch)
+    if (trace.length > 96) trace.shift()
+  }
   d.settled = !obs.error && obs.slow ? Math.min(d.settled + 1, settlingTicks) : 0
 }
 

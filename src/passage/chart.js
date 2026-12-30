@@ -42,6 +42,25 @@ function field(c, site) {
   c.restore()
 }
 
+// Share the relief, hatch marks and paper tint with the field enlargement.
+export function reliefInk(elevation, waterline, s, t, i, j) {
+  const h = elevation(s, t)
+  const slope = elevation(s + 260, t + 260) - elevation(s - 260, t - 260)
+  const shadow = clamp(slope * 0.105, -48, 32) + (((i * 539 + j * 3137) % 11) - 5)
+  const shade = shadow - (h % 350 < 28 ? 24 : 0)
+  const ink =
+    waterline(s, t) < 80
+      ? [101, 158, 168]
+      : h > 2190
+        ? [244, 229, 199]
+        : h > 1600
+          ? [197, 168, 127]
+          : h > 1150
+            ? [204, 191, 148]
+            : [204, 204, 163]
+  return ink.map((n) => n + shade)
+}
+
 // Print a hill-shaded strip chart from the exact terrain posts once.
 // Subsequent fixes only copy the sheet and draw the moving compass rose.
 export function stripChart({ elevation, waterline }) {
@@ -54,22 +73,8 @@ export function stripChart({ elevation, waterline }) {
     for (let i = 0; i < width; i++, k += 4) {
       const s = route.length / 2 + (i - width / 2) * metresPerPixel,
         t = (j - height / 2) * metresPerPixel
-      const h = elevation(s, t)
-      const water = waterline(s, t) < 80
-      const slope = elevation(s + 260, t + 260) - elevation(s - 260, t - 260)
-      const high = h > 2190
-      const shadow = clamp(slope * 0.105, -48, 32) + (((i * 539 + j * 3137) % 11) - 5)
-      const shade = shadow - (h % 350 < 28 ? 24 : 0)
-      const ink = water
-        ? [101, 158, 168]
-        : high
-          ? [244, 229, 199]
-          : h > 1600
-            ? [197, 168, 127]
-            : h > 1150
-              ? [204, 191, 148]
-              : [204, 204, 163]
-      for (let n = 0; n < 3; n++) sheet.data[k + n] = ink[n] + shade
+      const ink = reliefInk(elevation, waterline, s, t, i, j)
+      for (let n = 0; n < 3; n++) sheet.data[k + n] = ink[n]
       sheet.data[k + 3] = 255
     }
   p.putImageData(sheet, 0, 0)
