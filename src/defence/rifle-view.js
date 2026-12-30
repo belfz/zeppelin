@@ -66,7 +66,7 @@ function kit(renderer, world, model) {
   })
   scene.add(model, skyLight, sun, rim)
   const reset = renderer.info.autoReset
-  return (view, sky, amount, t, age, duration) => {
+  return (view, sky, amount, t, age, duration, focus) => {
     const { solar, diffuse, lunar } = naturalLight(sky)
     camera.aspect = view.aspect
     camera.updateProjectionMatrix()
@@ -87,15 +87,20 @@ function kit(renderer, world, model) {
     const sway = reduced.matches ? 0 : Math.sin(t * 2.54)
     const lift = reduced.matches ? 0 : 1 - amount
     const cant = (reduced.matches ? 0.11 : 0.29) * reach
+    // Bring the ivory front bead between the two rear dots, just below
+    // the point of aim. Roll off the cheek to work the bolt, then settle
+    // back onto the same sight line without disturbing the view camera.
+    const brace = focus * (1 - 0.65 * reach)
+    const rest = 1 - brace
     model.position.set(
-      0.097 - 0.065 * reach + lift * 0.095,
-      -0.123 + 0.002 * sway + 0.009 * reach - lift * 0.38,
+      0.097 * rest - 0.065 * reach + lift * 0.095,
+      -0.123 + 0.079 * brace + 0.002 * sway * rest + 0.009 * reach - lift * 0.38,
       -0.265 + 0.053 * kick + lift * 0.11 - 0.085 * reach - 0.068 * pull,
     )
     model.rotation.set(
-      0.071 + 0.087 * kick - 0.041 * reach - 0.63 * lift,
-      0.117 + 0.002 * sway - 0.027 * reach + 0.33 * lift,
-      -0.076 + cant - lift * 0.48,
+      0.071 - 0.098 * brace + (0.087 - 0.034 * brace) * kick - 0.041 * reach - 0.63 * lift,
+      (0.117 + 0.002 * sway) * rest - 0.027 * reach + 0.33 * lift,
+      -0.076 * rest + cant - lift * 0.48,
       'YXZ',
     )
     // A little give at the supporting wrist under recoil. Open the

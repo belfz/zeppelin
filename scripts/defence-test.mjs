@@ -98,6 +98,7 @@ for (const side of [-1, 1]) {
     assert.equal(aperture(side, origin, vector), 0)
     const raid = new BridgeRaid(nav, setup(1, 1, side), 30)
     assert.equal(raid.shoot(side, origin, vector), false)
+    assert.equal(raid.shoot(side, origin, vector, true), false)
     assert.equal(raid.round, 0)
   }
   assert.equal(aperture(-side, origin, ray(0, 0, -side)), 0)
@@ -116,16 +117,38 @@ for (const bad of [
 assert.throws(() => new BridgeRaid(nav, setup(3), 30))
 for (let i = -9; i <= 9; i++) assert.ok(canStand(nav, station, i / 10, true))
 
+// From the same window and along the same ray, only a braced shot
+// reaches a distant plane. Neither mode changes damage or reload speed.
+for (const side of [-1, 1]) {
+  const origin = eye(nav, side)
+  const direction = ray(0, 0, side)
+  for (const aimed of [false, true]) {
+    const limit = aimed ? 150 : 105
+    for (const distance of [85, 105, 105.01, 142, 150, 150.01, 250]) {
+      const raid = new BridgeRaid(nav, setup(1, 189, side), 30)
+      const plane = raid.planes[0]
+      plane.position.copy(origin).addScaledVector(direction, distance)
+      const hit = distance <= limit
+      assert.equal(!!raid.sight(side, origin, direction, aimed).target, hit)
+      assert.ok(raid.shoot(side, origin, direction, aimed))
+      assert.equal(plane.hp, plane.maxHp - Number(hit))
+      assert.ok(Math.abs(raid.tracers[0].to.distanceTo(origin) - Math.min(distance, limit)) < 1e-6)
+      assert.equal(raid.next, cycle)
+      assert.equal(raid.shoot(side, origin, direction, !aimed), false)
+    }
+  }
+}
+
 // Time the whole opening, with no tracking through the frame. Count
 // distinct shots from the real cooldown, including the first opportunity.
-function opportunities(count, seed) {
+function opportunities(count, seed, aimed = false) {
   const raid = new BridgeRaid(nav, setup(count, seed), 30)
   const result = []
   let current
   const abeam = []
   const previous = raid.planes.map((p) => p.position.clone())
   const nose = raid.planes.map((p) => p.heading.clone())
-  while (result.length < 2 && raid.elapsed < 36 && raid.state === 'attack') {
+  while (result.length < 2 && raid.elapsed < 38 && raid.state === 'attack') {
     raid.step(30)
     for (const p of raid.planes) {
       assert.ok(p.position.distanceTo(previous[p.id]) < 2)
@@ -142,7 +165,7 @@ function opportunities(count, seed) {
       const point = plotPoint(p.position.x, p.position.z)
       assert.ok(Math.hypot(point.x, point.y) < 94)
       assert.equal(Math.sign(point.x), -side)
-      return raid.sight(side, eye(nav, side), aim(p, side))?.target
+      return raid.sight(side, eye(nav, side), aim(p, side), aimed)?.target
     })
     if (open && !current) {
       current = { start: raid.elapsed, side: Math.sign(open.position.z) }
@@ -164,14 +187,21 @@ function opportunities(count, seed) {
     result.map((r) => r.side),
     [1, -1],
   )
-  assert.ok(result[0].start > 13)
-  assert.ok(result.every((r) => r.shots >= 5 && r.seconds >= 4.65 && r.seconds < 5.6))
+  if (!aimed) {
+    assert.ok(result[0].start > 13)
+    assert.ok(result.every((r) => r.shots >= 5 && r.seconds >= 4.65 && r.seconds < 5.6))
+  }
   return result
 }
 for (const count of [1, 2])
   for (const seed of [0, 1, 6, 189, 451, 87593749]) {
     const passes = opportunities(count, seed)
-    if (seed === 189) console.log(count, 'aircraft, firing windows', passes)
+    const braced = opportunities(count, seed, true)
+    for (const [i, pass] of passes.entries()) {
+      assert.ok(braced[i].start < pass.start - 1)
+      assert.ok(braced[i].start + braced[i].seconds > pass.start + pass.seconds + 1)
+    }
+    if (seed === 189) console.log(count, 'aircraft, firing windows', { passes, braced })
   }
 
 // A pilot can now be followed from the aft quarter all the way forward.

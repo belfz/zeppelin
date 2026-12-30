@@ -43,6 +43,7 @@ await review(
           yaw: lounge.walk.yaw,
           pitch: lounge.walk.pitch,
           scale: lounge.walk.lookScale,
+          zoom: lounge.camera.zoom,
           bank: r.balance,
           flight: lounge.flight.phase,
           pending: r.pirateDue,
@@ -205,7 +206,7 @@ await review(
       await page.waitForFunction(() => !lounge.passage.trip.helm)
       await approach(side === 1 ? 'a' : 'd', side)
     }
-    const sight = async (block = false) => {
+    const sight = async (block = false, far = false) => {
       // Relative mouse input goes through Walk's pointer-lock filter and aim
       // sensitivity. Small steps include a first real motion after recapture.
       await page.evaluate(async (block) => {
@@ -225,7 +226,52 @@ await review(
         }
         await new Promise(requestAnimationFrame)
       }, block)
-      await wait(block ? '#bead.blocked' : '#bead.on-target')
+      await wait(block ? '#bead.blocked' : far ? '#bead:not(.on-target)' : '#bead.on-target')
+    }
+    const right = { button: 'right' }
+    const brace = async () => {
+      await page.mouse.down(right)
+      await page.waitForFunction(() => lounge.camera.zoom === 1.6)
+    }
+    const unbrace = async () => {
+      await page.mouse.up(right)
+      await page.waitForFunction(() => lounge.camera.zoom === 1)
+    }
+    async function distantShot(at, index) {
+      await time(at)
+      await sight(false, true)
+      const before = await summary()
+      const sector = () => page.getAttribute('.view-sector', 'd')
+      const wide = await sector()
+      assert.equal(before.zoom, 1)
+      assert.ok(!(await page.isVisible('#contact')))
+      const distance = await page.evaluate(
+        (i) => lounge.passage.trip.raid.planes[i].position.distanceTo(lounge.camera.position),
+        index,
+      )
+      assert.ok(distance > 135 && distance < 150)
+      if (!index) await shot('distant')
+      await brace()
+      const focused = await summary()
+      assert.equal(focused.shots, before.shots, 'the right button alone cannot fire')
+      assert.equal(focused.scale, before.scale / 1.6)
+      assert.equal(focused.yaw, before.yaw)
+      assert.equal(focused.pitch, before.pitch)
+      assert.notEqual(await sector(), wide)
+      await wait('#bead.on-target')
+      await wait('#contact')
+      if (!index) await shot('iron-sights')
+      await unbrace()
+      assert.equal((await summary()).scale, before.scale)
+      assert.equal(await sector(), wide)
+      assert.ok(!(await page.isVisible('#contact')))
+      await brace()
+      await hit(at, index)
+      assert.equal((await summary()).zoom, 1.6, 'left button release keeps the rifle braced')
+      await advance(0.43)
+      if (!index) await shot('braced-bolt')
+      await unbrace()
+      console.log('Hit at', distance.toFixed(1), 'm from side', before.side)
     }
     const cross = async (side) => {
       await page.evaluate(() => {
@@ -302,6 +348,7 @@ await review(
       assert.equal(after.rate, 20)
       assert.deepEqual(after.window, [false, false, false, false])
       assert.equal(after.scale, 1)
+      assert.equal(after.zoom, 1)
       assert.equal(after.bank, before.bank)
       await hidden('#integrity')
       assert.equal((await blockedPanes()).length, 18, 'glazing restored')
@@ -323,21 +370,32 @@ await review(
       await press('Space')
       await press('b')
       assert.equal(await page.evaluate(() => lounge.camera.zoom), 1)
+      await brace()
+      await fire()
+      assert.equal((await summary()).shots, 0, 'zoom cannot bypass the sill')
       await press('Escape')
       await wait('#logbook[open]')
       await advance(40)
       assert.ok((await summary()).paused)
+      assert.equal((await summary()).zoom, 1)
+      await unbrace()
       assert.equal((await summary()).at.toFixed(1), '15.7')
       await press('Escape')
       await hidden('#logbook')
       await page.waitForFunction(() => lounge.walk.looking)
+      await brace()
       await press('Tab')
+      await page.waitForFunction(() => lounge.camera.zoom === 1)
+      await unbrace()
       await page.mouse.click(710, 401)
       await page.waitForFunction(() => lounge.walk.looking)
       assert.equal((await summary()).shots, 0, 'a recapture click cannot fire')
+      await brace()
       await press('1')
       await hidden('#bead')
       assert.equal((await summary()).raised, false)
+      assert.equal((await summary()).zoom, 1)
+      await unbrace()
       await fire()
       assert.equal((await summary()).shots, 0, 'exterior view')
       assert.deepEqual((await summary()).window, [true, true, true, true])
@@ -377,11 +435,11 @@ await review(
       await finish(1, one)
       const two = await first(2)
       await leave()
-      await hit(15.1, 0, 'port-sight')
-      await hit(16.55, 0)
+      await distantShot(12.4, 0)
+      await hit(16.55, 0, 'port-sight')
       await time(19)
       await cross(-1)
-      await hit(25.1, 1)
+      await distantShot(22.4, 1)
       await hit(26.55, 1)
       await time(29)
       await cross(1)

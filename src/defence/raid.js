@@ -7,7 +7,9 @@ import { aperture, eye } from './window.js'
 
 export const cycle = 0.94
 export const firstPass = 16
-const range = 105
+// Keep a single continuous pass. At longer ranges a solo aircraft can
+// briefly come back into range just as it slips behind the raised pane.
+export const rifleRange = (aimed) => (aimed ? 150 : 105)
 const offset = new Vector3()
 const direction = new Vector3()
 
@@ -97,8 +99,9 @@ export class BridgeRaid extends Engagement {
 
   // A generous projected silhouette, with no tracking or bending rounds
   // around a jamb. Check both the actual sight line and the target centre.
-  sight(side, origin, ray) {
+  sight(side, origin, ray, aimed = false) {
     if (this.state !== 'attack') return
+    const range = rifleRange(aimed)
     const d = aperture(side, origin, ray)
     if (!d || clearRange(this.nav, origin, ray, range) < range) return
     const shot = this.shot
@@ -122,9 +125,9 @@ export class BridgeRaid extends Engagement {
     return shot
   }
 
-  shoot(side, origin, ray) {
+  shoot(side, origin, ray, aimed = false) {
     if (this.elapsed < this.next) return false
-    const shot = this.sight(side, origin, ray)
+    const shot = this.sight(side, origin, ray, aimed)
     if (!shot) return false
     this.round++
     this.firedAt = this.elapsed

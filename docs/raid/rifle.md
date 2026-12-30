@@ -18,9 +18,15 @@ Watch the **red skulls**. Each arrow follows a plane and the dotted trail shows 
 
 1. **H** takes the helm from elsewhere on the ship. **E** leaves the wheel. From there, hold **A** to step left or **D** to step right.
 2. Both halves of each side window open at the alarm. When **Raise rifle** appears, press **E**. You automatically lean out over the sill. The orange sight means the frame or hull is in the way.
-3. Aim with the mouse. **Click** once when the sight turns green. The white ticks confirm a hit. Track the plane while the bolt cycles. Each plane takes four or five hits. Watch the health bar and the smoke.
+3. Aim with the mouse. **Left-click** once when the sight turns green. The white ticks confirm a hit. Track the plane while the bolt cycles. Each plane takes four or five hits. Watch the health bar and the smoke.
 4. **E** lowers the rifle and brings you back inside. Face straight out of the window, then hold **S** to back across the cabin. Press **E** at the other window. Watch for a lower pass on the next lap.
 5. After the all-clear, the windows close, the normal lighting returns and the voyage resumes its previous time setting. Press **H** to check your course.
+
+Hold the **right mouse button** to line up the iron sights. The view zooms in 1.6× and the mouse turns more slowly. Keep holding while you left-click. You can hit a plane up to **150 m** away. Release for a wider view and the usual **105 m** range.
+
+| Normal view at 142 m | Same pass through the iron sights |
+| --- | --- |
+| ![The plane is still out of reach](distant.jpg) | ![The smaller sight turns green and the health bar appears](iron-sights.jpg) |
 
 ![The right glove lifts the bolt as the empty case clears the receiver](bolt.jpg)
 
@@ -60,7 +66,7 @@ These are scripted trials with the starting rifle, measured from the alarm in si
 | Help, two planes | 4 + 4 | 15.10 s | 46.55 s | 52.5% |
 | Saved encounter, two planes | 4 + 4 | 15.10 s | 46.55 s | 52.5% |
 
-With the captain leaning 93 cm farther out, the first plane comes within the firing arc after 13.50 s solo or 13.57 s in a pair. The four measured openings last 4.85–5.02 s, up from 2.23–2.35 s at the previous standing position. The plane speeds and 0.94 s bolt cycle are unchanged. The [clip](rifle.mp4) shows a separate single-pass win at 14.2, 15.4, 16.6 and 17.8 s. Ignoring the attack lost the ship at 111.78 s against one plane and 75.78 s against two.
+With the captain leaning 93 cm farther out, the first plane comes within the normal firing arc after 13.50 s solo or 13.57 s in a pair. The four measured openings last 4.85–5.02 s in normal view and 7.65–7.68 s through the iron sights. The plane speeds and 0.94 s bolt cycle are unchanged. The [clip](rifle.mp4) shows a separate single-pass win at 14.2, 15.4, 16.6 and 17.8 s. Ignoring the attack lost the ship at 111.78 s against one plane and 75.78 s against two.
 
 - `npm test` checks the schedule, flight paths, shot limits, damage, saved flight and delivery after combat.
 - `node scripts/defence-review.mjs` exercises both windows, map orientation, camera changes, blocked shots, pause, defeat, retry and recovery. It controls the simulation clock between inputs.

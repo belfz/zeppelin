@@ -2,7 +2,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three'
 import { decode, encode } from '../passage/snapshot.js'
 import { print } from '../passage/readings.js'
 import { formation, inboundRaid, pirateReason } from './patrol.js'
-import { cycle } from './raid.js'
+import { cycle, rifleRange } from './raid.js'
 import { aperture, atWindow, eye, normalYaw, sideName, stance, station, sweep } from './window.js'
 import { sashes } from './sashes.js'
 import { tacticalPlot } from './plot.js'
@@ -11,6 +11,8 @@ import './defence.css'
 
 const $ = (selector) => document.querySelector(selector)
 const turn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle))
+const magnification = 1.6
+const rifleSensitivity = 0.53
 
 export function defence({ world, walk, camera, renderer, glasses, encounter, run, cabin, release, begin }) {
   const { nav } = world
@@ -22,7 +24,9 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     <div id="rifle" hidden>
       <div id="bead"></div><div id="contact" role="meter" aria-label="Pirate health"><i></i></div>
       <div id="strike" hidden></div>
-      <div class="rifle-keys"><span></span><button><kbd>E</kbd> Lower rifle</button></div>
+      <div class="rifle-keys">
+        <span></span><span class="aim-hint"></span><button><kbd>E</kbd> Lower rifle</button>
+      </div>
     </div>`
   document.body.append(root)
   const call = $('#lookout strong'),
@@ -32,6 +36,8 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     strike = $('#strike')
   const contact = $('#contact'),
     bars = $('#contact i')
+  const view = $('#view'),
+    aimHint = $('.aim-hint')
   const trigger = $('#test-pirates'),
     size = $('#patrol-size')
   const openSash = sashes(world.ship)
@@ -45,6 +51,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     retreat,
     retry,
     lastHit = -Infinity,
+    focus = 0,
     slide = 0,
     opening = 0
 
@@ -84,10 +91,16 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     begin(true, saved)
     start(setup)
   }
+  function project(amount) {
+    if (amount === focus) return
+    focus = amount
+    camera.zoom = MathUtils.lerp(1, magnification, focus)
+    camera.updateProjectionMatrix()
+  }
   function lower(immediate = false) {
     if (post) {
       if (slide && !immediate && !reduced.matches)
-        retreat = { origin: post.origin.clone().lerp(post.eye, slide), amount: slide, time: 0 }
+        retreat = { origin: post.origin.clone().lerp(post.eye, slide), amount: slide, focus, time: 0 }
       walk.lookScale = 1
       walk.clearInput()
       document.body.classList.remove('rifle-up')
@@ -95,6 +108,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
       post = null
     }
     if (immediate || reduced.matches) {
+      project(0)
       slide = 0
       retreat = null
     }
@@ -128,10 +142,13 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     glasses.clear()
     walk.clearInput()
     walk.land()
+    project(0)
     retreat = null
     post = {
       side,
       time: 0,
+      aimed: false,
+      progress: 0,
       origin: camera.position.clone(),
       rotation: camera.quaternion.clone(),
       eye: eye(nav, side),
@@ -141,7 +158,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     walk.y = -side * stance
     walk.yaw = post.yaw
     walk.pitch = 0.079
-    walk.lookScale = 0.53
+    walk.lookScale = rifleSensitivity
     if (!walk.looking) walk.lookAround()
     document.body.classList.add('rifle-up')
     run().raid.event('raise')
@@ -159,12 +176,9 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     if (!event.repeat && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) lower()
     return false
   }
-  function ready() {
+  function canAim() {
     return (
       post &&
-      slide === 1 &&
-      opening === 1 &&
-      camera.position.distanceToSquared(post.eye) < 0.0001 &&
       windowSide() === post.side &&
       walk.looking &&
       !walk.lockOnEscapeUp &&
@@ -174,12 +188,40 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
       !$('dialog[open]')
     )
   }
-  // Fire once on a fresh primary press. A click to recapture the cursor,
-  // a held button, an orbit drag or a click on the HUD never fires.
-  $('#view').addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || !event.isPrimary || !ready()) return
-    const raid = run().raid
-    if (raid.shoot(post.side, camera.position, camera.getWorldDirection(ray))) event.preventDefault()
+  // Mouse events report each button independently. A second pointerdown
+  // never arrives for a left click while the right button is already held.
+  function press(event) {
+    if (!canAim()) return
+    if (event.button === 2) {
+      post.aimed = true
+      event.preventDefault()
+    } else if (event.button === 0 && !event.ctrlKey) {
+      // The captain can start aiming while leaning out, but the glass
+      // and the muzzle must both clear the opening before the first shot.
+      if (slide < 1 || opening < 1 || camera.position.distanceToSquared(post.eye) >= 0.0001) return
+      const raid = run().raid
+      if (raid.shoot(post.side, camera.position, camera.getWorldDirection(ray), post.aimed))
+        event.preventDefault()
+    }
+  }
+  function releaseAim() {
+    if (post) post.aimed = false
+  }
+  view.addEventListener('mousedown', press)
+  view.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' && event.isPrimary && event.button === 0) press(event)
+  })
+  view.addEventListener('contextmenu', (event) => {
+    if (post && walk.looking) event.preventDefault()
+  })
+  window.addEventListener('mouseup', (event) => {
+    if (event.button === 2) releaseAim()
+  })
+  window.addEventListener('blur', releaseAim)
+  view.addEventListener('pointercancel', releaseAim)
+  document.addEventListener('visibilitychange', releaseAim)
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement !== view) releaseAim()
   })
 
   function instructions(r) {
@@ -216,7 +258,20 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     camera.quaternion.slerpQuaternions(post.rotation, facing, slide)
     camera.updateMatrixWorld()
 
-    const shot = raid.sight(side, camera.position, camera.getWorldDirection(ray))
+    // Let go immediately on pause or cursor release. Optical easing never
+    // grants extra range after the player releases the button.
+    const interrupted = !walk.looking || run().paused || document.hidden
+    if (interrupted || raid.state !== 'attack') releaseAim()
+    post.progress =
+      reduced.matches || interrupted
+        ? Number(post.aimed)
+        : MathUtils.clamp(post.progress + (post.aimed ? dt / 0.22 : -dt / 0.16), 0, 1)
+    project(MathUtils.smoothstep(post.progress, 0, 1) * slide)
+    walk.lookScale = rifleSensitivity / camera.zoom
+    sight.classList.toggle('aimed', post.aimed)
+    aimHint.hidden = !walk.looking || raid.state !== 'attack'
+    print(aimHint, post.aimed ? magnification + '× aim' : 'Hold right click to aim')
+    const shot = raid.sight(side, camera.position, camera.getWorldDirection(ray), post.aimed)
     const wait = raid.next - raid.elapsed
     sight.hidden = slide < 1
     bead.className = !shot ? 'blocked' : wait > 0 ? 'cycling' : shot.target ? 'on-target' : ''
@@ -238,7 +293,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     contact.hidden = true
     if (!p) return
     point.subVectors(p.position, camera.position)
-    if (point.length() > 105 || !aperture(side, camera.position, point.normalize())) return
+    if (point.length() > rifleRange(post.aimed) || !aperture(side, camera.position, point.normalize())) return
     point.copy(p.position).project(camera)
     if (point.z > 1 || Math.abs(point.x) > 0.97 || Math.abs(point.y) > 0.94) return
     contact.hidden = false
@@ -283,6 +338,8 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
       retreat.time += dt
       const blend = 1 - MathUtils.smoothstep(retreat.time, 0, 0.32)
       slide = retreat.amount * blend
+      if (glasses.active) retreat.focus = focus = 0
+      else project(retreat.focus * blend)
       camera.position.lerp(retreat.origin, blend)
       camera.updateMatrixWorld()
       if (!blend) retreat = null
@@ -292,7 +349,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   }
   function render(sky) {
     const raid = run()?.raid
-    if (raid && slide) gun.draw(camera, sky, slide, raid.elapsed, raid.elapsed - raid.firedAt, cycle)
+    if (raid && slide) gun.draw(camera, sky, slide, raid.elapsed, raid.elapsed - raid.firedAt, cycle, focus)
   }
   return {
     guide,

@@ -38,7 +38,7 @@ While steering, **1** moves the camera outside and **3** returns to the wheel. *
 
 If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
 
-If the siren sounds, watch the **red skulls** on the overhead map. The bow points up. From the helm, press **E** and step left or right to an open side window. Press **E** to raise the [captain’s rifle](docs/raid/rifle.md), aim with the mouse and click once per shot. Press **E** to lower it. While facing out, hold **S** to back across the cabin. [Try a save five seconds before a raid](docs/raid/starboard.json).
+If the siren sounds, watch the **red skulls** on the overhead map. The bow points up. From the helm, press **E** and step left or right to an open side window. Press **E** to raise the [captain’s rifle](docs/raid/rifle.md). Hold the **right mouse button** for 1.6× zoom and longer reach. **Left-click** once per shot. Press **E** to lower the rifle. While facing out, hold **S** to back across the cabin. [Try a save five seconds before a raid](docs/raid/starboard.json).
 
 The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 

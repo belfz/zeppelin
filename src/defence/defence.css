@@ -82,6 +82,14 @@
   border: 1px solid #14283b66;
   border-radius: 4px;
 }
+.aim-hint {
+  border-left: var(--line);
+  padding-left: 12px;
+  color: #ffda9d;
+}
+.aimed .aim-hint {
+  color: #8bf3de;
+}
 #bead,
 #strike,
 #contact {
@@ -132,6 +140,21 @@
 #bead.cycling {
   border-style: dotted;
   opacity: 0.6;
+}
+/* Leave the sight picture clear above the three ivory dots. */
+.aimed #bead:not(.blocked) {
+  width: 4px;
+  height: 4px;
+  border: none;
+  background: currentColor;
+  filter: drop-shadow(0 1px 1px #071729) drop-shadow(0 0 2px #071729);
+}
+.aimed #bead:not(.blocked)::before {
+  width: 32px;
+  background: linear-gradient(to right, currentColor 20%, transparent 20% 80%, currentColor 80%);
+}
+.aimed #bead:not(.blocked)::after {
+  display: none;
 }
 #strike {
   width: 52px;

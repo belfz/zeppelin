@@ -125,7 +125,7 @@ export function tacticalPlot(panel, hull, camera) {
     if (post) {
       // The pane is now behind the eye. Show the portion of the firing
       // arc actually in view, even at the ends of the sweep.
-      const half = Math.atan(camera.aspect * Math.tan((camera.fov * Math.PI) / 360))
+      const half = Math.atan(camera.aspect * Math.tan((camera.getEffectiveFOV() * Math.PI) / 360))
       const yaw = walk.yaw - post.yaw
       const tip = (a) => round(Math.cos(a) * 53) + ' ' + round(Math.sin(a) * 53)
       const start = tip(Math.max(-half, -sweep - yaw))
