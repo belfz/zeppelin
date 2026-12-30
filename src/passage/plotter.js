@@ -12,13 +12,13 @@ const altitudeMark = (h) => 572 - h * 0.035
 const toX = (pixel) => 1.15 * (pixel / width - 0.5)
 const toZ = (pixel) => 0.538 * (pixel / sheetHeight - 0.5)
 
-function print(chart, relief) {
+function print(chart, relief, site) {
   const page = document.createElement('canvas'),
     map = document.createElement('canvas')
   page.width = width
   page.height = sheetHeight
   const p = page.getContext('2d')
-  chart(map)
+  chart(map, null, null, site)
   const ink = '#253941'
   const rust = '#903a23'
   const ground = p.createLinearGradient(0, 0, width, sheetHeight)
@@ -144,7 +144,13 @@ export function plotter(ship, nav, relief, chart) {
     frame.visible = enabled
     sheet.material = enabled ? material : base
   }
-  function update(a) {
+  let lastSite
+  function update(a, site) {
+    if (lastSite !== site) {
+      lastSite = site
+      material.map.dispose()
+      material.map = material.emissiveMap = print(chart, relief, site)
+    }
     material.emissiveIntensity = base.emissiveIntensity
     const point = chartPosition(a)
     slide.position.x = toX(point.x)

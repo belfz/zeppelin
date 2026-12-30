@@ -3,9 +3,9 @@ import { angle, bearing, clamp, ports, route, vector } from './route.js'
 
 export function fix(passage, wind) {
   const { ship, to } = passage
-  const destination = ports[to]
+  const destination = passage.dropTarget || ports[to]
   const ds = destination.s - ship.s
-  const dt = -ship.t
+  const dt = (destination.t ?? 0) - ship.t
   const range = Math.hypot(ds, dt)
   const course = range < 0.5 ? null : bearing(ds, dt)
   const ground = motion(ship, wind)
@@ -17,9 +17,9 @@ export function fix(passage, wind) {
     course,
     ground,
     steer,
-    cross: dir * ship.t,
+    cross: -dir * dt,
     turn: steer == null ? null : angle(steer - ship.heading),
-    past: ds * dir < 0,
+    past: !passage.dropTarget && ds * dir < 0,
     closing: range < 0.5 ? 0 : (ground.s * ds + ground.t * dt) / range,
   }
 }

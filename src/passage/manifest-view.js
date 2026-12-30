@@ -4,7 +4,8 @@ import './accounts.css'
 import { passages } from './gyropilot.js'
 import { clockTime, distance, duration } from './readings.js'
 import { button, map } from './book.js'
-import { quotation, offers, stowageProblem } from './logistics.js'
+import { outposts, rigMass, fieldBrief } from './drop/outposts.js'
+import { quotation, stowageProblem } from './logistics.js'
 import { ports, tick } from './route.js'
 import { masts } from './mooring.js'
 import { breakdown } from './journey.js'
@@ -31,7 +32,51 @@ function bid(trip, key) {
   </article>`
 }
 
-export function dispatchPage(trip) {
+function orders(trip, key) {
+  const tab = (id, title) => button('list-' + id, title, (key || 'mast') === id ? 'chosen' : '')
+  const tabs = `<div class="selector order-tabs" role="group" aria-label="Delivery">
+      ${tab('mast', 'Mast freight')}${Object.values(outposts)
+        .map((o) =>
+          tab(
+            o.key,
+            o.key === 'valley' ? 'Drop · Valley' : o.key === 'alpine' ? 'Drop · Post' : 'Drop · Clinic',
+          ),
+        )
+        .join('')}
+    </div>`
+  if (!key) return tabs + `<div class="bids">${bid(trip, 'optics')}${bid(trip, 'machinery')}</div>`
+  const q = quotation(key, trip.port)
+  const s = q.site
+  const cost = estimate(q, trip.scenario)
+  return (
+    tabs +
+    `<article class="bid airbill">
+    <section>
+      <small>${s.grade} · ${s.name} &nbsp; / &nbsp; ${Math.round(s.distance / 1000)} km</small>
+      <strong>${q.title}</strong>
+      <p>${q.client} · ${s.advice}</p>
+      <dl class="quote">
+        <dt>Approach</dt><dd>${Math.round(s.bearing)}° · ${s.radius} m radius</dd>
+        <dt>Altitude</dt><dd>${s.low}–${s.high} m ASL</dd>
+        <dt>Wind from ${s.from}°</dt><dd>${s.wind} m/s · gusts to ${s.gust}</dd>
+        <dt>Settle at</dt><dd>${ports[q.destination].name} mast</dd>
+      </dl>
+      <p>Hold S04 inside both limits until the parachute opens. A missed case earns zero.</p>
+    </section>
+    <section>
+      <small>3 parachute cases · ${kg(q.mass)}</small>
+      <strong>${marks(q.fee)} maximum</strong>
+      <dl class="quote">
+      ${q.lots.map((l, i) => `<dt><i style="--cloth:#${l.rig.colour.toString(16)}"></i> ${i + 1} · ${kg(l.mass)}</dt><dd>${marks(l.fee)}</dd>`).join('')}
+        <dt>Guaranteed</dt><dd>0 ℳ</dd>
+      </dl>
+      <p>Includes ${kg(rigMass)} of gear per case. Est. net ${marks(cost.net)} if all delivered, after fuel${cost.parts ? ' and fuse' : ''}.</p>
+      ${button('consign', 'Load at S04 &nbsp; →', 'gold')}
+    </section>
+  </article>`
+  )
+}
+export function dispatchPage(trip, key = null) {
   const request = trip.job
   const port = masts[trip.port]
   const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
@@ -54,9 +99,7 @@ export function dispatchPage(trip) {
         )
         .join('')}
     </div>
-    <div class="bids">${Object.keys(offers)
-      .map((k) => bid(trip, k))
-      .join('')}</div>
+    ${orders(trip, key)}
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
       <p>Each delivered case earns its share of the fee. The complete pair adds 60 ℳ. No penalties. Fuel estimates use the selected wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
@@ -75,9 +118,9 @@ export function dispatchPage(trip) {
     <article class="waybill">
      <div><small>${request.client} &nbsp; · &nbsp; ${request.id}</small>
        <strong>${request.title} · ${kg(request.mass)}</strong></div>
-     <b>${marks(request.fee)} fee</b>
-     <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${kg(request.terms.expected.kg)} fuel &nbsp; · &nbsp; ${request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : 'One case'}</span>
-     ${trip.freight.map((f) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + '</span>').join('')}
+     <b>${marks(request.fee)} ${request.site ? 'max' : 'fee'}</b>
+     <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${kg(request.terms.expected.kg)} fuel &nbsp; · &nbsp; ${request.site ? fieldBrief(request.site) : request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : 'One case'}</span>
+     ${trip.freight.map((f, i) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + (request.site ? ' · ' + marks(request.lots[i].fee) : '') + '</span>').join('')}
     </article>
     <p>${passages[trip.scenario].name} · ${stage}</p>
     <div class="foot">${inspect}${!trip.sealed ? button('hatch', 'Freight hatch', problem ? 'gold' : '') : ''}
@@ -88,7 +131,8 @@ export function dispatchPage(trip) {
 function comparison(r) {
   const delta = r.net - r.expected.net
   const lines = []
-  if (!r.complete) lines.push('Only the delivered case earned its share. No pair bonus.')
+  if (!r.complete && !outposts[r.key])
+    lines.push('Only the delivered case earned its share. No pair bonus.')
   const kgDiff = r.kg - r.expected.kg
   if (kgDiff !== 0)
     lines.push(
@@ -127,14 +171,14 @@ export function receiptPage(trip) {
   const row = (name, amt, style = '') =>
     `<tr class="${style}"><th>${name}</th><td>${marks(amt)}</td></tr>`
   return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${clockTime(r.utc)} UTC</div>
-    <h2>${r.complete ? 'Delivery complete' : 'Partial delivery'}</h2>
+    <h2>${r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${destination}</small>
         <strong>${r.title}</strong></div>
       <i class="stamp">PAID</i>
       <span>Discharged ${kg(r.mass)} &nbsp; · &nbsp; ${r.manifest.join(' &nbsp; · &nbsp; ')}</span>
       <table class="invoice"><tbody>
-        ${row(r.complete ? 'Freight fee' : 'One of two cases', r.fee)}
+        ${row(outposts[r.key] ? 'Parachute fees' : r.complete ? 'Freight fee' : 'One of two cases', r.fee)}
         ${r.bonus ? row('Matched pair bonus', r.bonus) : ''}
         ${row('Fuel · ' + kg(r.kg) + ' at ' + r.rates.fuelPer100 + ' ℳ / 100 kg', -r.bunker)}
         ${r.parts ? row(r.sparesUsed ? 'Replenish spare fuse' : 'New fuse', -r.parts) : ''}

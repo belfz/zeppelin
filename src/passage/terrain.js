@@ -8,6 +8,7 @@ import { deg, route } from './route.js'
 import { serviceYard } from './depot.js'
 import { yardSample } from './yard-shade.js'
 import { portArt } from './port-art.js'
+import { outpostArt } from './drop/field.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
 import { wayside } from './wayside.js'
@@ -102,6 +103,7 @@ const fragmentShader = /* glsl */ `
   ${serviceYard}
   uniform float diffuse, solar, sunset, lunar, day, time;
   uniform vec4 bridge, packet;
+  uniform vec3 outpost;
   uniform vec2 span;
   vec4 noiseAt(vec2 st, float metres) {
     return texture2D(grain, st / (512. * metres));
@@ -184,6 +186,24 @@ const fragmentShader = /* glsl */ `
     ground *= 1. - (1.-smoothstep(1.,7.,rail))*angle*.51;
     if(abs(p.x-fieldSite.x)<405. && abs(p.y)<505. && fieldSite.y!=0.)
       ground=serviceRoads(ground,p,detail,speck,distanceM);
+    // Paint the pennants onto the actual relief, including ring seams.
+    // The white perimeter is the surveyed limit. The orange disc is a
+    // fixed-size aiming reference even on the introductory 350 m field.
+    vec2 zone = abs(p - outpost.xy);
+    float fieldLights = 0.;
+    if (outpost.z > 0. && max(zone.x,zone.y) < outpost.z + 24.) {
+      float r = length(zone);
+      float edge = 1.-smoothstep(1.7,3.8,abs(r-outpost.z));
+      float a = atan(zone.y,zone.x+.001);
+      float flags = smoothstep(-.25,.25,cos(a*48.));
+      float target = 1.-smoothstep(26.,27.,r);
+      float cross = max(max(zone.x,zone.y) - 18., min(zone.x,zone.y) - 5.);
+      float stripe = max(1.-smoothstep(-.5,.5,cross),smoothstep(23.,24.,r));
+      vec3 linen = mix(vec3(.94,.21,.066),vec3(1.,.98,.85),stripe);
+      ground = mix(ground,linen*(.97+.1*mottle),target);
+      ground = mix(ground,vec3(1.,.94,.7),flags*edge);
+      fieldLights = stripe*target*.48 + flags*edge*.33;
+    }
     float sun = max(0., dot(n,lamp)) * vShadow;
     // High, broken shade drifts along the slopes. Leave the lamps and
     // checkerboards at the two aerodromes under the same light as the ship.
@@ -194,6 +214,7 @@ const fragmentShader = /* glsl */ `
     vec3 colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
     vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
     colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
+    colour += fieldLights * vec3(1.,.76,.39) * (1.-day);
     // Keep the visible shoreline on the signed waterline used by the
     // contact probe. Mottling softens the transition on either bank.
     float rim = water * (.82 + .74*tuft.g + .32*detail.r);
@@ -268,6 +289,7 @@ export function countryside(scene, relief, renderer) {
   root.name = 'Lake Constance to Valdora'
   scene.add(root)
   const uniforms = {
+    outpost: { value: new T.Vector3() },
     fieldSite: { value: new T.Vector2() },
     fieldMask: { value: null },
     grain: { value: grainMap() },
@@ -292,6 +314,7 @@ export function countryside(scene, relief, renderer) {
   surface.renderOrder = 20
   root.add(surface)
   cloudbank(root, uniforms, relief)
+  const field = outpostArt(root, relief, uniforms)
   const settlements = villages(root, relief, uniforms)
   const fields = portArt(root, uniforms, renderer)
   const traffic = wayside(root, uniforms)
@@ -305,7 +328,11 @@ export function countryside(scene, relief, renderer) {
   root.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update({ ship, clock, realSeconds: seconds, elapsed: voyage, port, sealed, impact }, sky) {
+  function update(
+    { ship, clock, realSeconds: seconds, elapsed: voyage, port, sealed, impact, job, wind },
+    sky,
+  ) {
+    field(ship, job?.site, wind, voyage)
     settlements(ship)
     const locomotive = traffic(ship, voyage)
     const light = naturalLight(sky)

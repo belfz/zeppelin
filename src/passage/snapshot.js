@@ -88,6 +88,7 @@ const sailing = [
   'receipts',
   'upgrades',
   'job',
+  'delivery',
   'freight',
   'port',
   'gyropilot',
@@ -101,6 +102,7 @@ export function encode(run, cabin, slot = 'voyage', savedAt) {
   if (reason) throw Error(reason)
   if (slot === 'port' && (!run.port || run.job)) throw Error('A checkpoint needs a clear berth.')
   const state = { ...fields(run, sailing), miss: run.miss || '', paused: false }
+  if (!state.delivery) delete state.delivery
   if (slot === 'port') state.helm = false
   return JSON.stringify({ format, version, slot, savedAt, state, cabin })
 }
@@ -264,7 +266,7 @@ function validateBooks(r) {
     const cases = manifest(d.id, offer)
     check(
       Array.isArray(d.manifest) &&
-        d.manifest.length > 0 &&
+        (offer.site ? d.manifest.length === 0 : d.manifest.length > 0) &&
         same(
           d.manifest,
           cases.filter((m) => d.manifest.includes(m)),
@@ -355,6 +357,12 @@ function validateBooks(r) {
 
 function validateOrder(r, plan, last) {
   const j = r.job
+  check(
+    j?.site
+      ? flag(r.delivery?.direct) && same(r.delivery, { direct: r.delivery.direct })
+      : r.delivery === null,
+    'delivery route',
+  )
   if (!j) return check(j === null && r.port && !r.sealed && same(r.freight, []), 'idle berth')
   check(
     isObject(j) &&
@@ -392,7 +400,7 @@ function validateOrder(r, plan, last) {
     const item = r.freight[i],
       lot = offer.lots[i]
     check(isObject(item) && item.id === id, 'cargo ID')
-    const original = assignCargo(plan, id, r.to, lot.asset, lot.mass)
+    const original = assignCargo(plan, id, r.to, lot.asset, lot.mass, lot.rig)
     if (item.bay === null) {
       check(!r.sealed && r.port && same(item, original), 'warehouse inventory')
       checked.push(original)
@@ -468,6 +476,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     if (!Object.hasOwn(r, 'crash')) r.crash = false
     // Repeated imports of pre-aurora files must give the same sky.
     if (!Object.hasOwn(r, 'skySeed')) r.skySeed = 0
+    if (!Object.hasOwn(r, 'delivery')) r.delivery = null
   }
   check(
     ['voyage', 'port'].includes(slot) &&
@@ -483,6 +492,9 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   validateCabin(cabin, r, nav, slot === 'port')
   // Recreate private terrain and clock bindings, leaving no animation,
   // audio or wall-clock handles in the file.
-  const trip = Object.assign(new FreightRun({ from: r.from, skySeed: r.skySeed }, terrain ?? elevation), Passage.restore(r))
+  const trip = Object.assign(
+    new FreightRun({ from: r.from, skySeed: r.skySeed }, terrain ?? elevation),
+    Passage.restore(r),
+  )
   return { trip, cabin, slot, savedAt }
 }

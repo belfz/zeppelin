@@ -1,4 +1,4 @@
-import { aisleHalfWidth, commitPlacement, preview } from './stowage.js'
+import { carryHeight, aisleHalfWidth, commitPlacement, preview } from './stowage.js'
 import { weigh } from './trim.js'
 import { clamp, mix, ramp } from './route.js'
 
@@ -7,7 +7,6 @@ import { clamp, mix, ramp } from './route.js'
 // The sling travels high enough to pass over a second secured skid.
 const speed = 4.25
 const reach = 1.24
-const clearance = 1.94
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const coordinates = ['x', 'y', 'z', 'turn', 'hook', 'sling', 'swayX', 'swayY']
 
@@ -42,7 +41,7 @@ export class Handling {
     Object.assign(this, { plan, access, run, player })
     const [x, y, z] = access.loading
     this.quay = { x, y, z, id: access.bay }
-    this.high = plan.deck + clearance
+    this.high = plan.deck + carryHeight
     this.top = this.high + access.hookHeight
     this.empty = plan.deck + 2.9
     const origin = this.waiting ? this.quay : run.freight[0]

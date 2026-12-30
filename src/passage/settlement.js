@@ -42,6 +42,7 @@ function validate(run, id) {
 function unload(run, job) {
   run.freight = run.freight.filter((item) => !job.manifest.includes(item.id))
   run.job = null
+  run.delivery = null
   dockService(run)
   run.fuel = balance.fuel
   run.from = run.port
@@ -57,7 +58,8 @@ export function settle(run, id) {
   const error = validate(run, id)
   if (error) return { error }
   const job = run.job
-  const accepted = delivered(run, job)
+  // The receiving mast never buys undropped outpost freight.
+  const accepted = job.site ? [] : delivered(run, job)
   const receipt = {
     id,
     origin: job.origin,

@@ -9,7 +9,7 @@ import './files.css'
 function description(r) {
   const loc = r.port
     ? ports[r.port].name + ' · Moored'
-    : ports[r.to].name + ' · ' + distance(r.fix.range) + ' left'
+    : r.fix.destination.name + ' · ' + distance(r.fix.range) + ' left'
   const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
   const status = !r.ship.gyro ? ' · Gyropilot off' : ''
   const fitted = r.upgrades.trim ? ' · Trim assist' : ''
@@ -85,7 +85,7 @@ export function saveDesk({
     const links = available.map(({ id, trip, slot, session, savedAt }) => {
       const place = trip.port
         ? ports[trip.port].name
-        : ports[trip.to].name + ' · ' + distance(trip.fix.range)
+        : trip.fix.destination.name + ' · ' + distance(trip.fix.range)
       const task = trip.job?.title || 'Moored'
       const date = new Date(trip.clock.utcMs).toISOString()
       const when = date.slice(8, 10) + '/' + date.slice(5, 7) + ' · ' + date.slice(11, 16) + ' UTC'

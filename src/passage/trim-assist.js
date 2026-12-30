@@ -52,16 +52,23 @@ export function advice(plan, run, id, rotation, player) {
   if (!run.upgrades?.trim) return null
   const { freight, ballast, fuel } = run
   const weighLoad = (items) => weigh(items, fuel, ballast)
-  const pending = freight.find((i) => i.id !== id && !i.bay)
+  const pending = freight.filter((i) => i.id !== id && !i.bay)
+  function* completions(move, index = 0, pair = null) {
+    if (index === pending.length) {
+      yield { final: weighLoad(move.projected), pair }
+      return
+    }
+    for (const next of options(plan, move.projected, pending[index].id, player)) {
+      yield* completions(next, index + 1, pair || { bay: next.bay, rotation: next.rotation })
+    }
+  }
   const valid = {}
   const item = freight.find((i) => i.id === id)
   let best,
     warning = ''
   for (const move of options(plan, freight, id, player)) {
     const after = weighLoad(move.projected)
-    const pairs = pending ? options(plan, move.projected, pending.id, player) : [move]
-    for (const other of pairs) {
-      const final = weighLoad(other.projected)
+    for (const { final, pair } of completions(move)) {
       if (!final.safe) {
         warning ||= final.margin < 0 ? imbalance(final) : 'No safe balance. Restow the other case first.'
         continue
@@ -71,7 +78,7 @@ export function advice(plan, run, id, rotation, player) {
         rotation: move.rotation,
         after,
         final,
-        pair: pending ? { bay: other.bay, rotation: other.rotation } : null,
+        pair,
         rank: score(final),
       }
       // In a tie, prefer a secured case in place, then the requested

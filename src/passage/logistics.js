@@ -4,8 +4,10 @@ import { dockService } from './gyropilot.js'
 import { assignCargo } from './stowage.js'
 import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
+import { outposts, approachSite } from './drop/outposts.js'
 
 export const offers = {
+  ...outposts,
   optics: {
     key: 'optics',
     title: 'Survey optics',
@@ -32,9 +34,11 @@ export const offers = {
 export function quotation(key, origin) {
   const offer = offers[key]
   if (!offer || !ports[origin]) throw Error('Order unavailable')
-  const lots = offer.lots.map((item) => ({ ...item }))
+  const lots = structuredClone(offer.lots)
   const mass = lots.reduce((m, l) => m + l.mass, 0)
-  return { ...offer, lots, mass, origin, destination: otherPort(origin) }
+  const quote = { ...offer, lots, mass, origin, destination: otherPort(origin) }
+  if (offer.site) quote.site = approachSite(offer.site, origin)
+  return quote
 }
 
 export function reserve(run, key, plan) {
@@ -43,8 +47,8 @@ export function reserve(run, key, plan) {
   if (!Object.hasOwn(offers, key)) return 'Order unavailable.'
   const offer = quotation(key, run.port)
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
-  const freight = offer.lots.map(({ asset, mass }, i) =>
-    assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass),
+  const freight = offer.lots.map(({ asset, mass, rig }, i) =>
+    assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass, rig),
   )
   // The receiving yard stocks the return flight on account. Settle
   // only fuel consumed on this contract, even on a hardship restart.
@@ -62,6 +66,7 @@ export function reserve(run, key, plan) {
     step: run.steps,
     away: run.openDeckSeconds,
   }
+  run.delivery = offer.site ? { direct: false } : null
   run.freight = freight
   run.from = offer.origin
   run.to = offer.destination
@@ -78,7 +83,10 @@ export function matches(job, item, index) {
     item.location === 'secured' &&
     item.destination === job.destination &&
     item.asset === lot.asset &&
-    item.mass === lot.mass
+    item.mass === lot.mass &&
+    item.rig?.mass === lot.rig?.mass &&
+    item.rig?.height === lot.rig?.height &&
+    item.rig?.colour === lot.rig?.colour
   )
 }
 export function stowageProblem(run) {

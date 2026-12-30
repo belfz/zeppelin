@@ -35,13 +35,14 @@ export function training({ from, weather }, routes) {
 export function chartPage(trip) {
   return `
     <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : 'Crosswind passage'}</div>
-    <h2>${ports[trip.from].name} → ${ports[trip.to].name}</h2>
+    <h2>${ports[trip.from].name} → ${trip.dropTarget ? trip.dropTarget.name + ' → ' : ''} ${ports[trip.to].name}</h2>
     ${map}
     <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
     <div class="numbers" id="chart-fix"></div>
     ${trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
     <p class="chart-key">The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind. Travel continues while the chart is open.</p>
     <div class="foot">${button('close', 'Fold chart')}
+      ${trip.delivery ? button('target', 'Plot ' + (trip.dropTarget ? ports[trip.to].name + ' mast' : trip.job.site.name)) : ''}
       ${button('find-board', 'Forward service &nbsp; I')}
       ${button('plot', 'Set heading &nbsp; C', 'gold')}
       ${button('bridge', 'Take the helm &nbsp; H', 'gold')}</div>`

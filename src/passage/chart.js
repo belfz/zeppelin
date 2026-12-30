@@ -12,6 +12,36 @@ export function chartPosition(ship) {
   return { x: x(ship.s), y: y(ship.t), angle: angle(ship.heading - route.course) * deg }
 }
 
+// The symbol is intentionally larger than the true radius at strip scale.
+// Its centre stays on the surveyed point at every display size.
+function field(c, site) {
+  const u = x(site.s),
+    v = y(site.t)
+  c.save()
+  c.lineWidth = 3
+  c.strokeStyle = '#9b2b1d'
+  c.fillStyle = '#fff2d6'
+  c.beginPath()
+  c.moveTo(u, v)
+  c.lineTo(u + 32, 269)
+  c.stroke()
+  c.beginPath()
+  c.arc(u, v, 14, 0, 2 * Math.PI)
+  c.fill()
+  c.stroke()
+  c.fillStyle = c.strokeStyle
+  c.fillRect(u - 9, v - 3, 18, 6)
+  c.fillRect(u - 3, v - 9, 6, 18)
+  const title = site.name + '  /  ' + Math.round(site.bearing) + '°'
+  c.font = 'bold 24px Georgia, serif'
+  c.textAlign = 'center'
+  const w = c.measureText(title).width + 26
+  c.fillRect(u + 32 - w / 2, 268, w, 38)
+  c.fillStyle = '#fff2d6'
+  c.fillText(title, u + 32, 295)
+  c.restore()
+}
+
 // Print a hill-shaded strip chart from the exact terrain posts once.
 // Subsequent fixes only copy the sheet and draw the moving compass rose.
 export function stripChart({ elevation, waterline }) {
@@ -106,13 +136,14 @@ export function stripChart({ elevation, waterline }) {
   p.textAlign = 'center'
   p.fillText('N', 0, -34)
 
-  return (canvas, ship, ground) => {
+  return (canvas, ship, ground, site) => {
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height
     }
     const c = canvas.getContext('2d')
     c.drawImage(page, 0, 0)
+    if (site) field(c, site)
     if (!ship) return
     const point = chartPosition(ship)
     c.save()
