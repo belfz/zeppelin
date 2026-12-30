@@ -14,6 +14,16 @@ Load [Silver Pass](../passage/bookmarks/02-silver-pass.json), choose **Lounge** 
 | --- | --- | --- |
 | ![Lounge windows before leaving](lounge-before.jpg) | ![Orbit over the valley](valley-orbit.jpg) | ![The same windows on return](lounge-return.jpg) |
 
+## Return to an exterior view
+
+Drag to orbit, right-drag to pan toward the bow and scroll to zoom in. Press **3** to go inside. When you return with **1** or **Exterior**, the camera keeps that angle, aim and distance relative to the ship. Use **R** or **Reset view** outside to frame the whole ship again. A new voyage or a loaded save opens with its own default framing.
+
+In this flight, the captain turned to starboard from the bridge. Compare the bow and control car against the moving shoreline.
+
+| Leaving Exterior · 090.0° | Returning to Exterior · 116.4° |
+| --- | --- |
+| ![Bow and control car over Lake Constance before the turn](bow-before.jpg) | ![Same framing with the shore at a different angle after the turn](bow-return.jpg) |
+
 ## Same walk, three stages
 
 These are the [original camera positions and route](../lounge/README.md) at 1440 × 900, density 1, 69° vertical field of view and 1.66 m eye height. The benchmark keeps the original fixed light. It walks 12 passes between stations 73 and 79 at 2.4 m/s after two warm-ups. All three runs used Chrome 159.0.8154.113 and Metal on the same M1 Max. Each loading time is one local observation with a fresh browser. Small differences in startup timing can be noise.

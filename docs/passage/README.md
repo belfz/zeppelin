@@ -30,7 +30,9 @@ On final, use **High** at the top to [line up the bow with the mast](delivery.md
 
 ### Fly from outside
 
-At the wheel use **1** or tap **Exterior**. Drag to orbit and zoom as usual. Fly with the same instruments, controls and docking limits. Press **3** or tap **Bridge** to return to the wheel. **E** or **Walk** steps away on the bridge from either view. Going directly to a room also releases the helm.
+At the wheel use **1** or tap **Exterior**. Drag to orbit, right-drag to pan and scroll to zoom. Your [exterior framing](../walkthrough/README.md#return-to-an-exterior-view) stays with the ship when you go inside. Press **R** outside to reset it.
+
+Both views use the same instruments, controls and docking limits. Press **3** or tap **Bridge** to return to the wheel. **E** or **Walk** steps away on the bridge from either view. Going directly to a room also releases the helm.
 
 On foot, press **1** to orbit or **2** for Cutaway. Choose **Interior** or press **3** to return to [the same spot on deck](../walkthrough/README.md#return-to-a-walk), facing the same way as before. Pressing **3** again while inside leaves you where you are. Use **H** to take the helm.
 

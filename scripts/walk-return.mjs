@@ -55,6 +55,10 @@ export async function checkWalkReturn(page, game) {
     await page.mouse.down()
     await page.mouse.move(470, 310, { steps: 8 })
     await page.mouse.up()
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.move(558, 331, { steps: 4 })
+    await page.mouse.up({ button: 'right' })
+    await page.mouse.wheel(0, -320)
     await page.waitForFunction(
       ([x, , z]) => Math.hypot(pose.pos[0] - x, pose.pos[2] - z) > 30,
       outside.pos,
@@ -64,6 +68,20 @@ export async function checkWalkReturn(page, game) {
         (s) => document.querySelector('#route-card strong').textContent !== s,
         from,
       )
+    // Sample the last submitted frame when the player actually switches.
+    // Drag damping can still move the camera while Playwright aims a click.
+    await page.evaluate(
+      (event) => {
+        window.addEventListener(
+          event,
+          () => {
+            window.lastOrbit = pose
+          },
+          { capture: true, once: true },
+        )
+      },
+      buttons ? 'click' : 'keydown',
+    )
     if (buttons) await click('interior')
     else await press('3')
     await locked()
@@ -90,6 +108,27 @@ export async function checkWalkReturn(page, game) {
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.deepEqual(await read(), turned)
     assert.equal(await page.textContent('#tips span'), 'Click to look')
+
+    if (buttons) await click('exterior')
+    else await press('1')
+    await page.waitForFunction(() => pose.near === lastOrbit.near)
+    const saved = await page.evaluate(() => lastOrbit)
+    // Check the return and subsequent frames for leftover pan or rotation.
+    for (const frames of [0, 6]) {
+      await page.evaluate(async (n) => {
+        for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
+      }, frames)
+      const current = await read()
+      for (const key of ['pos', 'angles'])
+        assert.ok(
+          current[key].every((v, i) => Math.abs(v - saved[key][i]) < 1e-6),
+          key,
+        )
+      assert.equal(current.projection, saved.projection)
+    }
+    await press('3')
+    await locked()
+    await release()
   }
-  console.log(game ? 'Underway' : 'Sandbox', 'resumed both walks and mouse look after orbit.')
+  console.log(game ? 'Underway' : 'Sandbox', 'resumed both walks, mouse look and exterior framing.')
 }

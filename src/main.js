@@ -181,7 +181,7 @@ async function start() {
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
-  let mode, homeDistance, passage, title, fieldView = false
+  let mode, homeDistance, exteriorSession, passage, title, fieldView = false
   let titleDirty = true
   const resolution = new RenderScale()
   const quality = $('#render-scale')
@@ -288,6 +288,8 @@ async function start() {
   // A camera selection alone keeps the current operator and flight orders.
   function setMode(next, stop, look) {
     passage?.standDown()
+    // The title, yard and recovery sequences set up their own opening shot.
+    if (next === 'exterior') exteriorSession = null
     setView(next, stop, look)
   }
   function onField() {
@@ -300,6 +302,11 @@ async function start() {
     passage?.cancelShot()
     passage?.clearInputs()
     const driving = passage?.trip?.helm
+    // The world moves around the ship. Save the orbit in that local frame
+    // before the shared camera becomes the walker's eyes or the cutaway.
+    const session = passage?.trip ?? voyage
+    if (exteriorSession !== session) exteriorSession = null
+    else if (mode === 'exterior') controls.saveState()
     resetExposure = true
     mode = next
     walk.land()
@@ -327,7 +334,11 @@ async function start() {
       if (look && !driving && !touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
     } else {
       walk.releaseMouse()
-      reset()
+      // OrbitControls.reset restores the saved eye and pan target and
+      // discards any drag inertia. The player's Reset still goes home.
+      if (mode === 'exterior' && exteriorSession) controls.reset()
+      else reset()
+      if (mode === 'exterior') exteriorSession = session
     }
     $('#locations').hidden = !walk.active
     ladder.hidden = true

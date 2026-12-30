@@ -90,6 +90,43 @@ await review(
       if (active) await action('open-record')
       await check(true)
     }
+    async function checkOrbit() {
+      const read = () =>
+        page.evaluate(() => {
+          const { camera, controls } = lounge
+          return [...camera.position, ...controls.target, controls.getDistance()]
+        })
+      const matches = (a, b) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-6))
+      const home = await read()
+      assert.deepEqual(home.slice(3, 6), [0, 0, 0])
+      assert.ok(home[0] > 125 && home[1] > 0, 'First helm view starts above the stern')
+      // Frame the bow broadside. The scenery should move during a turn on
+      // the bridge, but the orbit and its pivot should stay with the hull.
+      await page.evaluate(() => {
+        const { camera, controls } = lounge
+        controls.target.set(-71, -3, 0)
+        camera.position.set(-96, 27, 154)
+        controls.update()
+      })
+      const bow = await read()
+      await shot('bow-before')
+      await flip()
+      await check(true)
+      const start = (await instruments()).ship
+      await advance(6, { steer: 1 })
+      const end = (await instruments()).ship
+      assert.ok(end.heading > start.heading + 10 && end.s > start.s + 100)
+      await press('1')
+      await check(false)
+      await shot('bow-return')
+      matches(await read(), bow)
+      await click('#reset')
+      matches(await read(), home)
+      await press('3')
+      await flip()
+      await check(false)
+      matches(await read(), home)
+    }
     assert.equal(await page.locator('#quadrant [data-value=velocity]').count(), 0)
     await press('1')
     if (!touch) {
@@ -123,6 +160,7 @@ await review(
         }
         await page.mouse.move(0, 0)
         await shot('orbit-' + weather)
+        if (weather === 'calm') await checkOrbit()
         await flip()
         await check(true)
         await press('p')
