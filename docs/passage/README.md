@@ -38,6 +38,8 @@ On foot, press **1** to orbit or **2** for Cutaway. Choose **Interior** or press
 
 ### Read the chart table
 
+Try the [two lake approaches](shores/README.md) at cruising altitude. Look for Lake Constance splitting around a headland near Seeburg and the long bend into the mountains at Valdora.
+
 Press **E** to leave the wheel. Take a step back and look down to starboard at the paper chart beside the bridge switch. The brass slide follows your position. Its arrow shows where the bow points. A red index on the right tracks your altitude above sea level against the terrain along the plotted route. Mountains off that line can be higher.
 
 Use **E** or tap **Read the chart** for a closer look. The green line shows where your current ground speed and track would take you in 15 voyage minutes. Check the difference between track and heading when the wind picks up. The ship keeps moving while the chart is open. At the mast, the same shelf opens the freight office.
@@ -94,7 +96,7 @@ From the lounge, watch for the lake packet off Seeburg. The trains cross the riv
 | --- | --- |
 | ![Express on the stone arches](railway2.jpg) | ![Paddle steamer and wake](packet.jpg) |
 
-These are detail views from the scenery review camera. Run `node scripts/wayside-review.mjs` to see the clearance over the railway, boat wakes and sight lines in both directions. The three packet circuits stay at least 240 m from the nearest shore. Four rail decks sit within the existing clearance margin. All use the same local terrain grid as the chart. The broken cloud banks are decorative and never change wind, visibility limits or flight controls.
+These are detail views from the scenery review camera. Run `node scripts/wayside-review.mjs` to see the clearance over the railway, boat wakes and sight lines in both directions. On all five packet routes, the hulls and wakes stay over level water. Four rail decks sit within the existing clearance margin. All use the same local terrain grid as the chart. The broken cloud banks are decorative and never change wind, visibility limits or flight controls.
 
 ### Listen on the way
 

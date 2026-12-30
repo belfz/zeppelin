@@ -19,6 +19,9 @@ export const sailings = [
   [106000, 49000, 8610, 2330, 744],
   [167000, -93500, 8400, 2400, 1088],
 ]
+// Metres, measured from the steamer pivot. The survey checks the whole
+// swept plane, including its transparent corners, on every sailing.
+export const wakePlan = { length: 242, width: 118, astern: 95 }
 const coal = 0x23292b,
   rail = 0x4c4946,
   ivory = 0xfff0cc,
@@ -176,7 +179,7 @@ function viaduct(parent, uniforms, site, i) {
 
 function lakeWake(uniforms) {
   const wake = new T.Mesh(
-    new T.PlaneGeometry(242, 118),
+    new T.PlaneGeometry(wakePlan.length, wakePlan.width),
     new T.ShaderMaterial({
       uniforms,
       transparent: true,
@@ -205,7 +208,7 @@ function lakeWake(uniforms) {
     }),
   )
   wake.rotation.x = -Math.PI / 2
-  wake.position.set(-95, 0.48, 0)
+  wake.position.set(-wakePlan.astern, 0.48, 0)
   return wake
 }
 

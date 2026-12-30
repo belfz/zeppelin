@@ -3,6 +3,9 @@ import { clamp, mix } from './route.js'
 import area from './region.json' with { type: 'json' }
 
 export const grid = area.grid
+// Dry-side offsets shared by the landscape painting and the settlement survey.
+export const railway = 57
+export const towpath = 116
 // Spacing and diagonal of the full-detail ring under the ship. The GPU
 // samples relief at the vertices and draws two flat triangles per square.
 export const groundStep = 12

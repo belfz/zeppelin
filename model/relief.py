@@ -7,7 +7,8 @@ We decode before filtering. The same field drives navigation and rendering.
 import gzip
 from pathlib import Path
 import numpy as np
-from highlands import expand
+from highlands import expand, noise
+from lakes import carve, CONSTANCE, TWINS, VERDE, VALDORA
 
 W, H = 3072, 640
 S, T = np.meshgrid(np.arange(W) * 128 - 46080., np.arange(H) * 128 - 40960.)
@@ -68,15 +69,35 @@ ground -= upper - 670 * np.tanh(upper / 740)
 ground += ramp(1510, 2650, ground) * (180 * hills(1130) + 114 * hills(586) + 61 * hills(196))
 ground = np.minimum(ground, 3050)
 
-# The lake, a twin reservoir below the pass and the southern tarn. Use a
-# continuous shoreline distance field so even a narrow stream has no stair steps.
+# Retain the graded valley floor on the existing approaches. Auto-lift
+# responds to these elevations on descent, even several km from a lake.
+# These broad shelves no longer determine which posts are under water.
+corridor = ramp(4250, 2000, np.abs(T))
 for s, t, a, b, h in [(-1200, 7300, 19500, 5200, 392), (71600, -1800, 6800, 1780, 704),
                       (78900, -1300, 4000, 970, 704), (223000, 1600, 5800, 2860, 1088),
                       (303000, -6300, 7600, 3020, 800)]:
     d = (np.hypot((S - s) / a, (T - t) / b) - 1) * b
     d += 310 * hills(1600) + 80 * hills(540)
-    water = np.minimum(water, d)
-    ground = mix(h + np.maximum(0, d) * .046, ground, ramp(0, 1700, d))
+    ground = mix(ground, h + np.maximum(0, d) * .046, corridor * ramp(1700, 0, d))
+
+# The river now joins the northern arm at Seeburg and the foot of the
+# bend at Valdora, clear of the dry apron. Cut the new channels after
+# grading so the flyable valley and the old floodplain stay in place.
+course = mix(river, 3690 + 420 * np.sin(.00052 * S),
+             ramp(-23500, -15700, S) * ramp(3600, -4500, S))
+course = mix(course, -5360 - 720 * np.sin(.00084 * S),
+             ramp(289850, 298100, S) * ramp(316000, 307500, S))
+water = np.abs(T - course) - width
+ground = mix(ground, saddle, ramp(0, 320, np.abs(course - river)) * ramp(450, 0, water))
+
+# The river and lakes share a single signed shoreline in metres.
+for origin, ring, level, apron in [
+    (0, CONSTANCE, 392, 3300),
+    (74000, TWINS, 704, 2050),
+    (223000, VERDE, 1088, 2450),
+    (300000, VALDORA, 800, 3800),
+]:
+    carve(S, T, ground, water, (origin, 0), ring, level, apron, noise)
 
 for s, h in [(0, 416), (300000, 832)]:
     radius = np.hypot(S - s, T)

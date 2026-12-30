@@ -70,9 +70,7 @@ await review(
         await shot(name + '-' + label)
         const gap = await page.evaluate((r) => {
           const camera = lounge.passage.target()
-          const root =
-            lounge.world?.scene?.getObjectByName('Lake Constance to Valdora') ??
-            lounge.ship.parent.getObjectByName('Lake Constance to Valdora')
+          const root = lounge.ship.parent.getObjectByName('Alpine districts')
           const c = camera.position.clone().applyQuaternion(root.quaternion.clone().invert())
           const a = r.ship
           return c.y + a.altitude - r.impact.watch.surface.height(a.s - c.x, a.t - c.z)

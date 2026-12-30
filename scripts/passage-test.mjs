@@ -203,21 +203,39 @@ for (const from of direct) {
 }
 console.log('Verified a two-way corrected crossing with both holds and an off-helm interval.')
 
-import { crossings, sailings } from '../src/passage/wayside.js'
+import { crossings, sailings, wakePlan } from '../src/passage/wayside.js'
 for (const [s, t, k, h, left, right] of crossings) {
   const floor = (v) => terrain.elevation(s + k * v, t + v)
   // Tunnel portals conceal the full height of a coach before it recycles.
   assert.ok(floor(left - 60) > h + 7 && floor(right + 60) > h + 7)
+  for (const v of [left, right]) assert.ok(terrain.waterline(s + k * v, t + v) > 0)
   assert.ok(terrain.waterline(s, t) < 0)
-  for (let v = left; v <= right; v += 5) assert.ok(h - floor(v) < 52)
+  for (let v = left; v <= right; v += 5) {
+    assert.ok(h - floor(v) < 52)
+    if (terrain.waterline(s + k * v, t + v) < 0) assert.ok(h > floor(v))
+  }
 }
+// Enclose hull and wake at any heading, plus half an angular step of
+// travel on the major axis. All four posts under each touched cell must
+// be wet and level, so the interpolated surface is safe between samples.
+const reach = Math.hypot(wakePlan.astern + wakePlan.length / 2, wakePlan.width / 2)
+const samples = 720
 for (const [s, t, x, z, h] of sailings) {
-  for (let i = 0; i < 720; i++) {
-    const a = (i * Math.PI) / 360
+  const pad = reach + (Math.PI * Math.max(x, z)) / samples
+  const { step } = grid
+  for (let i = 0; i < samples; i++) {
+    const a = (i * Math.PI * 2) / samples
     const u = s + x * Math.cos(a),
       v = t + z * Math.sin(a)
     near(terrain.elevation(u, v), h)
     assert.ok(terrain.waterline(u, v) < -240)
+    const left = grid.s + Math.floor((u - pad - grid.s) / step) * step
+    const top = grid.t + Math.floor((v - pad - grid.t) / step) * step
+    for (let c = left; c < u + pad + step; c += step)
+      for (let r = top; r < v + pad + step; r += step) {
+        assert.ok(terrain.waterline(c, r) < 0)
+        near(terrain.elevation(c, r), h)
+      }
   }
 }
 console.log('Verified railway abutments and clearance, lake steamer routes and wake margins.')
