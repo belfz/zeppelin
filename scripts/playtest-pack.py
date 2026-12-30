@@ -44,10 +44,19 @@ Pick a file from Saved passages. Press P to pause when you arrive.
 06  Crosswind     Check the track as the wind eases.
 07  Missed        Request a circuit and try a second approach.
 
+Open northern-pass.json for a night crossing. The voyage begins at a
+promenade window just before midnight. Press B to raise the binoculars
+and B again to lower them. Use < and > to change the pace. The default
+35% aurora setting shows the lights on this night.
+
+Open seeburg.json to land by the lights at night. Use Down to bring
+the bow down by about 23 m, Z near 400 m to slow and L inside 60 m
+when steady. A missed approach lets you fly a second circuit.
+
 The Impact exercises folder contains five separate flight drills.
 Load these the same way. Leave the controls alone for 7 to 13 seconds.
 Ground, ridge, water and drift lead to contact. Near-miss levels off
-just above the water. Use B to take the helm and hold Up to climb.
+just above the water. Use H to take the helm and hold Up to climb.
 Escape pauses. Space skips the impact. No crash restores reserve lift.
 
 Use a fresh browser profile or export your own saves first. Importing a
@@ -60,6 +69,8 @@ or fitting equipment updates the port checkpoint.
         raise SystemExit("Expected the seven saved passages.")
     for path in samples:
         files["Saved passages/" + path.name] = path.read_bytes()
+    for name in ("northern-pass.json", "seeburg.json"):
+        files["Saved passages/" + name] = (root / "docs/aurora" / name).read_bytes()
     for name in ("ground", "ridge", "water", "drift", "near-miss"):
         sample = docs / "incidents" / (name + ".json")
         files["Impact exercises/" + sample.name] = sample.read_bytes()

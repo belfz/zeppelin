@@ -66,6 +66,7 @@ const sailing = [
   'to',
   'ship',
   'clock',
+  'skySeed',
   'rate',
   'compression',
   'crash',
@@ -211,6 +212,7 @@ function validateFlight(r, elevation) {
       number(a.setAltitude, 0, limits.ceiling),
     'holds',
   )
+  check(whole(r.skySeed, 0, 0xffffffff), 'night sky')
   check(flag(r.crash), 'collision mode')
   check(
     voyageRates.includes(r.compression) &&
@@ -464,6 +466,8 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     if (!Object.hasOwn(r, 'compression') || r.compression === true) r.compression = route.compression
     else if (r.compression === false) r.compression = 1
     if (!Object.hasOwn(r, 'crash')) r.crash = false
+    // Repeated imports of pre-aurora files must give the same sky.
+    if (!Object.hasOwn(r, 'skySeed')) r.skySeed = 0
   }
   check(
     ['voyage', 'port'].includes(slot) &&
@@ -479,6 +483,6 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   validateCabin(cabin, r, nav, slot === 'port')
   // Recreate private terrain and clock bindings, leaving no animation,
   // audio or wall-clock handles in the file.
-  const trip = Object.assign(new FreightRun({ from: r.from }, terrain ?? elevation), Passage.restore(r))
+  const trip = Object.assign(new FreightRun({ from: r.from, skySeed: r.skySeed }, terrain ?? elevation), Passage.restore(r))
   return { trip, cabin, slot, savedAt }
 }

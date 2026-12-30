@@ -462,8 +462,8 @@ export function passageControl({
     if (action === 'skip') return skipImpact()
     if (page === 'wreck' && action === 'last-save') return lastSave?.open()
     if (page === 'wreck' && action === 'restart') {
-      const { from, weather, compression, crash } = trip
-      return begin(false, null, { from, weather, compression, crash })
+      const { from, weather, compression, crash, skySeed } = trip
+      return begin(false, null, { from, weather, compression, crash, skySeed })
     }
     if (files.action(action)) return
     if (action === 'viewer') return trip?.job ? show('leaving') : exit()

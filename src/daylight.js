@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { createSky } from './sky.js'
 
-export async function loadSky() {
+export async function loadSky(curtains) {
   const loader = new T.TextureLoader()
   const assets = await Promise.all([
     loader.loadAsync('/alps.jpg'),
@@ -9,7 +9,7 @@ export async function loadSky() {
     loader.loadAsync('/moon.jpg'),
     fetch('/stars.json').then((r) => r.json()),
   ])
-  return createSky(...assets)
+  return createSky(...assets, curtains)
 }
 
 // Both experiences use the same physical directions, twilight colours and
@@ -42,5 +42,5 @@ export function daylightRig(scene) {
     )
     scene.environmentIntensity = T.MathUtils.lerp(0.65, 0.28, shelter)
   }
-  return { sun, moonlight, set }
+  return { sun, moonlight, set, edge }
 }

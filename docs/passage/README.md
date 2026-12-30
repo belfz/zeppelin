@@ -6,6 +6,8 @@ Choose **New Game** on the main menu. Select Seeburg or Valdora, calm or crosswi
 
 You can [save a voyage or recover a checkpoint](saves.md). To try just one manoeuvre, [import a sample passage](bookmarks/README.md) at the mast, on final, or in the lounge a few seconds before the warning bell.
 
+For a night crossing, import [Northern Pass](../aurora/northern-pass.json). Look through the port windows as the UTC clock turns to midnight. **B** gives you a closer look at the [northern lights](../aurora/README.md). **H** takes you back to the wheel.
+
 ![Plotting a passage between the two masts](route.jpg)
 
 ### Try the wind

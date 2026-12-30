@@ -6,6 +6,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
+import { curtains } from './curtains.js'
 import { daylightRig, loadSky } from './daylight.js'
 import { runningLights } from './position-lights.js'
 import { assignLayers, countrysideLayer, distantExterior, horizonLayer, visibleLayers } from './visibility.js'
@@ -45,9 +46,11 @@ async function loadShip(progress) {
 
 export async function makeWorld(renderer, progress) {
   const scene = new T.Scene()
+  const lighting = daylightRig(scene)
+  const display = curtains(lighting.edge)
   const [gltf, sky, nav] = await Promise.all([
     loadShip(progress),
-    loadSky(),
+    loadSky(display),
     fetch('/deck.json').then((r) => r.json()),
   ])
   const ship = gltf.scene
@@ -186,7 +189,6 @@ export async function makeWorld(renderer, progress) {
   transfers.emissiveMap = transfers.map
   transfers.emissive.setHex(0xff9a52)
 
-  const lighting = daylightRig(scene)
   const { sun, moonlight } = lighting
   const reflectCabin = cabinMirror(renderer, scene, ship, stats, nav)
 
@@ -247,13 +249,14 @@ export async function makeWorld(renderer, progress) {
   let nextProbe = 0,
     lastProbe
   const lastDirection = new T.Vector3()
+  let capturedArc = false
 
   // Keep the distant lighting cheap during accelerated time. Both probes
   // are static between appreciable changes in brightness or colour.
   function changed(a, b) {
     return !b || ['diffuse', 'lunar', 'sunset'].some((key) => Math.abs(a[key] - b[key]) > 0.12)
   }
-  function illuminate(sample, mode, openAir) {
+  function illuminate(sample, mode, openAir, arc, aurora) {
     const walk = mode === 'interior'
     const shelter = walk ? 1 - openAir : 0
     const light = naturalLight(sample)
@@ -262,6 +265,8 @@ export async function makeWorld(renderer, progress) {
     const tilt = attitude(sample)
     backdrop.quaternion.copy(tilt)
     lighting.set(sample, light, tilt, shelter)
+    display.aim(sample, light, tilt, shelter)
+    display.update(aurora)
     const { settings, circuits } = deckLighting
     if (settings.override && !circuits.tripped) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
@@ -278,20 +283,23 @@ export async function makeWorld(renderer, progress) {
     const rotated =
       !capturedSky ||
       ['heading', 'pitch', 'roll'].some((key) => Math.abs(capturedSky[key] - sample[key]) >= 3)
-    if (rotated || changed(light, capturedLight) || lastDirection.distanceToSquared(direction) > 0.025) {
+    if (arc !== capturedArc || rotated || changed(light, capturedLight) || lastDirection.distanceToSquared(direction) > 0.025) {
       ship.visible = false
       skyProbe.position.copy(backdrop.position)
       skyProbe.update(renderer, scene)
       ship.visible = true
       stats.sky++
       capturedLight = light
+      capturedArc = arc
       capturedSky = sample
       lastDirection.copy(direction)
       for (const room of rooms) room.dirty = true
     }
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
-  function update(mode, camera, dt, sample, shipState, openAir = 0) {
+  function update(mode, camera, dt, sample, shipState, openAir = 0, aurora) {
+    // Refresh the static reflection probes once at the end of a fade.
+    const arc = aurora?.visibility > (capturedArc ? 0.01 : 0.96)
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
     transfers.emissiveIntensity = .42 * deckLighting.circuits.level('instruments')
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
@@ -305,14 +313,14 @@ export async function makeWorld(renderer, progress) {
     // redraw almost every frame even with those rooms outside the view.
     const distant = shipState && mode === 'exterior' && distantExterior(camera.position, distance)
     deckLighting.setView(!distant && (mode !== 'interior' || onDeck), !distant && (mode !== 'interior' || atHelm))
-    if (previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample ||
+    if (arc !== capturedArc || previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample ||
         previousOpenAir !== openAir || lastDensity !== renderer.getPixelRatio()) {
       lastDensity = renderer.getPixelRatio()
-      illuminate(sample, mode, openAir)
+      illuminate(sample, mode, openAir, arc, aurora)
       previousOpenAir = openAir
       previousSky = sample
       previousBlackout = deckLighting.circuits.tripped
-    }
+    } else display.update(aurora)
     // The room reflections must see the same airscrew state as the main
     // view, including the first warm-up capture before the title sky changes.
     spin(dt, shipState, nav.access.moored)

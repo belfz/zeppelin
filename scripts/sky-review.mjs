@@ -20,8 +20,11 @@ async function run(url, kind) {
   })
   const folder = output + '/' + kind
   mkdirSync(folder, { recursive: true })
+  // Hold the original astronomical comparison free of the optional curtains.
+  await page.addInitScript(() => localStorage.setItem('aurelia.aurora', '0'))
   await page.goto(url)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
+  await page.click('[data-title=sandbox]')
   await page.addStyleTag({ content: 'body > :not(canvas) {opacity:0!important}' })
   const paint = () =>
     page.evaluate(async () => {

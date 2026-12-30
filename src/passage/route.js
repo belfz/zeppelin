@@ -1,3 +1,4 @@
+import { newSkySeed } from '../aurora.js'
 import { origin, VoyageClock } from '../voyage-clock.js'
 
 // Chart axes in metres. s increases from Seeburg to Valdora, t to the
@@ -62,8 +63,10 @@ export class Passage {
     from = 'seeburg',
     utcMs = Date.UTC(1936, 5, 1, 4, 30),
     compression = route.compression,
+    skySeed = newSkySeed(),
   } = {}) {
     const heading = wrap(route.course + (from === 'seeburg' ? 0 : 180))
+    this.skySeed = skySeed
     this.from = from
     this.to = otherPort(from)
     this.ship = { s: ports[from].s, t: 0, altitude: 2050, heading, pitch: 0, roll: 0 }
@@ -126,6 +129,6 @@ export class Passage {
   }
 
   static restore(state) {
-    return Object.assign(new Passage(), state, { clock: new VoyageClock(state.clock) })
+    return Object.assign(new Passage({ skySeed: state.skySeed }), state, { clock: new VoyageClock(state.clock) })
   }
 }

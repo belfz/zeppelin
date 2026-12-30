@@ -28,7 +28,7 @@ const layers = /* glsl */ `
   }
 `
 
-const skyFragment = /* glsl */ `
+const skyFragment = (curtains) => /* glsl */ `
   ${layers}
   uniform sampler2D ground;
   uniform sampler2D luna;
@@ -37,6 +37,7 @@ const skyFragment = /* glsl */ `
   uniform vec2 limb;
   uniform vec2 phase;
   varying vec3 ray;
+  ${curtains?.fragment ?? ''}
 
   // Project a lit hemisphere. The light is in the local vertical frame,
   // while selenographic north sets the independent rotation of the albedo.
@@ -97,7 +98,8 @@ const skyFragment = /* glsl */ `
     terrain += value*amber*civil*(.69+.66*forwardGlow);
     terrain += cloud*sunset*vec3(.34,.107,.04)*(.2+forwardGlow);
     terrain = mix(terrain,day,daylight);
-    // Keep fine cirrus in front of both discs.
+    // The same foreground and cirrus mask covers auroras and both discs.
+    ${curtains ? 'air += northernLights(geo,el,md,aa * 1.82);' : ''}
     vec3 veil = mix(night*(.8+value*.4), mix(vec3(.94,.49,.28),vec3(1.),daylight),
       clamp(diffuse+sunset*(.3+.38*forwardGlow),0.,1.));
     vec3 foreground = mix(terrain,veil,smoothstep(-.01,.16,el));
@@ -175,9 +177,10 @@ function starField(catalog, uniforms) {
   return points
 }
 
-export function createSky(map, clouds, moonMap, catalog) {
+export function createSky(map, clouds, moonMap, catalog, curtains) {
   map.wrapS = T.MirroredRepeatWrapping
   const uniforms = {
+    ...curtains?.uniforms,
     alps: { value: map },
     ground: { value: clouds },
     luna: { value: moonMap },
@@ -205,7 +208,7 @@ export function createSky(map, clouds, moonMap, catalog) {
         // The scout can see the carrier beyond the 1.1 km sky sphere.
         gl_Position.z = gl_Position.w;
       }`,
-      fragmentShader: skyFragment,
+      fragmentShader: skyFragment(curtains),
       side: T.BackSide,
       depthWrite: false,
     }),

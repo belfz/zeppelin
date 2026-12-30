@@ -33,6 +33,7 @@ for (const [id, h] of Object.entries({ ...hazards, 'near-miss': hazards.water })
   const raw = readFileSync(path, 'utf8')
   // Keep the historical boolean files as genuine import fixtures.
   const legacy = JSON.parse(raw)
+  legacy.state.skySeed ??= 0
   if (typeof legacy.state.compression === 'boolean') {
     assert.equal(legacy.state.compression, away)
     legacy.state.compression = away ? 20 : 1
