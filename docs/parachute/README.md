@@ -45,9 +45,13 @@ The dotted trail shows recent drift. The arrow estimates where S04 will be at fu
 - **Save between cases** with **P → Leave crane & save** once the hook is clear. The crew seals S04 when you leave. Resume on foot beside the stand. Use **P** to pause while thinking. The chart stays live.
 - **Watch the descent** by leaving the idle crane with **Esc**, pressing **1** for exterior, then **4**. Press **3** to go back inside.
 - **Reposition** with **H**. Check the [running tally](tally.jpg) with **T**. Choose **Return early** to plot an airport with cases still aboard. You can fly back to the field until you take the line. On an early return the yard pays successful drops at the mast and takes back undelivered cases for zero.
-- **Upgrade at port.** Mk I costs 300 ℳ. Mk II costs another 900 ℳ. Try a Valley delivery, buy Mk I and earn the second upgrade with a return Post job. A regular optics order also covers Mk I on a routine run. If every delivery misses, a fresh job is still available.
+- **Upgrade at port.** Press **O** for the [Outfitter](../passage/delivery.md#outfitter). Select **Boreas Gyrostat Mk I** and choose **Buy & fit** for 300 ℳ. Mk II replaces it for another 900 ℳ. Try a Valley delivery, buy Mk I and earn the second upgrade with a return Post job. A regular optics order also covers Mk I on a routine run. If every delivery misses, a fresh job is still available.
 
 ## Flying with Boreas
+
+| Previewing Mk I at Seeburg | Mk I in service, Mk II unlocked |
+| --- | --- |
+| ![The Outfitter previews a 1,180 ℳ balance after fitting](catalogue.jpg) | ![The active grade and the saved port checkpoint](fitted.jpg) |
 
 Once parked, click the brass instrument’s red grip to the right of the wheel or press **U**. The [needles show actual corrections](governor.mp4). The drive holds the position you chose. Leave room inside the circle. An off-centre mark can put you outside before the heading or thrust has time to respond.
 
@@ -62,7 +66,7 @@ Download the raw JSON, then use **Load Game → Import JSON**. The passage runs 
 | [01 · Field signal](bookmarks/01-approach.json) | Set altitude and check course before the headwind builds. |
 | [02 · Parked](bookmarks/02-parked.json) | Leave the wheel and work all three cases unaided. |
 | [03 · Mind the ceiling](bookmarks/03-mind-the-ceiling.json) | Case one has earned 180 ℳ. Check the second case’s rise. Return to the wheel and use **G** to get more room. |
-| [04 · Workshop](bookmarks/04-workshop.json) | Spend the first 300 ℳ from a 522 ℳ net crossing. |
+| [04 · Outfitter](bookmarks/04-workshop.json) | Press **O** to fit Mk I. The 522 ℳ on the receipt leaves 222 ℳ after purchase. |
 | [05 · Alpine post](bookmarks/05-alpine.json) | Make the return delivery with Mk I engaged. |
 | [06 · Ridge by hand](bookmarks/06-ridge-hand.json) | Take on the narrow circle. Mk II is fitted and switched off. |
 | [07 · Ridge with a lock](bookmarks/07-ridge-held.json) | Same ship, weather, position and fuel. Watch the first gust on the dials. |

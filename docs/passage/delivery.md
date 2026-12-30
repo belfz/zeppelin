@@ -102,6 +102,14 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 **P → Release order** returns you to the departure mast without charging or crediting the trip. The same choice appears after fuel exhaustion or leaving the chart. The yard provisions a new order with fuel and one spare on account. If operating costs exceed the fee and funds combined, the yard waives the shortfall without crediting cash. You can always take another optics job.
 
+## Outfitter
+
+While moored at either airport, press **O** or choose **Outfitter**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
+
+Click an instrument or use **← / →** to preview the balance after fitting. **Operating notes** explains its controls. Choose **Buy & fit** to install it and save a [port checkpoint](saves.md). The receipt keeps the balance on arrival. The shop and freight office show your current funds. Once you take an order, you can still browse until you finish or release it.
+
+A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim assist](trim.md#trim-assist) costs 280 ℳ and suggests balanced positions. For a parachute run, [Boreas Mk I](../parachute/README.md#flying-with-boreas) costs 300 ℳ and helps hold the hatch over the field. You can fly either job by hand.
+
 ## Check the run
 
 - `npm test` exercises both mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.

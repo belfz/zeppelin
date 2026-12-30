@@ -62,7 +62,7 @@ To try one moment
 02  Parked        E leaves the wheel. Tab frees the cursor. Choose
                   Freight hatch on the location list. E to work.
 03  Ceiling       The second case can lift you out of the band.
-04  Workshop      Buy Mk I from the first crossing's earnings.
+04  Outfitter     Press O, choose Boreas Mk I, then Buy & fit.
 05  Alpine        Try the next delivery with Mk I already engaged.
 06  Ridge         Hand flying, with Mk II available on U.
 07  Ridge         Same position and weather, Mk II engaged.
@@ -108,7 +108,7 @@ Pick a file from Saved passages. Press P to pause when you arrive.
 01  Departure     Stow the stairs and cast off.
 02  Silver Pass   Watch the Alps from the starboard windows.
 03  Final         Bring the bow to the Valdora mast.
-04  Valdora       Take the heavier order with trim assist.
+04  Valdora       Press O to see Trim assist. Try the heavier load.
 05  Lounge        Wait about 18 seconds for the gyropilot bell.
 06  Crosswind     Check the track as the wind eases.
 07  Missed        Request a circuit and try a second approach.

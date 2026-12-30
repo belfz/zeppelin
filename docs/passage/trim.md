@@ -18,9 +18,9 @@ A legal load can still list up to 1.25° and change pitch by up to 0.84°. At ra
 
 ## Trim assist
 
-After a delivery, visit **Trim assist** from the stamped slip or freight office. Fit it for **280 ℳ** before accepting the next order. The first routine optics delivery covers the price. Having no money left never prevents a departure.
+After a delivery, open the [Outfitter](delivery.md#outfitter) with **O**. Select **Trim assist** and choose **Buy & fit** for **280 ℳ** before accepting the next order. The first routine optics delivery covers the price. Having no money left never prevents a departure.
 
-![The instrument works at Valdora](assist-shop.jpg)
+![At Valdora, fitting Trim assist leaves 62 ℳ from the first 342 ℳ](assist-shop.jpg)
 
 The floor lights mark the suggested bay in blue. On wider screens, the indicator panel shows **✓** for a fit in the current orientation, **↻** for a turn, **★** for the recommendation and **●** for a parked case. Press **F** or tap the suggestion to cycle through safe arrangements. Use **E** to lift, drive the crane with **WASD** or the arrow buttons, turn with **R** if necessary and lower with **E**.
 
