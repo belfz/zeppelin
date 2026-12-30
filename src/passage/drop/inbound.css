@@ -1,0 +1,44 @@
+#drop-inbound {
+  position: fixed;
+  z-index: 1;
+  top: 88px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 10px 15px;
+  background: linear-gradient(160deg, #193341ee, #0b1821fa);
+  border: 1px solid #dfc18877;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+#drop-inbound div {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+}
+#drop-inbound button {
+  background: #d3efef15;
+  border: 1px solid #fbe0b359;
+  border-radius: 7px;
+  padding: 4px 12px;
+  color: #fee4b2;
+  margin: 7px 0;
+  font-size: 13px;
+  pointer-events: auto;
+}
+#drop-inbound button:hover {
+  background: #d3efef38;
+}
+#drop-inbound strong {
+  color: #ffcd83;
+}
+#drop-inbound.made strong {
+  color: #ace6dc;
+}
+#underway:has(#drop-inbound:not([hidden])) #orders {
+  top: 198px;
+}

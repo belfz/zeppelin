@@ -4,6 +4,7 @@ import { dockService } from './gyropilot.js'
 import { assignCargo } from './stowage.js'
 import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
+import { station, safeSite } from './drop/station.js'
 import { outposts, approachSite } from './drop/outposts.js'
 
 export const offers = {
@@ -46,6 +47,7 @@ export function reserve(run, key, plan) {
   if (run.phase !== 'berth' || !run.port) return 'Contracts are issued at the mast.'
   if (!Object.hasOwn(offers, key)) return 'Order unavailable.'
   const offer = quotation(key, run.port)
+  if (offer.site && !safeSite(offer.site, run.terrain)) return 'Field unavailable. No safe clearance.'
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
   const freight = offer.lots.map(({ asset, mass, rig }, i) =>
     assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass, rig),
@@ -66,7 +68,7 @@ export function reserve(run, key, plan) {
     step: run.steps,
     away: run.openDeckSeconds,
   }
-  run.delivery = offer.site ? { direct: false } : null
+  run.delivery = offer.site ? station(plan) : null
   run.freight = freight
   run.from = offer.origin
   run.to = offer.destination

@@ -1,4 +1,5 @@
 import { envelope } from './envelope.js'
+import { breeze, siteRate, rangeTo, stationLimits } from './drop/station.js'
 import { groundSurface } from './surface.js'
 import { angle, deg, mix, vector, wrap } from './route.js'
 import { localWind, voyageRate } from './mooring.js'
@@ -67,6 +68,8 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
     const { ship: a } = run
     const freight = run.kind === 'freight'
     const wind = winds[run.weather]
+    const site = run.job?.site
+    let localTicks = run.delivery?.localTicks
     const horizon = 16
     const lead = horizon * run.compression
     if (relief.ceiling) {
@@ -82,7 +85,7 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
         150 +
         lead *
           ((input.throttle || turn ? limits.ahead * 2 : Math.abs(a.order - a.airspeed)) +
-            (freight ? Math.abs(wind.t) : 0))
+            (site ? 2 * site.gust + Math.abs(wind.t) : freight ? Math.abs(wind.t) : 0))
       const fall = input.lift < 0 ? -limits.climb * (load?.lift ?? 1) : Math.min(a.climb, 0)
       const base = a.holdAltitude ? Math.min(a.altitude, a.setAltitude) : a.altitude
       if (
@@ -135,10 +138,13 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
         check(-100, -22.55, 0.4)
       if (danger) return danger
       const dt = Math.min(0.18, 30 / Math.max(1, rate * Math.max(velocity.speed, Math.abs(b.airspeed))))
-      const breeze = freight ? localWind(b, wind) : wind
-      fly(b, input, breeze, dt, dt * rate, limits, load)
+      const ambient = freight ? localWind(b, wind) : wind
+      const predicted = site ? breeze(b, site, localTicks, ambient) : ambient
+      if (site && rangeTo(b, site) <= stationLimits.local) localTicks += dt * 60
+      fly(b, input, predicted, dt, dt * rate, limits, load)
       seconds += dt
-      if (freight && run.compression > 1) rate = Math.min(run.compression, voyageRate(b))
+      if (freight && run.compression > 1)
+        rate = Math.min(run.compression, voyageRate(b), siteRate(b, site))
     }
     return null
   }
