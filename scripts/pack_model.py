@@ -11,8 +11,8 @@ def compact(data):
     doc = json.loads(data[20 : 20 + length])
     binary = memoryview(data)[28 + length :]
     assert len(doc["buffers"]) == 1 and len(binary) == doc["buffers"][0]["byteLength"]
-    # This scene uses rigid node transforms. Refuse unfamiliar references
-    # rather than silently dropping animation, skin or morph accessors.
+    # The rifle also carries blend shapes for the gloved hand. Preserve
+    # those accessors and refuse unfamiliar animation and skin references.
     assert not ({"skins", "animations", "extensions"} & doc.keys())
     assert set(doc.get("extensionsUsed", [])) <= {"KHR_materials_emissive_strength"}
     views, accessors, chunks = [], [], bytearray()
@@ -36,15 +36,20 @@ def compact(data):
     def keep(index):
         if index not in remap:
             accessor = doc["accessors"][index]
-            assert "sparse" not in accessor
-            copy_view(accessor)
+            if "bufferView" in accessor:
+                copy_view(accessor)
+            if "sparse" in accessor:
+                copy_view(accessor["sparse"]["indices"])
+                copy_view(accessor["sparse"]["values"])
             remap[index] = len(accessors)
             accessors.append(accessor)
         return remap[index]
 
     for mesh in doc["meshes"]:
         for part in mesh["primitives"]:
-            assert not part.get("targets")
+            for target in part.get("targets", []):
+                for name, index in target.items():
+                    target[name] = keep(index)
             attrs = part["attributes"]
             material = doc["materials"][part["material"]]
             maps = [material, material.get("pbrMetallicRoughness", {})]

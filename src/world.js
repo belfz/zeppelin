@@ -3,7 +3,7 @@ import { propellers } from './propellers.js'
 import { boarding } from './boarding.js'
 import { cabinMirror } from './cabin-mirror.js'
 import * as T from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { loadModel } from './model-loader.js'
 import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
 import { curtains } from './curtains.js'
@@ -14,42 +14,12 @@ import { batchSeating } from './seating.js'
 import { naturalLight } from './natural-light.js'
 import { linen } from './linen.js'
 
-async function loadShip(progress) {
-  const loader = new GLTFLoader()
-  const data = document.querySelector('#model-gzip')
-  if (!data) return loader.loadAsync('/aurelia.glb', (e) => {
-    if (e.total) progress.value = e.loaded / e.total
-  })
-  // Decode whole base64 quartets in small blocks. Release the DOM copy
-  // before parsing the GLB and never construct a second, uncompressed URL.
-  const source = data.textContent
-  data.remove()
-  let offset = 0
-  const stream = new ReadableStream({
-    pull(controller) {
-      const chunk = source.slice(offset, offset + 262144)
-      if (!chunk) return controller.close()
-      if (Uint8Array.fromBase64) controller.enqueue(Uint8Array.fromBase64(chunk))
-      else {
-        const bytes = atob(chunk)
-        const block = new Uint8Array(bytes.length)
-        for (let i = 0; i < bytes.length; i++) block[i] = bytes.charCodeAt(i)
-        controller.enqueue(block)
-      }
-      offset += chunk.length
-      progress.value = offset / source.length
-    },
-  })
-  const glb = await new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  return loader.parseAsync(glb, '')
-}
-
 export async function makeWorld(renderer, progress) {
   const scene = new T.Scene()
   const lighting = daylightRig(scene)
   const display = curtains(lighting.edge)
   const [gltf, sky, nav] = await Promise.all([
-    loadShip(progress),
+    loadModel('/aurelia.glb', 'model-gzip', progress),
     loadSky(display),
     fetch('/deck.json').then((r) => r.json()),
   ])

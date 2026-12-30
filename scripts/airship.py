@@ -500,7 +500,8 @@ for i, (a, b) in enumerate(zip(aa, bb)):
     tube(a,b,.037,iron,8)
     tube(bb[i - 1], b, 0.056, iron)
     M.face([sill[i-1],sill[i],aa[i],aa[i-1]], parchment)
-    M.face([a, b, bb[i - 1], aa[i - 1]], parchment if i < 3 or i > 22 else windshield)
+    if i not in car_lining.opening_windows:
+        M.face([a, b, bb[i - 1], aa[i - 1]], parchment if i < 3 or i > 22 else windshield)
 # Piecewise roof, broken around the square hatch at the aft end.
 roof = -18.51
 sections = sorted(set([round(x, 6) for x, y, z in bb] + [47, 48]))
@@ -532,6 +533,7 @@ for x in (41.3, 44, 46.2):
     bulb((x, 0, roof - 0.05), (0.144, 0.144, 0.069), lamp)
     M.emitter = None
 M.finish("Control car and keel ladder", weld=True)
+car_lining.casements(car_tools, aa, bb, windshield)
 car_lining.deck(car_tools, sole)
 car_lining.glazing(car_tools, sole, sill, aa, bb)
 car_lining.headlining(car_tools, roof, bb)

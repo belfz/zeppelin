@@ -54,6 +54,59 @@ def deck(k, sole):
                 )
 
 
+opening_windows = {7: "starboard", 18: "port"}
+
+
+def casements(k, rail, cornice, glass):
+    """Two outward-opening leaves per side, hinged at the cant rail and sill.
+
+    Both halves carry their meeting rails. No fixed bar or glazing remains
+    in the aperture after opening. The closed assembly fits the same facet
+    as all the adjoining windows, including its taper and outboard lean.
+    """
+    for i, side in opening_windows.items():
+        sill = [V(rail[j]) for j in (i - 1, i)]
+        header = [V(cornice[j]) for j in (i - 1, i)]
+        middle = [a.lerp(b, 0.57) for a, b in zip(sill, header)]
+        for upper, edge in [(True, header), (False, sill)]:
+            axis = (edge[1] - edge[0]).normalized()
+            inside = Z.cross(axis)
+            sign = -1 if upper else 1
+            hinge = edge[0].lerp(edge[1], 0.5) - 0.028 * inside
+            # Keep the weather strip inside the fixed rubber channels.
+            fixed = [p.lerp(edge[1 - j], 0.034) + sign * 0.045 * Z for j, p in enumerate(edge)]
+            # Compress the rubber slightly when the two seals meet.
+            moving = [p.lerp(middle[1 - j], 0.034) - sign * 0.014 * Z for j, p in enumerate(middle)]
+            bottom, top = (moving, fixed) if upper else (fixed, moving)
+            k.m.face([bottom[0], bottom[1], top[1], top[0]], glass)
+            for a, b in (fixed, moving, *zip(fixed, moving)):
+                k.pin(a, b, 0.016, k.seal, 10)
+                k.pin(a + 0.011 * inside, b + 0.011 * inside, 0.011, k.green)
+            # Offset friction hinges, turned shoulders and retaining bolts.
+            for t in (0.13, 0.87):
+                p = edge[0].lerp(edge[1], t) - 0.028 * inside
+                k.turn(p, axis, [(-0.078, 0.019), (-0.074, 0.025), (0.074, 0.025), (0.078, 0.019)], k.brass)
+                k.plate(p + 0.04 * sign * Z, axis, Z, 0.064, 0.082, 0.022, k.green)
+                for offset in (-0.061, 0.061):
+                    q = p + offset * axis
+                    k.pin(q - 0.004 * axis, q + 0.004 * axis, 0.026, k.seal, 12)
+                k.fastener(p + 0.055 * sign * Z + 0.012 * inside, inside, 0.008, k.brass)
+            # Stagger the folding grips so they can be reached independently.
+            p = moving[0].lerp(moving[1], 0.34 if upper else 0.66)
+            for s in (-1, 1):
+                q = p + 0.094 * s * axis
+                k.turn(q, inside, [(0, 0.021), (0.025, 0.021), (0.032, 0.01), (0.071, 0.01)], k.brass)
+                k.fastener(q + 0.071 * inside, inside, 0.007, k.seal)
+            k.turn(p + 0.059 * inside, axis, [
+                (-0.095, 0.011), (-0.081, 0.011), (-0.078, 0.014), (0.078, 0.014),
+                (0.081, 0.011), (0.095, 0.011),
+            ], k.brass)
+            part = "upper" if upper else "lower"
+            obj = k.m.finish(f"Control car {side} {part}", hinge, weld=True)
+            obj["casementAxis"] = list(axis)
+            obj["casementTravel"] = -1.68 if upper else 2.39
+
+
 def glazing(k, sole, sill, rail, cornice):
     # Varying facet width, inclined in two axes. Work in a local frame for
     # each side to avoid floating hardware at the narrower nose panes.
@@ -102,7 +155,7 @@ def glazing(k, sole, sill, rail, cornice):
             k.plate(
                 b.lerp(d, t) + 0.054 * normal, vertical, up, 0.075, 0.039, 0.011, k.steel, 0.006, 0.002, 1
             )
-        if 3 <= i <= 22:
+        if 3 <= i <= 22 and i not in opening_windows:
             e, f = a.lerp(c, 0.57), b.lerp(d, 0.57)
             join(e, f, 0.019, k.seal)
             join(e + 0.016 * inside, f + 0.016 * inside, 0.011, k.green)

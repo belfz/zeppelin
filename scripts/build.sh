@@ -15,5 +15,6 @@ if [ ! -x "$blender" ]; then blender=blender; fi
 .venv/bin/python scripts/helm_surfaces.py
 "$blender" --background --factory-startup --python-exit-code 1 --python scripts/airship.py
 "$blender" --background --factory-startup --python-exit-code 1 --python scripts/scout-study.py
+bash scripts/rifle.sh
 .venv/bin/python scripts/pack_model.py
 node scripts/viewer-assets.mjs
