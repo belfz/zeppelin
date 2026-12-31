@@ -104,6 +104,8 @@ Every new Alpine passage starts at 04:30 UTC on 1 June 1936. The ship’s positi
 
 Press **T** and choose [**Date & time**](docs/passage/clock/chronometer.webp) on the chart, in the freight office or in Sandbox. The Lark has the same control on its chart. At the crane or rifle, **T** opens the instrument directly. Play pauses while you edit. Turn the month wheel, type a year from 1700 to 2200 and pick a day. Click the drums to type a 24-hour time or scroll to turn them one step. **Apply** sets UTC at zero seconds. **Esc** cancels. Your speed setting, position, fuel, accounts and time left before incidents stay intact. The save slot still shows your computer’s local time.
 
+For [New Year’s fireworks](docs/passage/fireworks/README.md), set the clock to **1 January, 00:00 UTC** near a town. Or import [this two-second countdown at Falkenau](docs/passage/fireworks/midnight.json) from **Load Game** and look just left of the mast.
+
 In Sandbox press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Open **Observer position** to change the coordinates and choose **Apply position**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
 
 The inspection starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. Both modes share the same observer and astronomical calculations.

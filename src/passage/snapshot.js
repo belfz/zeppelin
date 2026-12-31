@@ -304,6 +304,7 @@ function validateFlight(r, elevation) {
     isObject(r.clock) &&
       whole(r.clock.utcMs, Date.UTC(calendarYears[0], 0), clockLimit) &&
       (!Object.hasOwn(r.clock, 'calendarOffsetMs') || Number.isSafeInteger(r.clock.calendarOffsetMs)) &&
+      (!Object.hasOwn(r.clock, 'midnightAt') || number(r.clock.midnightAt, 0, r.steps * tick)) &&
       date(missionTime(r.clock)) &&
       r.clock.rate === 1,
     'voyage clock',

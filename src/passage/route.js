@@ -1,6 +1,6 @@
 import area from './region.json' with { type: 'json' }
 import { newSkySeed } from '../aurora.js'
-import { origin, VoyageClock } from '../voyage-clock.js'
+import { dayMs, origin, VoyageClock } from '../voyage-clock.js'
 
 // Chart axes in metres. s increases from Seeburg to Valdora, t to the
 // right of that course. Both stay fixed when the captain turns for home.
@@ -147,6 +147,7 @@ export class Passage {
     const accumulated = this.remainder + seconds
     const frames = Math.floor((accumulated + 1e-10) / tick)
     this.remainder = Math.max(0, accumulated - frames * tick)
+    let midnight = Math.ceil(this.clock.utcMs / dayMs) * dayMs
     for (let frame = 0; frame < frames && !this.paused; frame++) {
       this.steps++
       const voyageSeconds = tick * this.rate
@@ -154,6 +155,12 @@ export class Passage {
       const exactMs = voyageSeconds * 1000 + this.fractionMs
       const ms = Math.round(exactMs)
       this.clock.utcMs += ms
+      // Transient scenery runs in played seconds. Keep the actual crossing
+      // through the first six seconds, even if the captain changes pace.
+      if (this.clock.utcMs >= midnight) {
+        this.clock.midnightAt = (this.steps - (this.clock.utcMs - midnight) / ms) * tick
+        midnight += dayMs
+      }
       this.fractionMs = exactMs - ms
       step(tick, voyageSeconds)
       // Hand over to the real-time impact shot at its first frame, even
@@ -163,6 +170,8 @@ export class Passage {
         break
       }
     }
+    if (this.clock.midnightAt != null && this.realSeconds - this.clock.midnightAt > 6)
+      this.clock.midnightAt = undefined
     if (this.paused) this.remainder = 0
     this.clock.setObserver(observerAt(this.ship))
   }
