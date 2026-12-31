@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sunlit } from './highlands.js'
 import { apron } from './apron.js'
 import { yardSample } from './yard-shade.js'
 
@@ -55,12 +56,20 @@ const finish = /* glsl */ `
   float traffic=0.;
   float paintLoss=0.;
   if(near>0.){
-    float track=road.y-22.3+.38*sin(site.x*.048);
-    float tug=tyres(track,px)+.48*tyres(track+.36+.027*site.y,px);
+    // At the last visible mip a track reaches at most 1.84 m beyond
+    // its centre line. Don't evaluate five tread patterns on bare slabs.
+    float tug=0.;
+    if(abs(road.y-22.3)<3.7){
+      float track=road.y-22.3+.38*sin(site.x*.048);
+      tug=tyres(track,px)+.48*tyres(track+.36+.027*site.y,px);
+    }
     vec2 circle=road-vec2(111.,10.);
-    tug+=tyres(length(circle)-12.3,px)*smoothstep(-3.,6.,circle.x)*smoothstep(-5.,3.,circle.y);
-    tug+=.62*tyres(length(road-vec2(81.,29.))-9.6,px)*smoothstep(81.,92.,site.x);
-    tug+=.39*tyres(road.y-3.1,px);
+    if(max(abs(circle.x),abs(circle.y))<14.3)
+      tug+=tyres(length(circle)-12.3,px)*smoothstep(-3.,6.,circle.x)*smoothstep(-5.,3.,circle.y);
+    vec2 turn=road-vec2(81.,29.);
+    if(max(abs(turn.x),abs(turn.y))<11.6)
+      tug+=.62*tyres(length(turn)-9.6,px)*smoothstep(81.,92.,site.x);
+    if(road.y<5.)tug+=.39*tyres(road.y-3.1,px);
     traffic=min(.73,tug)*(.62+.52*chip.b+.5*(dust.a-.5))*near;
     paintLoss=clamp(.17+.37*traffic+wear*.73+gritLine*.14+
        .75*smoothstep(.54,.91,chip.b+.44*(grit.a-.5)),0.,1.)*near;
@@ -94,7 +103,7 @@ const finish = /* glsl */ `
   vec2 boundary=vec2(mod(site.x+40.+162./39.,324./39.)-162./39.,road.y-50.);
   contact+=.59*exp(-9.*dot(boundary,boundary))*step(-41.,site.x)*step(site.x,285.);
   vec2 foot=site-vec2(93.,13.2);
-  if(boarding>0.){
+  if(boarding>0. && abs(site.y)<18.){
     float ramp=max(contactAt(foot-vec2(0.,1.24),vec2(1.34,1.19),.39),
         contactAt(foot+vec2(0.,2.5),vec2(3.41,2.52),.55));
     float stand=contactAt(site-vec2(126.,-4.55),vec2(2.42,3.47),.55);
@@ -102,11 +111,13 @@ const finish = /* glsl */ `
     contact+=.62*max(ramp,max(stand,jack))+.16*contactAt(foot+vec2(0.,1.45),vec2(3.4,3.58),1.2);
   }
   float dusk=1.-smoothstep(.025,.56,yardDay);
-  vec3 amber=vec3(1.,.51,.19), mint=vec3(.29,1.,.74);
-  vec3 spill=mix(amber,mint,step(144.,site.x))*row*.69*exp(-.51*pool);
-  vec2 gate=vec2(abs(foot.x)-1.52,foot.y);
-  spill+=boarding*mint*(.3*exp(-.235*dot(gate,gate))+.12*exp(-.07*dot(gate,gate)));
-  totalEmissiveRadiance += spill*diffuseColor.rgb*dusk;
+  if(dusk>0.){
+    vec3 amber=vec3(1.,.51,.19), mint=vec3(.29,1.,.74);
+    vec3 spill=mix(amber,mint,step(144.,site.x))*row*.69*exp(-.51*pool);
+    vec2 gate=vec2(abs(foot.x)-1.52,foot.y);
+    spill+=boarding*mint*(.3*exp(-.235*dot(gate,gate))+.12*exp(-.07*dot(gate,gate)));
+    totalEmissiveRadiance += spill*diffuseColor.rgb*dusk;
+  }
   diffuseColor.rgb *= max(.1,1.-contact)*(1.-.57*max(occlusion,groundShadow(site))*powerSun);
 `
 
@@ -114,6 +125,7 @@ export function pavement(root, uniforms) {
   const material = new T.MeshStandardMaterial({ color: 0xb1a28e, roughness: 0.88 })
   const boarding = { value: 0 }
   material.onBeforeCompile = (shader) => {
+    sunlit(shader)
     Object.assign(shader.uniforms, {
       aggregate: uniforms.grain,
       raySun: uniforms.raySun,

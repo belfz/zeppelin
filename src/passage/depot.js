@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sunlit } from './highlands.js'
 import { railLight, railBrass } from './rail-light.js'
 import { loadingBay, spire, vestibule, watchDeck } from './facades.js'
 
@@ -228,6 +229,7 @@ export function customs(root, kit, side, paint, port) {
 // contrasting sill wear. Sample at fixed yard coordinates in all views.
 export function weathering(material, { grain, diffuse }) {
   material.onBeforeCompile = (shader) => {
+    sunlit(shader)
     shader.uniforms.soot = grain
     shader.uniforms.skylight = diffuse
     shader.uniforms.jamb = { value: new T.Color(windowBlue) }
@@ -352,11 +354,31 @@ export const serviceYard = /* glsl */ `
       float truck=area(cargo,vec2(2.94,.847),1.173);
       float handcart=area(abs(cargo)-vec2(8.5,0.),vec2(1.603,.72),.87);
       float van=area(q-vec2(100.,71.),vec2(66.79,1.52),1.575);
-      float cart=area(vec2(abs(q.x),q.y)-vec2(9.85,-66.46),vec2(1.63,.762),.89);
+      vec2 entrance=vec2(abs(q.x),q.y)-vec2(9.85,-66.46);
+      float cart=area(entrance,vec2(1.63,.762),.89);
       float shadows=max(van,cart);
-      if((q.x>-144.&&q.x<0.)||(q.x>23.&&q.x<161.))shadows=max(shadows,max(truck,handcart));
+      bool delivery=(q.x>-144.&&q.x<0.)||(q.x>23.&&q.x<161.);
+      if(delivery) shadows=max(shadows,max(truck,handcart));
       float sheds=max(hall,max(warehouses,vault));
       surface*=1.-max(.58*sheds,.64*shadows)*(1.-smoothstep(380.,720.,spanM));
+      // Only a tyre-sized patch, right beneath the solid rubber. Match
+      // trolley() in port-art, including the mirrored angle at Valdora.
+      if(spanM<76. && (cart>0. || (delivery && max(truck,handcart)>0.))){
+        vec2 tyre;
+        if(truck>0. && delivery){
+          float angle=.015+.086*fract((q.x-cargo.x)*.617);
+          float ca=cos(angle), sa=sin(angle);
+          vec2 axle=mat2(-ca,sa,sa,ca)*cargo;
+          tyre=abs(axle-vec2(.0845,0.))-vec2(2.1005,.969);
+          // Paired rear wheels on the goods lorries.
+          if(axle.x<0.)tyre.y=max(0.,max(tyre.y,-.274-tyre.y));
+        }else{
+          vec2 centre=cart>0.?entrance:abs(cargo)-vec2(8.5,0.);
+          tyre=abs(centre)-vec2(1.327,.913);
+        }
+        float weight=1.-smoothstep(.078,.292,length(tyre*vec2(.67,1.)));
+        surface*=1.-.49*weight*(1.-smoothstep(28.,76.,spanM));
+      }
     }
     return surface;
   }

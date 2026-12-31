@@ -14,6 +14,37 @@ import { advance, prepared, terrain } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 
+// The GPU draws only the outside. Weld the copies at hard normals in
+// the export and account for each directed edge against its opposite.
+// Vertices on two different moving parts must never close each other.
+function verifyShell({ geometry, name }) {
+  const { position, _stroke, _pin } = geometry.attributes
+  const points = new Map()
+  const ids = Array.from({ length: position.count }, (_, i) => {
+    const key = [
+      position.getX(i),
+      position.getY(i),
+      position.getZ(i),
+      _stroke.getX(i),
+      _pin.getX(i),
+    ].join()
+    if (!points.has(key)) points.set(key, points.size)
+    return points.get(key)
+  })
+  const balance = new Map()
+  const indices = geometry.index.array
+  for (let i = 0; i < indices.length; i++) {
+    const a = ids[indices[i]]
+    const b = ids[indices[i % 3 === 2 ? i - 2 : i + 1]]
+    const edge = Math.min(a, b) * points.size + Math.max(a, b)
+    balance.set(edge, (balance.get(edge) || 0) + Math.sign(a - b))
+  }
+  assert.ok(
+    [...balance.values()].every((value) => value === 0),
+    name + ' has an open edge',
+  )
+}
+
 const raw = gunzipSync(readFileSync('public/traffic.bin'))
 const { scene } = await new GLTFLoader().parseAsync(new Uint8Array(raw).buffer, '')
 const bodies = ['Coach', 'Locomotive', 'Packet', 'Lorry', 'Trolley', 'Van', 'Tanker']
@@ -25,6 +56,7 @@ for (const name of bodies) {
   assert.equal(part.children.length, 1)
   assert.equal(part.children[0].name, name + 'Fittings')
   for (const node of [part, ...part.children]) {
+    verifyShell(node)
     const a = node.geometry.attributes
     for (const key of ['_stroke', '_pin', '_finish', 'normal', 'color']) {
       assert.equal(a[key].count, a.position.count)
@@ -105,6 +137,7 @@ for (const [i, [s, t, k, h, left, right]] of crossings.entries()) {
   assert.equal(engine.index, i)
   const train = engine.train
   const head = train.getObjectByName('Locomotive')
+  assert.equal(head.material.side, T.FrontSide)
   assert.equal(head.count, 1)
   assert.equal(train.getObjectByName('Coach').count + train.getObjectByName('Van').count, 10)
   const smoke = train.children.find((o) => o.material?.uniforms?.orbit)

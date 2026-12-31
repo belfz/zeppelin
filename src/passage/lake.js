@@ -203,20 +203,24 @@ export const lakes = /* glsl */ `
     float foam=.81*spill.x;
     vec2 dist = p-packet.xy;
     if(max(abs(dist.x),abs(dist.y))<285.) {
-      vec3 openWater=lake;
       vec2 side=vec2(-packet.w,packet.z);
       vec2 boat=vec2(dot(dist,packet.zw),dot(dist,side));
-      vec2 dir=vec2(dot(lamp.xz,packet.zw),dot(lamp.xz,side));
-      vec2 reflected=vec2(dot(above.xz,packet.zw),dot(above.xz,side));
-      float sideLight=reflection(boat,reflected,vec2(34.,6.15),6.2/max(.17,above.y));
-      // The paddle boxes project well beyond the hull amidships.
-      float paddle=reflection(boat+vec2(4.,0.),reflected,vec2(5.78,8.85),7.8/max(.19,above.y));
-      lake=mix(lake,light*vec3(.41,.354,.267),max(sideLight,paddle)*(.3+.3*skim));
-      float shadeDistance = length((boat + dir*5./max(.24,lamp.y))*vec2(.188,1.));
-      float keel = length(boat*vec2(.183,1.));
-      lake *= 1.-.47*solar*vShadow*(1.-smoothstep(5.,11.,shadeDistance));
-      lake *= 1.-.46*(1.-smoothstep(5.,9.,keel));
-      lake=mix(openWater,lake,landmarks.y);
+      // Bound the shadow at the lowest sun and the longest reflection
+      // at a grazing angle. The wash travels much farther than either.
+      if(abs(boat.x)<81. && abs(boat.y)<53.) {
+        vec3 openWater=lake;
+        vec2 dir=vec2(dot(lamp.xz,packet.zw),dot(lamp.xz,side));
+        vec2 reflected=vec2(dot(above.xz,packet.zw),dot(above.xz,side));
+        float sideLight=reflection(boat,reflected,vec2(34.,6.15),6.2/max(.17,above.y));
+        // The paddle boxes project well beyond the hull amidships.
+        float paddle=reflection(boat+vec2(4.,0.),reflected,vec2(5.78,8.85),7.8/max(.19,above.y));
+        lake=mix(lake,light*vec3(.41,.354,.267),max(sideLight,paddle)*(.3+.3*skim));
+        float shadeDistance = length((boat + dir*5./max(.24,lamp.y))*vec2(.188,1.));
+        float keel = length(boat*vec2(.183,1.));
+        lake *= 1.-.47*solar*vShadow*(1.-smoothstep(5.,11.,shadeDistance));
+        lake *= 1.-.46*(1.-smoothstep(5.,9.,keel));
+        lake=mix(openWater,lake,landmarks.y);
+      }
       foam+=paddleWash(boat,pixelM)*landmarks.y;
     }
     return mix(lake,vec3(.875,.941,.907)*light,clamp(foam,0.,1.));

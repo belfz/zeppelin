@@ -56,7 +56,7 @@ const glazing = /* glsl */ `
 // Any point along the route sees at most one train and one sailing.
 // All the moving and stationary parts share the same program and probe.
 function enamel(shared, drive) {
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.7 })
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })
   mat.name = 'Carriage works'
   mat.customProgramCacheKey = () => 'Rolling stock'
   mat.onBeforeCompile = (shader) => {

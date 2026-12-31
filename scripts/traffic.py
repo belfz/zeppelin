@@ -28,7 +28,8 @@ scene.unit_settings.system = "METRIC"
 scene.unit_settings.length_unit = "METERS"
 scene.view_settings.view_transform = "Standard"
 finish = bpy.data.materials.new("Coachbuilder enamel")
-finish.use_nodes = True
+if not finish.node_tree:
+    finish.use_nodes = True
 nodes = finish.node_tree.nodes
 paint = nodes.new("ShaderNodeVertexColor")
 paint.layer_name = "Livery"
@@ -98,11 +99,13 @@ class Kit:
         self.pins.extend([self.pivot] * n)
         self.paint.extend([kind] * n)
 
-    def skins(self, rings, c, k=STEEL, caps=True, closed=False):
+    def skins(self, rings, c, k=STEEL, closed=False):
+        # Closed solids let the renderer reject back faces on every part.
+        # Check each component here, before Blender joins and splits it.
         sides = len(rings[0])
         verts = [p for section in rings for p in section]
         faces = []
-        if caps:
+        if not closed:
             faces += [tuple(reversed(range(sides))), tuple(range(len(verts) - sides, len(verts)))]
         for band in range(len(rings) - (0 if closed else 1)):
             a = band * sides
@@ -110,6 +113,13 @@ class Kit:
             for i in range(sides):
                 j = (i + 1) % sides
                 faces.append((a + i, a + j, b + j, b + i))
+        origin = Vector(verts[0])
+        p = [Vector(v) - origin for v in verts]
+        volume = sum(
+            p[face[0]].dot(p[a].cross(p[b])) for face in faces for a, b in pairwise(face[1:])
+        )
+        if volume <= 0:
+            raise ValueError(f"Inverted section at {origin}")
         self.add(verts, faces, c, k)
 
     def box(self, x, y, z, w, h, d, c, k=STEEL, bevel=0):
@@ -143,24 +153,40 @@ class Kit:
             k,
         )
 
-    def drum(self, a, b, r, c, k=STEEL, n=12, r2=None, caps=True):
+    def drum(self, a, b, r, c, k=STEEL, n=12, r2=None, bore=0):
         axis = (Vector(b) - Vector(a)).normalized()
         u = axis.orthogonal().normalized()
         v = axis.cross(u)
         ring = [u * cos(TAU * j / n) + v * sin(TAU * j / n) for j in range(n)]
+        profile = [(a, r), (b, r if r2 is None else r2)]
+        if bore:
+            profile.extend([(b, bore), (a, bore)])
         self.skins(
-            [
-                [Vector(centre) + q * ray for ray in ring]
-                for centre, q in ((a, r), (b, r if r2 is None else r2))
-            ],
+            [[Vector(centre) + q * ray for ray in ring] for centre, q in profile],
             c,
             k,
-            caps,
+            closed=bool(bore),
         )
 
     def rod(self, points, r, c, k=STEEL, n=6):
-        for a, b in pairwise(points):
-            self.drum(a, b, r, c, k, n, caps=False)
+        # Carry each section around the bend and intersect the incoming
+        # tube with the mitre plane. One joint has one ring of vertices.
+        path = [Vector(p) for p in points]
+        loop = (path[0] - path[-1]).length < 0.00001
+        axes = [(b - a).normalized() for a, b in pairwise(path)]
+        axis = axes[-1 if loop else 0]
+        u = axis.cross(axes[0]).normalized() if loop else axis.orthogonal().normalized()
+        rings = []
+        for i, p in enumerate(path[:-1] if loop else path):
+            toward = axes[min(i, len(axes) - 1)]
+            joint = (axis + toward).normalized()
+            tangent = axis / joint.dot(axis)
+            v = axis.cross(u)
+            a, b = u - tangent * joint.dot(u), v - tangent * joint.dot(v)
+            rings.append([p + (a * cos(TAU * j / n) + b * sin(TAU * j / n)) * r for j in range(n)])
+            u = axis.rotation_difference(toward) @ u
+            axis = toward
+        self.skins(rings, c, k, closed=loop)
 
     def hoop(self, x, y, z, inner, outer, width, c, k=STEEL, n=18):
         self.skins(
@@ -173,8 +199,7 @@ class Kit:
             ],
             c,
             k,
-            False,
-            True,
+            closed=True,
         )
 
     def spokes(self, x, y, z, r, w, depth, c, n=10):
@@ -275,9 +300,9 @@ def axle(main, small, x, r, driver=False):
         z = sign * 1.038
         main.turn(1 if driver else 5, x)
         if driver:
-            main.hoop(x, y, z, r * 0.79, r, 0.26, steel, n=20)
+            main.hoop(x, y, z, r * 0.79, r, 0.26, steel, n=32)
             main.spokes(x, y, z, r * 0.81, 0.062, 0.17, red, 12)
-            main.hoop(x, y, z + sign * 0.073, r * 0.745, r * 0.85, 0.14, red, n=18)
+            main.hoop(x, y, z + sign * 0.073, r * 0.745, r * 0.85, 0.14, red, n=24)
             main.drum((x, y, z - 0.19), (x, y, z + 0.19), 0.19, red)
         else:
             main.drum((x, y, z - 0.113), (x, y, z + 0.113), r, coal, n=12)
@@ -290,7 +315,7 @@ def axle(main, small, x, r, driver=False):
             # One counterweight opposite the pin. The far side is a
             # quarter turn ahead. The shader rotates it with the spokes.
             small.box(x - 0.52, y, z + sign * 0.1, 0.38, 0.99, 0.17, red)
-            small.hoop(x, y, z + sign * 0.145, r * 0.931, r, 0.033, rim, BRIGHT, n=20)
+            small.hoop(x, y, z + sign * 0.145, r * 0.931, r, 0.033, rim, BRIGHT, n=32)
             small.drum((x + 0.414, y, z), (x + 0.414, y, z + sign * 0.66), 0.106, rim, BRIGHT)
             small.drum((x, y, z), (x, y, z + sign * 0.29), 0.14, iron)
         main.turn()
@@ -318,8 +343,8 @@ def engine(main, small):
     main.drum((1.22, 3.59, 0), (1.54, 3.59, 0), 1.214, iron, STEEL, 26, 1.064)
     main.drum((1.53, 3.59, 0), (1.58, 3.59, 0), 0.96, coal, STEEL, 24)
     for x in (-1.47, -3.56, -5.84, -7.76, -9.41):
-        main.drum((x, 3.59, 0), (x + 0.086, 3.59, 0), 1.405, steel, STEEL, 24, caps=False)
-        small.drum((x - 0.093, 3.59, 0), (x, 3.59, 0), 1.422, black, STEEL, 24, caps=False)
+        main.drum((x, 3.59, 0), (x + 0.086, 3.59, 0), 1.405, steel, STEEL, 24)
+        small.drum((x - 0.093, 3.59, 0), (x, 3.59, 0), 1.422, black, STEEL, 24)
     for i in range(12):
         y, z = 3.59 + 0.97 * cos(TAU * i / 12), 0.97 * sin(TAU * i / 12)
         small.drum((1.534, y, z), (1.656, y, z), 0.052, rim, n=6)
@@ -334,7 +359,15 @@ def engine(main, small):
         (6.28, 0.14, 0.692, 0.681, iron),
         (6.416, 0.073, 0.661, 0.662, brass),
     ]:
-        main.drum((0, y, 0), (0, y + h, 0), lower, c, n=18, r2=upper, caps=False)
+        main.drum(
+            (0, y, 0),
+            (0, y + h, 0),
+            lower,
+            c,
+            n=18,
+            r2=upper,
+            bore=min(0.55, lower - 0.032) if y >= 6.28 else 0,
+        )
     main.drum((0, 5.96, 0), (0, 6.11, 0), 0.59, 0x0C1013, n=18)
     for x, r, h in ((-3.68, 0.74, 5.71), (-6.31, 0.61, 5.44)):
         main.drum((x, 4.59, 0), (x, h, 0), r, coal, n=18)
@@ -605,7 +638,7 @@ def packet(main, small):
     main.skins([edge(0.965, 0.997, 0.991), edge(2.932)], ivory, PAINT)
     main.skins([edge(2.917, 1.014), edge(3.127, 1.014)], pine, PAINT)
     main.skins([edge(3.122), edge(3.27)], 0xAB7345, TIMBER)
-    small.skins([edge(1.206, 1.0, 0.992), edge(1.296, 1.0, 0.994)], brass, BRIGHT, False)
+    small.skins([edge(1.206, 1.0, 0.992), edge(1.296, 1.0, 0.994)], brass, BRIGHT)
     for dz in [-1, 1]:
         for j in range(14):
             x, z = half[j]
@@ -618,7 +651,7 @@ def packet(main, small):
                 a = x + (X - x) * u
                 b = (z + (Z - z) * u) * dz
                 level = y + (Y - y) * u
-                small.drum((a, level, b), (a, level + 1.487, b), 0.046, cream, n=5, caps=False)
+                small.drum((a, level, b), (a, level + 1.487, b), 0.046, cream, n=5)
             for h in (0.552, 0.964, 1.5):
                 small.drum(
                     (x, y + h, z * dz),
@@ -627,7 +660,6 @@ def packet(main, small):
                     wood if h > 1.3 else ivory,
                     TIMBER if h > 1.3 else PAINT,
                     6,
-                    caps=False,
                 )
         for j in range(32):
             x = -28.18 + j * 1.737
@@ -740,18 +772,16 @@ def packet(main, small):
         # stay still while the blades and radial bars turn behind it.
         def arch(z, r, dz=dz):
             return [
-                (-4 + r * cos(PI * j / 20), 2.72 + r * sin(PI * j / 20), z * dz) for j in range(21)
+                (-4 + r * cos(PI * j / 36), 2.72 + r * sin(PI * j / 36), z * dz) for j in range(37)
             ]
 
         def moulding(r, R, z, depth, c, dz=dz, arch=arch):
             for a, b in [(z, z + depth)]:
                 rings = [arch(a, r), arch(a, R), arch(b, R), arch(b, r)]
                 # The two sides of the arch have opposite winding.
-                if dz < 0:
+                if dz > 0:
                     rings.reverse()
-                for i, ring in enumerate(rings):
-                    top = rings[(i + 1) % 4]
-                    main.add(ring + top, [(j + 1, j, j + 21, j + 22) for j in range(20)], c, PAINT)
+                main.skins(list(zip(*rings)), c, PAINT)
 
         moulding(4.097, 5.73, 5.73, 3.051, ivory)
         moulding(4.594, 4.749, 8.792, 0.076, pine)
@@ -765,11 +795,19 @@ def packet(main, small):
                 ivory,
                 PAINT,
             )
-        main.drum((-4, 2.71, 8.31 * dz), (-4, 2.71, 8.913 * dz), 1.344, spruce, PAINT, 20)
-        small.drum((-4, 2.71, 8.91 * dz), (-4, 2.71, 9.063 * dz), 0.497, brass, BRIGHT, 16)
+        main.drum((-4, 2.71, 8.31 * dz), (-4, 2.71, 8.913 * dz), 1.344, spruce, PAINT, 36)
+        # A bolted inspection plate over the outboard bearing.
+        small.drum((-4, 2.71, 8.91 * dz), (-4, 2.71, 8.966 * dz), 0.978, pine, PAINT, 32)
+        small.drum(
+            (-4, 2.71, 8.961 * dz), (-4, 2.71, 9.108 * dz), 0.497, brass, BRIGHT, 32, r2=0.459
+        )
+        for j in range(8):
+            a = (j + 0.5) * TAU / 8
+            x, y = -4 + 0.812 * cos(a), 2.71 + 0.812 * sin(a)
+            small.drum((x, y, 8.96 * dz), (x, y, 9.037 * dz), 0.075, brass, BRIGHT, 6)
         main.turn(6)
         main.spokes(-4, 2.71, 8.174 * dz, 3.978, 0.137, 0.13, red, 12)
-        main.hoop(-4, 2.71, 8.246 * dz, 3.653, 3.95, 0.18, red, PAINT, 22)
+        main.hoop(-4, 2.71, 8.246 * dz, 3.653, 3.95, 0.18, red, PAINT, 48)
         for j in range(12):
             dx, dy = cos(TAU * j / 12), sin(TAU * j / 12)
             main.skins(
@@ -828,12 +866,10 @@ def packet(main, small):
         (18.859, 22.261, 1.813, coal),
         (22.19, 22.4, 1.944, iron),
     ):
-        main.drum(stack(a), stack(b), r, c, PAINT, 24, caps=False)
+        main.drum(stack(a), stack(b), r, c, PAINT, 24, bore=1.665 if a > 18 else 0)
     main.drum(stack(20.3), stack(21.94), 1.793, 0x0F1214, STEEL, 22)
     for y in [12.024, 14.4, 17.796, 19.442]:
-        small.drum(
-            stack(y), stack(y + 0.122), 1.836, brass if y < 18 else iron, BRIGHT, 22, caps=False
-        )
+        small.drum(stack(y), stack(y + 0.122), 1.836, brass if y < 18 else iron, BRIGHT, 22)
     for sign in (-1, 1):
         small.drum(
             (-4.544, 10.521, 1.574 * sign), (-7.811, 22.277, 1.574 * sign), 0.168, brass, BRIGHT
@@ -1015,12 +1051,12 @@ def cart(main, small):
                 small.box(x + side * 0.797, centre, 0.763 * a, 0.112, h, 0.117, wood, TIMBER)
                 for y in [1.21, top - 0.051]:
                     small.box(u, y, 0.889 * a, 0.031, 0.031, 0.016, rim, BRIGHT)
-        small.box(x + 0.047, centre + 0.161, 0.844, 0.314, 0.223, 0.009, cream, CANVAS)
+        small.box(x - 0.293, centre + 0.161, 0.824, 0.314, 0.223, 0.009, cream, CANVAS)
         for i in range(4):
             small.box(
-                x + 0.028,
+                x - 0.312,
                 centre + 0.093 + i * 0.028,
-                0.852,
+                0.832,
                 0.193 - 0.04 * (i % 2),
                 0.009,
                 0.008,
@@ -1035,7 +1071,7 @@ def wheel(main, small, x, z):
     main.skins(
         [
             [
-                (x + r * cos(a * TAU / 20), y + r * sin(a * TAU / 20), z + side * d)
+                (x + r * cos(a * TAU / 20), y + side * r * sin(a * TAU / 20), z + side * d)
                 for a in range(20)
             ]
             for r, d in [
@@ -1084,7 +1120,6 @@ def wheel(main, small, x, z):
                 for w in (-0.082, 0.082)
             ],
             0x242729,
-            caps=False,
         )
 
 
@@ -1110,7 +1145,8 @@ def lorry(main, small):
                     for w, r in [(0.701, 0.642), (0.701, 0.698), (1.21, 0.698), (1.21, 0.642)]
                 ]
 
-            main.skins([cross(0.178 + i * 0.193) for i in range(16)], pine, PAINT)
+            staves = [cross(0.178 + i * 0.193) for i in range(16)]
+            main.skins(staves if side < 0 else staves[::-1], pine, PAINT)
             small.rod(
                 [
                     (
@@ -1162,9 +1198,7 @@ def lorry(main, small):
         small.box(3.522, 0.621, 0.761 * side, 0.152, 0.338, 0.095, steel, BRIGHT)
         main.box(0.637, 0.571, 1.077 * side, 1.885, 0.129, 0.367, iron, STEEL, 0.039)
         small.box(0.66, 0.646, side * 1.134, 1.477, 0.016, 0.144, rim, BRIGHT)
-        small.drum(
-            (2.256, 0.443, 0.734 * side), (0.12, 0.443, 0.734 * side), 0.08, iron, n=7, caps=False
-        )
+        small.drum((2.256, 0.443, 0.734 * side), (0.12, 0.443, 0.734 * side), 0.08, iron, n=7)
 
     # Coachbuilt two-tone cab. Separate door skins and inset glazing.
     main.box(0.795, 1.23, 0, 1.799, 0.934, 2.123, spruce, PAINT, 0.119)
@@ -1195,9 +1229,7 @@ def lorry(main, small):
     small.box(-0.69, 0.881, 1.163, 0.224, 0.128, 0.037, brass, BRIGHT)
     main.drum((-1.299, 0.72, -0.846), (-0.176, 0.72, -0.846), 0.345, iron, STEEL, 16)
     for x in [-1.14, -0.348]:
-        small.drum(
-            (x, 0.72, -0.846), (x + 0.062, 0.72, -0.846), 0.357, steel, BRIGHT, 16, caps=False
-        )
+        small.drum((x, 0.72, -0.846), (x + 0.062, 0.72, -0.846), 0.357, steel, BRIGHT, 16)
     # A flatbed with steel corner straps, locking cleats and stop lamps.
     main.box(-1.961, 1.268, 0, 3.585, 0.182, 2.386, iron)
     main.box(-1.968, 1.379, 0, 3.514, 0.088, 2.314, oak, TIMBER)
@@ -1259,7 +1291,6 @@ def tanker(main, small):
                 red if j < 4 else iron,
                 PAINT,
                 18,
-                caps=False,
             )
         for u in (-1, 1):
             main.box(4.675 * u, 1.622, 1.302 * sign, 2.74, 0.61, 0.279, iron)

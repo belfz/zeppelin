@@ -15,35 +15,11 @@ import { alpineAir } from './highlands.js'
 import { margins } from './margins.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
+import { gridPatch, groundPatches, tiledPosition } from './ground-patches.js'
 import { lakes } from './lake.js'
 import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
 import { grid, groundStep, railway, towpath } from './relief.js'
-
-// Seven nested square grids. The moving outer edge collapses odd vertices
-// onto the next grid, shared even across negative chart coordinates. No
-// per-frame mesh uploads, skirts, tile requests or floating point world drift.
-function rings(half = 64, first = groundStep, last = 768) {
-  const points = [],
-    indices = []
-  for (let size = first; size <= last; size *= 2) {
-    const start = points.length / 3
-    for (let j = -half; j <= half; j++) {
-      for (let i = -half; i <= half; i++) {
-        const a = points.length / 3,
-          b = a - (half * 2 + 1)
-        points.push(i, j, size)
-        if (a === start || i === -half || j === -half) continue
-        if (size > first && Math.max(Math.abs(i - 0.5), Math.abs(j - 0.5)) < half / 2) continue
-        indices.push(b - 1, a - 1, b, b, a - 1, a)
-      }
-    }
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geo.setIndex(indices)
-  return geo
-}
 
 function grainMap() {
   const data = new Uint8Array(512 * 512 * 4)
@@ -77,9 +53,11 @@ const common = /* glsl */ `
 `
 const vertexShader = /* glsl */ `
   ${common}
+  ${tiledPosition}
   void main() {
-    float stepSize = position.z;
-    vec2 cell = floor(here.xz / stepSize) + position.xy;
+    vec3 address=chartCell();
+    float stepSize = address.z;
+    vec2 cell = floor(here.xz / stepSize) + address.xy;
     vec2 d = abs(cell - here.xz / stepSize);
     float seam = smoothstep(44., 62., max(d.x,d.y));
     vec2 st = mix(cell, floor(cell / 2.) * 2., seam) * stepSize;
@@ -173,7 +151,7 @@ const fragmentShader = /* glsl */ `
       vec3 ground = meadow;
       // Deform adjoining patches together on the valley floor. Leave room
       // for the riverside earthworks, rough pasture and the village streets.
-      if(field>.0 && water>0.){
+      if(field>.0 && water>50.){
         vec2 survey = mat2(.96,-.28,.28,.96)*p + wide.xy*391. + fold.gb*39.;
         vec3 grainCrop = texture2D(pasture,(survey + (tuft.rg-.5)*2.1)/4096.).rgb;
         float flush = dot(grainCrop,vec3(.51,.49,0.));
@@ -189,18 +167,22 @@ const fragmentShader = /* glsl */ `
 
       // Narrow fractures cross broader ledges. The broken fans below them
       // are pale scree, with blue-grey ice in shadow and ridged old snow.
-      float cleft=abs(.62*seam.g+.25*tuft.x+.13*detail.b-.49);
-      float rock = smoothstep(.071,.33,cleft);
-      float ledge=smoothstep(.09,.17,cleft+.055*detail.r);
-      float fan=(1.-smoothstep(.17,.55,grade)) * smoothstep(1310.,1740.,height+fold.x*155.);
-      vec3 stone = mix(vec3(.225,.247,.296),vec3(.673,.59,.505),wide.a*.49+fold.g*.26+seam.r*.25);
-      stone *= .72 + .28*rock + .20*ledge + .245*(seam.x-.5) - .18*smoothstep(.67,.94,tuft.a);
-      stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
-      ground=mix(stone,ground,angle*vegetation);
+      if(angle*vegetation<1.){
+        float cleft=abs(.62*seam.g+.25*tuft.x+.13*detail.b-.49);
+        float rock = smoothstep(.071,.33,cleft);
+        float ledge=smoothstep(.09,.17,cleft+.055*detail.r);
+        float fan=(1.-smoothstep(.17,.55,grade)) * smoothstep(1310.,1740.,height+fold.x*155.);
+        vec3 stone = mix(vec3(.225,.247,.296),vec3(.673,.59,.505),wide.a*.49+fold.g*.26+seam.r*.25);
+        stone *= .72 + .28*rock + .20*ledge + .245*(seam.x-.5) - .18*smoothstep(.67,.94,tuft.a);
+        stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
+        ground=mix(stone,ground,angle*vegetation);
+      }
       float drift = (seam.g-.49)*99. + (tuft.a-.5)*163. + 162.*n.x;
       float snow=smoothstep(1995.,2205.,height + mottle*460. + drift - grade*346.);
-      vec3 ice=mix(vec3(.62,.722,.83),vec3(.982,.996,1.),smoothstep(.38,1.,n.y)+.19*(tuft.g-.5));
-      ground=mix(ground,ice,snow);
+      if(snow>0.){
+        vec3 ice=mix(vec3(.62,.722,.83),vec3(.982,.996,1.),smoothstep(.38,1.,n.y)+.19*(tuft.g-.5));
+        ground=mix(ground,ice,snow);
+      }
       float textureGain = mix(.51,.95,vegetation)+.33*wood-.19*field;
       ground *= 1. + textureGain*(mottle*.61 + .157*(detail.b-.5) + .11*(speck.a-.5));
       // At ground level break up the broad terrain samples with windrows,
@@ -239,10 +221,12 @@ const fragmentShader = /* glsl */ `
           bed*=mix(vec3(1.13,1.08,1.028),vec3(.39,.46,.48),wet)*(1.+mottle*.67);
           ground=mix(ground,bed,gravel);
         }
-        float hedge=smoothstep(.43,.64,tuft.g*.55+detail.r*.37+speck.z*.08);
-        float moss=smoothstep(.29,.77,detail.b*.63+.37*speck.g);
-        float belt=smoothstep(1.,6.,water-wash*.55)*(1.-smoothstep(11.,33.,water));
-        ground=mix(ground,mix(vec3(.096,.169,.071),vec3(.391,.41,.154),moss)*meadowGrain,belt*hedge*.73);
+        if(water>1. && water<33.){
+          float hedge=smoothstep(.43,.64,tuft.g*.55+detail.r*.37+speck.z*.08);
+          float moss=smoothstep(.29,.77,detail.b*.63+.37*speck.g);
+          float belt=smoothstep(1.,6.,water-wash*.55)*(1.-smoothstep(11.,33.,water));
+          ground=mix(ground,mix(vec3(.096,.169,.071),vec3(.391,.41,.154),moss)*meadowGrain,belt*hedge*.73);
+        }
         // The dry offsets leave room for both tracks, even at grazing angles.
         float path = stroke(water-${towpath}.-(tuft.g-.5)*17.,6.,max(pixel,5.));
         float rail = stroke(water-${railway}.,4.,max(pixel,4.));
@@ -277,9 +261,11 @@ const fragmentShader = /* glsl */ `
       // High, broken shade drifts along the slopes. Leave the lamps and
       // checkerboards at the aerodromes under the same light as the ship.
       float inland = smoothstep(2200.,9400.,min(length(p-city),min(length(p),length(p-vec2(300000.,0.)))));
-      vec4 cover = noiseAt(p+fold.ab*265.+vec2(.23,.18)*time, 2220.);
-      float overcast = smoothstep(.35,.76,cover.g*.62+wide.g*.29+fold.a*.09);
-      sun *= 1. - .62*overcast*inland;
+      if(inland>.0){
+        vec4 cover = noiseAt(p+fold.ab*265.+vec2(.23,.18)*time, 2220.);
+        float overcast = smoothstep(.35,.76,cover.g*.62+wide.g*.29+fold.a*.09);
+        sun *= 1. - .62*overcast*inland;
+      }
       colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
       vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
       colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
@@ -304,8 +290,10 @@ const fragmentShader = /* glsl */ `
       vec2 local=p-bridge.xy;
       float shoulder=abs(local.x-local.y*bridge.z);
       float portal=min(local.y-span.x,span.y-local.y);
-      float apron=(1.-smoothstep(6.7,10.,height-bridge.w))*(1.-smoothstep(-13.,-9.,portal));
-      colour*=1.-.42*apron*(1.-smoothstep(8.7,14.4,shoulder))*smoothstep(-126.,-95.,portal)*landmarks.x;
+      if(portal< -9. && portal> -126. && shoulder<14.4){
+        float apron=(1.-smoothstep(6.7,10.,height-bridge.w))*(1.-smoothstep(-13.,-9.,portal));
+        colour*=1.-.42*apron*(1.-smoothstep(8.7,14.4,shoulder))*smoothstep(-126.,-95.,portal)*landmarks.x;
+      }
     }
     // Aurelia's moving shadow stretches downslope at first light.
     vec2 shadow = p - here.xz + lamp.xz*(here.y-height)/max(.11,lamp.y);
@@ -383,11 +371,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     lunar: { value: 0 },
     sunset: { value: 0 },
   }
-  const surface = new T.Mesh(
-    rings(),
-    new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }),
-  )
-  surface.frustumCulled = false
+  const surface = groundPatches(new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }))
   surface.renderOrder = 20
   root.add(surface)
   prepare(surface)
@@ -408,7 +392,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   root.traverse((node) => node.layers.set(countrysideLayer))
   // A single, continuous grid for the six sides of each reflection probe.
   // It shares the live relief, water and lighting with the full-detail view.
-  const horizon = new T.Mesh(rings(42, 500, 500), surface.material)
+  const horizon = new T.Mesh(gridPatch(42, 500), surface.material)
   horizon.layers.set(horizonLayer)
   horizon.frustumCulled = false
   horizon.renderOrder = surface.renderOrder
@@ -452,7 +436,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     if (!patch) {
       crops = [8, 16, 32, 64].map((half) => ({
         extent: (half - 1) * groundStep,
-        geometry: rings(half, groundStep, groundStep),
+        geometry: gridPatch(half, groundStep),
       }))
       patch = new T.Mesh(crops[0].geometry, surface.material)
       patch.frustumCulled = false

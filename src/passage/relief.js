@@ -10,12 +10,14 @@ export const towpath = 116
 // samples relief at the vertices and draws two flat triangles per square.
 export const groundStep = 12
 
+const elevation = Array.from({ length: 256 }, (_, i) => i * 8 + Math.max(0, i - 128) * 8)
+export const maximumHeight = elevation.at(-1)
+
 // Two bytes per post from model/relief.py. Unpack to linear metres before
 // interpolation so the CPU, the chart and the GPU agree at the treeline.
 export function readRelief(bytes) {
   const { width, height, step } = grid
   if (bytes.length !== width * height * 2) throw Error('Incomplete Alpine chart')
-  const elevation = Array.from({ length: 256 }, (_, i) => i * 8 + Math.max(0, i - 128) * 8)
   const water = Array.from({ length: 256 }, (_, i) => 6 * (i - 128))
   function sample(s, t, table, offset) {
     const x = clamp((s - grid.s) / step, 0, width - 1.001)

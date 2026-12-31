@@ -6,9 +6,9 @@ import { passageBrowser, recordCamera } from './passage-browser.mjs'
 
 const root = 'artifacts/lounge/scenery/'
 const tag = process.argv[2] || 'traffic'
-const out = root + tag + '/lookouts/'
 const address = pathToFileURL(root + tag + '/Aurelia.html').href
-const { browser } = await passageBrowser()
+const { browser, name: engine } = await passageBrowser()
+const out = root + tag + '/lookouts' + (engine === 'chromium' ? '' : '-' + engine) + '/'
 mkdirSync(out, { recursive: true })
 async function inspect(name) {
   const page = await browser.newPage({
@@ -66,10 +66,8 @@ async function inspect(name) {
   }
 }
 try {
-  for (const name of process.argv.length > 3
-    ? process.argv.slice(3)
-    : ['arches', 'packet', 'trusses'])
-    await inspect(name)
+  const names = process.argv.slice(3).filter((arg) => !arg.startsWith('--'))
+  for (const name of names.length ? names : ['arches', 'packet', 'trusses']) await inspect(name)
 } finally {
   await browser.close()
 }

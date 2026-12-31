@@ -1,4 +1,5 @@
 import { BoxGeometry, InstancedBufferAttribute, MeshStandardMaterial } from 'three'
+import { sunlit } from './highlands.js'
 
 // One batch across the whole field. A per-instance style keeps the
 // fabric of the buildings separate from vehicles, trains and the mast.
@@ -72,6 +73,7 @@ export function masonry(kit, { grain }, side) {
   const styles = []
   const mat = new MeshStandardMaterial({ roughness: 0.84 })
   mat.onBeforeCompile = (shader) => {
+    sunlit(shader)
     shader.uniforms.flecks = grain
     shader.uniforms.sidetrack = { value: 71 * side }
     shader.vertexShader =
