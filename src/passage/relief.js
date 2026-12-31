@@ -20,12 +20,13 @@ export function readRelief(bytes) {
   function sample(s, t, table, offset) {
     const x = clamp((s - grid.s) / step, 0, width - 1.001)
     const y = clamp((t - grid.t) / step, 0, height - 1.001)
-    const i = (Math.floor(y) * width + Math.floor(x)) * 2 + offset
+    const u = Math.floor(x), v = Math.floor(y)
+    const i = (v * width + u) * 2 + offset
     const j = i + width * 2
     return mix(
-      mix(table[bytes[i]], table[bytes[i + 2]], x % 1),
-      mix(table[bytes[j]], table[bytes[j + 2]], x % 1),
-      y % 1,
+      mix(table[bytes[i]], table[bytes[i + 2]], x - u),
+      mix(table[bytes[j]], table[bytes[j + 2]], x - u),
+      y - v,
     )
   }
   return {
