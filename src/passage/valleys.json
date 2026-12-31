@@ -1,0 +1,14 @@
+{
+  "Rosenfeld": [
+    { "name": "Mühlau", "s": 112000, "t": -69800 },
+    { "name": "Birchau", "s": 77800, "t": -29400 }
+  ],
+  "Bellacosta": [
+    { "name": "Altenegg", "s": 188800, "t": -67600 },
+    { "name": "Cima Verde", "s": 225700, "t": -24500 }
+  ],
+  "Lindenpass": [
+    { "name": "Felsbogen", "s": 152400, "t": -63200 },
+    { "name": "Ried", "s": 140000, "t": -28745.5 }
+  ]
+}

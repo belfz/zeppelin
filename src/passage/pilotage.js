@@ -1,6 +1,7 @@
 import { basinApproach, radioRange, ridgeTurn } from './approach.js'
 import { stationLimits } from './drop/station.js'
 import { chartEdge } from './navigation.js'
+import { turnEstimate } from './airway.js'
 import { landmarks } from './landmarks.js'
 import { vector } from './route.js'
 import { degrees, distance, duration } from './readings.js'
@@ -111,9 +112,10 @@ export function chartWatch(run, nav) {
     ]
   if (run.delivery?.direct && run.station.range < 12000 && legHint(run, nav))
     return ['Next stop · ' + nav.target.name, legHint(run, nav)]
-  if (nav.target !== nav.destination && nav.next)
+  if (nav.target !== nav.destination && nav.next) {
+    const eta = turnEstimate(run, nav)
     return [
-      'Next turn · ' + nav.target.name,
+      'Next turn · ' + nav.target.name + (eta == null ? '' : ' · ~' + duration(eta)),
       legHint(run, nav) ||
         'Hold the course to ' +
           nav.target.name +
@@ -121,6 +123,7 @@ export function chartWatch(run, nav) {
           nav.next.end.name +
           '.',
     ]
+  }
   if (run.dropTarget) {
     const site = run.dropTarget
     return [

@@ -27,7 +27,7 @@ for (const [hour, prefix] of [
     utcMs: Date.UTC(1936, 5, 1, hour),
     visit(label, r) {
       const f = r.approach
-      if (label === 'Bergtor') keep(prefix + 'inland', r)
+      if (label === 'Birchau') keep(prefix + 'inland', r)
       if (label === 'brake') keep(prefix + 'foothills', r)
       if (label === 'saddle' && f.along < 10400) keep(prefix + 'beacons', r)
       if (label === 'saddle' && f.along < 8850) keep(prefix + 'ridge', r)

@@ -12,6 +12,7 @@ import { flyRoute, homeFromField, booked } from './regional-fixture.mjs'
 import { advance, checks, terrain, plan } from './dispatch-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 import { regain, completeAlpine } from './tally-fixture.mjs'
+import './valley-bends-test.mjs'
 
 const near = (x, y, tol = 1e-6) => assert.ok(Math.abs(x - y) < tol, x + ' != ' + y)
 const { seeburg: w, valdora: e, falkenau: n } = ports
@@ -118,7 +119,7 @@ for (const from of [w, e, n])
     if (from === to) continue
     const path = airway(from, to)
     const high = from === n || to === n
-    assert.equal(path.legs.length, high ? 3 : 1)
+    assert.equal(path.legs.length, high ? 5 : 1)
     for (let i = 0; i <= 100; i++) {
       const at = (i * path.length) / 100,
         p = pointAlong(path, at)

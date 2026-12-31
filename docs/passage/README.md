@@ -52,7 +52,7 @@ On a multi-leg route, check the next waypoint and turn before setting a new head
 
 With the chart open, use **C** at the wheel to set the indicated heading, **H** from elsewhere to return to the wheel, or **P** to pause. If a fuse opens, the chart replaces the heading control with a route to **Forward service**. The fault still needs a visit in person.
 
-![Next turn at Bergtor and the full flight profile on the live chart](falkenau/chart.jpg)
+![New turn at Birchau and the full flight profile on the live chart](falkenau/chart.jpg)
 
 | The plotting carriage | Crosswind practice |
 | --- | --- |
@@ -82,7 +82,7 @@ Press **`<`** for slower time and **`>`** for faster time. On a US keyboard thes
 
 The [pause controls](pace/start.jpg) also work on a [touch screen](pace/touch.jpg). The selected rate is a maximum. **20×** is the default. **1×** keeps real time even on a go-around. Freight flights slow smoothly near the mast. The route card shows the current rate and highlights your choice after a change. For example, [**1× · max 10×** on final](pace/final.jpg) means real time now and 10× once clear. You can also change the limit [during a go-around](pace/wave.jpg). Return orders, both save slots and exported files remember the maximum.
 
-The direct Seeburg–Valdora route is 300 km. The [northern routes](falkenau/README.md) run about 212 km via Bergtor. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. A minute of open cruise covers 1.8 km at 1×, 9 km at 5×, 18 km at 10× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
+The direct Seeburg–Valdora route is 300 km. The [northern routes](falkenau/README.md) run 212–214 km via Bergtor. The [valley charts and short practice saves](bends/README.md) show how to read an upcoming turn or skip a bend at altitude. At a steady 108 km/h in still air it takes 2 h 46 min 40 s at 1×, before handling or approach time. A minute of open cruise covers 1.8 km at 1×, 9 km at 5×, 18 km at 10× or 36 km at 20×. The chart estimates time until the approach bell from your current track. Wind, UTC, fuel, sunlight and the test fuse use voyage time. Walking and the controls keep their normal pace.
 
 ### Choose the risk
 

@@ -235,6 +235,13 @@ function print(p, path, site, returning, compact) {
   }
   routeLine(p, path, colour)
   if (northbound) {
+    // A small open ring marks the change of course without obscuring
+    // the valley floor. Only the main junctions get names on the paper.
+    for (const fix of path.points.slice(1, -1)) {
+      if (fix === bergtor || fix === joins.seeburg || fix === joins.valdora) continue
+      const { x, y } = chartPosition(fix)
+      circle(p, x, y, 6, paper, colour, 3)
+    }
     station(p, bergtor, -124, 5, 34, colour)
     if (path.points.includes(joins.seeburg)) station(p, joins.seeburg, 28, 93, 34, colour)
     if (path.points.includes(joins.valdora)) station(p, joins.valdora, -103, 107, 34, colour)
