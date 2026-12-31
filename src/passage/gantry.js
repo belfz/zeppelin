@@ -230,8 +230,9 @@ export function gantry({ ship, deckLighting }) {
     else sleeves.removeFromParent()
   }
   function power(on) {
-    lamp.w = on ? 18 : 0
-    glass.material.color.setHex(on ? 0xffe6af : 0x544e41)
+    const lit = on && deckLighting.circuits.powered
+    lamp.w = lit ? 18 : 0
+    glass.material.color.setHex(lit ? 0xffe6af : 0x544e41)
   }
   power(false)
   return { draw, dock, lift, power }

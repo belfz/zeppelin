@@ -18,6 +18,7 @@ export class Circuits {
     this.groups = index(circuits)
     this.fixtures = index(fixtures)
     this.changed = changed
+    this.master = true
     this.tripped = false
     for (const { id, minimum } of circuits) {
       if (
@@ -50,17 +51,41 @@ export class Circuits {
     this.rowDelay = 0
   }
 
-  // Trip the main feed without moving any switches or advancing the
-  // sequential cargo contactors. Resume the exact previous state on reset.
+  // The captain's switch and emergency breaker are in series. Neither
+  // moves the room levers or advances the sequential cargo contactors.
+  get powered() {
+    return this.master && !this.tripped
+  }
+
+  setMaster(on) {
+    if (typeof on !== 'boolean') throw new TypeError('Invalid master switch')
+    if (on === this.master) return
+    // Keep an interrupted run frozen through any number of lever throws.
+    // A different final command takes effect before the supply returns.
+    const cargo = !this.off.has('cargo')
+    if (!on) this.cargoAtCut = cargo
+    else if (cargo !== this.cargoAtCut) {
+      this.litRows = cargo ? this.cargoRows.length : 0
+      this.rowDelay = 0
+    }
+    this.master = on
+    this.changed()
+  }
+
   blackout(active) {
     if (this.tripped === active) return
     this.tripped = active
     this.changed()
   }
 
-  level(id) {
+  setting(id) {
+    if (id === 'master') return Number(this.master)
     if (!this.groups.has(id)) throw new Error('Unknown circuit ' + id)
-    return this.tripped || this.off.has(id) ? 0 : this.levels.get(id)
+    return this.off.has(id) ? 0 : this.levels.get(id)
+  }
+
+  level(id) {
+    return this.powered ? this.setting(id) : 0
   }
 
   power(id) {
@@ -68,21 +93,24 @@ export class Circuits {
     if (!f) throw new Error('Unknown lamp ' + id)
     // The lever shows the command immediately. The lit section always
     // extends from the entrance to the last row that still has power.
-    if (this.tripped) return 0
+    if (!this.powered) return 0
     if (f.circuit === 'cargo')
       return this.litRows && f.position[0] <= this.cargoRows[this.litRows - 1] ? this.levels.get('cargo') : 0
     return this.level(f.circuit)
   }
 
   setLevel(id, value, sequence = false) {
-    if (!Number.isFinite(value) || value > 1 || (value !== 0 && !(value >= this.groups.get(id)?.minimum)))
+    if (!this.groups.has(id) || !Number.isFinite(value) || value > 1 || (value !== 0 && value < this.groups.get(id).minimum))
       throw new RangeError('Invalid level for ' + id)
-    if (this.level(id) === value) return
+    if (this.setting(id) === value) return
     if (value === 0) this.off.add(id)
     else {
       this.off.delete(id)
       this.levels.set(id, value)
     }
+    // The animation reads the command directly. Leave lamp output and
+    // reflection caches alone until the supply actually comes back.
+    if (!this.powered) return
     if (id === 'cargo') {
       if (sequence) {
         this.rowDelay = 0.08
@@ -96,7 +124,7 @@ export class Circuits {
   // Advance in real time. Reversing the switch simply moves the same
   // boundary in the opposite direction, with no pending timers or sounds.
   advance(dt, relay) {
-    if (this.tripped) return
+    if (!this.powered) return
     const on = !this.off.has('cargo')
     const goal = on ? this.cargoRows.length : 0
     if (goal === this.litRows) return
@@ -115,16 +143,19 @@ export class Circuits {
   // Three detents on the chart shelf. Ordinary room switches remain binary.
   toggle(id) {
     if (this.tripped) return
-    if (id === 'instruments') {
-      const power = this.level(id)
-      return this.setLevel(id, power === 1 ? .24 : power ? 0 : 1)
-    }
-    this.setLevel(id, this.level(id) ? 0 : this.levels.get(id), true)
+    if (id === 'master') return this.setMaster(!this.master)
+    const setting = this.setting(id)
+    if (id === 'instruments') return this.setLevel(id, setting === 1 ? .24 : setting ? 0 : 1)
+    this.setLevel(id, setting ? 0 : this.levels.get(id), true)
   }
 
   toJSON() {
+    // The row count alone cannot tell a paused startup from a shutdown.
+    const cargo = !this.off.has('cargo')
     return {
       version: 1,
+      master: this.master,
+      ...(!this.master && cargo !== this.cargoAtCut && { cargoAtCut: this.cargoAtCut }),
       levels: Object.fromEntries(this.levels),
       off: [...this.off],
     }
@@ -133,6 +164,8 @@ export class Circuits {
   restore(state) {
     if (
       state?.version !== 1 ||
+      (state.master !== undefined && typeof state.master !== 'boolean') ||
+      (state.cargoAtCut !== undefined && typeof state.cargoAtCut !== 'boolean') ||
       !state.levels ||
       typeof state.levels !== 'object' ||
       Array.isArray(state.levels) ||
@@ -144,9 +177,12 @@ export class Circuits {
     const next = new Circuits({ circuits: [...this.groups.values()], fixtures: [...this.fixtures.values()] })
     for (const [id, value] of Object.entries(state.levels)) next.setLevel(id, value)
     for (const id of state.off) next.setLevel(id, 0)
+    this.master = state.master ?? true
     this.levels = next.levels
     this.off = next.off
-    this.litRows = next.litRows
+    this.cargoAtCut = state.cargoAtCut ?? !this.off.has('cargo')
+    this.litRows = this.master ? next.litRows : this.cargoAtCut ? this.cargoRows.length : 0
+    this.rowDelay = 0
     this.changed()
   }
 }

@@ -80,7 +80,7 @@ export function fixtureLight(plan, circuits) {
   function refresh(review) {
     for (const [index, f] of plan.fixtures.entries()) {
       const passenger = f.position[0] >= 64 - 125 && f.position[0] <= 94 - 125 && f.position[1] < -12
-      values[16 * (index + 1) + 11] = !circuits.tripped && passenger && review !== null ? review : 0.75 * circuits.power(f.id)
+      values[16 * (index + 1) + 11] = circuits.powered && passenger && review !== null ? review : 0.75 * circuits.power(f.id)
     }
     table.needsUpdate = true
   }

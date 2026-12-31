@@ -250,7 +250,7 @@ try {
           level: id === 'galley' ? 'galley' : null,
           bob: 0,
         }
-        return { id, title: lighting.circuits.groups.get(id).title, pose }
+        return { id, title: n.userData.title ?? lighting.circuits.groups.get(id).title, pose }
       })
   })
   const nav = JSON.parse(readFileSync('public/deck.json', 'utf8'))
@@ -378,7 +378,7 @@ try {
   await shot('switch-off')
   assert.equal(await approach(pose), 'Turn on · Lounge')
   report.switches = plates.length
-  assert.equal(plates.length, 22)
+  assert.equal(plates.length, 23)
   console.log('Checked all switches, both aisle levers, blocked and distant use.')
   writeFileSync(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])

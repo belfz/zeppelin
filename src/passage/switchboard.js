@@ -272,7 +272,13 @@ function optics(cabinet, repeat) {
     if (parent === repeat) lens.scale.y = 1.28
     parent.add(lens, s)
   }
-  return (a, run) => {
+  return (a, run, powered) => {
+    // Fault indication stays on the fuseboard's emergency battery.
+    if (!powered && a.gyro) {
+      mat.color.setHex(0x17332d)
+      glow.opacity = 0
+      return
+    }
     const pulse = 0.5 + 0.5 * Math.cos(run.realSeconds * 5.2)
     const power = a.gyro ? 0.56 : run.gyropilot.acknowledged ? 0.56 : 0.35 + 0.65 * pulse
     mat.color.setHex(a.gyro ? 0x69e2be : 0xff9a21).multiplyScalar(0.28 + 0.97 * power)
@@ -360,7 +366,7 @@ export function switchboardArt({ nav, ship, deckLighting }) {
       bow = Math.sin(Math.PI * slide)
     spare.position.set(0.38 - 0.149 * slide, -0.018 + 0.056 * bow, 0.22 + 0.141 * Math.pow(bow, 0.63))
     spare.rotation.z = -bow * 0.23
-    indicator(run.ship, run)
+    indicator(run.ship, run, deckLighting.circuits.powered)
   }
   return { mount, update }
 }

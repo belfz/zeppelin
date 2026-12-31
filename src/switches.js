@@ -22,6 +22,7 @@ export function pickControl(camera, targets, blocked) {
     delta.divideScalar(distance)
     const aim = delta.dot(facing)
     if (aim <= best || delta.dot(target.normal) > -0.22) continue
+    if (target.face && !ray.ray.set(camera.position, facing).intersectsBox(target.face)) continue
     ray.set(camera.position, delta)
     ray.far = distance - 0.008
     if (!blocked(ray, target.lever)) {
@@ -50,7 +51,8 @@ export function shipSwitches(ship, circuits) {
       angle: -arc,
       position: lever.position,
       normal: new T.Vector3(0, 0, 1).applyQuaternion(mount),
-      title: circuits.groups.get(id).title,
+      face: lever.userData.switchFace,
+      title: lever.userData.title ?? circuits.groups.get(id).title,
     }
     targets.push(target)
     nearby.insert(target, x - reach, x + reach, z - reach, z + reach)
@@ -58,8 +60,8 @@ export function shipSwitches(ship, circuits) {
   function update(dt) {
     for (const target of targets) {
       const { id, lever, arc, mount } = target
-      const power = circuits.level(id)
-      const end = id === 'instruments' && power === .24 ? 0 : power ? -arc : arc
+      const setting = circuits.setting(id)
+      const end = id === 'instruments' && setting === .24 ? 0 : setting ? -arc : arc
       if (target.angle === end) continue
       const step = (2 * arc * dt) / 0.12
       target.angle = T.MathUtils.clamp(end, target.angle - step, target.angle + step)

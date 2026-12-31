@@ -247,7 +247,7 @@ export class Ambience {
   }
 
   // Two short impacts, the spring releasing and the porcelain toggle seating.
-  click(position, listener, on) {
+  click(position, listener, on, master = false) {
     if (!this.audible || !this.context) return
     const ctx = this.context
     if (!this.snap) {
@@ -262,11 +262,26 @@ export class Ambience {
           (Math.random() - 0.5 + 0.55 * Math.sin(hit * 8700) + 0.3 * Math.sin(hit * 3300))
       }
     }
+    // The heavier isolator snaps through its spring, closes a contactor
+    // behind the panel and rings briefly against the cast housing.
+    if (master && !this.contactor) {
+      this.contactor = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.19), ctx.sampleRate)
+      const samples = this.contactor.getChannelData(0)
+      samples.set(this.snap.getChannelData(0))
+      for (let i = 0; i < samples.length; i++) {
+        const t = i / ctx.sampleRate - 0.049
+        if (t < 0) continue
+        samples[i] +=
+          0.54 * Math.exp(-t * 42) * Math.sin(t * 1220) +
+          0.16 * Math.exp(-t * 27) * Math.sin(t * 4480) +
+          0.51 * Math.exp(-t * 220) * (Math.random() - 0.5)
+      }
+    }
     const dx = position.x + 125 - listener.x
     const dy = -position.z - listener.y
     const distance = Math.max(0.45, Math.hypot(dx, dy))
     const source = ctx.createBufferSource()
-    source.buffer = this.snap
+    source.buffer = master ? this.contactor : this.snap
     source.playbackRate.value = on ? 1.06 : 0.93
     const side = ctx.createStereoPanner()
     side.pan.value = (dx * Math.cos(listener.yaw) - dy * Math.sin(listener.yaw)) / distance

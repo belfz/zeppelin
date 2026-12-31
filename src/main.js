@@ -170,7 +170,7 @@ async function start() {
     const target = !circuits.tripped && switches.focus(camera)
     if (target) {
       circuits.toggle(target.id)
-      ambience.click(target.position, walk, !!circuits.level(target.id))
+      ambience.click(target.position, walk, !!circuits.setting(target.id), target.id === 'master')
     } else {
       const door = doors.focus(camera, walk)
       if (!door && passage.prompt()) {
@@ -585,11 +585,11 @@ async function start() {
       const canInteract = ready && !walk.air && !outboard(walk.level)
       const target = canInteract && !circuits.tripped && switches.focus(camera)
       let action = target
-        ? `Turn ${circuits.level(target.id) ? 'off' : 'on'} · ${target.title}`
+        ? `Turn ${circuits.setting(target.id) ? 'off' : 'on'} · ${target.title}`
         : (canInteract && doors.focus(camera, walk)?.label) || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
       if (target?.id === 'instruments') {
-        const power = circuits.level(target.id)
-        action = power === 1 ? 'Dim · Instruments' : power ? 'Turn off · Instruments' : 'Brighten · Instruments'
+        const setting = circuits.setting(target.id)
+        action = setting === 1 ? 'Dim · Instruments' : setting ? 'Turn off · Instruments' : 'Brighten · Instruments'
       }
       ladder.hidden = !canInteract || !action
       if (action && ladder.lastElementChild.textContent !== action)

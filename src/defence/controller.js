@@ -2,7 +2,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three'
 import { decode, encode } from '../passage/snapshot.js'
 import { print } from '../passage/readings.js'
 import { larkReason } from './lark.js'
-import { formation, inboundRaid, pirateReason } from './patrol.js'
+import { formation, pirateReason, resolveRaid } from './patrol.js'
 import { cycle, rifleRange } from './raid.js'
 import { aperture, atWindow, eye, normalYaw, sideName, stance, station, sweep } from './window.js'
 import { sashes } from './sashes.js'
@@ -83,7 +83,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   }
   function consider() {
     const r = run()
-    if (!inboundRaid(r) || reason()) return
+    if (walk.air || walk.climb || !resolveRaid(r, world.deckLighting.circuits.master)) return
     start(formation(r))
   }
   function restart() {

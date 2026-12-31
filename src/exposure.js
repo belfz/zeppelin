@@ -19,7 +19,7 @@ export function meter(mode, walk, sky, circuits, openAir = 0) {
   const facing = M.smoothstep(Math.sign(y) * Math.cos(yaw) * Math.cos(pitch), -0.35, 0.85)
   const glazing = window * (0.41 + 0.59 * facing)
   const room = 0.23 + night - diffuse * (0.11 + glazing * 0.57)
-  const hold = circuits.tripped ? 0 : circuits.litRows / circuits.cargoRows.length
+  const hold = circuits.powered ? circuits.litRows / circuits.cargoRows.length : 0
   const power =
     x < 64 ? circuits.level('forward') : M.lerp(circuits.level('keel'), hold, M.smoothstep(x, 100, 108))
   // Bound dark adaptation even on a total loss of ordinary lighting.

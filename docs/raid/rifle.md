@@ -59,6 +59,12 @@ Start looking toward the tail as the skull comes up alongside. Follow the plane 
 
 Each job rolls once on departure. The encounter waits for open cruising conditions, clear of the port, the delivery site, repairs and cargo handling. A short or interrupted cruise can end before a pending attack has room to begin. Loading a save preserves the roll. A captain starts with the rifle for free.
 
+After twilight, leave the helm and climb the ladder to **Forward service**. The ivory master switch is just to the right of the gyropilot fuses. Aim at it and press **E** to darken the ship. Local switches and the instrument dimmer still move in the dark. Their latest settings take effect when you restore power.
+
+To try the switch right away, import [By the fuses](master/by-the-fuses.json) from **Load Game**. It starts at 23:00 UTC, facing the switch with the regular lights on.
+
+With the master off when pirates get a clear look, each job has one third of its usual risk. You can still be spotted. Once the alert sounds, cutting the lights won’t shake off the attackers.
+
 **Esc** pauses the fight. Saving resumes after the all-clear. If Aurelia is lost, **Retry raid** restarts at the alarm with the same cargo, orders and attackers. **Recover at port** gives up the job. Neither action overwrites your save slots.
 
 ## Verification
