@@ -208,6 +208,16 @@ export async function makeWorld(renderer, progress) {
     landscape.traverse((node) => {
       if (node.layers.isEnabled(horizonLayer)) include(node)
     })
+    prepareReflection(jobs)
+  }
+  // Start linking the two long terrain programs while the model
+  // builder is assembling the settlements and the three airfields.
+  function prepareSurface(surface, camera) {
+    if (!renderer.extensions.has('KHR_parallel_shader_compile')) return
+    renderer.compile(surface, camera, scene)
+    prepareReflection(surface)
+  }
+  function prepareReflection(jobs) {
     const previous = renderer.getRenderTarget()
     const face = renderer.getActiveCubeFace()
     const mip = renderer.getActiveMipmapLevel()
@@ -388,5 +398,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, prepareInstrument, prepareField, update, deckLighting, setLoaded, textureQuality }
+  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, prepareInstrument, prepareField, prepareSurface, update, deckLighting, setLoaded, textureQuality }
 }

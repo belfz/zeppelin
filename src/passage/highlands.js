@@ -19,10 +19,16 @@ export async function landscapeMaps() {
     texture.needsUpdate = true
     return texture
   }
-  const [pasture, groves] = await Promise.all([restore('/pasture.webp'), restore('/groves.webp')])
+  const [pasture, groves, shingle] = await Promise.all([
+    restore('/pasture.webp'),
+    restore('/groves.webp'),
+    restore('/shingle.webp'),
+  ])
   pasture.wrapS = pasture.wrapT = T.RepeatWrapping
   pasture.anisotropy = 4
-  return { pasture: { value: pasture }, groves: { value: groves } }
+  shingle.wrapS = shingle.wrapT = T.RepeatWrapping
+  shingle.anisotropy = 4
+  return { pasture: { value: pasture }, groves: { value: groves }, shingle: { value: shingle } }
 }
 
 // Keep the water, slopes, distant trees and the windows of towns in the

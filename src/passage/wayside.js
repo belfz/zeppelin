@@ -20,8 +20,8 @@ export const sailings = [
   [167000, -93500, 8400, 2400, 1088],
 ]
 // Metres, measured from the steamer pivot. The survey checks the whole
-// swept plane, including its transparent corners, on every sailing.
-export const wakePlan = { length: 242, width: 118, astern: 95 }
+// wake, including its extreme corners, on every sailing. The bow is at +42 m.
+export const wakePlan = { length: 258, width: 118, astern: 87 }
 const coal = 0x23292b,
   rail = 0x4c4946,
   ivory = 0xfff0cc,
@@ -167,7 +167,7 @@ function viaduct(parent, uniforms, site, i) {
     if (!root.visible) return
     root.position.set(a.s - s, h - a.altitude, a.t - t)
     uniforms.bridge.value.set(s, t, k, h)
-    uniforms.span.value.set(left, right)
+    uniforms.span.value.set(left, right, lo / scale, ((i % 2 ? 2 : 1) * span) / scale)
     // On the return stroke the entire train is behind the tunnel portal.
     const advance = (seconds * (13 + i * 1.52) + 137 * i) % (length + 410)
     train.position.x = lo + advance - 45
@@ -175,41 +175,6 @@ function viaduct(parent, uniforms, site, i) {
       ramp(0, 125, advance) * (1 - ramp(length - 120, length + 35, advance))
     if (advance > 120 && advance < length - 55) return locomotive
   }
-}
-
-function lakeWake(uniforms) {
-  const wake = new T.Mesh(
-    new T.PlaneGeometry(wakePlan.length, wakePlan.width),
-    new T.ShaderMaterial({
-      uniforms,
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `
-      varying vec2 v;
-      void main(){
-        v=vec2(1.-uv.x,uv.y-.5);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }
-    `,
-      fragmentShader: `
-      uniform float diffuse, lunar, age;
-      uniform sampler2D grain;
-      varying vec2 v;
-      void main(){
-        vec2 p=vec2(v.x,abs(v.y));
-        float n=texture2D(grain,vec2(p.x*39.-age*.23,p.y*24.)/512.).g;
-        float d=abs(p.y-p.x*.47-.013*(n-.5));
-        float foam=1.-smoothstep(.001,.049,d);
-        foam+=.57*(1.-smoothstep(.0,.07+.08*p.x,p.y))*(1.-smoothstep(.23,.94,p.x));
-        gl_FragColor=vec4(vec3(.88,.96,1.)*(.06+.94*diffuse+.23*lunar),
-            min(1.,foam)*pow(1.-p.x,1.28)*(.36+.58*n));
-      }
-    `,
-    }),
-  )
-  wake.rotation.x = -Math.PI / 2
-  wake.position.set(-wakePlan.astern, 0.48, 0)
-  return wake
 }
 
 function hull(boat) {
@@ -231,7 +196,10 @@ function hull(boat) {
   hull.rotation.x = -Math.PI / 2
   hull.position.y = -1.24
   boat.add(hull)
-  const deck = new T.Mesh(new T.ShapeGeometry(plan), new T.MeshStandardMaterial({ color: 0xb27844 }))
+  const deck = new T.Mesh(
+    new T.ShapeGeometry(plan),
+    new T.MeshStandardMaterial({ color: 0xb27844 }),
+  )
   deck.rotation.x = -Math.PI / 2
   deck.position.y = 3.23
   boat.add(deck)
@@ -260,7 +228,12 @@ function steamer(parent, uniforms, circuit, i) {
     rod([-4, 3, dz * 8.15], [-4, 3, dz * 8.36], 1.3, coal)
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 6
-      rod([-4, 3, 8.2 * dz], [-4 + 4.18 * Math.cos(a), 3 + 4.18 * Math.sin(a), 8.2 * dz], 0.26, ivory)
+      rod(
+        [-4, 3, 8.2 * dz],
+        [-4 + 4.18 * Math.cos(a), 3 + 4.18 * Math.sin(a), 8.2 * dz],
+        0.26,
+        ivory,
+      )
     }
     for (let j = -28; j <= 24; j += 3.24) box(j, 5.18, 6.1 * dz, 0.81, 2.4, 0.4, ivory)
     rod([-31, 8.36, 6.35 * dz], [28, 8.36, 6.35 * dz], 0.19, coal)
@@ -274,13 +247,19 @@ function steamer(parent, uniforms, circuit, i) {
     rod([a, 18, -3.6], [a, 18, 3.6], 0.3, rail)
   }
   finish()
-  boat.add(lakeWake(uniforms), plume(uniforms, 45, 113, [-8.9, 22.4, 0]))
+  boat.add(plume(uniforms, 45, 113, [-8.9, 22.4, 0]))
   return (a, seconds) => {
     boat.visible = Math.abs(a.s - s) < 13500 + x && Math.abs(a.t - t) < 13000 + z
     if (!boat.visible) return
     const theta = (seconds * 10.4) / x + 1.79 + i * 1.6
+    // The tight end of a circuit has slower water passing the paddles.
+    // The wake trails along the local arc and weakens at the same time.
+    const ds = x * Math.sin(theta)
+    const dt = z * Math.cos(theta)
+    const metresPerRadian = Math.hypot(ds, dt)
+    uniforms.keelTurn.value.set((x * z) / metresPerRadian ** 3, metresPerRadian / x)
     boat.position.set(a.s - s - x * Math.cos(theta), h - a.altitude, a.t - t - z * Math.sin(theta))
-    boat.rotation.y = Math.atan2(z * Math.cos(theta), x * Math.sin(theta))
+    boat.rotation.y = Math.atan2(dt, ds)
     uniforms.packet.value.set(
       a.s - boat.position.x,
       a.t - boat.position.z,

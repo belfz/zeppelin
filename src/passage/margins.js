@@ -161,7 +161,8 @@ export function bankSites(relief, centreS, centreT, point) {
       const t = (j + (((k >>> 10) & 1023) / 1024 - 0.5) * 0.81) * stride
       const d = relief.waterline(s, t)
       const hedge = d > railway + 12 && d < towpath - 30
-      if (!hedge || !keepClear(s, t) || !clearBank(relief, s, t)) continue
+      const beach = d > 9 && d < 31 && ((k >>> 17) & 3) !== 0
+      if ((!hedge && !beach) || !keepClear(s, t) || !clearBank(relief, s, t)) continue
       const level = relief.elevation(s, t)
       if (Math.abs(level - relief.elevation(s + 6, t - 5)) > 0.52) continue
       point(s, level, t, (k >>> 20) / 4096)

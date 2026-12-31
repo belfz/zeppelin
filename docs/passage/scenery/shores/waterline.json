@@ -1,0 +1,87 @@
+{
+  "revision": "cbd0b26e1c150603023147d2ef841941bee42d38",
+  "footprints": {
+    "buildings": 13963,
+    "firs": 108006,
+    "closest": 23.343853227781892,
+    "rails": 0,
+    "paths": 0,
+    "crowns": [
+      34376,
+      37124,
+      18777,
+      17729
+    ],
+    "dropZones": 0,
+    "fields": 0,
+    "viaducts": 0
+  },
+  "patches": [
+    {
+      "s": 2950,
+      "wrong": 0,
+      "wet": 18215,
+      "steepness": 0.023,
+      "gaps": 0,
+      "worst": 1,
+      "changed": 0,
+      "worstPass": 0,
+      "passes": 19
+    },
+    {
+      "s": -6900,
+      "wrong": 0,
+      "wet": 19017,
+      "steepness": 0.15,
+      "gaps": 0,
+      "worst": 1,
+      "changed": 0,
+      "worstPass": 0,
+      "passes": 19
+    },
+    {
+      "s": 302400,
+      "wrong": 0,
+      "wet": 18648,
+      "steepness": 0.04,
+      "gaps": 0,
+      "worst": 8,
+      "changed": 0,
+      "worstPass": 0,
+      "passes": 19
+    },
+    {
+      "s": 299800,
+      "wrong": 0,
+      "wet": 18538,
+      "steepness": 0.098,
+      "gaps": 0,
+      "worst": 10,
+      "changed": 0,
+      "worstPass": 0,
+      "passes": 19
+    },
+    {
+      "s": 299375,
+      "wrong": 0,
+      "wet": 24634,
+      "steepness": 0.878,
+      "gaps": 0,
+      "worst": 7,
+      "changed": 0,
+      "worstPass": 0,
+      "passes": 19
+    },
+    {
+      "s": -350,
+      "wrong": 0,
+      "wet": 24837,
+      "steepness": 0.694,
+      "gaps": 0,
+      "worst": 1,
+      "changed": 0,
+      "worstPass": 0,
+      "passes": 19
+    }
+  ]
+}
