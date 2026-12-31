@@ -1,3 +1,4 @@
+import { inspectCabin } from './airframe-view.js'
 import { loadArt } from './passage/load-art.js'
 import { propellers } from './propellers.js'
 import { boarding } from './boarding.js'
@@ -269,8 +270,7 @@ export async function makeWorld(renderer, progress) {
     for (const node of inside) node.visible = mode !== 'exterior'
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
     for (const pane of glazing) {
-      const seeInside = walk || (mode === 'cutaway' && pane.name === 'Panorama glass')
-      pane.opacity = seeInside ? 0.12 : 0.89
+      pane.opacity = mode === 'exterior' ? 0.89 : 0.12
     }
     previousSky = null
   }
@@ -336,6 +336,9 @@ export async function makeWorld(renderer, progress) {
     compass.rotation.x = T.MathUtils.degToRad(sample.heading)
     const distance = camera.position.length()
     camera.layers.mask = visibleLayers(mode, camera.position, distance)
+    // Resolve the real instruments through the glass until the fade ends.
+    const inspection = mode === 'exterior' && inspectCabin(camera, glazing)
+    if (inspection) camera.layers.enable(cockpitLayer)
     if (shipState) camera.layers.enable(countrysideLayer)
     const station = camera.position.x + 125
     const onDeck = station >= 55 && station <= 103
@@ -343,7 +346,10 @@ export async function makeWorld(renderer, progress) {
     // During the yard turn the near interior projections would otherwise
     // redraw almost every frame even with those rooms outside the view.
     const distant = shipState && mode === 'exterior' && distantExterior(camera.position, distance)
-    deckLighting.setView(!distant && (mode !== 'interior' || onDeck), !distant && (mode !== 'interior' || atHelm))
+    deckLighting.setView(
+      !distant && (mode !== 'interior' || onDeck),
+      inspection || (!distant && (mode !== 'interior' || atHelm)),
+    )
     if (arc !== capturedArc || previousBlackout !== deckLighting.circuits.tripped || previousSky !== sample ||
         previousOpenAir !== openAir || lastDensity !== renderer.getPixelRatio()) {
       lastDensity = renderer.getPixelRatio()

@@ -1,5 +1,7 @@
 import './experience-test.mjs'
 import './propeller-test.mjs'
+import { verifyOpenPanes } from './casement-test.mjs'
+import { verifyWheels } from './undercarriage-test.mjs'
 import { verifyTail } from './tail-test.mjs'
 import './departure-test.mjs'
 import './passage-test.mjs'
@@ -215,6 +217,8 @@ function verifyClearances() {
     return new Type(glb.buffer, offset, a.count * (a.type === 'VEC3' ? 3 : 1))
   }
   verifyElevator(data)
+  verifyWheels(gltf, data)
+  verifyOpenPanes(nav, gltf, data)
   for (const mesh of gltf.meshes) {
     const ring = /^Ring \d+$/.test(mesh.name)
     if (!ring && !/^(Cabins saloon|Galley lining|Galley dumbwaiter)/.test(mesh.name)) continue
@@ -278,6 +282,7 @@ for (const [name, texture] of Object.entries({
   'Flight deck ivory': 'coachpaint',
   'Patinated brass': 'gunmetal',
   'Fluted rubber': 'ribbed-sole',
+  'Vulcanised tread': 'landing-tyre',
 })) {
   const { pbrMetallicRoughness: pbr, normalTexture, extras } = gltf.materials.find((m) => m.name === name)
   assert.ok(extras.repeat_m.length === 2 && extras.repeat_m.every((m) => m > 0))

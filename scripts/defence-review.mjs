@@ -112,6 +112,7 @@ await review(
         for (const root of ship.children)
           if (
             root.userData.casementAxis ||
+            root.name === 'Wheelhouse_fairing' ||
             root.name.startsWith('Helm_') ||
             root.name.startsWith('Control_car')
           )
@@ -228,7 +229,13 @@ await review(
     const leave = async (side = 1) => {
       await press('e')
       await page.waitForFunction(() => !lounge.passage.trip.helm)
-      await approach(side === 1 ? 'a' : 'd', side)
+      // Move aft past the port elevator stand on the way to that sash.
+      if (side === 1) await page.keyboard.down('s')
+      try {
+        await approach(side === 1 ? 'a' : 'd', side)
+      } finally {
+        if (side === 1) await page.keyboard.up('s')
+      }
     }
     const sight = async (block = false, far = false) => {
       // Relative mouse input goes through Walk's pointer-lock filter and aim

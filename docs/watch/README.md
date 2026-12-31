@@ -4,6 +4,8 @@ Rebuild with `npm run model`. Use `node scripts/watch-review.mjs` to reproduce t
 
 ## Bridge
 
+See the [control car and landing gear](coachwork/README.md) for views from the apron, working window clearances and close-ups of both wheels.
+
 The [control car photographs](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/) and [description of flight operations](https://www.airships.net/hindenburg/flight-operations-procedures/) informed the distinct heading and elevation stations. The smaller instrument grouping, scales, woodwork and chart are original choices for Aurelia. The compass reads true heading at the fixed red index, in tens of degrees. At the helm in flight, use the up and down arrows to move the elevator wheel. The climb, pitch and altitude needles follow the ship.
 
 The port stand sits 128 mm inside the nearest deck edge. The floor narrows below the windows, so the placement test checks the cast foot against all 24 floor edges. Run `node scripts/elevator-review.mjs` to repeat these Falkenau views, walk both ways past the stand and check the wheel and needle pivots in flight. To capture the original angles, run the same script with `--before` on [the previous model](https://github.com/belfz/zeppelin/commit/6b41f9ddf15ac9b91d7e2a62a0d8fad8043f1125).

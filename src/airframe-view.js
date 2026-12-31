@@ -1,4 +1,4 @@
-import { LinearToneMapping, MathUtils, WebGLRenderer } from 'three'
+import { LinearToneMapping, MathUtils, Vector3, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 export function makeRenderer(canvas, options) {
@@ -10,6 +10,19 @@ export function makeRenderer(canvas, options) {
   })
   renderer.toneMapping = LinearToneMapping
   return renderer
+}
+
+// Blend toward the reflective distant windows by apparent range. Measuring
+// from the ship origin would lose the instruments even at arm's length
+// from the control car, especially on the apron through field glasses.
+const wheelhouse = new Vector3(-81, -19.18, 0)
+export function inspectCabin(camera, glazing) {
+  const range = camera.position.distanceTo(wheelhouse) / camera.zoom
+  const opacity = MathUtils.lerp(0.28, 0.89, MathUtils.smoothstep(range, 34, 65))
+  for (const pane of glazing) {
+    if (pane.name === 'Bridge glass') pane.opacity = opacity
+  }
+  return range < 65
 }
 
 export function shipOrbit(camera, canvas) {

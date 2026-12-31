@@ -3,8 +3,10 @@
 import itertools
 from math import cos, pi, radians, sin, sqrt
 
+from undercarriage import wheel_well
 
-def build_tail(mesh, fin_face, tube, tail, wing, metal, iron, hinge):
+
+def build_tail(mesh, fin_face, tube, tail, wing, metal, iron, hinge, tail_axle):
     seat = 9.32
     joint = radians(56)
     fittings = (10.15, 12.85, 15.55, 18.25, 20.95)
@@ -99,7 +101,12 @@ def build_tail(mesh, fin_face, tube, tail, wing, metal, iron, hinge):
                 # Cap the skin and the arc together. A single outline
                 # avoids a hidden flat plate slicing through the cove.
                 cap = neg[::-1] + arc[1:-1] + pos if moving else neg + arc[1:-1] + pos[::-1]
-                fin_face(cap, metal)
+                if k == 2 and not moving and low is rows[-1]:
+                    # The aft wheel sits in the fixed tip, well forward of the hinge.
+                    centre = (neg[0][0], 0, neg[0][2])
+                    wheel_well(mesh, [centre] + neg + arc[1 : len(arc) // 2 + 1], tail_axle, metal, iron)
+                else:
+                    fin_face(cap, metal)
 
             for h in fittings:
                 # The steel straps stop just short of the cove. Each

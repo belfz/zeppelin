@@ -82,7 +82,29 @@ def tread():
     )
 
 
+def tyre():
+    # U runs from bead to bead. Eight tiles complete one revolution.
+    x, y = grid(512)
+    d = abs(x - 0.5)
+    grain = noise(x, y, 405, 412)
+    dust = noise(x, y, 28, 12) + 0.43 * noise(x, y, 174, 85)
+    rolled = np.clip((0.156 - d) * 28, 0, 1)
+    # Continuous grooves, with staggered cuts trailing off the shoulders.
+    groove = np.exp(-((d - 0.037) / 0.006) ** 4) + np.exp(-((d - 0.103) / 0.006) ** 4)
+    slit = np.cos(2 * np.pi * (9 * y - 3.7 * d + 0.25 * np.sign(x - 0.5)))
+    groove += np.clip((slit - 0.82) * 7, 0, 1) * np.clip(1 - abs(d - 0.14) * 22, 0, 1)
+    mould = sum(np.exp(-((d - line) / 0.003) ** 2) for line in (0.214, 0.232, 0.391))
+    surface(
+        "landing-tyre",
+        [49, 51, 53],
+        14 * rolled - 28 * groove + 3.6 * grain + dust * 2.2 + 13 * mould,
+        0.052 * grain - 1.4 * groove + 0.47 * mould + 0.046 * dust,
+        np.clip(0.65 + 0.1 * rolled + 0.06 * grain + 0.11 * groove - 0.05 * dust, 0.44, 0.96),
+    )
+
+
 if __name__ == "__main__":
     joinery()
     castings()
     tread()
+    tyre()

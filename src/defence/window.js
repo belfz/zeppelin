@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 
 // The two facets immediately forward of station 44, between the elevator
 // console and chart table. Z is positive to port in ship-local space.
-// See car() in airship.py and the hinged panes in car_lining.casements().
+// See coachwork.py and the hinged panes in car_lining.casements().
 export const station = 43.24
 // Feet stay on the bridge floor beside the chart table. Brace at the
 // sill, with the eye just past the glass and the barrel in free air.
@@ -49,11 +49,14 @@ export function aperture(side, origin, ray) {
   // and away. Check the outside edges and brass grips of both leaves.
   const edge = ray.x < 0 ? -82.53 : -81.03
   const along = ray.x ? (edge - origin.x) / ray.x : Infinity
-  const top = Math.min(along, (2.56 - z) / out)
-  const bottom = Math.min(along, (2.34 - z) / out)
-  // On a steep diagonal the ray may leave through the side of the
-  // trapezoidal lower pane, where the edge is closer to the sill.
-  const underside = -19.77 - (z + bottom * out - 1.82) * 0.96
-  if (origin.y + top * ray.y > -18.66 || origin.y + bottom * ray.y < underside) return 0
+  // Both pivots follow the taper of the car. Measure out from the eye
+  // station normal to that facet so a diagonal can clear the nearer corner.
+  const slope = (width(1) * (1 - Math.cos(cant))) / (middle - front(1))
+  const offset = z - slope * (origin.x - (station - 125))
+  const travel = out - slope * ray.x
+  const top = Math.min(along, (2.62 - offset) / travel)
+  const bottom = Math.min(along, (2.45 - offset) / travel)
+  const underside = -19.78 - Math.max(0, offset + bottom * travel - 2) * 1.17
+  if (origin.y + top * ray.y > -18.695 || origin.y + bottom * ray.y < underside) return 0
   return Math.max(d, 0.84)
 }

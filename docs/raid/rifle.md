@@ -20,7 +20,7 @@ Watch the **red skulls**. Each arrow follows a plane and the dotted trail shows 
 
 ## Cross the cabin
 
-1. **H** takes the helm from elsewhere on the ship. **E** leaves the wheel. From there, hold **A** to step left or **D** to step right.
+1. **H** takes the helm from elsewhere on the ship. **E** leaves the wheel. Hold **S + A** to step back around the elevator wheel to the port window, or **D** to go right to starboard.
 2. Both halves of each side window open at the alarm. When **Raise rifle** appears, press **E**. You automatically lean out over the sill. The orange sight means the frame or hull is in the way.
 3. Aim with the mouse. **Left-click** once when the sight turns green. The white ticks confirm a hit. Track the plane while the bolt cycles. Each plane takes four or five hits. Watch the health bar and the smoke.
 4. **E** lowers the rifle and brings you back inside. Face straight out of the window, then hold **S** to back across the cabin. Press **E** at the other window. Watch for a lower pass on the next lap.

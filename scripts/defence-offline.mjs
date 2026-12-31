@@ -185,9 +185,12 @@ async function run(offline, full = false) {
     await page.click('.pirate-alarm button')
     await wait('#integrity')
     await key('e')
+    // Walk diagonally round the port elevator stand to the open light.
+    await page.keyboard.down('s')
     await page.keyboard.down('a')
     await page.locator('#ladder').filter({ hasText: 'Raise rifle · Port' }).waitFor()
     await page.keyboard.up('a')
+    await page.keyboard.up('s')
     await key('e')
     await wait('#bead')
     // Both scripted Help patrols cross the sights around 135 m. Use
