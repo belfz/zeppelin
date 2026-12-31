@@ -29,6 +29,10 @@ export const stops = {
   silver: 3,
   trees: 3,
   verge: 3,
+  crown: 3,
+  thicket: 3,
+  evening: 3,
+  orchard: 4,
   bank: 4,
   moon: 3,
   glint: 3,
@@ -178,6 +182,18 @@ export function sample(id, u, port = 'seeburg') {
       eye = yard([27 + u * 6, 1.39, 49.35])
       aim = yard([29 + u * 6, 0.2, 60.5])
       fov = 24
+      break
+    case 'crown':
+      fly(15424 + u * 29, -780, 594, 44, [-11, -98, 2], [-25, -102, 52], 765)
+      break
+    case 'thicket':
+      fly(36279 + u * 5, 1940.69, 594, 33, [0, -85.7, -13], [-1.45 + 5 * u, -89.44, 0], 690)
+      break
+    case 'evening':
+      fly(150440 + 350 * u, -290, 2095, 48, [-94, -57, 8], [-1270, -306, -640], 1121)
+      break
+    case 'orchard':
+      fly(36120 + 126 * u, 755, 767, 34, [-65, -38, -40], [-520, -254, -198], 565)
       break
     case 'bank':
     case 'moon':

@@ -36,6 +36,7 @@ import { settle, surrender, recover } from './settlement.js'
 import { otherPort, ports, voyageRates } from './route.js'
 import { Crossing } from './crossing.js'
 import { fetchRelief } from './relief.js'
+import { landscapeMaps } from './highlands.js'
 import { countryside } from './terrain.js'
 import { winds } from './airship.js'
 import { legHint } from './pilotage.js'
@@ -755,16 +756,22 @@ export function passageControl({
     release()
     loading = true
     try {
-      relief ??= await fetchRelief()
       if (!terrain) {
-        terrain = countryside(scene, relief, renderer)
+        // Draw the navigator's paper while the browser is decoding the
+        // pasture and crown bitmaps. The chart depends only on the survey.
+        const paper = Promise.resolve(relief ?? fetchRelief()).then((survey) => {
+          chart = regionalChart(survey)
+          return survey
+        })
+        const [survey, maps] = await Promise.all([paper, landscapeMaps()])
+        relief = survey
+        terrain = countryside(scene, relief, renderer, maps)
         terrain.root.visible = false
         // Start linking the landscape programs while the captain chooses
         // a port. Use the actual light rig and sky, without drawing a frame
         // or delaying the office until the GPU has finished linking.
         if (renderer.extensions.has('KHR_parallel_shader_compile'))
           renderer.compile(terrain.root, camera, scene)
-        chart = regionalChart(relief)
         table = plotter(world.ship, nav, relief, chart)
       }
       if (flight.active || flight.raid || help.open) return false

@@ -104,13 +104,23 @@ function coastRings() {
 // Enclose pitched roofs, eaves and tree crowns in chart coordinates.
 // Each patch is bilinear. Its extrema are at the rectangle corners or
 // where a rectangle edge crosses a post row or column.
-function footprints({ grid, railway, towpath }) {
+function footprints({ grid, railway, towpath, crossings, posts, masts }) {
   const { T, ship, passage } = lounge
   const blocks = ship.parent.getObjectByName('Valley settlements')
   const { waterline } = passage.trip.terrain
   const box = new T.Box3()
   const transform = new T.Matrix4()
-  const lots = { buildings: 0, firs: 0, closest: Infinity, rails: 0, paths: 0 }
+  const lots = {
+    buildings: 0,
+    firs: 0,
+    closest: Infinity,
+    rails: 0,
+    paths: 0,
+    crowns: [0, 0, 0, 0],
+    dropZones: 0,
+    fields: 0,
+    viaducts: 0,
+  }
   function samples(lo, hi, origin) {
     const points = [lo, hi]
     const first = origin + Math.ceil((lo - origin) / grid.step) * grid.step
@@ -138,8 +148,30 @@ function footprints({ grid, railway, towpath }) {
         lots.closest = Math.min(lots.closest, close)
         if (close < railway + 6 && far > railway - 6) lots.rails++
         if (close < towpath + 14 && far > towpath - 14) lots.paths++
-        if (mesh.material.defines.FIR) lots.firs++
-        else lots.buildings++
+        if (mesh.material.defines.FIR) {
+          lots.firs++
+          const s = -sector.position.x - transform.elements[12]
+          const t = -transform.elements[14]
+          const ratio =
+            Math.hypot(transform.elements[0], transform.elements[2]) / transform.elements[5]
+          lots.crowns[Number(ratio >= 0.425) + Number(ratio >= 0.546) + Number(ratio >= 0.692)]++
+          const width = Math.max(max.x - min.x, max.z - min.z) / 2
+          for (const [x, z, k, , left, right] of crossings) {
+            if (
+              t - z >= left - width &&
+              t - z <= right + width &&
+              Math.abs(s - x - k * (t - z)) < width * 2 + 9
+            )
+              lots.viaducts++
+          }
+          for (const p of posts)
+            if (Math.hypot(s - p.s, t - p.t) < p.radius + width) lots.dropZones++
+          for (const m of masts) {
+            const x = (s - m.s) * m.axis.s + (t - m.t) * m.axis.t
+            const z = (t - m.t) * m.axis.s - (s - m.s) * m.axis.t
+            if (x > -303 - width && x < 56 + width && Math.abs(z) < 126 + width) lots.fields++
+          }
+        } else lots.buildings++
       }
     }
   }
@@ -239,10 +271,22 @@ await review(
     for (const pose of views) await still(pose)
     if (reference) return
     const { grid, railway, towpath } = await import('../src/passage/relief.js')
-    const lots = await page.evaluate(footprints, { grid, railway, towpath })
+    const { crossings } = await import('../src/passage/wayside.js')
+    const { outposts } = await import('../src/passage/drop/outposts.js')
+    const { masts } = await import('../src/passage/mooring.js')
+    const lots = await page.evaluate(footprints, {
+      grid,
+      railway,
+      towpath,
+      crossings,
+      posts: Object.values(outposts).map((p) => p.site),
+      masts: Object.values(masts),
+    })
     console.log('Footprints', lots)
     assert.ok(lots.buildings && lots.firs && lots.closest > 0)
     assert.equal(lots.rails + lots.paths, 0)
+    assert.equal(lots.viaducts + lots.fields + lots.dropZones, 0)
+    assert.ok(lots.crowns.every((count) => count > 0))
     const rings = await page.evaluate(coastRings)
     console.log('Shore patches', rings)
     for (const patch of rings) {

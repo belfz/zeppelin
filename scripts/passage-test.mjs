@@ -13,7 +13,7 @@ import { equip, fly, hold, motion, steering, winds } from '../src/passage/airshi
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { DataUtils } from 'three'
-import { grid, readRelief } from '../src/passage/relief.js'
+import { grid, readRelief, railway, towpath } from '../src/passage/relief.js'
 import { chartEdge, clearance, fix } from '../src/passage/navigation.js'
 import { Crossing } from '../src/passage/crossing.js'
 
@@ -239,3 +239,44 @@ for (const [s, t, x, z, h] of sailings) {
   }
 }
 console.log('Verified railway abutments and clearance, lake steamer routes and wake margins.')
+
+// Scan overlapping sectors around the ports, drop targets and every
+// crossing. Check a conservative 9 m square around each low clump.
+import { bankSites } from '../src/passage/margins.js'
+import { outposts } from '../src/passage/drop/outposts.js'
+
+const positions = new Map()
+const clearings = Object.values(outposts).map(({ site }) => site)
+let repeat = 0
+for (const { s: x, t: z } of [
+  ...Object.values(ports),
+  ...clearings,
+  ...crossings.map(([s, t]) => ({ s, t })),
+]) {
+  const centre = (n) => Math.round(n / 256) * 8
+  for (const shift of [0, 8]) {
+    bankSites(terrain, centre(x) + shift, centre(z), (s, y, t, seed) => {
+      const key = s + ',' + t
+      if (positions.has(key)) {
+        assert.equal(positions.get(key), seed)
+        repeat++
+      }
+      positions.set(key, seed)
+      assert.equal(y, terrain.elevation(s, t))
+      for (const field of clearings)
+        assert.ok(Math.hypot(s - field.s, t - field.t) > field.radius + 5)
+      for (const port of Object.values(ports)) assert.ok(Math.hypot(s - port.s, t - port.t) > 650)
+      for (const [a, b, k, , left, right] of crossings) {
+        const dz = t - b
+        if (dz >= left && dz <= right) assert.ok(Math.abs(s - a - k * dz) > 35)
+      }
+      for (const u of [-4.5, 0, 4.5])
+        for (const v of [-4.5, 0, 4.5]) {
+          const bank = terrain.waterline(s + u, t + v)
+          assert.ok(bank > 0 && Math.abs(railway - bank) > 5 && Math.abs(towpath - bank) > 14)
+        }
+    })
+  }
+}
+assert.ok(positions.size > 50 && repeat > 50)
+console.log('Verified', positions.size, 'field margins and', repeat, 'repeat placements.')
