@@ -10,18 +10,56 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   let lastCue,
     drag = null
   const canvas = document.querySelector('#view')
+  const canPilot = () => flight.phase === 'flying' && !flight.paused && !flight.encounter.lost
+  function releaseDrag() {
+    if (!drag) return
+    const { id } = drag
+    drag = null
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+  }
+  function chase() {
+    if (!canPilot()) return
+    if (drag?.orbit) releaseDrag()
+    rig.orbit.reset()
+  }
   canvas.addEventListener('pointerdown', (e) => {
-    if (!flight.active || flight.paused) return
+    if (!canPilot() || drag || (e.button !== 0 && e.button !== 2)) return
+    const orbit = e.pointerType === 'mouse' && e.button === 0
     canvas.setPointerCapture(e.pointerId)
-    drag = { x: e.clientX, y: e.clientY, turn: 0, climb: 0 }
+    drag = { id: e.pointerId, orbit, x: e.clientX, y: e.clientY, turn: 0, climb: 0 }
   })
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+    if (drag?.id !== e.pointerId || !canvas.hasPointerCapture(e.pointerId)) return
+    if (!canPilot()) return releaseDrag()
+    if (drag.orbit) {
+      rig.orbit.rotate(e.clientX - drag.x, e.clientY - drag.y, canvas.clientHeight)
+      drag.x = e.clientX
+      drag.y = e.clientY
+      return
+    }
     const scale = Math.min(150, innerWidth / 5)
     drag.turn = (e.clientX - drag.x) / scale
     drag.climb = (drag.y - e.clientY) / scale
   })
-  canvas.addEventListener('lostpointercapture', () => (drag = null))
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(event, (e) => {
+      if (drag?.id === e.pointerId) releaseDrag()
+    })
+  window.addEventListener('blur', releaseDrag)
+  canvas.addEventListener('contextmenu', (e) => {
+    if (flight.active) e.preventDefault()
+  })
+  canvas.addEventListener('dblclick', chase)
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!canPilot() || e.ctrlKey || e.metaKey) return
+      e.preventDefault()
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1
+      rig.orbit.zoom(e.deltaY * unit)
+    },
+    { passive: false },
+  )
   function action(k) {
     if (k === 'mute') return ambience.toggle()
     if (flight.campaign) {
@@ -63,9 +101,9 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     hud.draw(flight)
     ambience.fly(null)
     document.body.classList.remove('flying')
-    walk.keys.clear()
+    clearInput()
     walk.stick.set(0, 0)
-    drag = lastCue = null
+    lastCue = null
     if (returnToBay) restore()
   }
   function board(run) {
@@ -94,6 +132,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     if (e.code === 'KeyM') action('mute')
     if (flight.phase === 'crash' && e.code === 'KeyR') return action('retry')
     if (flight.paused) return
+    if (e.code === 'KeyV') return chase()
     if (e.code === 'KeyR') action('return')
     if (e.code === 'KeyC') action('course')
     walk.keys.add(e.code)
@@ -102,7 +141,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     if (document.hidden && flight.active && !flight.paused && !flight.encounter.lost) action('pause')
   })
   function clearInput() {
-    drag = null
+    releaseDrag()
     hud.held.clear()
     walk.keys.clear()
   }
@@ -131,8 +170,9 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   function update(dt, sky) {
     if (!flight.campaign) flight.update(dt, input())
     if (!flight.active) return finish()
+    if (drag && !canPilot()) releaseDrag()
     const point = rig.view(flight, camera, flight.paused ? 0 : dt, sky.sun.geometric)
-    hud.draw(flight, point, sky.heading, ambience.muted)
+    hud.draw(flight, point, sky.heading, ambience.muted, rig.orbit.displaced)
     joystick.hidden = !touch || flight.phase !== 'flying' || flight.paused
     const cue =
       flight.phase +

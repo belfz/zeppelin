@@ -187,7 +187,9 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
       h = innerHeight / 2
     forward(f, axis)
     point.copy(f.position).addScaledVector(axis, 180).project(camera)
-    place(sight, w * (1 + point.x), h * (1 - point.y))
+    // The guns always point along the nose, even from a head-on orbit.
+    sight.hidden = point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1
+    if (!sight.hidden) place(sight, w * (1 + point.x), h * (1 - point.y))
     const target = r.focus(f)
     const { target: lock, hull } = r.sight(f)
     sight.className = hull ? 'unsafe' : r.hit ? 'hit' : lock ? 'ready' : ''
