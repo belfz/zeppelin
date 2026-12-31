@@ -1,3 +1,4 @@
+import { railLight } from './passage/rail-light.js'
 import { beacons, beaconUniforms, redSweep } from './beacons.js'
 import * as T from 'three'
 import { mapDisplay } from './exposure.js'
@@ -138,6 +139,12 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
           '#include <begin_vertex>\nfixtureIndex = _fixture;',
         )
     }
+    if (shader.defines.GANGWAY) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        { ${railLight} }
+        #include <opaque_fragment>
+      `)
+    }
     shader.vertexShader =
       'varying vec3 shipPosition;\nuniform mat4 shipWorld;\n' +
       shader.vertexShader.replace(
@@ -179,14 +186,20 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       const original = node.material
       if (original.transparent) return
       const diffuser = original.name === 'Opal' && node.geometry.hasAttribute('_fixture')
-      // The outdoor steps and platforms use the saloon's walnut and
-      // brass. Keep them on the sky probe on both sides of the last step.
+      // The outdoor steps share the saloon's brass. Keep them on the
+      // sky probe on both sides of the last step.
       const onApron = zone === 'hull' && root.userData.berthState === 'moored' &&
         original.userData.loungeReflection
       const key = zone + ':' + original.uuid + ':' + diffuser + (onApron ? ':apron' : '')
       if (!finishes.has(key)) {
         const finish = original.clone()
-        if (onApron) delete finish.userData.loungeReflection
+        if (onApron) {
+          delete finish.userData.loungeReflection
+          if (original.name === 'Satin brass') {
+            finish.defines.GANGWAY = 1
+            finish.roughness *= 0.56
+          }
+        }
         if (diffuser) finish.defines.DIFFUSER = 1
         if (zone === 'inside') finish.defines.ENCLOSED = 1
         if (zone === 'bridge') finish.defines.HELM = 1

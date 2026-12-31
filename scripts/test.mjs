@@ -214,6 +214,7 @@ for (const [name, atlas] of Object.entries({
   'Doped linen': 'envelope',
   'Rudder fabric': 'rudder',
   'Elevator fabric': 'elevator',
+  'Oiled oak landing': 'landing',
 })) {
   const { baseColorTexture } = gltf.materials.find((m) => m.name === name).pbrMetallicRoughness
   const image = gltf.images[gltf.textures[baseColorTexture.index].source]
@@ -228,6 +229,7 @@ for (const [name, texture] of Object.entries({
   'Ivory silk': 'ivory',
   'Chestnut veneer': 'walnut',
   'Walnut rails': 'walnut',
+  'Oiled oak landing': 'landing',
   'Satin brass': 'satin',
   'Polished aluminium': 'polish',
   'Library bindings': 'bindings',

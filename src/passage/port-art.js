@@ -2,7 +2,9 @@ import * as T from 'three'
 import { masts, berthHeight, yardPosition } from './mooring.js'
 import { apron } from './apron.js'
 import { boardingRamp, edgeLamp, fieldBoundary } from './apron-art.js'
-import { yardShade, yardSample } from './yard-shade.js'
+import { yardShade } from './yard-shade.js'
+import { pavement } from './pavement.js'
+import { apronVerge } from './verge.js'
 import { customs, goodsTrain, warehouse, weathering, windowBlue } from './depot.js'
 import { ramp } from './route.js'
 
@@ -15,10 +17,27 @@ const iron = 0x344c53,
   amber = 0xe6a24c
 const up = new T.Vector3(0, 1, 0)
 
+// A single set of unit shapes for every batch. Keep both cap normals and
+// the round silhouette, but fan the flat caps from an existing perimeter
+// vertex instead of duplicating a centre vertex for every triangle.
+const boxGeo = new T.BoxGeometry()
+const ball = new T.SphereGeometry(1, 10, 7)
+function pillar(n) {
+  const shape = new T.CylinderGeometry(1, 1, 1, n)
+  const indices = Array.from(shape.index.array.subarray(0, n * 6))
+  for (let side = 0; side < 2; side++) {
+    const rim = (n + 1) * 2 + n + side * (n * 2 + 1)
+    for (let i = 1; i < n - 1; i++)
+      indices.push(rim, rim + i + side, rim + i + 1 - side)
+  }
+  shape.clearGroups()
+  shape.setIndex(indices)
+  return shape
+}
+const rodGeo = pillar(10)
+const tubeGeo = new T.CylinderGeometry(1, 1, 1, 10, 1, true)
+
 export function yardKit(parent, yard) {
-  const boxGeo = new T.BoxGeometry()
-  const rodGeo = new T.CylinderGeometry(1, 1, 1, 10)
-  const ball = new T.SphereGeometry(1, 10, 7)
   const metal = new T.MeshStandardMaterial({ roughness: 0.72, metalness: 0.16 })
   if (yard) weathering(metal, yard)
   const bulbs = new T.MeshBasicMaterial()
@@ -33,13 +52,13 @@ export function yardKit(parent, yard) {
   function box(x, y, z, w, h, d, color, angle) {
     place(boxGeo, x, y, z, w, h, d, color, angle)
   }
-  function rod(a, b, r, color) {
+  function rod(a, b, r, color, shape = rodGeo) {
     const start = new T.Vector3(...a),
       end = new T.Vector3(...b)
     const mid = start.clone().lerp(end, 0.5),
       v = end.sub(start)
     place(
-      rodGeo,
+      shape,
       mid.x,
       mid.y,
       mid.z,
@@ -64,11 +83,13 @@ export function yardKit(parent, yard) {
       parent.add(mesh)
     }
   }
-  return { box, rod, lamp, finish }
+  // Only for stays let into adjoining beams or sockets at both ends.
+  const tube = (a, b, r, color) => rod(a, b, r, color, tubeGeo)
+  return { box, rod, tube, lamp, place, finish }
 }
 
 function rampTower(frame, paint) {
-  const { box, rod, lamp, finish } = yardKit(frame)
+  const { box, rod, tube, lamp, finish } = yardKit(frame)
   const height = berthHeight
   const side = (i, y) => {
     const r = 4.2 - y * 0.12
@@ -82,9 +103,9 @@ function rampTower(frame, paint) {
       const lo = j * 3.2,
         hi = lo + 3.2
       const color = j % 2 ? ivory : paint
-      rod(side(i, lo), side(i + 1, lo), 0.15, color)
-      rod(side(i, lo), side(i + 1, hi), 0.103, color)
-      rod(side(i + 1, lo), side(i, hi), 0.103, color)
+      tube(side(i, lo), side(i + 1, lo), 0.15, color)
+      tube(side(i, lo), side(i + 1, hi), 0.103, color)
+      tube(side(i + 1, lo), side(i, hi), 0.103, color)
     }
     const p = (j, y) => [
       -8 + 4.4 * Math.cos((j * Math.PI) / 2 + Math.PI / 4),
@@ -160,85 +181,11 @@ function depotSign(root, port, x, y, z) {
   root.add(s)
 }
 
-// A single apron receives the analytical hull shadow, including the long
-// low-sun shadow at departure. No second 250 m shadow map is needed.
-function pavement(root, uniforms) {
-  const material = new T.MeshStandardMaterial({ color: 0xad9d84, roughness: 0.88 })
-  const boarding = { value: 0 }
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.aggregate = uniforms.grain
-    shader.uniforms.raySun = uniforms.raySun
-    shader.uniforms.powerSun = uniforms.solar
-    shader.uniforms.yardDay = uniforms.diffuse
-    shader.uniforms.boarding = boarding
-    shader.uniforms.fieldMask = uniforms.fieldMask
-    shader.vertexShader =
-      'varying vec3 yard, inShip;\n' +
-      shader.vertexShader.replace(
-        '#include <project_vertex>',
-        `
-      yard=position;
-      inShip=(modelMatrix*vec4(position,1.)).xyz;
-      #include <project_vertex>`,
-      )
-    shader.fragmentShader =
-      yardSample +
-      'varying vec3 yard, inShip; uniform sampler2D aggregate; uniform vec3 raySun; uniform float powerSun, yardDay, boarding;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-        #include <color_fragment>
-        vec2 st = yard.xz;
-        vec2 slab=st/vec2(12.,9.);
-        float block = texture2D(aggregate,(floor(slab)+.5)/512.).b-.5;
-        vec2 edge = abs(fract(slab-.5)-.5);
-        vec2 coverage = smoothstep(vec2(0.),max(fwidth(slab),vec2(.004)),edge);
-        float joint = mix(.55,1.,min(coverage.x,coverage.y));
-        float fleck = texture2D(aggregate,st/16.).r-.5;
-        float stain = texture2D(aggregate,st/730.).a-.5;
-        float tyre = 1.-smoothstep(.2,1.3,abs(abs(st.y)-2.4));
-        float grit = texture2D(aggregate,st/3.5).a-.5;
-        diffuseColor.rgb *= joint*(1.+.23*block+.27*fleck+.16*stain-.15*tyre+.14*grit);
-        vec3 p=inShip/vec3(125.,21.,21.);
-        vec3 d=normalize(raySun/vec3(125.,21.,21.));
-        float separation=length(p+max(0.,dot(-p,d))*d);
-        float occlusion=1.-smoothstep(.87,1.08,separation);
-        float tower=length(st-vec2(-130.,0.));
-        float contact=(1.-smoothstep(0.,12.,tower))*.34 + .29*(1.-smoothstep(1.,2.,length(p)));
-        vec2 site=st+vec2(122.,0.);
-        float works=groundShadow(site);
-        vec2 lantern = vec2(mod(site.x,24.)-12.,abs(site.y)-31.);
-        float pool=dot(lantern,lantern);
-        float row=step(0.,site.x);
-        contact+=.4*row*(1.-smoothstep(.32,1.63,pool));
-        vec2 foot=site-vec2(93.,13.2);
-        vec2 rim=max(abs(foot+vec2(0.,2.5))-vec2(3.5,2.5),0.);
-        contact+=.34*boarding*(1.-smoothstep(0.,1.4,length(rim)));
-        float dusk=1.-smoothstep(.025,.56,yardDay);
-        // Use the nearest glass in each row. This costs one surface
-        // evaluation even at night with every lantern in sight.
-        vec3 amber=vec3(1.,.51,.19), mint=vec3(.29,1.,.74);
-        vec3 spill=mix(amber,mint,step(144.,site.x))*row*.69*exp(-.51*pool);
-        vec2 gate=vec2(abs(foot.x)-1.52,foot.y);
-        float lamp=exp(-.235*dot(gate,gate));
-        spill+=boarding*mint*(.3*lamp+.12*exp(-.07*dot(gate,gate)));
-        totalEmissiveRadiance += spill*diffuseColor.rgb*dusk;
-        diffuseColor.rgb *= max(.19,1.-contact-.57*max(occlusion,works)*powerSun);
-        `,
-      )
-  }
-  const { centre, length, width } = apron.concrete
-  const pad = new T.Mesh(new T.BoxGeometry(length, 0.435, width), material)
-  pad.position.set(centre, apron.surface - 0.435 / 2, 0)
-  root.add(pad)
-  return boarding
-}
-
 function portScene(site, uniforms) {
   const root = new T.Group()
   const frame = new T.Group()
   const kit = yardKit(root, uniforms)
-  const { box, rod, lamp, finish } = kit
+  const { box, rod, lamp, tube, finish } = kit
   const alpine = site.id === 'valdora'
   const paint = alpine ? tile : site.id === 'falkenau' ? 0x217062 : 0x1d5265
   const side = alpine ? -1 : 1
@@ -249,6 +196,7 @@ function portScene(site, uniforms) {
   // capstan rails. The two timber stages rest on this surface.
   const lamps = pavement(root, uniforms)
   fieldBoundary(kit)
+  apronVerge(root, apron.surface)
   const rampGroup = new T.Group()
   rampGroup.name = 'Passenger ramp and wheel guards'
   const rampKit = yardKit(rampGroup, uniforms)
@@ -268,8 +216,7 @@ function portScene(site, uniforms) {
   for (const z of [-1, 1]) {
     for (let i = 0; i < 29; i++) {
       const x = apron.lamps.start + i * apron.lamps.interval
-      box(x, -0.29, z * 25, 12, 0.14, 0.53, ivory)
-      if (i < 11) box(x + 12, -0.23, z * 25, 9, 0.04, 0.32, amber)
+      if (x > apron.lamps.end) box(x, -0.29, z * 25, 12, 0.14, 0.53, ivory)
       const offset = z * apron.lamps.offset
       if (x <= apron.lamps.end) edgeLamp(kit, x, offset, i < 6)
       else {
@@ -290,10 +237,18 @@ function portScene(site, uniforms) {
       }
     const anchors = apron.anchors
     for (let x = anchors.start; x <= anchors.end; x += anchors.interval) {
-      box(x, -0.235, z * 6, 10, 0.05, 0.22, ivory)
       const offset = z * anchors.offset
-      rod([x, -0.28, offset], [x, 0.21, offset], 0.28, iron)
-      rod([x, 0.11, offset], [x, 0.29, offset], anchors.radius, amber)
+      function cast(low, high, radius, colour) {
+        rod([x, low, offset], [x, high, offset], radius, colour)
+      }
+      cast(-0.278, -0.218, 0.373, iron)
+      cast(-0.218, -0.157, 0.32, truss)
+      cast(-0.157, 0.12, 0.265, iron)
+      cast(0.048, 0.108, 0.291, truss)
+      cast(0.108, 0.239, anchors.radius, amber)
+      cast(0.239, 0.265, 0.359, amber)
+      cast(0.265, 0.28, 0.29, iron)
+      cast(0.28, 0.303, 0.081, truss)
     }
   }
   // The barrel-vault sheds have lattice end frames, corrugated roofs,
@@ -375,15 +330,15 @@ function portScene(site, uniforms) {
     rampGroup.visible = open
     lamps.value = open ? 1 : 0
   }
-  return { root, frame, animate, boarding }
+  return { root, frame, rampGroup, animate, boarding }
 }
 
 export function portArt(parent, uniforms, renderer) {
   const fields = Object.values(masts).map((m) => {
-    const { root, frame, animate, boarding } = portScene(m, uniforms)
+    const { root, frame, rampGroup, animate, boarding } = portScene(m, uniforms)
     parent.add(root)
     root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
-    return { m, root, frame, animate, boarding }
+    return { m, root, frame, rampGroup, animate, boarding }
   })
   const shadow = yardShade(renderer, uniforms, fields)
   return (a, utc, seconds, openPort) => {
