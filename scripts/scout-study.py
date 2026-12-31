@@ -3,6 +3,7 @@
 from pathlib import Path
 import bpy
 import json
+import subprocess
 from math import radians
 from mathutils import Quaternion, Vector
 
@@ -65,7 +66,52 @@ for frame, sign in ((148, -1), (170, 1)):
         obj.rotation_euler = Quaternion(axis, radians(sign * travel)).to_euler()
         obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 scene.frame_end = 317
+
+
+def scarf_study(pilot):
+    # Follow the very same lowered positions as the rig, including the
+    # transitions across the hatch. Shape keys stay in the study only.
+    lift = []
+    for frame in range(1, scene.frame_end + 1):
+        scene.frame_set(frame)
+        lift.append((rest["pilot"].z - pilot.location.z) / plan["drop"])
+    data = dict(knot=list(pilot["scarfKnot"]), lift=lift, fps=scene.render.fps)
+    sample = subprocess.run(
+        ["node", str(base / "scripts/scarf-study.mjs")],
+        input=json.dumps(data), text=True, stdout=subprocess.PIPE, check=True,
+    )
+    poses = json.loads(sample.stdout)
+    mesh = bpy.data.meshes.new("Tail of the scarf")
+    first = poses["samples"][0][1]
+    mesh.from_pydata([first[i:i + 3] for i in range(0, len(first), 3)], [], poses["faces"])
+    mesh.materials.append(bpy.data.materials["Lark • silk"])
+    mesh.materials.append(bpy.data.materials["Lark • warm ivory"])
+    for face, band in zip(mesh.polygons, poses["bands"]):
+        face.use_smooth = True
+        face.material_index = band
+    cloth = bpy.data.objects.new("Scarf • slipstream", mesh)
+    cloth.parent = pilot
+    scene.collection.objects.link(cloth)
+    for frame, points in poses["samples"]:
+        key = cloth.shape_key_add(name=f"Hoist {frame:03}", from_mix=False)
+        key.data.foreach_set("co", points)
+        key.interpolation = "KEY_LINEAR"
+        keys = mesh.shape_keys
+        keys.use_relative = False
+        keys.eval_time = key.frame
+        keys.keyframe_insert(data_path="eval_time", frame=frame)
+
+
+scarf_study(parts["pilot"])
 scene.frame_set(1)
+# Follow the collar through the hoist for close inspection of the loose end.
+cockpit = bpy.data.cameras.new("Cockpit")
+cockpit.lens = 40
+close = bpy.data.objects.new("Cockpit", cockpit)
+scene.collection.objects.link(close)
+close.parent = parts["pilot"]
+close.location = (0.25, -2.04, 1.09)
+close.rotation_euler = (Vector((0.88, 0, 0.7)) - close.location).to_track_quat("-Z", "Y").to_euler()
 scene.render.engine = "BLENDER_WORKBENCH"
 scene.display.shading.color_type = "MATERIAL"
 scene.render.resolution_x = 1200

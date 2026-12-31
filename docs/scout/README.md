@@ -25,6 +25,14 @@ Steer with the keyboard or **right-drag**. The gun barrels and compass follow th
 
 ![Orbiting the Lark above the river, then returning behind the tail](orbit.webp)
 
+## In the cockpit
+
+Orbit to the pilot’s left and look along the shoulder. The leather helmet turns with the pilot’s gaze, the shoulders follow more gently, and the hands stay on the stick and throttle. The scarf lifts clear of the seat as the hook descends. Follow the cream stripes near the tip as you accelerate and brake.
+
+![A left-side view of the pilot during cruise, acceleration and braking](crew/flight.webp)
+
+[Compare six cockpit views and the flight benchmark](crew/README.md). In [Lark.blend](../../model/Lark.blend), choose **Cockpit** and scrub the hoist. The study samples the browser cloth on the animation timeline. During play the game updates the cloth with the actual airspeed, engine run-up and attitude.
+
 ## Rolling the Lark
 
 Start clear of the airship. Hold **A** or **D** alone. The plane starts a turn, then rolls around the propeller shaft. The turn fades as the roll develops. The first revolution takes about three seconds. Keep holding to roll again or press the opposite key to reverse smoothly.
@@ -55,7 +63,7 @@ This inspection loop holds the airframe still and sweeps the controls. During fl
 
 | Airframe | Pilot and cockpit |
 | --- | --- |
-| ![Rib tapes, wing fittings and cowl](three-quarter.jpg) | ![Leather helmet and harness](pilot.jpg) |
+| ![Rib tapes, wing fittings and cowl](three-quarter.jpg) | ![Leather helmet and harness](crew/front-after.webp) |
 | ![Radial engine and landing gear](radial.jpg) | ![Elevators and rudder](empennage.jpg) |
 
 The seven hinges use the local axes of the exported meshes. Maximum visual travel is 24° for the ailerons, 26° for the elevators and 28° for the rudder. These are animation choices for the arcade controls. The flight model still determines the trajectory. The pilot's hands stay posed on the controls.
@@ -92,7 +100,8 @@ The same review pose at 23:00 UTC on 1 June 1936 uses the voyage sky and navigat
 - Run `npm run model` for the integrated Blender scene, GLB and [isolated Blender study](../../model/Lark.blend). In the study, use the Plan, Section or Three-quarter camera and scrub frames 1, 40, 136, 182 and 317. Frames 148 and 170 show opposite control checks with the Lark lowered. The study uses solid materials and shows the supported poses. Free flight, pilot visibility and propeller rotation run in Three.js.
 - Run `npm test` for the swept-volume intersection against the GLB including transformed open doors, the boarding position, assisted and manual recovery, missed approach, impact, abort and practice course. Run `npm run build`, `npm run test:browser` and `node scripts/scout-offline.mjs` for the standalone viewer. The last test uses real time and no network.
 - Run `node scripts/lark-orbit-review.mjs` for mouse orbit, zoom, chase reset, pilot inputs, gunsight visibility and clearance above terrain and below the hull.
+- Run `node scripts/pilot-review.mjs` to inspect six views of the cockpit, and `node scripts/pilot-flight-review.mjs` to check the scarf through the flight phases in both modes. Add `--record` to the flight check to save the Freight sequence at 24 frames per second.
 - Run `node scripts/scout-details.mjs` for the close-ups and checks on hinge direction and head movement. Run `node scripts/scout-review.mjs` for the flight sequence and pixel checks of the artificial horizon at six attitudes. The review advances the same flight simulation between shots and uses a fixed formation pose for the last three light comparisons. Run `npm run test:working` for the hold walk and visibility comparisons.
 - Run `node scripts/scout-sound.mjs` to render the procedural radial engine through Web Audio and compare start, cruise, boost, braking and pause. The exhaust and propeller run on the same simulated shaft. Exhaust follows engine load, propeller speed lags the throttle and airflow follows airspeed.
 - Run `node scripts/scout-performance.mjs` to measure a straight approach, a sustained bank at 75% stick travel and a continuous full roll in Chromium. Each sample covers 180 frame intervals at 1512 × 900 CSS pixels, 2× display density and automatic rendering. Compare the median and 95th percentile frame times alongside the drawing buffer scale. The overlay uses separate canvases for each instrument so the browser can reuse unchanged gauges.
-- The aircraft, pilot and propeller add 77,906 triangles. The GLB grew from 69,119,916 to 73,598,724 bytes. On an M1 Max the approach, bank and roll each measured 16.7 ms at the median with a 1.5× drawing buffer. The 95th percentiles were 17.5, 17.1 and 17.5 ms respectively. The 1280 × 800 hold walk on an M1 Max reached 60 fps with a 16.8 ms 99th percentile interval in Chromium. Mobile flight performance is still unmeasured.
+- In the original Lark release the aircraft, pilot and propeller added 77,906 triangles. The GLB grew from 69,119,916 to 73,598,724 bytes. On an M1 Max the approach, bank and roll each measured 16.7 ms at the median with a 1.5× drawing buffer. The 95th percentiles were 17.5, 17.1 and 17.5 ms respectively. The 1280 × 800 hold walk on an M1 Max reached 60 fps with a 16.8 ms 99th percentile interval in Chromium. Mobile flight performance is still unmeasured.

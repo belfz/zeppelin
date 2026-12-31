@@ -51,6 +51,7 @@ import { verifyRaids } from './raid-test.mjs'
 import { verifyJumps } from './jump-test.mjs'
 import { verifyDirections } from './evening-test.mjs'
 import './lark-sortie-test.mjs'
+import { verifyScarf } from './scout-scarf-test.mjs'
 import { verifyScoutBerth } from './scout-berth-test.mjs'
 import { verifyScout } from './scout-test.mjs'
 import { verifyAccess } from './boarding-test.mjs'
@@ -136,6 +137,7 @@ verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)
 verifyScout(nav, gltf, glb)
 verifyScoutBerth(nav, gltf, glb)
+verifyScarf(nav, gltf)
 verifyTail(nav, gltf, glb)
 verifyRaids(nav)
 verifyJumps(nav)
