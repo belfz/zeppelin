@@ -68,7 +68,7 @@ export function quadrant(panel, command) {
       <div class="detents"><button data-order="altitude" title="Hold altitude above sea level" aria-keyshortcuts="J"><kbd>J</kbd><span data-value="holdAltitude"></span></button></div>
     </div>
     <div class="bridge-line"><button data-order="camera"><kbd>1</kbd><span>Exterior</span></button>
-      <span data-value="offset"></span><span data-value="tank"></span><button data-order="leave"><kbd>E</kbd>Walk</button>
+      <span data-value="offset"></span><span data-value="tank"></span><button data-order="leave"><kbd>E</kbd><span data-value="leave">Walk</span></button>
     </div>`
   const keys = helmInput(panel)
   const manual = panel.querySelectorAll('button:not([data-order=camera])')
@@ -94,7 +94,7 @@ export function quadrant(panel, command) {
     const order = e.target.closest('[data-order]')?.dataset.order
     if (order) command(order)
   }
-  function draw(trip, nav, inside) {
+  function draw(trip, nav, inside, lightAction) {
     if (assisted !== (trip.phase === 'casting')) {
       assisted = !assisted
       panel.classList.toggle('casting', assisted)
@@ -102,6 +102,7 @@ export function quadrant(panel, command) {
     }
     print(camera.firstElementChild, inside ? '1' : '3')
     print(camera.lastElementChild, inside ? 'Exterior' : 'Bridge')
+    print(fields.leave, lightAction || 'Walk')
     const a = trip.ship
     const base = Math.round(a.heading / 5) * 5
     scale.setAttribute('transform', 'translate(' + ((base - a.heading) * 5.4).toFixed(2) + ' 0)')

@@ -15,6 +15,7 @@ import { batchSeating } from './seating.js'
 import { naturalLight } from './natural-light.js'
 import { linen } from './linen.js'
 import { helmPosition } from './walk.js'
+import { masterSwitch } from './master-switch.js'
 
 export async function makeWorld(renderer, progress) {
   const scene = new T.Scene()
@@ -27,6 +28,7 @@ export async function makeWorld(renderer, progress) {
   ])
   const ship = gltf.scene
   batchSeating(ship)
+  masterSwitch(ship, nav.bridge.floor)
   const compass = ship.getObjectByName('Helm_compass_card')
   const { backdrop } = sky
   scene.add(ship, backdrop)
@@ -300,7 +302,7 @@ export async function makeWorld(renderer, progress) {
     display.aim(sample, light, tilt, shelter)
     display.update(aurora)
     const { settings, circuits } = deckLighting
-    if (settings.override && !circuits.tripped) glow.value.setScalar(settings.lamps / 100)
+    if (settings.override && circuits.powered) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
     for (const pane of glazing) {
       const power = pane.name === 'Panorama glass' ? 1 : 0.75 * circuits.level('bridge')
@@ -309,7 +311,7 @@ export async function makeWorld(renderer, progress) {
         pane.envMapIntensity = .08 + .92 * diffuse
       } else pane.envMapIntensity = 1
       pane.emissive.setHex(0xffbf73)
-      pane.emissiveIntensity = mode === 'exterior' && !circuits.tripped ? power * (1 - diffuse) * 0.78 : 0
+      pane.emissiveIntensity = mode === 'exterior' && circuits.powered ? power * (1 - diffuse) * 0.78 : 0
     }
     const direction = solar > 0 ? sun.position : moonlight.position
     const rotated =

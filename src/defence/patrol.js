@@ -1,4 +1,5 @@
 import { sample } from '../seed.js'
+import { skyAt } from '../astronomy.js'
 import { split } from '../passage/breakage.js'
 import { chartEdge } from '../passage/airway.js'
 import { passages } from '../passage/gyropilot.js'
@@ -9,8 +10,16 @@ import { rangeTo, stationLimits } from '../passage/drop/station.js'
 // keep the contract independent of the fuse, cargo mishap and night sky.
 export const risk = { optics: 0.1, valley: 0.1, machinery: 0.55, alpine: 0.25, ridge: 0.65 }
 
-export function pirateWatch({ skySeed, serial, job, scenario }) {
-  if (!passages[scenario]?.incidents || sample(skySeed, serial, 10) >= risk[job.key]) return null
+// Reuse the departure draw. Below civil twilight a darkened hull is
+// harder to pick out, but risky routes still draw more attention.
+export function spotted({ skySeed, serial, job }, master, sunElevation) {
+  const chance = risk[job.key] * (!master && sunElevation < -6 ? 1 / 3 : 1)
+  return sample(skySeed, serial, 10) < chance
+}
+
+export function pirateWatch(run) {
+  const { skySeed, serial, job, scenario } = run
+  if (!passages[scenario]?.incidents || !spotted(run, true)) return null
   const spread = sample(skySeed, serial, 11)
   const minutes = job.site ? 9 + 12 * spread : 22 + 39 * spread
   return job.departed + Math.round(60000 * minutes)
@@ -53,4 +62,12 @@ export function inboundRaid(r) {
   const fix = r.fix
   if (fix.regional && ((fix.next && fix.legRange < 16000) || Math.abs(fix.turn) > 10)) return false
   return !!r.dropTarget || fix.range > 40000
+}
+
+// Consume the appointment even when the raiders fly past. The missing
+// appointment is persisted, so restoring the lights or a save can't retry it.
+export function resolveRaid(r, master) {
+  if (!inboundRaid(r)) return false
+  r.pirateDue = null
+  return master || spotted(r, master, skyAt(r.clock).sun.geometric)
 }

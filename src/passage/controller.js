@@ -91,6 +91,7 @@ export function passageControl({
   camera,
   controls,
   doors,
+  wheelLights,
   view,
   home,
   play,
@@ -608,6 +609,7 @@ export function passageControl({
     }
     if (trip.phase === 'casting') return
     if (action === 'leave') {
+      if (wheelLights(true)) return
       if (!walk.active) setView('interior')
       standDown()
       release()
@@ -1137,7 +1139,7 @@ export function passageControl({
       drawChart(book.querySelector('canvas.strip'), nav)
       chartReadings(book, trip, nav, touch)
     }
-    if (trip.helm) draw(trip, nav, walk.active)
+    if (trip.helm) draw(trip, nav, walk.active, wheelLights())
     market.hidden = !atMarket(trip)
     quay.hidden =
       trip.phase !== 'berth' ||

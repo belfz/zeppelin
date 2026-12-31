@@ -133,6 +133,26 @@ async function start() {
   const { circuits } = world.deckLighting
   const doors = roomDoors(world.ship, world.nav)
   const switches = shipSwitches(world.ship, circuits)
+  const pointer = new T.Vector2()
+  let overView = false
+  canvas.addEventListener('pointermove', (e) => {
+    overView = !walk.looking
+    if (overView) pointer.set(2 * e.clientX / innerWidth - 1, 1 - 2 * e.clientY / innerHeight)
+  })
+  canvas.addEventListener('pointerleave', () => (overView = false))
+  function throwSwitch(target) {
+    circuits.toggle(target.id)
+    ambience.click(target.position, walk, !!circuits.setting(target.id), target.id === 'master')
+  }
+  // The wheel has free cursor steering as well as locked mouse look. In
+  // either case only a deliberate aim at the actual lever takes over E.
+  function wheelLights(use = false) {
+    if (!firstPerson() || circuits.tripped || (!walk.looking && !overView)) return
+    const lever = switches.atWheel(camera, walk.looking ? null : pointer)
+    if (!lever) return
+    if (use) throwSwitch(lever)
+    return circuits.master ? 'Lights off' : 'Lights on'
+  }
   const relay = (station, on) => ambience.relay(station, walk, on)
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
   const scout = flightDeck(world, walk, camera, ambience, voyage, touch, () => {
@@ -168,10 +188,8 @@ async function start() {
       return
     }
     const target = !circuits.tripped && switches.focus(camera)
-    if (target) {
-      circuits.toggle(target.id)
-      ambience.click(target.position, walk, !!circuits.level(target.id))
-    } else {
+    if (target) throwSwitch(target)
+    else {
       const door = doors.focus(camera, walk)
       if (!door && passage.prompt()) {
         passage.interact()
@@ -443,7 +461,7 @@ async function start() {
   passage = passageControl({
     home: () => title?.home(),
     play: () => title?.leave(),
-    world, walk, ambience, flight, scout, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
+    world, walk, ambience, flight, scout, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, wheelLights, view: () => mode,
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
