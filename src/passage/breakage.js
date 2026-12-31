@@ -1,3 +1,4 @@
+import { missionTime } from '../voyage-clock.js'
 import { sample } from '../seed.js'
 import { chartEdge } from './airway.js'
 import { passages } from './gyropilot.js'
@@ -55,7 +56,7 @@ export function breakCrate(r) {
 
 export function checkLoad(r) {
   const b = r.breakage
-  if (b?.stage !== 'armed' || r.clock.utcMs < b.due || r.phase !== 'cruise') return
+  if (b?.stage !== 'armed' || missionTime(r.clock) < b.due || r.phase !== 'cruise') return
   const a = r.ship
   // Leave the pilot in charge while turning for a beacon, working S04,
   // avoiding terrain, managing a blown fuse or approaching the field.

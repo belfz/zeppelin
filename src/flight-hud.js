@@ -38,7 +38,7 @@ export function instruments(touch, action) {
     <div class="flight-tools">${control('chart', touch ? 'Chart' : 'T · Chart') + control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
     <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('raid', 'Random event · Pirate attack')}${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}${control('leave', 'Main menu')}${control('discard', 'Leave without saving')}</div></div>
     <dialog id="scout-map" aria-label="Flight chart">
-      <div class="chart-heading"><h2>Flight chart</h2>${control('close-chart', touch ? 'Resume' : 'T · Resume')}</div>
+      <div class="chart-heading"><h2>Flight chart</h2><button data-action="date-time" aria-haspopup="dialog">Date &amp; time</button>${control('close-chart', touch ? 'Resume' : 'T · Resume')}</div>
       <div class="sheet"></div>
     </dialog>`
   document.body.append(root)
@@ -94,7 +94,7 @@ export function instruments(touch, action) {
   let leaving = false
   const button = (k) => root.querySelector('[data-flight="' + k + '"]')
   const held = new Set()
-  for (const b of root.querySelectorAll('button')) {
+  for (const b of root.querySelectorAll('button[data-flight]')) {
     const k = b.dataset.flight
     if (['brake', 'boost', 'left', 'right'].includes(k)) {
       b.onpointerdown = (e) => {

@@ -42,6 +42,7 @@ import { skySampler } from './astronomy.js'
 import { Aurora, sandboxSeed } from './aurora.js'
 import { VoyageClock } from './voyage-clock.js'
 import { voyagePanel } from './voyage-panel.js'
+import { chronometer } from './chronometer.js'
 import { Walk, pilots, stops } from './walk.js'
 
 document.querySelector('#loading').insertAdjacentHTML('beforebegin', game)
@@ -443,8 +444,44 @@ async function start() {
   passage = passageControl({
     home: () => title?.home(),
     play: () => title?.leave(),
-    world, walk, ambience, flight, scout, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
+    world, walk, ambience, flight, scout, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, editClock, view: () => mode,
   })
+  // A nested dialog keeps the chart, freight offer or suspended lift intact.
+  // Stop frame time here so opening it never changes the activity's own
+  // pause state, including the Lark's already-paused flight chart.
+  const dial = chronometer()
+  function editClock() {
+    if (dial.active) return
+    const clock = passage.trip?.clock ?? voyage
+    const looking = walk.active && walk.looking
+    const quiet = ambience.silenced
+    walk.clearInput()
+    walk.releaseMouse()
+    passage.clearInputs()
+    if (flight.active) scout.clearInput()
+    if (!quiet) {
+      ambience.silenced = true
+      ambience.sync()
+    }
+    function resume(afterEscape = false) {
+      clock.disconnect()
+      last = performance.now()
+      if (!quiet && !passage.trip?.paused) {
+        ambience.silenced = false
+        ambience.sync()
+      }
+      if (looking) walk.lookAround({ afterEscape })
+    }
+    dial.open(clock.utcMs, (instant) => {
+      clock.setCalendar(instant)
+      resetExposure = true
+      if (passage.trip) passage.refreshCalendar()
+      else panel.refresh()
+      resume()
+    }, resume)
+  }
+  $('#voyage [data-action=date-time]').onclick = editClock
+  $('#scout-map [data-action=date-time]').onclick = editClock
   $('#reset').onclick = reset
   $('#help').onclick = () => {
     ladder.hidden = true
@@ -464,10 +501,13 @@ async function start() {
     () => ($('#full').title = document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)'),
   )
   window.addEventListener('keydown', (e) => {
-    if (encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (dial.active || encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (title?.keydown(e)) return
     if (e.code === 'Digit5' || e.key === '5') return passage.quicksave(e)
-    if (flight.active) return scout.keydown(e)
+    if (flight.active) {
+      if (!flight.campaign && e.code === 'KeyT' && !e.repeat) return editClock()
+      return scout.keydown(e)
+    }
     if (passage.keydown(e)) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
@@ -539,6 +579,7 @@ async function start() {
   let last = performance.now()
   let preparedBridge = false
   renderer.setAnimationLoop((time) => {
+    if (dial.active) return
     if (title?.active) {
       last = time
       if (titleDirty) {

@@ -1,5 +1,6 @@
 import { sample } from '../seed.js'
 import { skyAt } from '../astronomy.js'
+import { missionTime } from '../voyage-clock.js'
 import { split } from '../passage/breakage.js'
 import { chartEdge } from '../passage/airway.js'
 import { passages } from '../passage/gyropilot.js'
@@ -46,7 +47,7 @@ export function pirateReason(r) {
 // Once due, wait for a clear stretch of the current leg. The test button
 // can bypass the distance and flight envelope, never a competing incident.
 export function inboundRaid(r) {
-  if (r.pirateDue == null || r.clock.utcMs < r.pirateDue || r.paused || pirateReason(r)) return false
+  if (r.pirateDue == null || missionTime(r.clock) < r.pirateDue || r.paused || pirateReason(r)) return false
   const a = r.ship
   if (
     r.warning ||

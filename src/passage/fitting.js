@@ -1,3 +1,4 @@
+import { missionTime } from '../voyage-clock.js'
 import { catalogue } from './catalogue.js'
 
 export const atMarket = (run) => run?.kind === 'freight' && !!run.port && run.phase === 'berth'
@@ -60,7 +61,7 @@ export function fitEquipment(run, id) {
   const { price, family, grade } = find(id)
   const record = {
     price,
-    utc: run.clock.utcMs,
+    utc: missionTime(run.clock),
     port: run.port,
     after: run.receipts.at(-1)?.id ?? null,
     opening: run.balance,

@@ -53,10 +53,8 @@
           <option value="1936-03-07T04:00">Moonlit night</option>
           <option value="1936-06-18T23:10" data-heading="232">North sky · new moon</option>
         </select>
+        <button data-action="date-time" aria-haspopup="dialog">Date &amp; time</button>
         <form id="scenario">
-          <label>Set date and time (UTC)
-            <input id="instant" type="datetime-local" step="1" min="1700-01-01T00:00" max="2100-12-31T23:59:59" required />
-          </label>
           <details>
             <summary>Observer position</summary>
             <div class="observer">
@@ -67,8 +65,8 @@
               <label>Pitch (° nose up)<input name="pitch" type="number" step="any" min="-90" max="90" required /></label>
               <label>Roll (° right down)<input name="roll" type="number" step="any" min="-180" max="180" required /></label>
             </div>
+            <button>Apply position</button>
           </details>
-          <button>Apply</button>
         </form>
       </section>
       <div id="pins"></div>
@@ -186,6 +184,9 @@
           <p><b>Shift+H</b> holds heading. Steering releases heading hold. Climbing or descending releases altitude hold.
             Choose <b>1</b> for Exterior or <b>3</b> for the bridge to steer from either view.
             <b>E</b> lets you walk away. The ship keeps flying with the chart open.</p>
+          <p>Press <b>T</b> and choose <b>Date &amp; time</b> to change the sky. At the crane or rifle,
+            <b>T</b> opens the clock directly. Play pauses while you set the clock.
+            Changing it leaves your route, fuel and delivery times alone.</p>
           <p>Press <b>&lt;</b> to slow time and <b>&gt;</b> to speed it up, or open <b>Pause → Time compression</b>.
             Choose 1× (real time), 5×, 10× or 20×. The route card shows your current rate and
             chosen maximum when freight slows near a mast or drop field. Seeburg to Valdora is 300 km.

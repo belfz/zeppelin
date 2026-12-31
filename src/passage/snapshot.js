@@ -1,3 +1,4 @@
+import { calendarYears, missionTime } from '../voyage-clock.js'
 import { pirateWatch } from '../defence/patrol.js'
 import { aisleFace, appointment, chosenCase, split, wooden, workTicks } from './breakage.js'
 import { fitted, lockOf } from './drop/boreas.js'
@@ -25,7 +26,9 @@ const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
 const number = (x, lo = 0, hi = Number.MAX_SAFE_INTEGER) => Number.isFinite(x) && x >= lo && x <= hi
 const whole = (x, lo, hi) => Number.isSafeInteger(x) && number(x, lo, hi)
 const flag = (x) => typeof x === 'boolean'
-const date = (x, latest = Date.UTC(2200, 0)) => whole(x, Date.UTC(1900, 0), latest)
+// A New Year's crossing can tick past the last year on the setting dial.
+const clockLimit = Date.UTC(calendarYears[1] + 2, 0) - 1
+const date = (x, latest = clockLimit) => whole(x, Date.UTC(1900, 0), latest)
 const key = (list, k) => typeof k === 'string' && Object.hasOwn(list, k)
 const validPort = (k) => key(ports, k)
 const close = (a, b) => Math.abs(a - b) < 1e-8
@@ -151,12 +154,12 @@ function validatePart(run) {
   )
   check(
     whole(g.failedStep, run.job.step, run.steps) &&
-      date(g.failedAt, run.clock.utcMs) &&
+      date(g.failedAt, missionTime(run.clock)) &&
       g.failedAt - run.job.departed >= delay * 1000,
     'failure time',
   )
   check(
-    on ? date(g.restoredAt, run.clock.utcMs) && g.restoredAt >= g.failedAt : g.restoredAt === null,
+    on ? date(g.restoredAt, missionTime(run.clock)) && g.restoredAt >= g.failedAt : g.restoredAt === null,
     'restore time',
   )
   if (g.action !== null) {
@@ -183,7 +186,7 @@ function validateBreakage(r) {
     const expected = appointment(r)
     check(expected && b.due === expected.due, 'crate incident')
     if (b.stage === 'armed') return check(same(b, expected), 'pending incident')
-    check(b.due <= (r.job.captured ?? r.clock.utcMs), 'crate incident time')
+    check(b.due <= (r.job.captured ?? missionTime(r.clock)), 'crate incident time')
   }
   const patched = b.stage === 'patched'
   check(
@@ -297,7 +300,14 @@ function validateFlight(r, elevation) {
   } else {
     check(a.altitude >= elevation(a.s, a.t) && r.job !== null, 'altitude or manifest')
   }
-  check(isObject(r.clock) && date(r.clock.utcMs) && r.clock.rate === 1, 'voyage clock')
+  check(
+    isObject(r.clock) &&
+      whole(r.clock.utcMs, Date.UTC(calendarYears[0], 0), clockLimit) &&
+      (!Object.hasOwn(r.clock, 'calendarOffsetMs') || Number.isSafeInteger(r.clock.calendarOffsetMs)) &&
+      date(missionTime(r.clock)) &&
+      r.clock.rate === 1,
+    'voyage clock',
+  )
   const obs = observerAt(a)
   check(
     isObject(r.clock.observer) && Object.keys(obs).every((k) => close(r.clock.observer[k], obs[k])),
@@ -388,7 +398,7 @@ function validateBooks(r) {
       'discharged cases',
     )
     check(
-      date(d.utc, r.clock.utcMs) &&
+      date(d.utc, missionTime(r.clock)) &&
         (recovered || date(d.captured, d.utc)) &&
         date(d.departed, d.captured ?? d.utc) &&
         date(d.booked, d.departed) &&
@@ -459,7 +469,7 @@ function validateBooks(r) {
       if (purchase.after !== d.id) continue
       if (next) check(next === ++grade, 'Boreas installation order')
       check(
-        date(purchase.utc, r.clock.utcMs) &&
+        date(purchase.utc, missionTime(r.clock)) &&
           purchase.utc >= previousTime &&
           cash >= price &&
           same(purchase, {
@@ -596,7 +606,7 @@ function validateOrder(r, plan, { last, cash }) {
       r.serial > 0 &&
       whole(j.step, 0, r.steps) &&
       number(j.away, 0, r.openDeckSeconds + 0.001) &&
-      date(j.booked, r.clock.utcMs) &&
+      date(j.booked, missionTime(r.clock)) &&
       j.booked >= last,
     'order',
   )
@@ -616,11 +626,11 @@ function validateOrder(r, plan, { last, cash }) {
     expected.timings = j.timings
   }
   if (r.phase === 'secured') {
-    check(date(j.captured, r.clock.utcMs) && (!j.site || r.delivery.direct), 'secured arrival')
+    check(date(j.captured, missionTime(r.clock)) && (!j.site || r.delivery.direct), 'secured arrival')
     expected.captured = j.captured
   }
   if (r.phase !== 'berth') {
-    check(date(j.departed, j.captured ?? r.clock.utcMs) && j.departed >= j.booked, 'departure')
+    check(date(j.departed, j.captured ?? missionTime(r.clock)) && j.departed >= j.booked, 'departure')
     expected.departed = j.departed
   }
   check(same(j, expected), 'signed terms')
@@ -654,7 +664,7 @@ function validateOrder(r, plan, { last, cash }) {
       if (!Object.hasOwn(r.delivery, 'paidAt')) check(payDrops(r, expectedTime), 'pending field payment')
       const paid = r.delivery.paidAt
       check(
-        date(paid, r.clock.utcMs) && paid >= j.departed && Math.abs(paid - expectedTime) <= 1,
+        date(paid, missionTime(r.clock)) && paid >= j.departed && Math.abs(paid - expectedTime) <= 1,
         'field payment time',
       )
     } else check(!Object.hasOwn(r.delivery, 'paidAt'), 'premature field payment')

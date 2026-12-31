@@ -628,7 +628,12 @@ progress {
 #voyage summary {
   cursor: pointer;
 }
+#voyage [data-action=date-time] {
+  margin-top: 10px;
+  color: #ffe3a9;
+}
 #scenario button {
+  margin-top: 12px;
   background: #ffe3a9;
   color: #102234;
   font-weight: 700;

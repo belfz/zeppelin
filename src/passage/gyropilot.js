@@ -1,3 +1,4 @@
+import { missionTime } from '../voyage-clock.js'
 import { sample } from '../seed.js'
 import { rangeTo, stationLimits } from './drop/station.js'
 import { chartEdge } from './navigation.js'
@@ -56,7 +57,7 @@ export function watch(run) {
     a = run.ship
   if (part.state !== 'healthy' || run.phase !== 'cruise') return
   const delay = fuseDelay(run.scenario, run.skySeed, run.serial)
-  if (!delay || run.clock.utcMs - run.job.departed < delay * 1000) return
+  if (!delay || missionTime(run.clock) - run.job.departed < delay * 1000) return
   if (
     (run.job.site && rangeTo(a, run.job.site) < stationLimits.approach) ||
     portRange(a) < 65000 ||
@@ -69,7 +70,7 @@ export function watch(run) {
     return
   part.state = 'blown'
   part.failedStep = run.steps
-  part.failedAt = run.clock.utcMs
+  part.failedAt = missionTime(run.clock)
   // Only release the actuators. Preserve orders, trim, actual rudder,
   // variometer and heading. The captain still has all manual authority.
   a.gyro = a.holdHeading = a.holdAltitude = false
@@ -116,7 +117,7 @@ export function finishAction(run) {
     part.used++
   }
   if (key === 'restore') {
-    part.restoredAt = run.clock.utcMs
+    part.restoredAt = missionTime(run.clock)
     run.ship.gyro = true
     // Deliberately do not resume old targets. The ship may have moved
     // many kilometres while the captain was down in the service alley.

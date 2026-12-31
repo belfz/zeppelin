@@ -1,3 +1,4 @@
+import { missionTime } from '../voyage-clock.js'
 import { pirateWatch } from '../defence/patrol.js'
 import { BridgeRaid, shipFire } from '../defence/raid.js'
 import { larkReason, MovingCarrier } from '../defence/lark.js'
@@ -199,7 +200,7 @@ export class FreightRun extends Crossing {
     this.port = null
     this.transition('casting')
     this.passes = 0
-    this.job.departed = this.clock.utcMs
+    this.job.departed = missionTime(this.clock)
     this.breakage = appointment(this)
     this.pirateDue = pirateWatch(this)
     return ''
@@ -309,7 +310,7 @@ export class FreightRun extends Crossing {
       this.port = this.to
       this.sealed = false
       this.transition('secured')
-      this.job.captured = this.clock.utcMs
+      this.job.captured = missionTime(this.clock)
       delete a.slip
       this.ship.gyro = ['healthy', 'powered'].includes(this.gyropilot.state)
     }

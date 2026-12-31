@@ -52,8 +52,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
       if (flight.phase === 'crash') return
       flight.paused = k === 'pause'
       if (flight.campaign) campaignAction(k)
-      drag = null
-      walk.keys.clear()
+      clearInput()
     }
     if (k === 'retry') walk.keys.clear()
     if (!flight.paused) flight.command(k)
@@ -102,6 +101,11 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && flight.active && !flight.paused && !flight.encounter.lost) action('pause')
   })
+  function clearInput() {
+    drag = null
+    hud.held.clear()
+    walk.keys.clear()
+  }
   function input() {
     const held = (k) => Number(walk.keys.has(k))
     const axis = (v) => (Math.abs(v) < 0.055 ? 0 : Math.min(1, Math.max(-1, v)))
@@ -139,5 +143,5 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     ambience.fly(flight, cue !== lastCue)
     lastCue = cue
   }
-  return { flight, board, finish, input, update, keydown, action, setFitted: rig.setFitted }
+  return { flight, board, finish, input, clearInput, update, keydown, action, setFitted: rig.setFitted }
 }

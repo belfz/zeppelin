@@ -1,3 +1,4 @@
+import { calendarTime } from '../../voyage-clock.js'
 import { ports, rangeToPort } from '../route.js'
 import { distance, print, clockTime } from '../readings.js'
 import { earned } from './release.js'
@@ -31,7 +32,9 @@ export function updatePorts(root, trip) {
 // Keep the telegram in view until the captain leaves S04. It reports an
 // already-posted credit, so skipping the camera or closing it changes nothing.
 export function paymentNote(note, trip) {
+  const paid = clockTime(calendarTime(trip.clock, trip.delivery.paidAt))
   if (!note.hidden) {
+    print(note.querySelector('time'), paid)
     updatePorts(note, trip)
     return
   }
@@ -39,7 +42,7 @@ export function paymentNote(note, trip) {
   const amount = earned(trip)
   const delivered = lines.filter((c) => c.state === 'delivered').length
   note.innerHTML = `<div class="field-slip">
-    <small>${trip.job.id} · ${trip.job.site.name} · ${clockTime(trip.delivery.paidAt)} UTC</small>
+    <small>${trip.job.id} · ${trip.job.site.name} · <time>${paid}</time> UTC</small>
     <h3>Drop complete</h3>
     <strong>${amount ? '+' + amount.toLocaleString('en-GB') + ' ℳ credited' : '0 ℳ earned'}</strong>
     <i>${amount ? 'Paid' : 'Closed'}</i>

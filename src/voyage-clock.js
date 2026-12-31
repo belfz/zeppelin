@@ -1,5 +1,11 @@
 // Fictional departure, independent of the computer's date and time zone.
 export const departure = Date.UTC(1936, 5, 1, 12)
+export const calendarYears = Object.freeze([1700, 2200])
+
+// Keep signed records and incident appointments on the original timeline.
+// Both live clocks and older JSON snapshots can be read before restoration.
+export const missionTime = ({ utcMs, calendarOffsetMs = 0 }) => utcMs - calendarOffsetMs
+export const calendarTime = ({ calendarOffsetMs = 0 }, stamp) => stamp + calendarOffsetMs
 
 export const origin = Object.freeze({
   latitude: 47.65,
@@ -22,8 +28,8 @@ export class VoyageClock {
   #lastFrame
   #rate
 
-  constructor({ utcMs = departure, rate = 1, observer = origin } = {}) {
-    this.setTime(utcMs)
+  constructor({ utcMs = departure, calendarOffsetMs = 0, rate = 1, observer = origin } = {}) {
+    this.setTime(utcMs, calendarOffsetMs)
     this.rate = rate
     this.setObserver(observer)
   }
@@ -46,11 +52,24 @@ export class VoyageClock {
     }
   }
 
-  setTime(utcMs) {
-    if (!Number.isSafeInteger(utcMs) || !Number.isFinite(new Date(utcMs).getTime()))
+  setTime(utcMs, calendarOffsetMs = 0) {
+    if (
+      !Number.isSafeInteger(utcMs) ||
+      !Number.isSafeInteger(calendarOffsetMs) ||
+      !Number.isFinite(new Date(utcMs).getTime()) ||
+      !Number.isFinite(new Date(utcMs - calendarOffsetMs).getTime())
+    )
       throw new RangeError('Invalid voyage time')
     this.utcMs = utcMs
+    this.calendarOffsetMs = calendarOffsetMs
     this.disconnect()
+  }
+
+  setCalendar(utcMs) {
+    const [first, last] = calendarYears
+    if (!Number.isSafeInteger(utcMs) || utcMs < Date.UTC(first, 0) || utcMs >= Date.UTC(last + 1, 0))
+      throw new RangeError('Invalid calendar time')
+    this.setTime(utcMs, utcMs - missionTime(this))
   }
 
   get rate() {
@@ -81,6 +100,11 @@ export class VoyageClock {
   }
 
   toJSON() {
-    return { utcMs: this.utcMs, rate: this.#rate, observer: { ...this.observer } }
+    return {
+      utcMs: this.utcMs,
+      ...(this.calendarOffsetMs ? { calendarOffsetMs: this.calendarOffsetMs } : {}),
+      rate: this.#rate,
+      observer: { ...this.observer },
+    }
   }
 }

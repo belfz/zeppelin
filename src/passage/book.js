@@ -1,3 +1,4 @@
+import { calendarTime } from '../voyage-clock.js'
 import { brokenCase, damaged, split } from './breakage.js'
 import { feeStatus, portChoices, updatePorts } from './drop/return.js'
 import { fitted } from './drop/boreas.js'
@@ -11,6 +12,7 @@ import { otherPort, ports, tick, voyageRates } from './route.js'
 export function button(action, label, style = '') {
   return `<button data-action="${action}" class="${style}">${label}</button>`
 }
+export const dateButton = '<button data-action="date-time" aria-haspopup="dialog">Date &amp; time</button>'
 export const map = '<canvas class="strip" aria-label="North-up chart of the Alpine air routes"></canvas>'
 
 export function training({ from, weather }, routes) {
@@ -38,6 +40,12 @@ export function training({ from, weather }, routes) {
       ${button('start', 'Airborne practice')}
       ${button('freight', routes ? 'New freight log &nbsp; →' : 'Freight office &nbsp; →', 'gold')}</div>`
 }
+function feeLabel(trip) {
+  const paid = trip.delivery.paidAt
+  const label = paid == null ? '' : ' · ' + clockTime(calendarTime(trip.clock, paid)) + ' UTC'
+  return feeStatus(trip) + label
+}
+
 function airbill(trip) {
   const job = trip.job
   const lines = trip.freight.map((f, i) => {
@@ -52,9 +60,8 @@ function airbill(trip) {
     return `<li class="${f.location}"><b>${i + 1}</b><span>${text}</span><strong>${amount} ℳ</strong></li>`
   })
   const paid = trip.delivery.paidAt != null
-  const label = paid ? ' · ' + clockTime(trip.delivery.paidAt) + ' UTC' : ''
   return `<div class="drop-tally">
-    <strong>${job.id} · ${job.site.name}</strong><b class="${paid ? 'paid' : ''}">${feeStatus(trip)}${label}</b>
+    <strong>${job.id} · ${job.site.name}</strong><b class="${paid ? 'paid' : ''}">${feeLabel(trip)}</b>
     <ol>${lines.join('')}</ol></div>`
 }
 function routing(trip) {
@@ -94,7 +101,7 @@ function chartTitle(trip) {
 
 export function chartPage(trip) {
   return `
-    <div class="overline">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : trip.weather === 'foehn' ? 'Föhn' : 'Crosswind passage'}</div>
+    <div class="overline with-clock">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : trip.weather === 'foehn' ? 'Föhn' : 'Crosswind passage'}${dateButton}</div>
     <h2>${chartTitle(trip)}</h2>
     <div class="map-spread live-chart"><div>${map}
     <div class="chart-line"></div>
@@ -113,6 +120,7 @@ export function chartPage(trip) {
 }
 export function chartReadings(book, trip, nav = trip.fix, touch = false) {
   if (trip.delivery?.direct) updatePorts(book, trip)
+  if (trip.delivery?.paidAt != null) print(book.querySelector('.drop-tally > b'), feeLabel(trip))
   const leg = book.querySelector('.chart-line')
   print(leg, nav.target.name + ' · ' + distance(nav.legRange) + ' · ' + degrees(nav.course))
   const fix = book.querySelector('#chart-fix')
@@ -215,6 +223,12 @@ export function toggleCollision(button, trip) {
   button.querySelector('small').textContent = detail
 }
 
+export function pauseReadings(book, trip) {
+  print(book.querySelector('.with-clock time'), clockTime(trip.clock.utcMs) + ' UTC')
+  const fee = book.querySelector('.drop-tally > b')
+  if (fee) print(fee, feeLabel(trip))
+}
+
 export function pausePage(trip) {
   const end = ['arrived', 'outside', 'stranded'].includes(trip.phase)
   const retry = trip.job && !['secured', 'hauling'].includes(trip.phase)
@@ -236,7 +250,7 @@ export function pausePage(trip) {
   const away = trip.job?.timings
     ? trip.job.timings.offHelm * tick
     : trip.openDeckSeconds - (trip.job?.away || 0)
-  return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(trip.clock.utcMs)} UTC</div>
+  return `<div class="overline with-clock"><span>LZ 131 &nbsp; / &nbsp; <time>${clockTime(trip.clock.utcMs)} UTC</time></span>${dateButton}</div>
     <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : trip.phase === 'stranded' ? 'Fuel exhausted' : 'Beyond the chart'}</h2>
     <div class="map-spread pause-chart">${map}<div>
     ${trip.phase === 'outside' ? '<p><b>' + (trip.exitedBy === 'lark' ? 'The Lark' : 'Aurelia') + ' left the charted area.</b></p>' : ''}
