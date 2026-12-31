@@ -340,6 +340,19 @@ export const serviceYard = /* glsl */ `
     // Mirror the railway at Valdora to match the customs yard.
     vec2 q=vec2(p.x,fieldSite.z>0. ? -p.y : p.y);
     float fan = area(q-vec2(123.,0.),vec2(183.,61.5),4.);
+    float hedgerow=area(vec2(q.x-122.,abs(q.y)-60.),vec2(176.,1.4),1.5);
+    vec3 sod = vec3(.258,.338,.123)*(.57+.86*nearGrain.g);
+    if(hedgerow>0. && spanM<145.){
+      // Wind-flattened fine blades and broken earth at the kerb.
+      vec4 blades=texture2D(grain,mat2(.88,-.47,.47,.88)*q/vec2(36.,12.));
+      vec4 grit=texture2D(grain,(q+blades.rb*.013)/17.);
+      float dry = smoothstep(.44,.9,nearGrain.r*.6 + blades.a*.4);
+      vec3 soilPatch = mix(sod,vec3(.42,.326,.183),dry*.78);
+      float gust = .37*(blades.y-.5)+.57*(grit.r-.5)+.283*(grit.a-.5);
+      sod = mix(sod,soilPatch*(1.+gust),1.-smoothstep(68.,145.,spanM));
+    }
+    soil=mix(soil,sod,hedgerow);
+    fan*=1.-.81*hedgerow;
     float station = area(q-vec2(119.,-81.),vec2(155.,19.),3.8);
     float link = area(q-vec2(-55.,-78.),vec2(91.,7.),6.);
     float quayside = area(q-vec2(-69.,-103.),vec2(81.,25.),3.5);

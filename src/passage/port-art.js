@@ -4,7 +4,7 @@ import { apron } from './apron.js'
 import { boardingRamp, edgeLamp, fieldBoundary } from './apron-art.js'
 import { yardShade } from './yard-shade.js'
 import { pavement } from './pavement.js'
-import { apronVerge } from './verge.js'
+import { apronVerge, meadowMargin } from './verge.js'
 import { hangarDoors } from './facades.js'
 import { masonry } from './masonry.js'
 import { stationGlass } from './station-glass.js'
@@ -205,6 +205,7 @@ function portScene(site, uniforms, windows) {
   const lamps = pavement(root, uniforms)
   fieldBoundary(kit)
   apronVerge(root, apron.surface)
+  const margins = meadowMargin(root)
   const rampGroup = new T.Group()
   rampGroup.name = 'Passenger ramp and wheel guards'
   const rampKit = yardKit(rampGroup, uniforms)
@@ -346,16 +347,16 @@ function portScene(site, uniforms, windows) {
     rampGroup.visible = open
     lamps.value = open ? 1 : 0
   }
-  return { root, frame, rampGroup, animate, boarding }
+  return { root, frame, rampGroup, animate, boarding, margins }
 }
 
 export function portArt(parent, uniforms, renderer) {
   const windows = stationGlass(uniforms)
   const fields = Object.values(masts).map((m) => {
-    const { root, frame, rampGroup, animate, boarding } = portScene(m, uniforms, windows)
+    const { root, frame, rampGroup, animate, boarding, margins } = portScene(m, uniforms, windows)
     parent.add(root)
     root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
-    return { m, root, frame, rampGroup, animate, boarding }
+    return { m, root, frame, rampGroup, animate, boarding, margins }
   })
   const shadow = yardShade(renderer, uniforms, fields)
   return (a, utc, seconds, openPort) => {
@@ -366,6 +367,7 @@ export function portArt(parent, uniforms, renderer) {
       root.visible = range < 18000
       if (!root.visible) continue
       field.boarding(openPort === m.id)
+      field.margins.visible = range < 3200
       if (range < 8000) nearest = field
       field.animate(utc, seconds)
       root.position.set(a.s - m.s, m.ground - a.altitude, a.t - m.t)

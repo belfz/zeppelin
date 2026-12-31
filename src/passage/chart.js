@@ -91,12 +91,8 @@ function rule(p, x, y, u, v, colour, line = 2) {
   p.stroke()
 }
 
-function atlas({ elevation, waterline }) {
-  const page = document.createElement('canvas')
-  page.width = width
-  page.height = height
-  const p = page.getContext('2d')
-  const im = p.createImageData(width, height)
+export function reliefPixels({ elevation, waterline }) {
+  const pixels = new Uint8ClampedArray(width * height * 4)
   for (let j = 0, k = 0; j < height; j++)
     for (let i = 0; i < width; i++, k += 4) {
       const pos = chartCoordinates(
@@ -105,15 +101,24 @@ function atlas({ elevation, waterline }) {
       )
       const edge = chartEdge(pos)
       if (edge > 0) {
-        paintRelief(im.data, k, elevation, waterline, pos.s, pos.t, i, j, metresPerPixel)
+        paintRelief(pixels, k, elevation, waterline, pos.s, pos.t, i, j, metresPerPixel)
       } else {
         const d = edge > -840 ? -109 : ((i + j) % 18 < 2 ? -15 : 0) + ((i * 97 + j * 23) % 7) - 3
-        im.data[k] = 235 + d
-        im.data[k + 1] = 219 + d
-        im.data[k + 2] = 184 + d
+        pixels[k] = 235 + d
+        pixels[k + 1] = 219 + d
+        pixels[k + 2] = 184 + d
       }
-      im.data[k + 3] = 255
+      pixels[k + 3] = 255
     }
+  return pixels
+}
+
+function atlas(relief, pixels) {
+  const page = document.createElement('canvas')
+  page.width = width
+  page.height = height
+  const p = page.getContext('2d')
+  const im = new ImageData(pixels ?? reliefPixels(relief), width, height)
   p.putImageData(im, 0, 0)
   // 50 km graticule. Keep a ruled margin for the extent of the survey.
   for (let i = -5; i <= 6; i++) {
@@ -256,8 +261,8 @@ function print(p, path, site, returning, compact) {
 
 // Route ink is cached separately from the overlay. Sampling nearly a
 // million shaded posts belongs to initial chart preparation only.
-export function regionalChart(relief) {
-  const page = atlas(relief)
+export function regionalChart(relief, pixels) {
+  const page = atlas(relief, pixels)
   const inked = document.createElement('canvas')
   inked.width = width
   inked.height = height

@@ -11,6 +11,8 @@ import { yardSample } from './yard-shade.js'
 import { falkenau } from './falkenau.js'
 import { portArt } from './port-art.js'
 import { outpostArt } from './drop/field.js'
+import { alpineAir } from './highlands.js'
+import { margins } from './margins.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
 import { wayside } from './wayside.js'
@@ -105,6 +107,8 @@ const fragmentShader = /* glsl */ `
   ${townSurface}
   ${serviceYard}
   uniform float diffuse, solar, sunset, lunar, day, time;
+  uniform sampler2D pasture;
+  ${alpineAir}
   uniform vec4 bridge, packet;
   uniform vec3 outpost;
   uniform vec2 span;
@@ -116,19 +120,12 @@ const fragmentShader = /* glsl */ `
   float stroke(float d, float halfWidth, float pixel) {
     return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
   }
-  vec3 haze(vec3 v, float facing) {
-    vec3 blue = mix(vec3(.038,.063,.109), vec3(.63,.746,.86), diffuse);
-    blue += vec3(.16,.18,.23)*lunar;
-    blue += vec3(.3,.26,.18)*facing*diffuse;
-    blue += vec3(.34,.094,.027) * sunset * (.4 + facing);
-    return blue;
-  }
   void main() {
     vec2 p = vPoint.xz;
     float distanceM = length(vView);
     vec3 v = normalize(vView);
     float facing = pow(max(0.,dot(-v,lamp)),3.);
-    vec3 sky = haze(v,facing);
+    vec3 sky = horizonColour(facing);
     vec4 post = texture2D(relief, texel(p));
     float height = post.r;
     float water = post.g;
@@ -149,28 +146,44 @@ const fragmentShader = /* glsl */ `
     vec4 seam = noiseAt(vec2(p.x-p.y*.48+mottle*53.,stratum*6.),98.);
     vec2 rough = (tuft.rg-.5)*.65 + (seam.gb-.5)*.75 + (detail.rg-.5)*.48;
     vec3 n = normalize(vec3(slope.x + crag*rough.x,1.,slope.y + crag*rough.y));
-    float vegetation = 1.-smoothstep(1670.,2030.,height + mottle*730.);
-    float snow = smoothstep(2040.,2240.,height + mottle*580. + 115.*n.x - 440.*grade + 132.*seam.g);
-    float wood = vegetation * smoothstep(.24,.52,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
-    float field = (1. - smoothstep(.05,.24,grade))*vegetation*(1.-smoothstep(1220.,1580.,height+180.*mottle));
-    // The cultivated valley floor follows two oblique cadastral grids.
-    vec2 uv = mat2(.88,.47,-.47,.88) * p / vec2(216.,92.) + wide.xy*.35;
-    uv.x += texture2D(grain,vec2(.5,floor(uv.y)+.5)/512.).b * 2.;
-    vec4 crop = texture2D(grain,(floor(uv)+.5)/512.);
-    vec2 edge = abs(fract(uv)-.5);
-    float verge = smoothstep(.474,.5,max(edge.x,edge.y)) * (1.-smoothstep(2800.,8500.,distanceM));
-    float rows = sin(dot(p, crop.g>.58 ? vec2(-.652,.347) : vec2(.37,.697)))*.045;
-    vec3 meadow = mix(vec3(.47,.51,.28),vec3(.69,.64,.405),fold.r*.62 + .18);
-    vec3 farm = mix(vec3(.33,.435,.235),vec3(.78,.68,.39),crop.x*.73+crop.y*.22);
-    farm *= 1.-.29*verge + rows*(1.-smoothstep(700.,2100.,distanceM));
-    vec3 ground = mix(meadow, farm, field);
-    ground = mix(ground,vec3(.091,.215,.151) + vec3(.093,.084,.032)*tuft.g, wood);
-    vec3 stone = mix(vec3(.21,.245,.31), vec3(.65,.598,.533), wide.a*.53+fold.g*.24+seam.r*.23);
-    stone *= 1. + .14*(seam.b-.5) - .18*smoothstep(.71,.91,seam.r);
-    ground = mix(stone,ground,angle * vegetation);
-    ground = mix(ground,mix(vec3(.68,.785,.914),vec3(.975,.992,1.),.24+.76*n.y),snow);
-    float textureGain = mix(.36,1.,vegetation)+.33*wood;
-    ground *= 1. + textureGain*(mottle*.69 + .17*(detail.b-.5) + .10*(speck.a-.5));
+    float vegetation = 1.-smoothstep(1710.,2040.,height + mottle*610. + 160.*grade);
+    float below = 1.-smoothstep(1260.,1560.,height + mottle*270.);
+    float field = below * (1.-smoothstep(.078,.223,grade + .042*(fold.y-.5)));
+    float wood = vegetation * smoothstep(.267,.54,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
+    vec3 meadow = mix(vec3(.32,.435,.22),vec3(.69,.645,.364),.64*fold.r + .36*wide.b);
+    vec3 ground = meadow;
+    // Deform adjoining patches together on the valley floor. Leave room
+    // for the riverside earthworks, rough pasture and the village streets.
+    if(field>.0 && water>0.){
+      vec2 survey = mat2(.96,-.28,.28,.96)*p + wide.xy*391. + fold.gb*39.;
+      vec3 grainCrop = texture2D(pasture,(survey + (tuft.rg-.5)*2.1)/4096.).rgb;
+      float flush = dot(grainCrop,vec3(.51,.49,0.));
+      vec3 crop = grainCrop * mix(vec3(.83,.96,1.02),vec3(1.09,1.,.88),wide.a);
+      crop += (.8*fold.a+.2*tuft.g-.5)*vec3(.076,.062,.025);
+      vec2 row = vec2(.616,.787);
+      float straw=sin(dot(survey,row)*2.24)*.034*(1.-smoothstep(215.,910.,distanceM));
+      crop*=1.+straw*smoothstep(.42,.64,flush);
+      ground=mix(meadow,crop,field*smoothstep(50.,165.,water)*(.82+.18*below));
+    }
+    vec3 copse = mix(vec3(.103,.222,.147),vec3(.226,.312,.126),tuft.g);
+    ground=mix(ground,copse,wood*(1.-.44*field));
+
+    // Narrow fractures cross broader ledges. The broken fans below them
+    // are pale scree, with blue-grey ice in shadow and ridged old snow.
+    float cleft=abs(.62*seam.g+.25*tuft.x+.13*detail.b-.49);
+    float rock = smoothstep(.071,.33,cleft);
+    float ledge=smoothstep(.09,.17,cleft+.055*detail.r);
+    float fan=(1.-smoothstep(.17,.55,grade)) * smoothstep(1310.,1740.,height+fold.x*155.);
+    vec3 stone = mix(vec3(.225,.247,.296),vec3(.673,.59,.505),wide.a*.49+fold.g*.26+seam.r*.25);
+    stone *= .72 + .28*rock + .20*ledge + .245*(seam.x-.5) - .18*smoothstep(.67,.94,tuft.a);
+    stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
+    ground=mix(stone,ground,angle*vegetation);
+    float drift = (seam.g-.49)*99. + (tuft.a-.5)*163. + 162.*n.x;
+    float snow=smoothstep(1995.,2205.,height + mottle*460. + drift - grade*346.);
+    vec3 ice=mix(vec3(.62,.722,.83),vec3(.982,.996,1.),smoothstep(.38,1.,n.y)+.19*(tuft.g-.5));
+    ground=mix(ground,ice,snow);
+    float textureGain = mix(.51,.95,vegetation)+.33*wood-.19*field;
+    ground *= 1. + textureGain*(mottle*.61 + .157*(detail.b-.5) + .11*(speck.a-.5));
     // At ground level break up the broad terrain samples with windrows,
     // cleaved stone and a finer grain. Use mipmapped world-space detail
     // and fade it out well before leaving the innermost terrain ring.
@@ -289,18 +302,14 @@ const fragmentShader = /* glsl */ `
       colour *= 1.-.52*solar*vShadow*groundShadow(yard);
     }
     // Moist air pools in the lower valleys, especially around sunrise.
-    float basin = 1. - smoothstep(1170.,1970.,height+fold.a*160.);
-    float veil = basin * (.000023+.000047*sunset)*(.22+wide.a);
-    float air = 1. - exp(-distanceM * (.00005 + veil));
-    colour = mix(colour,sky,air);
-    colour = mix(colour,sky,smoothstep(23000.,43500.,distanceM));
+    colour = mix(colour,sky,valleyHaze(distanceM,height+fold.a*160.,wide.a));
     gl_FragColor = sRGBTransferEOTF(vec4(clamp(colour,0.,1.),1.));
     ${mapDisplay}
     #include <colorspace_fragment>
   }
 `
 
-export function countryside(scene, relief, renderer) {
+export function countryside(scene, relief, renderer, maps) {
   const { width, height, s, t, step } = grid
   // Keep the compact survey as the sole CPU copy. The renderer reads
   // image.data on upload (also after context restoration). Release the
@@ -323,13 +332,16 @@ export function countryside(scene, relief, renderer) {
   root.name = 'Alpine districts'
   scene.add(root)
   const uniforms = {
+    ...maps,
     outpost: { value: new T.Vector3() },
     city: { value: new T.Vector2(ports.falkenau.s, ports.falkenau.t) },
     basin: { value: null },
     fieldSite: { value: new T.Vector4() },
     fieldMask: { value: null },
     grain: { value: grainMap() },
-    atlas: { value: new T.Vector4(s - step / 2, t - step / 2, 1 / (width * step), 1 / (height * step)) },
+    atlas: {
+      value: new T.Vector4(s - step / 2, t - step / 2, 1 / (width * step), 1 / (height * step)),
+    },
     relief: { value: data },
     forward: { value: new T.Vector2() },
     here: { value: new T.Vector3() },
@@ -345,7 +357,10 @@ export function countryside(scene, relief, renderer) {
     lunar: { value: 0 },
     sunset: { value: 0 },
   }
-  const surface = new T.Mesh(rings(), new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }))
+  const surface = new T.Mesh(
+    rings(),
+    new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }),
+  )
   surface.frustumCulled = false
   surface.renderOrder = 20
   root.add(surface)
@@ -355,6 +370,7 @@ export function countryside(scene, relief, renderer) {
   root.add(station)
   const field = outpostArt(station, relief, uniforms)
   const settlements = villages(root, relief, uniforms)
+  const detail = margins(root, uniforms, relief)
   const skyline = falkenau(root, relief, uniforms)
   const fields = portArt(root, uniforms, renderer)
   const traffic = wayside(root, uniforms)
@@ -374,6 +390,7 @@ export function countryside(scene, relief, renderer) {
   ) {
     field(ship, job?.site, wind, voyage)
     settlements(ship)
+    detail(ship)
     skyline(ship, seconds)
     const locomotive = traffic(ship, voyage)
     const light = naturalLight(sky)

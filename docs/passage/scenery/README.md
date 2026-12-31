@@ -4,6 +4,7 @@ A fixed voyage for [#221](https://github.com/belfz/zeppelin/issues/221). The sta
 
 1. [The stairs and apron](boarding/README.md)
 2. [The airports and their windows](terminals/README.md)
+3. [The valley and Silver Pass](landscape/README.md)
 
 ## What is measured
 
@@ -66,4 +67,13 @@ done
 node scripts/scenery-review.mjs "$tag" film office customs scope night-hall hangar station
 node scripts/scenery-cut.mjs boarding terminals terminals stills office office-end customs customs-end night-hall-mid station scope-mid valdora-towers-mid falkenau-towers-mid falkenau-inbound-mid falkenau-outbound-mid sheds-mid hangar-end
 node scripts/scenery-cut.mjs boarding terminals terminals film office customs scope night-hall hangar station
+
+# Launch Silver Pass from the offline file at 1× and 20×, then inspect farms
+cp dist/Aurelia.html "artifacts/lounge/scenery/$tag/Aurelia.html"
+node scripts/scenery-flight.mjs "$tag"
+# For landscape and later revisions, verify worker and synchronous printing
+PRINT_PROOF=1 node scripts/scenery-flight.mjs "$tag"
+node scripts/scenery-review.mjs "$tag" film meadows trees crown silver evening verge
+node scripts/scenery-cut.mjs terminals landscape landscape stills meadows-mid trees-mid crown-mid thicket-mid silver-end evening-mid verge falkenau-inbound-mid falkenau-outbound-mid
+node scripts/scenery-cut.mjs terminals landscape landscape film meadows trees crown silver evening verge
 ```

@@ -31,6 +31,9 @@ export function readRelief(bytes) {
   }
   return {
     airports: true,
+    // Post a structured copy to the chart printer. The original survey
+    // stays available to navigation and the terrain texture throughout.
+    printWith: (worker) => worker.postMessage(bytes),
     // All possible posts (multiples of 8 or 16 m on land, 6 m at the
     // shore) are lossless in RG16F. Filtering the high and low bytes of
     // a height separately causes terracing on some mobile GPU samplers.
