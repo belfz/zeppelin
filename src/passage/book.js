@@ -253,7 +253,7 @@ export function pausePage(trip) {
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction<br>
       <b>&lt;</b> Slower time · <b>&gt;</b> Faster time</p>
       <p><b>E</b> Leave or take helm · <b>H</b> Bridge<br>
-      <b>B</b> Binoculars in first person<br>
+      <b>B</b> Binoculars${trip.kind === 'freight' ? ' · <b>5</b> Quicksave' : ''}<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
       ${trip.phase === 'berth' ? '' : '<b>T</b> Chart · '}<b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
       ${

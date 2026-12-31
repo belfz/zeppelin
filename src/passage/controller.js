@@ -849,6 +849,14 @@ export function passageControl({
     }
   })
 
+  function quicksave(event) {
+    if (!trip || trip.impact || trip.paused || page || !$('#list').hidden) return
+    if (event.defaultPrevented || event.isComposing) return
+    if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
+    event.preventDefault()
+    if (!event.repeat) files.quicksave(loadingBay.handling)
+  }
+
   function keydown(event) {
     if (loadingBay.keydown(event)) return true
     const code = event.code
@@ -1283,6 +1291,7 @@ export function passageControl({
     },
     helm,
     keydown,
+    quicksave,
     centre,
     beforeFrame,
     refresh,

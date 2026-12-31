@@ -465,6 +465,7 @@ async function start() {
   window.addEventListener('keydown', (e) => {
     if (encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (title?.keydown(e)) return
+    if (e.code === 'Digit5' || e.key === '5') return passage.quicksave(e)
     if (flight.active) return scout.keydown(e)
     if (passage.keydown(e)) return
     if (e.code === 'KeyT' && !e.repeat) panel.toggle()

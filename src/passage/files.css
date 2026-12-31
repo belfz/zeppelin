@@ -1,3 +1,66 @@
+#save-toast {
+  position: fixed;
+  right: 3%;
+  top: max(87px, calc(env(safe-area-inset-top) + 56px));
+  pointer-events: none;
+  z-index: 4;
+  max-width: min(295px, 30vw);
+  color: #ffda99;
+}
+#save-toast span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 12px;
+  border: 1px solid #efbc767d;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #34312bf5, #101e2bf5);
+  box-shadow: var(--shadow);
+  font: 700 14px/1.45 'Manrope Variable', sans-serif;
+}
+#save-toast span::before {
+  content: '!';
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #122734;
+  background: #ffda99;
+  font: bold 14px/1 sans-serif;
+}
+#save-toast[data-state='saved'] span {
+  color: #e7fff8;
+  border-color: #9ce8cf88;
+  background: linear-gradient(135deg, #154844f7, #0d2533f5);
+}
+#save-toast[data-state='saved'] span::before {
+  content: '✓';
+  background: #99eed5;
+}
+.under-attack:not(.flying) #save-toast {
+  top: 180px;
+  left: 3%;
+  right: auto;
+}
+.flying #save-toast {
+  top: 132px;
+  right: 2%;
+}
+#loading-desk #save-toast {
+  top: 114px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #save-toast span {
+    animation: save-note ease-out both;
+  }
+  @keyframes save-note {
+    from { opacity: 0; transform: translateY(-5px); }
+    6%, 88% { opacity: 1; transform: none; }
+    to { opacity: 0; }
+  }
+}
 #logbook .save-record {
   display: flex;
   align-items: center;

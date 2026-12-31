@@ -56,7 +56,7 @@ export function cannotSave(run, handling) {
   if (run?.raid) return 'Wait for the all-clear before saving.'
   if (run?.sortie) return 'Bring the Lark aboard before saving.'
   if (run?.airCrane) return 'Leave S04 to save between cases.'
-  if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
+  if (handling) return 'Leave the freight crane between lifts to save.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
   if (run.breakage?.stage === 'alert') return 'Acknowledge the crash before saving.'
   if (run.phase === 'secured' && split(run)) return ''
