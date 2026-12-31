@@ -26,7 +26,7 @@ await review('watch', async (page, output, errors) => {
   await page.evaluate(() => window.lounge.lighting.update({ automatic: true }))
   await view('helm', 41.58, -0.32, -Math.PI / 2, -0.26, true)
   await view('dials', 40.94, -0.33, -Math.PI / 2, -0.36, true)
-  await view('elevator', 42.4, -0.54, Math.PI, -0.38, true)
+  await view('elevator', 42.4, -0.02, Math.PI, -0.38, true)
   await view('chart', 44.87, 0.55, 0, -0.82, true)
   await view('orders', 42.3, 0.46, 0, -0.75, true)
   await page.evaluate(async () => {
@@ -69,7 +69,7 @@ await review('watch', async (page, output, errors) => {
   await page.keyboard.press('e')
   await page.waitForFunction(() => window.lounge.lighting.circuits.level('instruments') === 0.24)
   await view('watch', 40.94, -0.33, -Math.PI / 2, -0.34, true)
-  await view('trim-night', 42.4, -0.54, Math.PI, -0.36, true)
+  await view('trim-night', 42.4, -0.02, Math.PI, -0.36, true)
   await view('chart-night', 44.87, 0.55, 0, -0.82, true)
   await view('horizon', 42.1, 0, -Math.PI / 2, 0.045, true)
   await view('landing', 46.1, 0, Math.PI / 2, 0.05, true)

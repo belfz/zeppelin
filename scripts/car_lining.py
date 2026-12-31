@@ -7,7 +7,7 @@ from control_car import X, Y, Z
 from mathutils import Vector as V
 
 
-def deck(k, sole):
+def deck(k, sole, elevator_x, elevator_y):
     # Clip each plank to the same 24 facets as the exterior. Leave a
     # dark, narrow caulk seam. Each board takes a different cut of timber.
     def cut(polygon, axis, plane, sign):
@@ -40,7 +40,11 @@ def deck(k, sole):
                     q = V((x + 0.036, (i + s * 0.29) * 0.158, k.floor))
                     if ((q.x - 44) / 5.04) ** 2 + (q.y / 1.34) ** 2 < 0.94:
                         k.pin(q + 0.002 * Z, q + 0.003 * Z, 0.005, k.brass, 6)
-    for x, y, w, h in [(40.99, -0.311, 0.88, 0.72), (42.37, -0.61, 0.76, 0.58), (47.36, 0, 0.7, 0.76)]:
+    for x, y, w, h in [
+        (40.99, -0.311, 0.88, 0.72),
+        (elevator_x, elevator_y + 0.84, 0.76, 0.58),
+        (47.36, 0, 0.7, 0.76),
+    ]:
         c = V((x, y, k.floor))
         k.plate(c + 0.005 * Z, Y, -X, h, w, 0.006, k.steel, 0.036)
         k.plate(c + 0.009 * Z, Y, -X, h - 0.02, w - 0.02, 0.006, k.sole, 0.03)

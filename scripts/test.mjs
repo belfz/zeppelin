@@ -165,6 +165,39 @@ for (const [prefix, count] of Object.entries({ Rotor: 4, Cell: 16, Removable: 4,
 const bounds = gltf.meshes.flatMap((m) => m.primitives.map((p) => gltf.accessors[p.attributes.POSITION]))
 assert.equal(Math.max(...bounds.map((b) => b.max[0])) - Math.min(...bounds.map((b) => b.min[0])), 250)
 assert.ok(gltf.images.every((i) => i.bufferView !== undefined))
+// The deck is a 24-sided polygon, narrower than the window sill. Test the
+// actual bottom ring of the cast foot against every edge, including the
+// chamfered timber skirting, in glTF coordinates (+Z to port).
+function verifyElevator(data) {
+  const { floor, center, lengthRadius, widthRadius } = nav.bridge
+  const pivot = (part) => gltf.nodes.find(n => n.name === 'Helm ' + part).translation
+  const [x, , z] = pivot('elevator wheel')
+  const panel = gltf.meshes.find(m => m.name === 'Helm consoles and binnacles')
+  const casting = panel.primitives.find(p => gltf.materials[p.material].name === 'Helm Bakelite')
+  const positions = data(casting.attributes.POSITION)
+  const foot = []
+  for (let i = 0; i < positions.length; i += 3) {
+    const [u, h, v] = positions.subarray(i, i + 3)
+    if (Math.abs(u - x) < 0.25 && v > 0 && Math.abs(h - floor) < 0.033) foot.push(new Vector2(u, v))
+  }
+  assert.ok(foot.length && foot.some(p => p.y > z + 0.57), 'Missing elevator base')
+  const corner = a => new Vector2(center - 125 + lengthRadius * Math.cos(a), widthRadius * Math.sin(a))
+  let clearance = Infinity
+  for (let i = 0; i < 24; i++) {
+    const a = corner(i * Math.PI / 12)
+    const edge = corner((i + 1) * Math.PI / 12).sub(a).normalize()
+    for (const point of foot) clearance = Math.min(clearance, edge.cross(point.clone().sub(a)))
+  }
+  assert.ok(clearance > 0.1, 'Elevator casting too close to the skirting')
+  for (const name of ['altitude needle', 'climb needle', 'pitch needle']) {
+    assert.ok(Math.abs(pivot(name)[2] - z - 0.227) < 0.001, name + ' detached from stand')
+  }
+  const trim = nav.electrical.fixtures.find(f => f.id === 'watch-trim')
+  assert.ok(Math.abs(trim.position[2] - z - 0.08) < 0.001)
+  assert.ok(!canStand(nav, x + 125, -z, true) && canStand(nav, x + 125, 0, true))
+  console.log('Elevator foot to deck edge:', Math.round(clearance * 1000), 'mm')
+}
+
 // A diagonal brace can pierce the promenade even with both ends outside it.
 // Test the actual triangles in the GLB, including the thickness of the wires.
 function verifyClearances() {
@@ -181,6 +214,7 @@ function verifyClearances() {
     const offset = bin + (view.byteOffset || 0) + (a.byteOffset || 0)
     return new Type(glb.buffer, offset, a.count * (a.type === 'VEC3' ? 3 : 1))
   }
+  verifyElevator(data)
   for (const mesh of gltf.meshes) {
     const ring = /^Ring \d+$/.test(mesh.name)
     if (!ring && !/^(Cabins saloon|Galley lining|Galley dumbwaiter)/.test(mesh.name)) continue

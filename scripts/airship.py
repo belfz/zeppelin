@@ -534,14 +534,17 @@ for x in (41.3, 44, 46.2):
     M.emitter = None
 M.finish("Control car and keel ladder", weld=True)
 car_lining.casements(car_tools, aa, bb, windshield)
-car_lining.deck(car_tools, sole)
+# The port wall slopes outwards. Set the stand from the deck facets,
+# leaving room for the back of the casting and the skirting below the sill.
+elevator_x, elevator_y = 42.4, -0.93
+car_lining.deck(car_tools, sole, elevator_x, elevator_y)
 car_lining.glazing(car_tools, sole, sill, aa, bb)
 car_lining.headlining(car_tools, roof, bb)
 car_lining.companionway(car_tools, sole, sill, aa, bb)
 
 # Discrete wheel and needle pivots share the static panel's coordinate system.
 car_tools.steering(40.03, -.33, X, "rudder")
-car_tools.steering(42.4, -1.45, Y, "elevator")
+car_tools.steering(elevator_x, elevator_y, Y, "elevator")
 car_tools.telegraph()
 car_lining.chart_table(car_tools)
 car_lining.speaking_tube(car_tools)
@@ -554,7 +557,8 @@ sheet=M.finish("Helm navigation chart",(44.855,1.22,-19.66))
 sheet["north"]="+Y starboard"
 bridge["walls"] = [
     [39.1, 40.5, -0.83, 0.16],
-    [41.93, 42.87, -1.8, -1.02],
+    # Full sweep of the wooden grips, back of the plinth to end of the hub.
+    [round(v, 3) for v in (elevator_x - 0.47, elevator_x + 0.47, elevator_y - 0.19, elevator_y + 0.47)],
     [42, 42.6, 0.95, 1.4],
     [44.06, 45.94, 0.88, 1.57],
     [47.81, 48, -0.44, 0.44],
@@ -1926,7 +1930,7 @@ group("17   •   Night watch")
 # Rolled, hooded reading lights supported from the console and shelf edges.
 for key,x,y,z,dx,dy in [
     ("course",40.34,-.33,-18.96,-.24,0),
-    ("trim",42.4,-1.14,-18.96,0,-.24),
+    ("trim",elevator_x,elevator_y + .31,-18.96,0,-.24),
     ("orders",42.3,.96,-19.11,0,.26),
     ("map",44.85,1.21,-19.22,0,.322)
 ]:

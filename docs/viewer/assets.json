@@ -1,6 +1,6 @@
 {
   "desktop": {
-    "bytes": 75262772,
+    "bytes": 75262764,
     "textureBytes": 19953849,
     "geometryBytes": 54515680,
     "textureMiB": 418.93,
@@ -10,14 +10,14 @@
     "triangles": 1804996
   },
   "exterior": {
-    "triangles": 214879,
-    "vertices": 232570,
+    "triangles": 214851,
+    "vertices": 232530,
     "primitives": 98,
-    "geometryBytes": 2237505,
-    "decodedGeometryBytes": 6526432,
+    "geometryBytes": 2237117,
+    "decodedGeometryBytes": 6525012,
     "textureBytes": 1226591,
     "textureMiB": 34.23,
-    "bytes": 3595208,
+    "bytes": 3594820,
     "images": 12,
     "nodes": 27
   },
