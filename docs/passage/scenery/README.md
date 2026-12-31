@@ -3,6 +3,7 @@
 A fixed voyage for [#221](https://github.com/belfz/zeppelin/issues/221). The starting point is [945199e](https://github.com/belfz/zeppelin/commit/945199e74858099b92f214e506e6b1bac0f3b35d), immediately after the previous merge. Each film identifies the **game code** at both ends of a comparison. Evidence added in later commits uses that frozen game. The original measurements and the [flight bookmarks](../bookmarks/README.md) stay fixed throughout the series.
 
 1. [The stairs and apron](boarding/README.md)
+2. [The airports and their windows](terminals/README.md)
 
 ## What is measured
 
@@ -55,4 +56,14 @@ PORT_ID=falkenau node scripts/scenery-review.mjs "$tag" stills stairs return rai
 # After both captures
 node scripts/scenery-cut.mjs original boarding boarding stills stairs return landing rail night concrete grass
 node scripts/scenery-cut.mjs original boarding boarding film stairs landing rail concrete return night
+
+# Terminals and the actual binocular transition
+STILLS=1 node scripts/scenery-review.mjs "$tag" lenses scope
+PORT_ID=falkenau MODES=native RUN=approach node scripts/scenery-review.mjs "$tag" time swivel scope inbound outbound
+for airport in valdora falkenau; do
+  PORT_ID="$airport" node scripts/scenery-review.mjs "$tag" stills customs office night-hall station towers scope inbound outbound hangar sheds
+done
+node scripts/scenery-review.mjs "$tag" film office customs scope night-hall hangar station
+node scripts/scenery-cut.mjs boarding terminals terminals stills office office-end customs customs-end night-hall-mid station scope-mid valdora-towers-mid falkenau-towers-mid falkenau-inbound-mid falkenau-outbound-mid sheds-mid hangar-end
+node scripts/scenery-cut.mjs boarding terminals terminals film office customs scope night-hall hangar station
 ```
