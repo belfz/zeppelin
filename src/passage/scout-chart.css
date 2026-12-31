@@ -1,0 +1,84 @@
+.scout-chart {
+  --gap: clamp(14px, 2vw, 26px);
+  --column: clamp(232px, 23vw, 260px);
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) var(--column);
+  width: min(100%, (100dvh - 120px) * 10 / 7 + var(--gap) + var(--column));
+  margin: auto;
+  gap: var(--gap);
+  font-variant-numeric: tabular-nums;
+}
+.scout-paper {
+  position: relative;
+  aspect-ratio: 10 / 7;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 6px 20px #0005;
+}
+.scout-paper > :is(canvas, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scout-fixes {
+  text-align: left;
+  font-size: 14px;
+  color: #dce8e7;
+}
+.scout-bearing {
+  text-align: center;
+}
+.scout-bearing span {
+  font-size: 11px;
+  font-weight: 780;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f0c287;
+}
+.scout-bearing strong {
+  display: block;
+  font-size: 24px;
+  color: #fff3d4;
+}
+.scout-compass {
+  display: block;
+  width: clamp(122px, 100dvh - 398px, 222px);
+  height: auto;
+  margin: clamp(7px, 1.8vh, 18px) auto;
+  filter: drop-shadow(0 5px 7px #03172780);
+}
+.scout-near {
+  text-align: center;
+  font-size: 13px;
+  color: #ffdfaa;
+}
+.scout-reading {
+  display: grid;
+  grid-template-columns: 41px 1fr auto;
+  align-items: center;
+  column-gap: 11px;
+  border-top: 1px solid #e8cb8854;
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.scout-reading svg {
+  width: 100%;
+  height: auto;
+}
+.scout-reading strong,
+.scout-reading b {
+  display: block;
+  color: #fff3d4;
+  font-size: 18px;
+}
+.scout-reading div:nth-child(3) {
+  text-align: right;
+}
+.scout-edge {
+  grid-column: 2 / -1;
+  color: #ffbe84;
+  font-weight: 750;
+}

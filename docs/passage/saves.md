@@ -18,7 +18,9 @@ Both slots keep **Collision mode** and **Time compression**. The rate you choose
 
 Both slots preserve [the northern lights](../aurora/README.md). Each voyage has a `skySeed`. The local night and elapsed play time reproduce its selection, folds and motion after import. Old saves use a fixed seed of zero. **Aurora chance per night** is a browser preference, so another device can hide or reveal the same display.
 
-A voyage save keeps any pending [pirate attack](../raid/rifle.md) on the same schedule. Saving is disabled during an attack. **Retry raid** restarts the encounter from the instant of the alarm and leaves both slots alone. After the all-clear, save normally. An older voyage already in flight can finish without a new raid being added.
+A voyage save keeps any pending [pirate attack](../raid/rifle.md) on the same schedule. If pirates bring down Aurelia, **Retry raid** restarts the encounter from the instant of the alarm and leaves both slots alone. An older voyage already in flight can finish without a new raid being added.
+
+Both slots remember the [Lark purchase](../scout/freight/README.md) with its price, airport and time. An earlier save without the purchase restores the empty berth. You can save again once the Lark is secured on deck and any raid has ended. The chart and pause controls still work in the air.
 
 - **Voyage save** keeps the order, cargo, position, wind, controls, equipment, repair and fuel. It also tracks where you stood, the cabin doors and the electrical circuits. A saved interior position obstructed by a fitting returns you to the pilots’ cabin. Orbit views open at the usual camera angle. A held key or finger is always released.
 - **Port checkpoint** opens the freight office with the ship safely docked. An empty checkpoint slot records the initial port before the first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.

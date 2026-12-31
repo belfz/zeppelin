@@ -50,8 +50,10 @@ export function fixtureLight(plan, circuits) {
   const table = new T.DataTexture(values, 4, plan.fixtures.length + 1, T.RGBAFormat, T.FloatType)
   const workLamps = []
   const pendants = []
+  let scoutLamp
   for (const [index, f] of plan.fixtures.entries()) {
     const start = 16 * (index + 1)
+    if (f.id === 'emergency-143-0') scoutLamp = start + 14
     const workSlot = f.circuit === 'cargo' ? workLamps.push(f) : 0
     if (workSlot && f.id.startsWith('emergency-') && f.position[0] >= -12 && f.position[0] <= 13) {
       // Keep the shared deck description and XY light grid fixed when
@@ -90,8 +92,14 @@ export function fixtureLight(plan, circuits) {
     }
     table.needsUpdate = true
   }
+  function setScoutLight(fitted) {
+    // The well lamp is 2.15 m above the other centre pendants to clear the
+    // hoist. Let it reach the empty deck without widening its pool or grid.
+    values[scoutLamp] = fitted ? 0 : 2.15
+    table.needsUpdate = true
+  }
   return {
-    refresh, workLamps, liftPendants,
+    refresh, workLamps, liftPendants, setScoutLight,
     uniforms: { lampCells: { value: cells }, lampTable: { value: table } },
   }
 }
@@ -121,7 +129,7 @@ export const electric = /* glsl */ `
       vec4 axis = texelFetch(lampTable,ivec2(1,id),0);
       vec4 colour = texelFetch(lampTable,ivec2(2,id),0);
       if (colour.a == 0.) continue;
-      vec2 powerSlot = texelFetch(lampTable,ivec2(3,id),0).xy;
+      vec3 powerSlot = texelFetch(lampTable,ivec2(3,id),0).xyz;
       float outputPower = powerSlot.x;
       vec3 delta = bulb.xyz-shipPosition;
       float d2 = max(dot(delta,delta),.0001);
@@ -130,7 +138,7 @@ export const electric = /* glsl */ `
       // Wide fluted shades scatter some light back over the wall plate.
       float wrap = max(0.,-axis.w);
       float radial = length(delta.xz)/bulb.w;
-      float cutoff = (1.-smoothstep(.59,.98,radial))*(1.-smoothstep(1.0,1.55,abs(delta.y)/bulb.w));
+      float cutoff = (1.-smoothstep(.59,.98,radial))*(1.-smoothstep(1.0,1.55,abs(delta.y)/(bulb.w+powerSlot.z)));
       if (cutoff == 0.) continue;
       vec3 warm = colour.rgb*colour.a*cutoff;
       float pool = exp(-6.*radial*radial);

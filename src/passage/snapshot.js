@@ -54,6 +54,7 @@ export function cannotSave(run, handling) {
   if (run?.freight?.some((f) => f.location === 'hook'))
     return 'Finish the lift or press Esc to return the case before saving.'
   if (run?.raid) return 'Wait for the all-clear before saving.'
+  if (run?.sortie) return 'Bring the Lark aboard before saving.'
   if (run?.airCrane) return 'Leave S04 to save between cases.'
   if (handling) return 'Secure the case or cancel its lift and leave the freight hatch before saving.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
@@ -331,9 +332,12 @@ function validateBooks(r) {
   const purchases = []
   const expected = { trim: upgrades.trim }
   if (upgrades.trim !== null) purchases.push({ record: upgrades.trim, price: equipment.trim })
-  if (Object.hasOwn(upgrades, 'sight')) {
-    expected.sight = upgrades.sight
-    purchases.push({ record: upgrades.sight, price: equipment.sight })
+  // Older saves omit optional equipment. When present it must have a
+  // matching, fully paid receipt in the same ledger as the other fittings.
+  for (const id of ['sight', 'lark']) {
+    if (!Object.hasOwn(upgrades, id)) continue
+    expected[id] = upgrades[id]
+    purchases.push({ record: upgrades[id], price: equipment[id] })
   }
   if (Object.hasOwn(upgrades, 'boreas')) {
     const parts = upgrades.boreas

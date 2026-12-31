@@ -1,4 +1,4 @@
-body.flying :is(header, footer, #locations, #pins) {
+body.flying :is(header, footer, #locations, #pins, #underway, #defence) {
   display: none;
 }
 body.flying #view {
@@ -183,4 +183,53 @@ body.flying #view {
     font-size: 10px;
     padding: 8px;
   }
+}
+
+.flight-caution {
+  position: absolute;
+  top: 114px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 3px 14px #06182625;
+  border: 1px solid;
+  border-radius: 22px;
+  padding: 7px 16px;
+  font: 650 13px 'Manrope Variable', sans-serif;
+  white-space: nowrap;
+  background: #441c1fe8;
+  color: #ffc2a2;
+  border-color: #ef9470a8;
+}
+#sortie #scout-map {
+  --title-height: 48px;
+  pointer-events: auto;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #fff3da;
+  width: min(1080px, 94vw);
+  max-width: none;
+  max-height: 96dvh;
+}
+#scout-map::backdrop {
+  background: #051321e8;
+  backdrop-filter: blur(7px);
+}
+#scout-map .chart-heading {
+  padding-inline: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--title-height);
+  margin-bottom: 12px;
+}
+#scout-map h2 {
+  font: 500 24px Cinzel, serif;
+  margin: 0;
+}
+#scout-map .sheet {
+  width: 100%;
+  max-height: calc(100dvh - 120px);
 }

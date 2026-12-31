@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
+import { fullWorkshop } from './lark-fixture.mjs'
 import { workshopLoad } from './boreas-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 import { completeAlpine, flyToMast } from './tally-fixture.mjs'
@@ -18,6 +19,11 @@ const seeburg = {
   name: 'works.json',
   mimeType: 'application/json',
   buffer: Buffer.from(record(workshopLoad(), 'port')),
+}
+const workshop = {
+  name: 'hangar.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(record(fullWorkshop(), 'port')),
 }
 const valdora = 'docs/parachute/bookmarks/04-workshop.json'
 
@@ -83,7 +89,10 @@ async function exercise(offline) {
     }
     assert.equal(await buy.isVisible(), tab === 'market' && market.length > 0)
     const count = tab === 'market' ? market.length : equipped.length
-    if (count) await checkRows([count])
+    if (count) {
+      const expected = count === 5 && page.viewportSize().width === 1280 ? [4, 1] : [count]
+      await checkRows(expected)
+    }
   }
   async function capture(label, overflow = false) {
     await page.evaluate(async () => {
@@ -155,7 +164,7 @@ async function exercise(offline) {
     assert.equal(await plate('boreas-2').locator('.availability').textContent(), 'Requires Mk I')
     assert.equal(await page.textContent('.market h2'), 'Airship Equipment Market')
     assert.equal(await page.textContent('.market .overline'), 'Seeburg')
-    const all = ['trim', 'boreas-1', 'boreas-2', 'sight']
+    const all = ['trim', 'boreas-1', 'boreas-2', 'sight', 'lark']
     await checkTab('market', all, [])
     const instructions = page.locator('.plate .benefit + .instructions')
     assert.equal(await instructions.count(), all.length)
@@ -189,11 +198,14 @@ async function exercise(offline) {
     await press('ArrowRight')
     assert.ok(await buy.isDisabled())
     assert.equal(await result(), 'Requires Mk I')
-    await capture('requires')
+    await capture('requires', true)
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await checkRows([5], 'lark')
+    await capture('five')
     await page.setViewportSize({ width: 1024, height: 640 })
     await press('ArrowRight')
     await wait('[value=sight]:focus:checked')
-    await checkRows([3, 1], 'sight')
+    await checkRows([3, 2], 'sight')
     await capture('window', true)
     // Scroll away from the selection, then return to it using Tab.
     await press('Shift+Tab')
@@ -203,13 +215,29 @@ async function exercise(offline) {
     await page.waitForFunction(() => document.querySelector('#market-panel').scrollTop === 0)
     await press('Tab')
     await wait('[value=sight]:focus:checked')
-    await checkRows([3, 1], 'sight')
+    await checkRows([3, 2], 'sight')
+    await press('ArrowRight')
+    await wait('[value=lark]:focus:checked')
+    await checkRows([3, 2], 'lark')
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await checkRows([5], 'lark')
+    await page.setViewportSize({ width: 1024, height: 640 })
+    await page.waitForFunction(() => {
+      const card = document
+        .querySelector('.plate:has([value=lark]:focus:checked)')
+        ?.getBoundingClientRect()
+      const panel = document.querySelector('#market-panel').getBoundingClientRect()
+      return card && card.top >= panel.top && card.bottom <= panel.bottom + 1
+    })
+    await checkRows([3, 2], 'lark')
+    assert.equal(await result(), '2,720 ℳ short')
+    assert.ok(await buy.isDisabled())
     await press('ArrowRight')
     await wait('[value=trim]:focus:checked')
-    await checkRows([3, 1], 'trim')
+    await checkRows([3, 2], 'trim')
     await page.setViewportSize({ width: 1280, height: 720 })
     await plate('boreas-1').click()
-    await capture('before')
+    await capture('before', true)
     assert.equal(await slot(), null)
     // Clicking twice in the same position must only charge for Mk I.
     await buy.dblclick()
@@ -217,7 +245,7 @@ async function exercise(offline) {
     assert.match(await result(), /checkpoint saved/)
     assert.equal(restore(await slot()).upgrades.boreas.length, 1)
     assert.ok(await buy.isDisabled())
-    const stock = ['trim', 'boreas-2', 'sight']
+    const stock = ['trim', 'boreas-2', 'sight', 'lark']
     await checkTab('equipped', stock, ['boreas-1'])
     await wait('#equipped-tab:focus')
     assert.match(await plate('boreas-1').innerText(), /Fitted at Seeburg/)
@@ -236,6 +264,9 @@ async function exercise(offline) {
     await wait('#market-tab:focus')
     await press('Tab')
     await press('ArrowLeft') // Wrap from Trim assist to the last plate.
+    await wait('[value=lark]:focus:checked')
+    assert.equal(await result(), '3,020 ℳ short')
+    await press('ArrowLeft')
     await wait('[value=sight]:focus:checked')
     assert.match(await result(), /940 ℳ/)
     await press('ArrowLeft')
@@ -260,7 +291,7 @@ async function exercise(offline) {
     await press('Enter')
     assert.equal(restore(await slot()).upgrades.boreas.length, 2)
     assert.match(await plate('boreas-2').innerText(), /Installed · Active/)
-    await checkTab('equipped', ['trim', 'sight'], ['boreas-2'])
+    await checkTab('equipped', ['trim', 'sight', 'lark'], ['boreas-2'])
     assert.equal(await plate('boreas-1').count(), 0)
     assert.match(await plate('boreas-2').innerText(), /Upgraded from Mk I/)
     await capture('upgraded')
@@ -281,9 +312,9 @@ async function exercise(offline) {
     await buy.click()
     await funds('0')
     const fitted = ['trim', 'boreas-2']
-    await checkTab('equipped', ['sight'], fitted)
+    await checkTab('equipped', ['sight', 'lark'], fitted)
     await page.click('#market-tab')
-    await checkTab('market', ['sight'], fitted)
+    await checkTab('market', ['sight', 'lark'], fitted)
     assert.equal(await result(), '240 ℳ short')
     assert.ok(await buy.isDisabled())
     await action('close')
@@ -302,7 +333,7 @@ async function exercise(offline) {
     await wait('.dispatch-title')
     await press('o')
     await shop()
-    await checkTab('market', ['sight'], fitted)
+    await checkTab('market', ['sight', 'lark'], fitted)
     await page.setViewportSize({ width: 900, height: 720 })
     await buy.click()
     const balance = String(crew.balance - 240)
@@ -316,21 +347,45 @@ async function exercise(offline) {
     await page.waitForFunction(() => document.querySelector('#equipped-panel').scrollTop === 0)
     await checkRows([2, 1], 'trim')
     await page.setViewportSize({ width: 1280, height: 720 })
-    await checkTab('equipped', [], installed)
-    await page.click('#market-tab')
-    await checkTab('market', [], installed)
-    assert.match(await page.textContent('#market-panel'), /All equipment fitted/)
-    await capture('sold')
+    await checkTab('equipped', ['lark'], installed)
     await action('close')
     await reopen()
     await funds(balance)
-    await checkTab('equipped', [], installed)
+    await checkTab('market', ['lark'], installed)
+    await page.click('#equipped-tab')
+    await checkTab('equipped', ['lark'], installed)
     assert.match(await plate('trim').innerText(), /Installed/)
     assert.match(await plate('sight').innerText(), /Fitted at Valdora/)
     assert.ok(await buy.isDisabled())
     await capture('complete')
     await backToOffice()
     console.log(format, 'Seeburg · both grades, repeat click, helm, exact funds and reload')
+
+    await load(workshop)
+    await wait('.dispatch-title')
+    await press('o')
+    await shop()
+    await checkTab('market', ['lark'], installed)
+    await funds('4,866')
+    await capture('lark')
+    assert.equal(await result(), 'After fitting · 666 ℳ')
+    await buy.dblclick()
+    await funds('666')
+    const fleet = [...installed, 'lark']
+    await checkTab('equipped', [], fleet)
+    assert.equal(restore(await slot()).upgrades.lark.price, 4200)
+    await page.click('#market-tab')
+    await checkTab('market', [], fleet)
+    assert.match(await page.textContent('#market-panel'), /All equipment fitted/)
+    await capture('sold')
+    await action('close')
+    await reopen()
+    await funds('666')
+    await checkTab('equipped', [], fleet)
+    assert.match(await plate('lark').innerText(), /Fitted at Seeburg/)
+    await capture('fleet')
+    await backToOffice()
+    console.log(format, 'Lark purchase, full workshop and Continue verified')
 
     await load(valdora)
     await action('receipt')
@@ -394,7 +449,7 @@ async function exercise(offline) {
     await shop()
     assert.match(await result(), /active order/)
     assert.ok(await buy.isDisabled())
-    await capture('active')
+    await capture('active', true)
     await press('Escape')
     assert.equal(await page.textContent('#location span'), 'Freight hatch')
     await press('t')

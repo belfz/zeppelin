@@ -202,7 +202,114 @@ function sight() {
   </g>`
 }
 
-const drawings = { trim, 'boreas-1': standard, 'boreas-2': heavy, sight }
+// Lay out the rib tapes and compass roundels in plan before foreshortening
+// the two wings. The lower plane has a shorter span and a narrower chord.
+function wing() {
+  return `<g id="lark-wing">
+    <path d="M-145 0Q-145-23-122-24H122Q145-23 145 0T120 24H-120Q-145 24-145 0Z" fill="url(#lark-red)" stroke-width="3"/>
+    ${opposed(`<g stroke="none">
+      <path d="M29-23h22v46H29Z" fill="#d79248"/>
+      <path d="M33-23h14v46H33ZM118-23h9q5 23 0 46h-9Z" fill="#fff0c1"/>
+      <path d="M128-22l6 2q6 20 0 40l-6 2q5-22 0-44Z" fill="#183335"/>
+      <path d="M53-10h85" stroke="#351f21" stroke-width="2.8"/>
+      ${repeat(5, (i) => `<path d="M${57 + i * 7}-22V20" stroke="#782c24" opacity=".6"/>`)}
+      <g transform="translate(101 5) skewX(15)">
+        <circle r="16" fill="#172f35"/><circle r="13" fill="none" stroke="#ffedbf" stroke-width="2"/>
+        <path d="M-11 0l8-3 3-8 3 8 8 3-8 3-3 8-3-8Z" fill="#efb85b"/>
+      </g>
+    </g>`)}
+    <path d="M-140 14Q-134 24-113 24H113Q134 24 140 14" stroke-width="4" fill="none"/>
+    <path d="M-125 21H125" stroke="#ffc574" stroke-width="2.5"/>
+  </g>`
+}
+
+function radial() {
+  return `<g transform="translate(105 122) rotate(-13) scale(.8 1)">
+    <circle r="31" fill="${brass}" stroke-width="2"/>
+    <circle r="26" fill="#172529"/>
+    ${repeat(
+      9,
+      (i) => `<g transform="rotate(${i * 40})">
+      <path d="M-5-23h10V-9H-5Z" fill="#97aaa6"/>
+      <path d="M-6-20h12m-12 4h12m-12 4h12"/>
+      <path d="M-3-23L-1-8M3-23L1-8" stroke="#ffcf7e" stroke-width="1.25"/>
+      <circle cy="-29" r="1" fill="#362b27" stroke="none"/>
+    </g>`,
+    )}
+    <circle r="11" fill="${cast}"/>
+  </g>
+  <g transform="translate(94 126) rotate(-13) scale(.8 1)">
+    <g class="lark-propeller">
+      ${repeat(
+        2,
+        (i) => `<g transform="rotate(${51 + i * 180})">
+        <path d="M-2 0Q-8-44-3-52H3Q6-38 2 0Z" fill="${cast}"/>
+        <path d="M-4-47Q-3-66 3-52V-47Z" fill="#ffebbf"/>
+      </g>`,
+      )}
+    </g>
+    <circle r="8" fill="${brass}"/>
+  </g>`
+}
+
+function lark() {
+  return `<defs>
+    <linearGradient id="lark-red" x2="0" y2="100%">
+      <stop stop-color="#9f2d22"/><stop offset=".35" stop-color="#df5d34"/>
+      <stop offset=".64" stop-color="#bc3826"/><stop offset="1" stop-color="#702424"/>
+    </linearGradient>
+    ${wing()}
+    <g id="lark-wheel" transform="rotate(13) scale(.8 1)">
+      <circle r="13" fill="#19282a"/><circle r="9" fill="#aa3725" stroke="#d7bb8d" stroke-width=".9"/>
+      <circle r="6" fill="${cast}"/><use href="#works-screw"/>
+    </g>
+    <g id="lark-gun">
+      <path d="M19-4Q28-8 49-3V3Q28 8 19 4Z" fill="${cast}"/>
+      <path d="M0-2.5H22V2.5H0Z" fill="#455959"/>
+      <path d="M5-2V2M9-2V2M13-2V2M17-2V2M27-5V5"/>
+      <ellipse rx="2.9" ry="3.7" fill="#172529" stroke="#d9a14d"/>
+    </g>
+  </defs>
+  <use href="#lark-wheel" x="111" y="149"/>
+  <path d="M113 149L169 165M127 130L169 165 186 112" fill="none" stroke-width="5"/>
+  <path d="M114 148L170 164" stroke="#a1b5b1" stroke-width="2.4"/>
+  <use href="#lark-wheel" x="169" y="165"/>
+  <use href="#lark-gun" transform="translate(48 125) rotate(-22)"/>
+  <use href="#lark-gun" transform="translate(186 159) rotate(-25)"/>
+  <use href="#lark-wing" transform="matrix(.86 .16 -.55 .3 160 119)"/>
+  <path d="M55 104L32 43M72 102L53 45M105 54L129 95M130 58L149 91" stroke-width="4"/>
+  <path d="M32 43L72 102" stroke-width="2.4"/>
+  <path d="M33 44L119 115M56 102L134 56" stroke-width="1.2"/>
+  <path d="M100 97Q162 76 246 49L255 64 132 145 106 151Z" fill="url(#lark-red)"/>
+  <path d="M123 126L249 58 242 66 124 141Z" stroke="#e1a34d" stroke-width="2.6" fill="#ffe5ae"/>
+  <path d="M122 146L238 74 133 146Z" fill="${cast}"/>
+  <path d="M151 132L236 75 153 126Z" fill="${line}" stroke="none"/>
+  <path d="M202 50Q184 37 215 40L292 54Q315 63 282 68Z" fill="url(#lark-red)"/>
+  <path d="M210 42L289 57" stroke="#ffca77"/>
+  <path d="M236 55Q237 19 252 14Q271 5 262 59Z" fill="url(#lark-red)"/>
+  <path d="M243 24L264 19" stroke="#fff1cd" stroke-width="4"/>
+  <path d="M255 14L252 56M207 43L249 24 281 63" fill="none" stroke-width="1.2"/>
+  <path d="M155 79Q161 57 178 79L194 75 174 86Z" fill="#7fa7a3"/>
+  <path d="M163 73L161 80M168 74L166 81" stroke="#e2ecdc"/>
+  <path d="M147 92L151 65M166 85L170 69" stroke-width="3.5"/>
+  <path d="M168 63L240 140M236 82L153 122" stroke-width="1.2"/>
+  <path d="M240 140L234 84M258 139L258 84" stroke-width="4"/>
+  <path d="M234 84L258 139" stroke-width="2.4"/>
+  <path d="M239 135L240 139M258 134V138M53 99L55 103M70 97L72 101" stroke="#efb85b"/>
+  <use href="#lark-wing" transform="matrix(1 .185 -.63 .35 154 60)"/>
+  <circle cx="27" cy="29" r="2" fill="#39a98f"/><circle cx="301" cy="86" r="2.5" fill="#dc452a"/>
+  <path d="M125 58L167 26 162 65M143 55L167 26 183 66" stroke-width="4.3" fill="none"/>
+  <path d="M125 58L167 26 162 65" stroke="#b8c2ac" stroke-width="1.8" fill="none"/>
+  <path d="M162 26L169 18V14H155V8H171L176 13V20L166 30Z" fill="${brass}"/>
+  ${repeat(4, (i) => `<path d="M${145 + i * 4} ${131 - i * 2.5}l4 4 3-2-4-5Z" fill="#b06739"/>`)}
+  <path d="M99 92L119 85C152 80 165 131 137 144L114 152Z" fill="url(#lark-red)" stroke-width="2"/>
+  <path d="M102 95L121 88Q131 87 139 95" stroke="#f59d63" fill="none"/>
+  <path d="M117 149Q134 140 130 127L150 121Q147 145 117 149Z" fill="${line}" stroke="none"/>
+  <path d="M116 88C147 87 155 130 134 144" fill="none" stroke="#ffbd72" stroke-dasharray="1.5 4"/>
+  ${radial()}`
+}
+
+const drawings = { trim, 'boreas-1': standard, 'boreas-2': heavy, sight, lark }
 export function sketch(id) {
   return `<svg class="etching" aria-hidden="true" viewBox="0 0 320 198">
     <g stroke="#192e32" stroke-width="1.6" stroke-linejoin="round">

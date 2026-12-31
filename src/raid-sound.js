@@ -122,6 +122,9 @@ export function raidSound(ambience) {
     }
     const now = c.currentTime
     if (active !== r) {
+      // A captain can unmute for the first time in the Lark. Keep the
+      // rifle reel ready for the walk back, with no sandbox voice calls.
+      const campaign = r.rifle || flight.campaign
       stop()
       active = r
       buffers ??= samples(c)
@@ -135,7 +138,7 @@ export function raidSound(ambience) {
       for (const p of r.planes) play(buffers.engine, 0, 0, 1, 1200, true)
       // Through an open casement the propeller beat separates from the
       // sharper cylinder pulses. Reuse the game's baked radial samples.
-      if (r.rifle) {
+      if (campaign) {
         const { exhaust } = (ambience.radial ??= radialBuffers(c))
         for (const p of r.planes) loops[p.id].exhaust = play(exhaust, 0, 0, 1, 2400, true)
       }
@@ -148,7 +151,7 @@ export function raidSound(ambience) {
       siren.then((b) => {
         if (b && bus === current && r.state === 'attack') alarm = play(b, 0, 0, 1, 3300, true)
       })
-      if (r.rifle) rifle ??= decode(c, '/audio/rifle.mp3').catch(() => null)
+      if (campaign) rifle ??= decode(c, '/audio/rifle.mp3').catch(() => null)
       else {
         voice ??= decode(c, '/audio/lookout.mp3').catch(() => null)
         voice.then((b) => {

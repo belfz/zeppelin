@@ -41,6 +41,12 @@
     linear-gradient(147deg, #162e3e, #0c202a);
   font-variant-numeric: tabular-nums;
 }
+/* Allow five full plates on a wide desk, including the scrollbar gutter. */
+@media (min-width: 1536px) {
+  #logbook:has(.market) {
+    width: min(1524px, 100vw - 32px);
+  }
+}
 /* A longer catalogue scrolls between the balance and the purchase controls. */
 .market {
   display: flex;
@@ -416,7 +422,8 @@ label.plate:hover {
   color: #aff2d5;
 }
 
-@media (max-height: 710px) {
+/* Give the next row room to peek above the counter on shorter displays. */
+@media (max-height: 760px) {
   #logbook:has(.market) {
     --case-padding: 21px;
   }
@@ -444,7 +451,7 @@ label.plate:hover {
     padding-top: 12px;
   }
 }
-@media (max-height: 610px) {
+@media (max-height: 680px) {
   #logbook:has(.market) {
     --case-padding: 17px;
   }
@@ -467,6 +474,10 @@ label.plate:hover {
   .plate {
     padding-block: 10px 13px;
   }
+  .plate-no {
+    top: 10px;
+    font-size: 13px;
+  }
   .plate .benefit {
     margin: 3px 0 6px;
   }
@@ -480,6 +491,16 @@ label.plate:hover {
   #logbook .counter button {
     min-height: 40px;
     padding-block: 8px;
+  }
+}
+@media (max-height: 580px) {
+  .plate .instructions {
+    font-size: 15px;
+    line-height: 1.2;
+    margin-bottom: 5px;
+  }
+  .plate[data-state='installed'] .etching {
+    max-height: clamp(72px, 94dvh - 430px, 96px);
   }
 }
 @media (max-width: 1000px) {
@@ -507,6 +528,14 @@ label.plate:hover {
   }
   .plate:is(:has(:checked), .just-fitted) .sight-target {
     animation: take-aim 1.15s ease-out;
+  }
+  .plate:is(:has(:checked), .just-fitted) .lark-propeller {
+    animation: spin-propeller 1.25s ease-out;
+  }
+  @keyframes spin-propeller {
+    from {
+      transform: rotate(-540deg);
+    }
   }
   @keyframes take-aim {
     from {

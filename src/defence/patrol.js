@@ -25,6 +25,7 @@ export function formation({ skySeed, serial, job }) {
 export function pirateReason(r) {
   if (r?.kind !== 'freight' || r.job?.departed == null) return 'Undock first'
   if (r.raid) return 'Raid in progress'
+  if (r.sortie) return 'Bring the Lark aboard first'
   if (r.phase !== 'cruise' || r.impact) return 'Wait for cruise'
   if (r.airCrane || r.freight.some((c) => ['hook', 'falling'].includes(c.location)))
     return 'Finish the lift first'

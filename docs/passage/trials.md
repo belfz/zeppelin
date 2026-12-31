@@ -196,7 +196,7 @@ The trial opens a fresh browser, reads visible instruments, presses keys, clicks
 
 The valley and two ports are fictional. The terrain generator uses the fixed seed `1936`. Rebuilding the 3,072 × 640 grid from `model/relief.py` in isolation reproduced all 1,653,924 bytes of `public/relief.bin`. A clean export with `npm ci` also reproduced the game file byte for byte.
 
-Reserve lift protects the hull. The yard assists departure, a requested circuit and the winch after a valid capture. The **C** order sets one heading. It does not follow a waypoint. A hold can still drift. The named scenarios guarantee quiet or one scheduled fault under the tested conditions. Inspection clock changes, Lark sorties and raids are independent. There is no campaign encounter, cargo damage model or streamed map.
+Reserve lift protects the hull. The yard assists departure, a requested circuit and the winch after a valid capture. The **C** order sets one heading. It does not follow a waypoint. A hold can still drift. The named scenarios guarantee quiet or one scheduled fault under the tested conditions. This trial predates cargo damage and [Freight sorties](../scout/freight/README.md). Its Lark and raid checks use Sandbox.
 
 The scripts know the controls, use location shortcuts and act on the instruments promptly. A first visit may take longer. Use the [observer’s notebook](first-watch.html) for the open questions about comprehension, pacing, recovery and willingness to rebook.
 

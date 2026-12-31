@@ -78,6 +78,19 @@ function shelf(entries, equipped, selection) {
   return `<div class="plates" ${group}>${entries.map((entry) => plate(entry, selection)).join('')}</div>`
 }
 
+// Follow the selected plate across row and height changes. The same tab
+// panels stay mounted while a purchase replaces the cards on both shelves.
+function revealSelection(shelf) {
+  const card = shelf.querySelector('.just-fitted, .plate:has(:checked)')
+  card?.scrollIntoView({ block: 'nearest' })
+}
+const layout = new ResizeObserver((entries, observer) => {
+  for (const { target } of entries) {
+    if (!target.isConnected) observer.unobserve(target)
+    else if (!target.hidden) revealSelection(target)
+  }
+})
+
 // Rebuild the shelves only on opening or purchase. Keep the drawings,
 // selection, and keyboard focus intact while comparing different items.
 export function mountMarket(book, run, boughtId, warning = '') {
@@ -119,8 +132,7 @@ export function mountMarket(book, run, boughtId, warning = '') {
     } else receipt.replaceChildren()
 
     // The radio is at the top of the card. Show its price and description too.
-    const card = shopping ? choice?.closest('.plate') : $('.just-fitted')
-    card?.scrollIntoView({ block: 'nearest' })
+    revealSelection($(shopping ? '#market-panel' : '#equipped-panel'))
   }
 
   function showTab(next) {
@@ -128,7 +140,10 @@ export function mountMarket(book, run, boughtId, warning = '') {
       const active = tab === next
       tab.setAttribute('aria-selected', String(active))
       tab.tabIndex = active ? 0 : -1
-      $('#' + tab.getAttribute('aria-controls')).hidden = !active
+      const shelf = $('#' + tab.getAttribute('aria-controls'))
+      shelf.hidden = !active
+      if (active) layout.observe(shelf)
+      else layout.unobserve(shelf)
     }
     preview()
   }

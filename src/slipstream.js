@@ -74,20 +74,36 @@ export function slipstream(ship) {
   field.add(gust)
   const motes = Array.from({ length: 240 }, () => new T.Vector3(random() * 95, random() * 95, random() * 95))
   const cycle = (x, w) => x - w * Math.round(x / w)
+  const eye = new T.Vector3(), track = new T.Vector3(), up = new T.Vector3()
   return (flight, camera, day) => {
     field.visible = flight.active
     if (!field.visible) return
+    // Keep vertices within metres of the camera. In Freight, wrap in
+    // chart space so a turn of the distant carrier cannot sweep the
+    // entire cloud layer across the pilot's view.
+    field.position.copy(camera.position)
+    field.quaternion.identity()
+    eye.copy(camera.position)
+    track.copy(flight.track)
+    const run = flight.campaign
+    if (run) {
+      const { toChart } = flight.carrier
+      field.quaternion.copy(toChart).invert()
+      eye.applyQuaternion(toChart)
+      eye.x -= run.ship.s
+      eye.y += run.ship.altitude
+      eye.z -= run.ship.t
+      track.applyQuaternion(toChart)
+    } else eye.x -= flight.elapsed * carrierSpeed
     // Camera-facing sprites would otherwise bank with the pilot. Project
     // world up into the screen so the near clouds follow the distant horizon.
-    const eye = camera.position
-    const basis = camera.matrixWorld.elements
-    const horizon = -Math.atan2(basis[1], basis[5])
-    const drift = flight.elapsed * carrierSpeed
+    up.set(0, 1, 0).applyQuaternion(field.quaternion).transformDirection(camera.matrixWorldInverse)
+    const horizon = -Math.atan2(up.x, up.y)
     for (const { sprite, origin } of banks) {
-      const x = cycle(origin.x + drift - eye.x, 1700),
+      const x = cycle(origin.x - eye.x, 1700),
         y = cycle(origin.y - eye.y, 870),
         z = cycle(origin.z - eye.z, 1700)
-      sprite.position.set(eye.x + x, eye.y + y, eye.z + z)
+      sprite.position.set(x, y, z)
       const dist = Math.hypot(x, y, z)
       sprite.visible = dist > 60 && dist < 810 && flight.lift > 0.45
       if (!sprite.visible) continue
@@ -97,15 +113,22 @@ export function slipstream(ship) {
         T.MathUtils.smoothstep(dist, 60, 205) *
         (1 - T.MathUtils.smoothstep(dist, 540, 810)) *
         T.MathUtils.smoothstep(flight.lift, 0.45, 0.95)
+      if (run) {
+        const height = y + eye.y
+        const ground = run.terrain.elevation(-eye.x - x, -eye.z - z)
+        sprite.material.opacity *=
+          T.MathUtils.smoothstep(height - ground, 140, 320) *
+          (1 - T.MathUtils.smoothstep(height, 4050, 4450))
+        sprite.visible = sprite.material.opacity > 0
+      }
       sprite.material.color.setScalar(0.016 + 0.96 * day)
     }
     const length = 0.32 + Math.max(0, flight.speed - cruiseSpeed) * 0.05
-    const track = flight.track
     gust.material.opacity = (0.052 + 0.14 * day) * flight.rpm
     motes.forEach((v, i) => {
-      const x = eye.x + cycle(v.x + drift - eye.x, 95),
-        y = eye.y + cycle(v.y - eye.y, 95),
-        z = eye.z + cycle(v.z - eye.z, 95)
+      const x = cycle(v.x - eye.x, 95),
+        y = cycle(v.y - eye.y, 95),
+        z = cycle(v.z - eye.z, 95)
       pos.setXYZ(2 * i, x, y, z)
       pos.setXYZ(2 * i + 1, x - track.x * length, y - track.y * length, z - track.z * length)
     })

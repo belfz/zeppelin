@@ -1,3 +1,5 @@
+import { larkReason } from '../defence/lark.js'
+
 // The same logbook and dismissal controls handle both interruptions.
 export function flightAlert(kind, symbol, title, message, options = '') {
   return `<section class="flight-alert ${kind}-alarm">
@@ -27,6 +29,11 @@ const defences = [
     name: 'Rifle',
     available: (trip) => trip.raid.rifle,
     hint: 'Shoot from either side window in the pilots’ cabin.',
+  },
+  {
+    name: 'Lark',
+    available: (trip) => !larkReason(trip),
+    hint: 'Go to the scout bay. Press E beside the plane to launch.',
   },
 ]
 

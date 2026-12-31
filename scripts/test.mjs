@@ -47,6 +47,8 @@ import './ledger-test.mjs'
 import { verifyRaids } from './raid-test.mjs'
 import { verifyJumps } from './jump-test.mjs'
 import { verifyDirections } from './evening-test.mjs'
+import './lark-sortie-test.mjs'
+import { verifyScoutBerth } from './scout-berth-test.mjs'
 import { verifyScout } from './scout-test.mjs'
 import { verifyAccess } from './boarding-test.mjs'
 import { verifyBathrooms } from './bathroom-test.mjs'
@@ -130,6 +132,7 @@ verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)
 verifyScout(nav, gltf, glb)
+verifyScoutBerth(nav, gltf, glb)
 verifyTail(nav, gltf, glb)
 verifyRaids(nav)
 verifyJumps(nav)

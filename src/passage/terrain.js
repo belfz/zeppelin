@@ -74,8 +74,9 @@ const vertexShader = /* glsl */ `
     vShadow = smoothstep(-.06,.08,lamp.y - slope*length(lamp.xz));
     vPoint = vec3(st.x, h, st.y);
     vec3 local = (vPoint - here) * vec3(-1.,1.,-1.);
-    vec3 eye = (cameraPosition * mat3(modelMatrix)) * vec3(-1.,1.,-1.);
-    vView = eye + here - vPoint;
+    // Work in the local survey frame, even a whole chart from the ship.
+    vec3 eye = -modelViewMatrix[3].xyz * mat3(modelViewMatrix);
+    vView = (eye-local) * vec3(-1.,1.,-1.);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(local,1.);
     // The final few depth units belong to the celestial sphere.
     gl_Position.z = min(gl_Position.z,gl_Position.w*.9999994);
@@ -93,6 +94,7 @@ const fragmentShader = /* glsl */ `
   uniform vec4 bridge, packet;
   uniform vec2 landmarks;
   uniform vec3 outpost;
+  uniform vec3 airship;
   uniform vec4 span;
   vec4 noiseAt(vec2 st, float metres) {
     return texture2D(grain, st / (512. * metres));
@@ -298,16 +300,16 @@ const fragmentShader = /* glsl */ `
       }
     }
     // Aurelia's moving shadow stretches downslope at first light.
-    vec2 shadow = p - here.xz + lamp.xz*(here.y-height)/max(.11,lamp.y);
-    float blur = 6.+.018*max(0.,here.y-height);
+    vec2 shadow = p - airship.xz + lamp.xz*(airship.y-height)/max(.11,lamp.y);
+    float blur = 6.+.018*max(0.,airship.y-height);
     float shade = length(vec2(dot(shadow,forward)*.18, dot(shadow,vec2(-forward.y,forward.x))));
     colour *= 1.-(.5*solar*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
     // The envelope also screens diffuse light even with the sun behind
     // the mountain. Tighten this contact shade under a low keel.
-    if(closeUp>0. && here.y-height<84.) {
-      vec2 delta=p-here.xz;
+    if(closeUp>0. && airship.y-height<84.) {
+      vec2 delta=p-airship.xz;
       float keel=length(vec2(dot(delta,forward)*.19,dot(delta,vec2(-forward.y,forward.x))));
-      float screen=(1.-smoothstep(8.,32.,keel))*(1.-smoothstep(23.,84.,here.y-height));
+      float screen=(1.-smoothstep(8.,32.,keel))*(1.-smoothstep(23.,84.,airship.y-height));
       colour*=1.-closeUp*.39*screen;
     }
     if(atField && abs(yard.x)<430. && abs(yard.y)<196.){
@@ -357,6 +359,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     relief: { value: data },
     forward: { value: new T.Vector2() },
     here: { value: new T.Vector3() },
+    airship: { value: new T.Vector3() },
     lamp: { value: new T.Vector3() },
     raySun: { value: new T.Vector3() },
     bridge: { value: new T.Vector4() },
@@ -373,7 +376,10 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     lunar: { value: 0 },
     sunset: { value: 0 },
   }
-  const fleet = rollingStock(models, uniforms)
+  // These two shaders reconstruct chart coordinates from modelMatrix,
+  // whose origin stays at the carrier even when the scout is away.
+  const shipFrame = { ...uniforms, here: uniforms.airship }
+  const fleet = rollingStock(models, shipFrame)
   uniforms.railCut = fleet.rig.tunnel
   const surface = groundPatches(new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }))
   surface.renderOrder = 20
@@ -382,16 +388,16 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   // Upload the small maps now. Keep the large survey off the GPU
   // until the first frame of an actual flight.
   for (const layer of Object.values(maps)) renderer.initTexture(layer.value)
-  cloudbank(root, uniforms, relief)
+  cloudbank(surface, uniforms, relief)
   const station = new T.Group()
   station.name = 'S04 · field and ground'
-  root.add(station)
+  surface.add(station)
   const field = outpostArt(station, relief, uniforms)
-  const settlements = villages(root, relief, uniforms)
-  const detail = margins(root, uniforms, relief)
-  const skyline = falkenau(root, relief, uniforms)
-  const fields = portArt(root, uniforms, renderer, fleet)
-  const traffic = wayside(root, uniforms, fleet)
+  const settlements = villages(surface, relief, shipFrame)
+  const detail = margins(surface, uniforms, relief)
+  const skyline = falkenau(surface, relief, uniforms)
+  const fields = portArt(surface, uniforms, renderer, fleet)
+  const traffic = wayside(surface, uniforms, fleet)
   root.traverse((node) => node.layers.set(countrysideLayer))
   // A single, continuous grid for the six sides of each reflection probe.
   // It shares the live relief, water and lighting with the full-detail view.
@@ -399,18 +405,20 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   horizon.layers.set(horizonLayer)
   horizon.frustumCulled = false
   horizon.renderOrder = surface.renderOrder
-  root.add(horizon)
+  surface.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update(
-    { ship, clock, realSeconds: seconds, elapsed: voyage, port, sealed, impact, job, wind },
-    sky,
-  ) {
-    field(ship, job?.site, wind, voyage)
-    settlements(ship)
-    detail(ship)
-    skyline(ship, seconds)
-    const locomotive = traffic(ship, voyage)
+  function update(run, sky) {
+    const { ship, sortie, clock, realSeconds: seconds, elapsed: voyage, port, sealed, impact } = run
+    // The highest-resolution terrain rings, cloud banks and local scenery
+    // travel together. The root still anchors cargo, the crane and the ship.
+    const here = sortie?.carrier.observer ?? ship
+    surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
+    field(here, run)
+    settlements(here)
+    detail(here)
+    skyline(here, seconds)
+    const locomotive = traffic(here, voyage)
     const light = naturalLight(sky)
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
@@ -418,11 +426,12 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     const [mx, my, mz] = shipDirection(sky.moon.azimuth, sky.moon.elevation, route.course)
     uniforms.moonbeam.value.set(-mx, my, -mz)
     uniforms.sailing.value = voyage % 65536
-    fields(ship, clock.utcMs, seconds, sealed ? null : port)
+    fields(here, clock.utcMs, seconds, sealed ? null : port, ship)
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
-    uniforms.here.value.set(ship.s, ship.altitude, ship.t)
+    uniforms.here.value.set(here.s, here.altitude, here.t)
+    uniforms.airship.value.set(ship.s, ship.altitude, ship.t)
     uniforms.time.value = (seconds + (impact?.time ?? 0)) % 65536
     uniforms.day.value = light.daylight
     for (const key of ['solar', 'lunar', 'diffuse', 'sunset']) uniforms[key].value = light[key]

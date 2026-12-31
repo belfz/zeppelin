@@ -1,5 +1,6 @@
 import { pirateWatch } from '../defence/patrol.js'
 import { BridgeRaid, shipFire } from '../defence/raid.js'
+import { larkReason, MovingCarrier } from '../defence/lark.js'
 import { appointment, checkLoad, mend } from './breakage.js'
 import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
 import { payDrops } from './drop/tally.js'
@@ -60,6 +61,8 @@ export class FreightRun extends Crossing {
     this.job = null
     this.pirateDue = null
     this.raid = null
+    this.sortie = null
+    this.exitedBy = null
     this.breakage = null
     this.delivery = null
     this.freight = []
@@ -109,30 +112,72 @@ export class FreightRun extends Crossing {
     return this.delivery ? observe(this) : null
   }
   get wind() {
-    const ambient = localWind(this.ship, winds[this.weather])
-    return this.delivery ? breeze(this.ship, this.job.site, this.delivery.localTicks, ambient) : ambient
+    return this.windAt(this.ship)
+  }
+  windAt(position, localTicks = this.delivery?.localTicks) {
+    const ambient = localWind(position, winds[this.weather])
+    return this.delivery ? breeze(position, this.job.site, localTicks, ambient) : ambient
   }
   get approach() {
     return approach(this.ship, this.to, this.wind, this.rate)
   }
 
   effectiveRate() {
-    if (this.compression === 1 || this.airCrane || this.raid) return 1
-    if (this.phase === 'circuit') return Math.min(this.compression, circuitRate(this.ship, this.loop))
+    if (this.compression === 1 || this.airCrane || this.raid || this.sortie) return 1
+    if (this.phase === 'circuit')
+      return Math.min(this.compression, circuitRate(this.ship, this.loop))
     if (this.phase === 'cruise')
       return Math.min(this.compression, voyageRate(this.ship), siteRate(this.ship, this.job?.site))
     return 1
   }
 
   beginRaid(nav, setup) {
+    if (this.raid || this.sortie) return
     this.raid = new BridgeRaid(nav, setup, this.ship.airspeed)
     this.pirateDue = null
     this.rate = this.effectiveRate()
     this.clock.disconnect()
+    // The alarm pauses before the next tick. Do not hide the Lark option
+    // because of a stale terrain forecast from compressed cruise.
+    if (this.warning) this.refreshWarning({}, response(this.trim))
   }
 
   endRaid() {
+    if (!this.raid) return
+    this.clearLark()
     this.raid = null
+    if (!this.impact) this.rate = this.effectiveRate()
+  }
+
+  launchLark(flight) {
+    if (this.paused || larkReason(this) || flight.carrier || flight.raid || !flight.launch())
+      return false
+    this.helm = false
+    this.sortie = flight
+    flight.raid = this.raid
+    flight.altitude = this.ship.altitude
+    flight.carrier = new MovingCarrier(this)
+    if (this.raid) this.raid.rifle = false
+    this.rate = this.effectiveRate()
+    this.clock.disconnect()
+    return true
+  }
+
+  get sortieOutcome() {
+    if (!this.sortie) return null
+    if (this.impact?.kind === 'lark') return 'crash'
+    if (this.raid?.state === 'burning') return 'carrier'
+    if (this.phase !== 'cruise') return 'interrupted'
+    return this.sortie.active ? null : 'aboard'
+  }
+
+  // Return control to the captain without resetting a live encounter.
+  clearLark() {
+    if (!this.sortie) return
+    this.sortie.stow()
+    this.sortie.carrier = this.sortie.raid = null
+    this.sortie = null
+    if (this.raid) this.raid.rifle = true
     if (!this.impact) this.rate = this.effectiveRate()
   }
 
@@ -142,6 +187,7 @@ export class FreightRun extends Crossing {
 
   transition(phase) {
     this.phase = phase
+    this.exitedBy = null
     this.phaseTime = 0
     this.warning = null
   }
@@ -171,11 +217,13 @@ export class FreightRun extends Crossing {
       ['slow', 'cruise', 'plot', 'heading', 'altitude', 'pattern', 'stop'].includes(action)
     )
       disengage(this)
-    if (this.dropTarget && (action === 'pattern' || action === 'slow')) return stationOrder(this, action)
+    if (this.dropTarget && (action === 'pattern' || action === 'slow'))
+      return stationOrder(this, action)
     if (action === 'slow') a.order = ridgeBrake(this) ? ridgeSpeed : slowAhead
     else if (action === 'pattern') {
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
-      if (!hold(a, 'altitude', true, approachHeight(this))) return 'Gyropilot offline. Descend by hand.'
+      if (!hold(a, 'altitude', true, approachHeight(this)))
+        return 'Gyropilot offline. Descend by hand.'
     } else if (action === 'line') {
       if (this.dropTarget) return 'Choose Return early on the chart. Undropped cases earn zero.'
       // A captain flying by sight can take a valid line even if the
@@ -207,7 +255,7 @@ export class FreightRun extends Crossing {
 
   navigate(dt, voyage, input) {
     const a = this.ship
-    if (!this.raid) watch(this)
+    if (!this.raid && !this.sortie) watch(this)
     const pitch = a.pitch
     this.airCrane?.tick?.(dt)
     const load = unloadResponse(this, response(this.trim), voyage)
@@ -232,7 +280,7 @@ export class FreightRun extends Crossing {
   }
 
   step(dt, voyage, input) {
-    if (this.impact) return
+    if (this.impact || this.paused) return
     record(this, input)
     this.phaseTime += dt
     finishAction(this)
@@ -268,18 +316,28 @@ export class FreightRun extends Crossing {
     this.distance += Math.hypot(a.s - s, a.t - t)
     if (this.impact) return
     if (underway) consume(this, voyage)
-    if (this.phase !== 'cruise') disengage(this)
-    if (this.raid && this.phase === 'cruise') {
-      this.raid.step(a.airspeed)
-      if (this.raid.state === 'burning') {
+    if (this.phase === 'cruise') {
+      // One voyage tick for ship, scout and any raiders. The return
+      // flight and hoist still have to finish at 1× after the last kill.
+      this.sortie?.update(dt, input?.lark)
+      this.raid?.step(a.airspeed, this.sortie, input?.lark?.fire)
+      if (this.sortie?.phase === 'crash') {
+        this.impact = this.sortie.carrier.loss()
+        this.transition('wreck')
+        this.pause(true)
+      } else if (this.raid?.state === 'burning') {
         this.impact = shipFire(this.raid, this)
         this.helm = false
         this.transition('impact')
-        disengage(this)
+      } else if (this.sortie?.active && chartEdge(this.sortie.carrier.observer) <= 0) {
+        this.transition('outside')
+        this.exitedBy = 'lark'
+        this.pause(true)
       }
     }
+    if (this.phase !== 'cruise') disengage(this)
     this.rate = this.effectiveRate()
-    if (this.breakage && !this.raid) {
+    if (this.breakage && !this.raid && !this.sortie) {
       checkLoad(this)
       mend(this, input?.repair)
     }

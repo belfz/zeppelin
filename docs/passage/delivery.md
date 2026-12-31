@@ -138,6 +138,8 @@ The receipt keeps the balance on arrival. The market and freight office show you
 
 A routine optics delivery leaves about 342 ℳ. For a heavy return load, [Trim assist](trim.md#trim-assist) costs 280 ℳ and suggests balanced positions. The [S04 Drop Sight](../parachute/sight/README.md) costs 240 ℳ and shows you where the hatch is above the field. [Boreas Mk I](../parachute/README.md#flying-with-boreas) costs 300 ℳ and helps hold your position once parked. You can buy either instrument first or fly by hand.
 
+The [Lark scout](../scout/freight/README.md) costs **4,200 ℳ** including the launch gear. You can fly it during cruise or use it to fight pirates. The closed scout hatch always needs clear space. Buying the plane leaves the same freight bays available.
+
 ## Check the run
 
 - `npm test` exercises all three mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.

@@ -28,7 +28,8 @@ function description(r) {
   const kit =
     (r.upgrades.trim ? ' · Trim assist' : '') +
     (fitted(r) ? ' · Boreas ' + fitted(r).name : '') +
-    (r.upgrades.sight ? ' · S04 Drop Sight' : '')
+    (r.upgrades.sight ? ' · S04 Drop Sight' : '') +
+    (r.upgrades.lark ? ' · Lark scout' : '')
   const date = new Date(r.clock.utcMs).toISOString().slice(0, 10)
   return `<strong>${loc}</strong>
     <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${kit}</p>

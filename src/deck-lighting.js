@@ -274,6 +274,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     geometryChanged,
     movingLoad: work.moving,
     liftPendants: fixtures.liftPendants,
+    setScoutLight: fixtures.setScoutLight,
     craneLamp: work.uniforms.craneLamp.value,
     prepare,
     stats,

@@ -23,6 +23,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     </div>
     <div id="guns">
       <i id="sight"></i><i id="foe"></i>
+      <span class="pirate-health" role="meter" aria-label="Pirate health" hidden><i></i></span>
       <div><button id="pursuit">${touch ? 'Track' : 'X · Track'}</button>
       <button id="fire">${touch ? 'Fire' : 'Space · Fire'}</button></div>
     </div>
@@ -36,6 +37,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
   const guns = $('#guns'),
     sight = $('#sight'),
     foe = $('#foe'),
+    health = $('#guns .pirate-health'),
     result = $('#raid .flight-menu')
   const point = new Vector3(),
     axis = new Vector3()
@@ -78,18 +80,32 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
         bar.dataset.count = r.remaining
         bar.dataset.warning = r.warning
         bar.querySelector('span').textContent = hp + '%'
-        bar.querySelector('b').textContent = r.remaining + (r.remaining === 1 ? ' pirate' : ' pirates')
+        bar.querySelector('b').textContent =
+          r.remaining + (r.remaining === 1 ? ' pirate' : ' pirates')
         bar.querySelector('small').textContent = ['Raid', 'Damage', 'Critical'][r.warning]
       }
     }
   }
-  // The campaign owns its clock, weapon and recovery. Share the sandbox
-  // meshes, particles, crew, blackout and health meter without mounting a
-  // second HUD or switching the Lark into flight.
+  function messages(r) {
+    for (const e of r.events) {
+      if (e.type === 'friendly') announce('Cease fire · You hit Aurelia', 1.4)
+      if (e.type === 'kill') announce('Pirate down · ' + r.remaining + ' left', 1.45)
+      if (e.type === 'warning')
+        announce(r.warning === 2 ? 'Critical · Defend Aurelia' : 'Aurelia taking heavy fire', 4)
+    }
+  }
+
+  // Freight owns simulation time and recovery. Present its existing
+  // enemies through the rifle or the same gunsight used by the sandbox.
   function present(r, lens, dt) {
     view ??= raidView(world.scene)
     root.hidden = false
-    guns.hidden = result.hidden = call.hidden = true
+    result.hidden = true
+    if (f.campaign && r.state === 'attack') messages(r)
+    guns.hidden = !f.campaign || r.state !== 'attack' || f.phase !== 'flying' || f.paused
+    if (!guns.hidden) aim(r)
+    call.hidden = guns.hidden || r.elapsed >= until
+    if (f.campaign && (f.paused || r.state !== 'attack')) release()
     integrity(r)
     circuits.blackout(r.state === 'attack')
     emergency.update(r.state === 'attack' ? r.elapsed : null)
@@ -99,6 +115,8 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     r.events.length = 0
   }
   function clearEffects() {
+    until = 0
+    release()
     root.hidden = result.hidden = true
     sound.stop()
     world.deckLighting.burnAge.value = -1
@@ -111,7 +129,8 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     menu.close()
     if (f.paused) scout.action('resume')
     if (!walk.active && !f.active) setMode('interior', 'Starboard window')
-    else if (walk.active && !walk.looking && !touch && import.meta.env.MODE !== 'baseline') walk.lookAround()
+    else if (walk.active && !walk.looking && !touch && import.meta.env.MODE !== 'baseline')
+      walk.lookAround()
     release()
     const r = new Raid(world.nav, seed)
     f.raid = r
@@ -160,7 +179,8 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     menu.close()
   }
   function place(el, x, y, rotation = 0) {
-    el.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) rotate(' + rotation + 'rad)'
+    el.style.transform =
+      'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) rotate(' + rotation + 'rad)'
   }
   function aim(r) {
     const w = innerWidth / 2,
@@ -180,6 +200,13 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
       y = (behind ? 1 : -1) * point.y * h
     const edge = behind || Math.abs(x) > w - 28 || Math.abs(y) > h - 74
     foe.className = edge ? 'edge' : lock ? 'ready' : ''
+    health.hidden = !f.campaign || edge
+    if (!health.hidden) {
+      place(health, w + x, h + y)
+      const remaining = target.hp / target.maxHp
+      health.setAttribute('aria-valuenow', Math.round(100 * remaining))
+      health.style.setProperty('--remaining', remaining)
+    }
     const angle = Math.atan2(y, x)
     if (edge) place(foe, w + 0.72 * w * Math.cos(angle), h + 0.62 * h * Math.sin(angle), angle)
     else place(foe, w + x, h + y, Math.PI / 4)
@@ -197,8 +224,13 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     camera.updateMatrixWorld()
   }
   function update(dt) {
+    if (f.campaign) return
     if (menu.open) {
-      const label = f.raid ? 'Exit raid' : world.nav.access.moored ? 'Requires flight' : 'Pirate attack'
+      const label = f.raid
+        ? 'Exit raid'
+        : world.nav.access.moored
+          ? 'Requires flight'
+          : 'Pirate attack'
       if (entry.textContent !== label) entry.textContent = label
       const disabled = !f.raid && !controller.available
       if (entry.disabled !== disabled) entry.disabled = disabled
@@ -225,12 +257,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
         if (r.state === 'burning') world.configure('exterior')
       }
     }
-    for (const e of r.events) {
-      if (e.type === 'friendly' && attack) announce('Cease fire · You hit Aurelia', 1.4)
-      if (e.type === 'kill' && attack) announce('Pirate down · ' + r.remaining + ' left', 1.45)
-      if (e.type === 'warning')
-        announce(r.warning === 2 ? 'Critical · Defend Aurelia' : 'Aurelia taking heavy fire', 4)
-    }
+    if (attack) messages(r)
     if (controller.lost) {
       if (r.state === 'burning') {
         world.deckLighting.burnAge.value = r.ending
@@ -238,7 +265,8 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
       }
       result.hidden = r.ending < (r.state === 'burning' ? 6 : 0.65)
       if (!result.hidden && !result.querySelector('h2').textContent) {
-        result.querySelector('h2').textContent = r.state === 'burning' ? 'Aurelia lost' : 'Lark down'
+        result.querySelector('h2').textContent =
+          r.state === 'burning' ? 'Aurelia lost' : 'Lark down'
         result.querySelector('p').textContent =
           (r.state === 'crash' ? f.notice + ' · ' : '') + r.remaining + ' attackers left'
       }
@@ -258,6 +286,9 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     present,
     clearEffects,
     update,
+    get firing() {
+      return firing
+    },
     get tracking() {
       return tracking
     },
@@ -266,7 +297,12 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     },
     get available() {
       return (
-        !ambience.passage && !f.raid && !world.nav.access.moored && !f.course && !f.guide && (!f.active || f.phase === 'flying')
+        !ambience.passage &&
+        !f.raid &&
+        !world.nav.access.moored &&
+        !f.course &&
+        !f.guide &&
+        (!f.active || f.phase === 'flying')
       )
     },
   }

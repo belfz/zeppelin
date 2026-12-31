@@ -74,7 +74,7 @@ With the chart open, use **C** at the wheel to set the indicated heading, **H** 
 | Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the main menu. |
 | R / M | Centre view or mute. Click the glass to look around and use Tab for the cursor without pausing. |
 
-On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. The Lark, pirate raid, clock presets and docked inspection are in Sandbox Mode.
+On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. Use a keyboard for [the Lark in Freight](../scout/freight/README.md) and [pirate attacks](../raid/rifle.md). Sandbox Mode also includes the scout, practice raids, clock presets and docked inspection.
 
 ### Choose the pace
 

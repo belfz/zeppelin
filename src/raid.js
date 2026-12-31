@@ -242,22 +242,6 @@ export class Engagement {
       }
     }
   }
-}
-
-export class Raid extends Engagement {
-  constructor(nav, seed) {
-    let state = seed >>> 0
-    const random = () => {
-      state = (Math.imul(1664525, state) + 1013904223) >>> 0
-      return state / 4294967296
-    }
-    const count = 3 + Math.floor(random() * 3)
-    const side = random() < 0.5 ? 1 : -1
-    const planes = Array.from({ length: count }, (_, i) => raider(i, side * (i % 2 ? -1 : 1), random))
-    super(nav, seed, side, planes)
-    this.guns = nav.scout.muzzles.map((p) => new V(...p))
-    for (const p of this.planes) fly(p, 0, {})
-  }
   target(f, aim, assist = true) {
     let best,
       score = Infinity
@@ -266,7 +250,8 @@ export class Raid extends Engagement {
       offset.subVectors(p.position, f.position)
       const distance = offset.length()
       const cosine = offset.normalize().dot(aim)
-      if (assist && (distance > gunRange || cosine < Math.cos(0.035 + 3 / Math.max(distance, 10)))) continue
+      if (assist && (distance > gunRange || cosine < Math.cos(0.035 + 3 / Math.max(distance, 10))))
+        continue
       const cost = distance * 0.00035 + 1 - cosine
       if (cost < score && clearRange(this.nav, f.position, offset, distance) === distance) {
         best = p
@@ -289,17 +274,63 @@ export class Raid extends Engagement {
     const error = wrap(course - f.yaw)
     const distance = Math.hypot(d.x, d.z)
     let pitch = Math.atan2(d.y, distance)
-    // Keep on the current side of the hull when turning across its axis.
-    for (let i = 0; i < 7; i++) {
-      const along = i * 0.28
-      const x = f.position.x + (f.track.x * f.speed + carrierSpeed) * along
-      const z = f.position.z + f.track.z * f.speed * along
-      if (Math.abs(x) < 136 && Math.abs(z) < 40 && Math.abs(f.position.y) < 46) {
-        const sign = f.position.y > 0 ? 1 : -1
-        pitch = sign * Math.max(sign * pitch, (36 - Math.abs(f.position.y)) * 0.06)
-        break
+    if (f.carrier) {
+      // The attacker can cross the bow more quickly than the scout can
+      // reverse its elevator. Finish a turn on the side where it began.
+      if (this.crossing(f, error)) {
+        if (!f.passSide) {
+          // A steep climb or dive can carry the plane through the
+          // midline before the elevator has time to level the nose.
+          const arc = (Math.sign(f.pitch) * (1 - Math.cos(f.pitch))) / 0.81
+          f.passSide = f.position.y + f.speed * (arc + f.track.y / 7) > 0 ? 1 : -1
+        }
+        const side = f.passSide
+        pitch = side * Math.max(side * pitch, (40 - side * f.position.y) * 0.06)
+      } else f.passSide = 0
+    } else {
+      for (let i = 0; i < 7; i++) {
+        const along = i * 0.28
+        const x = f.position.x + (f.track.x * f.speed + carrierSpeed) * along
+        const z = f.position.z + f.track.z * f.speed * along
+        if (Math.abs(x) < 136 && Math.abs(z) < 40 && Math.abs(f.position.y) < 46) {
+          const sign = f.position.y > 0 ? 1 : -1
+          pitch = sign * Math.max(sign * pitch, (36 - Math.abs(f.position.y)) * 0.06)
+          break
+        }
       }
     }
+    this.steer(f, dt, error, pitch)
+  }
+  crossing(f, error) {
+    // Look ahead through the commanded turn as well as along the
+    // current velocity. The second path covers roll-in and overshoot.
+    const { position, speed, track, carrier } = f
+    const dt = 0.25
+    const beam = f.passSide ? 76 : 64
+    const length = f.passSide ? 176 : 160
+    const near = (x, z) => Math.abs(x) < length && Math.abs(z) < beam
+    let x = position.x,
+      z = position.z,
+      yaw = f.yaw
+    for (let i = 0; i < 9; i++) {
+      const time = i * dt
+      if (
+        near(x, z) ||
+        near(
+          position.x + (track.x * speed + carrier.drift.x) * time,
+          position.z + (track.z * speed + carrier.drift.z) * time,
+        )
+      )
+        return true
+      const delta = MathUtils.clamp(error, -1.04 * dt, 1.04 * dt)
+      x += (carrier.drift.x - speed * Math.cos(yaw + delta / 2)) * dt
+      z += (carrier.drift.z - speed * Math.sin(yaw + delta / 2)) * dt
+      yaw += delta
+      error -= delta
+    }
+    return false
+  }
+  steer(f, dt, error, pitch) {
     const turn = MathUtils.clamp(error * 3, -1, 1)
     const bank = wrap(turn * 0.96 - f.bank)
     f.bankRate = MathUtils.damp(f.bankRate, MathUtils.clamp(bank * 4, -1.55, 1.55), 10, dt)
@@ -315,7 +346,8 @@ export class Raid extends Engagement {
   }
   // Preview and fire use the same muzzle and ray. A target hidden by the
   // hull, even just from the firing wing, cannot intercept the round.
-  sight(f) {
+  gunSight(f) {
+    this.guns ??= this.nav.scout.muzzles.map((p) => new V(...p))
     const { gun, end, ray } = this.shot
     const aim = forward(f, direction)
     gun.copy(this.guns[this.round % 2])
@@ -337,7 +369,7 @@ export class Raid extends Engagement {
     return this.shot
   }
   fire(f) {
-    const { gun, end, hull, target: p } = this.sight(f)
+    const { gun, end, hull, target: p } = this.gunSight(f)
     this.round++
     this.event('gun', gun.clone())
     this.trace(gun, end, true, hull)
@@ -347,6 +379,32 @@ export class Raid extends Engagement {
     }
     if (!p) return
     this.strike(p)
+  }
+  burst(f, fire) {
+    if (!fire || f?.phase !== 'flying' || this.elapsed < this.next || this.state !== 'attack')
+      return
+    this.next = this.elapsed + 0.081
+    this.fire(f)
+  }
+}
+
+export class Raid extends Engagement {
+  constructor(nav, seed) {
+    let state = seed >>> 0
+    const random = () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0
+      return state / 4294967296
+    }
+    const count = 3 + Math.floor(random() * 3)
+    const side = random() < 0.5 ? 1 : -1
+    const planes = Array.from({ length: count }, (_, i) =>
+      raider(i, side * (i % 2 ? -1 : 1), random),
+    )
+    super(nav, seed, side, planes)
+    for (const p of this.planes) fly(p, 0, {})
+  }
+  sight(f) {
+    return this.gunSight(f)
   }
   step(f, fire) {
     this.advanceEffects()
@@ -359,11 +417,8 @@ export class Raid extends Engagement {
       this.state = 'crash'
       return
     }
-    if (fire && f.phase === 'flying' && this.elapsed >= this.next) {
-      this.next = this.elapsed + 0.081
-      this.fire(f)
-      if (this.state !== 'attack') return
-    }
+    this.burst(f, fire)
+    if (this.state !== 'attack') return
     for (const p of this.planes) {
       if (!p.hp) continue
       const attack = fly(p, this.elapsed, f)

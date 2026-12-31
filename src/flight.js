@@ -2,7 +2,7 @@ import { Sortie, boardPrompt } from './sortie.js'
 import { scoutRig } from './scout-rig.js'
 import { instruments } from './flight-hud.js'
 
-export function flightDeck(world, walk, camera, ambience, voyage, touch, restore) {
+export function flightDeck(world, walk, camera, ambience, voyage, touch, restore, campaignAction) {
   const flight = new Sortie(world.nav)
   const rig = scoutRig(world)
   const joystick = document.querySelector('#joystick')
@@ -24,6 +24,24 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   canvas.addEventListener('lostpointercapture', () => (drag = null))
   function action(k) {
     if (k === 'mute') return ambience.toggle()
+    if (flight.campaign) {
+      if (k === 'chart') {
+        if (hud.map.open) return action('resume')
+        action('pause')
+        hud.map.showModal()
+        campaignAction('chart', hud.map.querySelector('.sheet'))
+        return
+      }
+      if (k === 'close-chart') return action('resume')
+      if (k === 'resume') {
+        hud.confirmExit(false)
+        hud.map.close()
+      }
+      if (k === 'leave') return hud.confirmExit(true)
+      if (k === 'discard') return campaignAction('exit')
+      // Training resets and instant landing are only for Sandbox.
+      if (['course', 'retry', 'end', 'raid'].includes(k)) return
+    }
     if (k === 'raid') return flight.encounter.start()
     if (k === 'course' && flight.raid) return
     if (k === 'end') {
@@ -33,6 +51,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     if (k === 'pause' || k === 'resume') {
       if (flight.phase === 'crash') return
       flight.paused = k === 'pause'
+      if (flight.campaign) campaignAction(k)
       drag = null
       walk.keys.clear()
     }
@@ -40,7 +59,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     if (!flight.paused) flight.command(k)
     if (!flight.active) finish()
   }
-  function finish() {
+  function finish(returnToBay = true) {
     rig.view(flight, camera, 0, 0)
     hud.draw(flight)
     ambience.fly(null)
@@ -48,15 +67,19 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     walk.keys.clear()
     walk.stick.set(0, 0)
     drag = lastCue = null
-    restore()
+    if (returnToBay) restore()
   }
-  function board() {
+  function board(run) {
     if (!boardPrompt(walk)) return false
-    if (!flight.launch()) return true
+    if (run) {
+      if (!run.launchLark(flight)) return false
+    } else {
+      if (!flight.launch()) return true
+      flight.altitude = Math.max(100, voyage.observer.altitude)
+    }
     walk.active = false
     walk.releaseMouse()
-    walk.keys.clear()
-    flight.altitude = Math.max(100, voyage.observer.altitude)
+    walk.clearInput()
     world.configure('flight')
     document.body.classList.add('flying')
     return true
@@ -64,20 +87,26 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   function keydown(e) {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.repeat) return
-    if (e.code === 'Escape') action(flight.paused ? 'resume' : 'pause')
+    if (e.code === 'Escape' || (flight.campaign && e.code === 'KeyP')) {
+      e.preventDefault()
+      return action(flight.paused ? 'resume' : 'pause')
+    }
+    if (flight.campaign && e.code === 'KeyT') return action('chart')
     if (e.code === 'KeyM') action('mute')
+    if (flight.phase === 'crash' && e.code === 'KeyR') return action('retry')
     if (flight.paused) return
-    if (e.code === 'KeyR') action(flight.phase === 'crash' ? 'retry' : 'return')
+    if (e.code === 'KeyR') action('return')
     if (e.code === 'KeyC') action('course')
     walk.keys.add(e.code)
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && flight.active && !flight.paused && !flight.encounter.lost) action('pause')
   })
-  function update(dt, sky) {
+  function input() {
     const held = (k) => Number(walk.keys.has(k))
     const axis = (v) => (Math.abs(v) < 0.055 ? 0 : Math.min(1, Math.max(-1, v)))
-    flight.update(dt, {
+    return {
+      fire: held('Space') || flight.encounter.firing,
       pursue: held('KeyX') || flight.encounter.tracking,
       rudder: axis(
         held('KeyE') - held('KeyQ') + Number(hud.held.has('right')) - Number(hud.held.has('left')),
@@ -93,7 +122,10 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
       climb: axis(held('ArrowDown') - held('ArrowUp') - walk.stick.y + (drag?.climb || 0)),
       brake: held('KeyS') || hud.held.has('brake'),
       boost: held('KeyW') || hud.held.has('boost'),
-    })
+    }
+  }
+  function update(dt, sky) {
+    if (!flight.campaign) flight.update(dt, input())
     if (!flight.active) return finish()
     const point = rig.view(flight, camera, flight.paused ? 0 : dt, sky.sun.geometric)
     hud.draw(flight, point, sky.heading, ambience.muted)
@@ -107,5 +139,5 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     ambience.fly(flight, cue !== lastCue)
     lastCue = cue
   }
-  return { flight, board, update, keydown, action }
+  return { flight, board, finish, input, update, keydown, action, setFitted: rig.setFitted }
 }

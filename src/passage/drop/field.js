@@ -78,10 +78,11 @@ export function outpostArt(root, relief, uniforms) {
   // At most one field draws. Reuse its static batches on repeat journeys.
   const fields = new Map()
   let active
-  return (ship, site, wind, seconds) => {
+  return (here, run) => {
+    const site = run.job?.site
     if (active) active.town.visible = false
     const target = uniforms.outpost.value
-    if (!site || Math.hypot(ship.s - site.s, ship.t - site.t) > 12000) {
+    if (!site || Math.hypot(here.s - site.s, here.t - site.t) > 12000) {
       target.set(0, 0, 0)
       return
     }
@@ -94,8 +95,10 @@ export function outpostArt(root, relief, uniforms) {
     active = fields.get(site.name)
     const { town, sock } = active
     town.visible = true
-    town.position.set(ship.s - site.s, -ship.altitude, ship.t - site.t)
+    town.position.set(here.s - site.s, -here.altitude, here.t - site.t)
+    // The sock stays in the field's gusts as either aircraft flies away.
+    const wind = run.windAt(site)
     sock.rotation.y = Math.atan2(wind.t, -wind.s)
-    sock.rotation.z = -0.45 / (1 + Math.hypot(wind.s, wind.t)) + 0.05 * Math.sin(seconds * 4)
+    sock.rotation.z = -0.45 / (1 + Math.hypot(wind.s, wind.t)) + 0.05 * Math.sin(run.elapsed * 4)
   }
 }

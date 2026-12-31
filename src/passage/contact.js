@@ -71,7 +71,9 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
     const site = run.job?.site
     let localTicks = run.delivery?.localTicks
     const horizon = 16
-    const lead = horizon * run.compression
+    // A real-time encounter or sortie also fixes the forecast at 1×.
+    const cap = run.raid || run.sortie || run.airCrane ? 1 : run.compression
+    const lead = horizon * cap
     if (relief.ceiling) {
       // Clear high-level cruise is very common. Include the maximum
       // reachable turn and throttle error in the broad test for a bend.
@@ -113,7 +115,7 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
       final && final.range < 800 && Math.abs(final.offset) < 65 && Math.abs(final.heading) < 25
     const until = aligned ? 1.12 : horizon
     let seconds = 0,
-      rate = run.rate
+      rate = Math.min(cap, run.rate)
     while (seconds <= until) {
       const axis = vector(b.heading)
       const pitch = Math.sin(b.pitch * deg),
@@ -147,8 +149,7 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
       if (site && rangeTo(b, site) <= stationLimits.local) localTicks += dt * 60
       fly(b, input, predicted, dt, dt * rate, limits, load)
       seconds += dt
-      if (freight && run.compression > 1)
-        rate = Math.min(run.compression, voyageRate(b), siteRate(b, site))
+      if (freight && cap > 1) rate = Math.min(cap, voyageRate(b), siteRate(b, site))
     }
     return null
   }

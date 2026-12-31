@@ -100,6 +100,7 @@ export class BridgeRaid extends Engagement {
   // A generous projected silhouette, with no tracking or bending rounds
   // around a jamb. Check both the actual sight line and the target centre.
   sight(side, origin, ray, aimed = false) {
+    if (!this.rifle) return side?.raid === this ? this.gunSight(side) : undefined
     if (this.state !== 'attack') return
     const range = rifleRange(aimed)
     const d = aperture(side, origin, ray)
@@ -126,7 +127,7 @@ export class BridgeRaid extends Engagement {
   }
 
   shoot(side, origin, ray, aimed = false) {
-    if (this.elapsed < this.next) return false
+    if (!this.rifle || this.elapsed < this.next) return false
     const shot = this.sight(side, origin, ray, aimed)
     if (!shot) return false
     this.round++
@@ -139,10 +140,11 @@ export class BridgeRaid extends Engagement {
     return true
   }
 
-  step(speed) {
+  step(speed, flight, fire) {
     this.airspeed = speed
     this.advanceEffects()
     if (this.state !== 'attack') this.ending += tick
+    if (!this.rifle && flight?.raid === this) this.burst(flight, fire)
     const age = this.elapsed - this.firedAt
     if (age >= 0.18 && age < 0.18 + tick) this.event('unlock')
     if (age >= 0.64 && age < 0.64 + tick) this.event('close')
