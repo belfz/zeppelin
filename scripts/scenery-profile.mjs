@@ -4,7 +4,8 @@ import { sample, stops } from './scenery-paths.mjs'
 // A deliberately conservative working set. Count shared buffers and images
 // once, including scenery uniforms. Exclude render targets and driver copies.
 function memory() {
-  const sources = new Set(), arrays = new Set()
+  const sources = new Set(),
+    arrays = new Set()
   const visit = (tex) => {
     if (tex?.isTexture && tex.image?.width && !tex.isRenderTargetTexture) sources.add(tex.image)
   }
@@ -25,20 +26,26 @@ function memory() {
   const mib = (bytes) => +(bytes / 1048576).toFixed(2)
   const info = lounge.renderer.info
   return {
-    ...info.memory, programs: info.programs.length,
+    ...info.memory,
+    programs: info.programs.length,
     meshMiB: mib([...arrays].reduce((n, a) => n + a.byteLength, 0)),
-    rgbaMipMiB: mib([...sources].reduce((n, t) => n + t.width * t.height, 0) * 4 * 4 / 3),
+    rgbaMipMiB: mib(([...sources].reduce((n, t) => n + t.width * t.height, 0) * 4 * 4) / 3),
   }
 }
 
 async function fly({ poses, id }) {
-  const w = lounge, { renderer } = w
+  const w = lounge,
+    { renderer } = w
   const gl = renderer.getContext()
   const dist = (a) => {
     a.sort((a, b) => a - b)
     return [0.5, 0.95, 0.99, 1].map((p) => +a[Math.ceil(a.length * p) - 1].toFixed(2))
   }
-  const intervals = [], costs = [], calls = [], triangles = [], buffer = {}
+  const intervals = [],
+    costs = [],
+    calls = [],
+    triangles = [],
+    buffer = {}
   const frame = () => new Promise(requestAnimationFrame)
   const before = w.passage.beforeFrame
   let start
@@ -69,8 +76,14 @@ async function fly({ poses, id }) {
   intervals.push((await frame()) - last)
   const ms = dist(intervals)
   return {
-    id, frames: intervals.length, ms, over50: intervals.filter((t) => t > 50.01).length,
-    buffer, calls: dist(calls), triangles: dist(triangles), submit: dist(costs),
+    id,
+    frames: intervals.length,
+    ms,
+    over50: intervals.filter((t) => t > 50.01).length,
+    buffer,
+    calls: dist(calls),
+    triangles: dist(triangles),
+    submit: dist(costs),
     addedPrograms: renderer.info.programs.length - programs,
   }
 }
@@ -82,7 +95,8 @@ export async function measure({ setup, scenes, out, port, commit, version, viewp
     const { page, metadata } = await setup(mode, density)
     const info = { commit, version, viewport, density, mode, ...metadata, laps: [] }
     const label = [mode, density, process.env.RUN].filter(Boolean).join('-')
-    const save = () => writeFileSync(out + '/time/' + label + '.json', JSON.stringify(info, null, 2))
+    const save = () =>
+      writeFileSync(out + '/time/' + label + '.json', JSON.stringify(info, null, 2))
     console.log(label, metadata)
     // Keep path generation and serialisation outside the timed interval.
     for (let lap = 0; lap < Number(process.env.LAPS || 2); lap++) {
