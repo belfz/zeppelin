@@ -5,6 +5,7 @@ A fixed voyage for [#221](https://github.com/belfz/zeppelin/issues/221). The sta
 1. [The stairs and apron](boarding/README.md)
 2. [The airports and their windows](terminals/README.md)
 3. [The valley and Silver Pass](landscape/README.md)
+4. [Lakes, rivers and wet banks](shores/README.md)
 
 ## What is measured
 
@@ -76,4 +77,12 @@ PRINT_PROOF=1 node scripts/scenery-flight.mjs "$tag"
 node scripts/scenery-review.mjs "$tag" film meadows trees crown silver evening verge
 node scripts/scenery-cut.mjs terminals landscape landscape stills meadows-mid trees-mid crown-mid thicket-mid silver-end evening-mid verge falkenau-inbound-mid falkenau-outbound-mid
 node scripts/scenery-cut.mjs terminals landscape landscape film meadows trees crown silver evening verge
+
+# Two lake approaches, shadows on both banks and the current at a pier
+node scripts/shore-review.mjs
+node scripts/regional-profile.mjs docs/passage/shores/seeburg.json docs/passage/shores/valdora.json
+RUN=inlets node scripts/scenery-review.mjs "$tag" time pool rising moon-path crag-bay shoal jetty shingle speedwell valley-bay
+node scripts/scenery-review.mjs "$tag" film inshore shingle bank rising moon-path jetty paddle-wake
+node scripts/scenery-cut.mjs landscape shores shores stills bank-mid shingle-mid inshore valley-bay-mid crag-bay-mid shoal-mid rising-mid moon-path-mid pool jetty-end paddle-wake-mid
+node scripts/scenery-cut.mjs landscape shores shores film inshore shingle bank rising moon-path jetty paddle-wake
 ```

@@ -1,0 +1,3800 @@
+{
+  "sha": "cbd0b26e1c150603023147d2ef841941bee42d38",
+  "browser": "159.0.8154.113",
+  "tag": "shores",
+  "entry": {
+    "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+    "version": "159.0.8154.113",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "density": 2,
+    "mode": "native",
+    "runs": [
+      {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+        "firstView": 2088.300000190735,
+        "portsShown": 267.8,
+        "entry": 597.2,
+        "freight": 528.1,
+        "apron": 19.9,
+        "key": 5.3
+      },
+      {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+        "firstView": 1977.0999999046326,
+        "portsShown": 255.3,
+        "entry": 591.4,
+        "freight": 265.7,
+        "apron": 20.6,
+        "key": 4.6
+      },
+      {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+        "firstView": 1950.5,
+        "portsShown": 263.6,
+        "entry": 602.4,
+        "freight": 269.4,
+        "apron": 21,
+        "key": 2.9
+      },
+      {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+        "firstView": 1948.0999999046326,
+        "portsShown": 265.2,
+        "entry": 588.2,
+        "freight": 272.6,
+        "apron": 21.2,
+        "key": 3.5
+      }
+    ]
+  },
+  "runs": [
+    {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "auto",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2076.0999999046326,
+      "portsShown": 270.6,
+      "entry": 602.6,
+      "freight": 518.8,
+      "apron": 20.5,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 330
+              },
+              "calls": [59,104,108,305],
+              "triangles": [742886,794793,804357,2176145],
+              "submit": [2.1,3.6,3.9,5.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "return",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [569,905,915,933],
+              "triangles": [1406226,1533605,1552635,1766997],
+              "submit": [3.9,4.4,4.6,4.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rail",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [66,70,84,685],
+              "triangles": [810050,833964,1037386,4918745],
+              "submit": [2.6,3.9,4.1,4.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [2.5,2.8,3.1,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "customs",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [18,22,23,613],
+              "triangles": [471528,540366,547902,4389480],
+              "submit": [2.5,2.8,2.9,4.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "station",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [32,33,33,605],
+              "triangles": [608208,608928,608928,4130824],
+              "submit": [3,3.3,3.6,4.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [2.4,3.4,4.1,9.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "trees",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [23,23,23,603],
+              "triangles": [451124,451124,451124,4154456],
+              "submit": [1.4,4.1,6,6.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "silver",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [16,16,16,585],
+              "triangles": [384532,384532,384532,3893234],
+              "submit": [1.3,5.4,6.8,7.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [23,23,23,592],
+              "triangles": [478303,479155,479155,4272870],
+              "submit": [1.3,4.9,6.4,9.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1.4,4.7,6.1,7.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 300
+              },
+              "calls": [17,20,20,302],
+              "triangles": [347901,408055,408055,2199829],
+              "submit": [1.2,4.3,5.7,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [1.3,4.8,6.1,7.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [1.2,4.1,5.1,5.3],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 330
+              },
+              "calls": [59,104,108,1936],
+              "triangles": [742886,794793,804357,7867353],
+              "submit": [1.8,5.6,6.6,13.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "return",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [569,905,915,933],
+              "triangles": [1406226,1533605,1552635,1766997],
+              "submit": [4,4.6,5.4,6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rail",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [66,70,84,685],
+              "triangles": [810050,833964,1037386,4918745],
+              "submit": [1.7,2.2,5.5,5.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [1.3,4.8,6.7,8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "customs",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [18,22,23,613],
+              "triangles": [471528,540366,547902,4389480],
+              "submit": [1.3,4.2,5.1,6.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "station",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [32,33,33,605],
+              "triangles": [608208,608928,608928,4130824],
+              "submit": [1.5,4.6,5.9,6.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [1.2,3.8,6.4,7.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "trees",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [23,23,23,603],
+              "triangles": [451124,451124,451124,4154456],
+              "submit": [1.3,3.7,6.2,6.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "silver",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [16,16,16,585],
+              "triangles": [384532,384532,384532,3893234],
+              "submit": [1.3,3.7,5.5,5.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [23,23,23,592],
+              "triangles": [478303,479155,479155,4272870],
+              "submit": [1.6,4.6,5.8,6.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1.3,2.8,3.9,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 300
+              },
+              "calls": [17,20,20,302],
+              "triangles": [347901,408055,408055,2199829],
+              "submit": [1.2,4.4,6,7.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [1.2,3.7,5.5,7.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [1.3,4.1,5.9,7.3],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        }
+      ]
+    },
+    {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 1961.7000000476837,
+      "portsShown": 288.4,
+      "entry": 708.1,
+      "freight": 267.8,
+      "apron": 20.6,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 330
+              },
+              "calls": [59,104,108,305],
+              "triangles": [742886,794793,804357,2176145],
+              "submit": [2.4,3.7,3.9,4.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "return",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [569,905,915,933],
+              "triangles": [1406226,1533605,1552635,1766997],
+              "submit": [3.9,4.4,4.5,4.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rail",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [66,70,84,685],
+              "triangles": [810050,833964,1037386,4918745],
+              "submit": [2.1,3.7,3.8,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [2.5,2.9,4,5.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "customs",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [18,22,23,613],
+              "triangles": [471528,540366,547902,4389480],
+              "submit": [2.5,2.8,2.8,4.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "station",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [32,33,33,605],
+              "triangles": [608208,608928,608928,4130824],
+              "submit": [1.5,3.2,3.3,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [1.5,2.6,2.7,10.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "trees",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [23,23,23,603],
+              "triangles": [451124,451124,451124,4154456],
+              "submit": [1.3,2.7,2.9,4.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "silver",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [16,16,16,585],
+              "triangles": [384532,384532,384532,3893234],
+              "submit": [2.3,2.6,2.7,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [23,23,23,592],
+              "triangles": [478303,479155,479155,4272870],
+              "submit": [2.5,2.8,2.9,4.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1.4,2.5,2.6,2.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [17,20,20,302],
+              "triangles": [347901,408055,408055,2199829],
+              "submit": [1.9,2.6,2.7,2.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [2.3,2.8,3.5,4.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [2.3,2.6,2.7,2.9],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 330
+              },
+              "calls": [59,104,108,1936],
+              "triangles": [742886,794793,804357,7867353],
+              "submit": [2,3.9,4.9,11.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "return",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [569,905,915,933],
+              "triangles": [1406226,1533605,1552635,1766997],
+              "submit": [4,4.5,5,5.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rail",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [66,70,84,685],
+              "triangles": [810050,833964,1037386,4918745],
+              "submit": [1.7,4.5,5.8,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [1.3,3.5,5.1,6.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "customs",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [18,22,23,613],
+              "triangles": [471528,540366,547902,4389480],
+              "submit": [1.2,4.1,5.3,8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "station",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [32,33,33,605],
+              "triangles": [608208,608928,608928,4130824],
+              "submit": [1.5,4.6,5.6,6.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [1.4,3.5,4.7,5.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "trees",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [23,23,23,603],
+              "triangles": [451124,451124,451124,4154456],
+              "submit": [1.2,3.4,4.6,5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "silver",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [16,16,16,585],
+              "triangles": [384532,384532,384532,3893234],
+              "submit": [1.2,3.7,4.5,4.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [23,23,23,592],
+              "triangles": [478303,479155,479155,4272870],
+              "submit": [1.3,3.9,5,5.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1.3,4,5.2,6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [17,20,20,302],
+              "triangles": [347901,408055,408055,2199829],
+              "submit": [1.4,3.1,4.1,5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [1.3,2.9,4.4,6.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [1.2,3.5,4.5,5.3],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        }
+      ]
+    },
+    {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "economy",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 1952,
+      "portsShown": 260,
+      "entry": 593.9,
+      "freight": 265.6,
+      "apron": 21.3,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 330
+              },
+              "calls": [59,104,108,305],
+              "triangles": [742886,794793,804357,2176145],
+              "submit": [2.1,3.6,3.8,6.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "return",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [569,905,915,933],
+              "triangles": [1406226,1533605,1552635,1766997],
+              "submit": [3.8,4.3,4.4,5.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rail",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [66,70,84,685],
+              "triangles": [810050,833964,1037386,4918745],
+              "submit": [2.5,3.8,4,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [2.4,2.7,2.8,4.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "customs",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [18,22,23,613],
+              "triangles": [471528,540366,547902,4389480],
+              "submit": [1.4,4.1,4.7,5.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "station",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [32,33,33,605],
+              "triangles": [608208,608928,608928,4130824],
+              "submit": [1.5,4.7,5.6,6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [1.2,3.7,4.2,8.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "trees",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [23,23,23,603],
+              "triangles": [451124,451124,451124,4154456],
+              "submit": [1.7,2.6,2.8,4.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "silver",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [16,16,16,585],
+              "triangles": [384532,384532,384532,3893234],
+              "submit": [2.2,2.5,2.8,4.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [23,23,23,592],
+              "triangles": [478303,479155,479155,4272870],
+              "submit": [2.4,2.6,2.8,4.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1.9,2.4,2.5,2.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,20,20,302],
+              "triangles": [347901,408055,408055,2199829],
+              "submit": [2,2.6,3.5,5.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [2.2,2.5,2.6,2.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [2.2,2.6,2.7,2.9],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 391.58
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 330
+              },
+              "calls": [59,104,108,1936],
+              "triangles": [742886,794793,804357,7867353],
+              "submit": [2.1,3.5,3.9,11.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "return",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [569,905,915,933],
+              "triangles": [1406226,1533605,1552635,1766997],
+              "submit": [3.9,4.3,4.4,4.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rail",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [66,70,84,685],
+              "triangles": [810050,833964,1037386,4918745],
+              "submit": [3,3.8,4,4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [2.4,2.8,2.9,3.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "customs",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [18,22,23,613],
+              "triangles": [471528,540366,547902,4389480],
+              "submit": [1.9,2.5,2.7,3.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "station",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [32,33,33,605],
+              "triangles": [608208,608928,608928,4130824],
+              "submit": [2.5,3.1,3.4,4.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [2.2,2.5,2.6,3.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "trees",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [23,23,23,603],
+              "triangles": [451124,451124,451124,4154456],
+              "submit": [2.3,2.6,2.9,3.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "silver",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [16,16,16,585],
+              "triangles": [384532,384532,384532,3893234],
+              "submit": [2,2.5,2.7,3.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [23,23,23,592],
+              "triangles": [478303,479155,479155,4272870],
+              "submit": [2.1,2.5,2.6,4.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1,2.2,2.3,2.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,20,20,302],
+              "triangles": [347901,408055,408055,2199829],
+              "submit": [2.2,2.5,2.6,2.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [1.9,2.4,2.6,2.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [1.9,2.4,2.5,3],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 391.58
+          }
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "quality": "auto",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "origin": {
+      "latitude": 47.65,
+      "longitude": 9.48,
+      "altitude": 1500,
+      "heading": 240,
+      "pitch": 0,
+      "roll": 0
+    },
+    "utc": "1936-06-01T12:00:00.000Z",
+    "glbBytes": 75262772,
+    "offlineBytes": 64514213,
+    "runs": [
+      {
+        "deviceScaleFactor": 1,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+        "firstInteriorMs": 2067,
+        "geometries": 1031,
+        "textures": 75,
+        "rgbaMipMiB": 409,
+        "scenes": {
+          "gallery": {
+            "frames": 150,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [590,590,590,590],
+            "triangles": [823705,823705,823705,823705],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "hold": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [294,294,294,294],
+            "triangles": [700659,700659,700659,700659],
+            "focusMs": [0.8,1.5,1.7,1.8],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "shutdown": {
+            "frames": 253,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [294,294,294,294],
+            "triangles": [700659,700659,700659,700659],
+            "focusMs": [0.9,1.5,1.7,2.2],
+            "scale": [1,1,1,1],
+            "active": [125,144,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "startup": {
+            "frames": 253,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [294,294,294,294],
+            "triangles": [700659,700659,700659,700659],
+            "focusMs": [0.9,1.6,1.7,1.8],
+            "scale": [1,1,1,1],
+            "active": [138,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "ladder": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [145,145,145,145],
+            "triangles": [362221,362221,362221,362221],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "helm": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [115,115,115,115],
+            "triangles": [327070,327070,327070,327070],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "turn": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [140,375,1090,1115],
+            "triangles": [918668,2574716,2649778,3241376],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 101,
+            "workBakes": 0,
+            "sky": 3,
+            "rooms": 3,
+            "mirror": 0
+          },
+          "fast": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [374,573,1347,1349],
+            "triangles": [2487528,3739633,4801596,4810236],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 313,
+            "workBakes": 0,
+            "sky": 3,
+            "rooms": 3,
+            "mirror": 0
+          },
+          "cutaway": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [1284,1284,1284,1284],
+            "triangles": [1736472,1736472,1736472,1736472],
+            "focusMs": [0,0,0,0],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "exterior": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [402,402,402,402],
+            "triangles": [519030,519030,519030,519030],
+            "focusMs": [0,0,0,0],
+            "scale": [1,1,1,1],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          }
+        }
+      },
+      {
+        "deviceScaleFactor": 2,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+        "firstInteriorMs": 1979,
+        "geometries": 1031,
+        "textures": 75,
+        "rgbaMipMiB": 409,
+        "scenes": {
+          "gallery": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [590,590,590,590],
+            "triangles": [823705,823705,823705,823705],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "hold": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [294,294,294,294],
+            "triangles": [700659,700659,700659,700659],
+            "focusMs": [0.8,1.1,1.2,1.3],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "shutdown": {
+            "frames": 253,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [294,294,294,294],
+            "triangles": [700659,700659,700659,700659],
+            "focusMs": [0.9,1.6,1.8,1.9],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [125,144,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "startup": {
+            "frames": 253,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [294,294,294,294],
+            "triangles": [700659,700659,700659,700659],
+            "focusMs": [0.9,1.1,1.5,1.7],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [138,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "ladder": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [145,145,145,145],
+            "triangles": [362221,362221,362221,362221],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "helm": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [115,115,115,115],
+            "triangles": [327070,327070,327070,327070],
+            "focusMs": [0,0.1,0.1,0.2],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "turn": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [140,375,1090,1116],
+            "triangles": [918668,2574716,2649778,3263072],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 101,
+            "workBakes": 0,
+            "sky": 3,
+            "rooms": 3,
+            "mirror": 0
+          },
+          "fast": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [374,573,1347,1349],
+            "triangles": [2487528,3739633,4801596,4810236],
+            "focusMs": [0,0.1,0.1,0.1],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 313,
+            "workBakes": 0,
+            "sky": 3,
+            "rooms": 3,
+            "mirror": 0
+          },
+          "cutaway": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.7,16.8,16.8],
+            "calls": [1284,1284,1284,1284],
+            "triangles": [1736472,1736472,1736472,1736472],
+            "focusMs": [0,0,0,0],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          },
+          "exterior": {
+            "frames": 151,
+            "fps": 60,
+            "ms": [16.7,16.8,16.8,16.8],
+            "calls": [402,402,402,402],
+            "triangles": [519030,519030,519030,519030],
+            "focusMs": [0,0,0,0],
+            "scale": [1.5,1.5,1.5,1.5],
+            "active": [146,146,146,146],
+            "projections": 0,
+            "workBakes": 0,
+            "sky": 0,
+            "rooms": 0,
+            "mirror": 0
+          }
+        }
+      }
+    ],
+    "browser": "159.0.8154.113"
+  },
+  "mast": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "deviceScaleFactor": 1,
+    "rows": [
+      {
+        "name": "seeburg",
+        "frames": 181,
+        "intervals": [16.7,16.8,16.8,16.8],
+        "calls": [103,103,103,103],
+        "triangles": [822900,822900,822900,822900],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "yard",
+        "frames": 181,
+        "intervals": [16.7,16.8,16.8,16.8],
+        "calls": [329,555,596,692],
+        "triangles": [853568,2441090,2459992,2570482],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "river",
+        "frames": 181,
+        "intervals": [16.7,16.7,16.8,16.8],
+        "calls": [97,98,126,397],
+        "triangles": [682700,695876,1222798,2837984],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "walkway to cabins",
+        "frames": 352,
+        "intervals": [16.7,16.7,16.8,16.8],
+        "calls": [949,1000,1023,2179],
+        "triangles": [1512174,1579205,2994962,5039976],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "lounge",
+        "frames": 181,
+        "intervals": [16.7,16.8,16.8,16.8],
+        "calls": [844,844,844,1116],
+        "triangles": [1423659,1427919,1427919,3050317],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "over pass",
+        "frames": 181,
+        "intervals": [16.7,16.7,16.8,16.8],
+        "calls": [401,401,401,673],
+        "triangles": [768228,768228,768228,2394886],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "cutaway",
+        "frames": 181,
+        "intervals": [16.7,16.8,16.8,16.8],
+        "calls": [1308,1309,1581,2485],
+        "triangles": [1995846,2001606,3628264,5461863],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "approach",
+        "frames": 181,
+        "intervals": [16.7,16.7,16.8,16.8],
+        "calls": [104,406,406,1071],
+        "triangles": [799644,3027964,3027964,3209070],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "final",
+        "frames": 181,
+        "intervals": [16.7,16.8,16.8,16.8],
+        "calls": [104,104,104,104],
+        "triangles": [799644,799644,799644,799644],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "winch",
+        "frames": 181,
+        "intervals": [16.7,16.8,16.8,16.8],
+        "calls": [110,111,113,382],
+        "triangles": [693888,702908,709712,2320546],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      },
+      {
+        "name": "coupling",
+        "frames": 151,
+        "intervals": [16.7,16.7,16.8,16.8],
+        "calls": [246,262,262,262],
+        "triangles": [879372,900730,900730,900730],
+        "scale": 1,
+        "slow": [],
+        "long": 0
+      }
+    ],
+    "edits": [
+      {
+        "phase": "berth",
+        "ms": 11.2,
+        "workBakes": 3
+      },
+      {
+        "phase": "berth",
+        "ms": 6.9,
+        "workBakes": 4
+      },
+      {
+        "phase": "berth",
+        "ms": 7.3,
+        "workBakes": 5
+      },
+      {
+        "phase": "berth",
+        "ms": 7.1,
+        "workBakes": 6
+      },
+      {
+        "phase": "secured",
+        "ms": 7.3,
+        "workBakes": 7
+      },
+      {
+        "phase": "berth",
+        "ms": 5.8,
+        "workBakes": 8
+      }
+    ]
+  },
+  "region": {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "name": "chromium",
+    "version": "159.0.8154.113",
+    "portableBytes": 64514213,
+    "reliefBytes": 5466953,
+    "samples": [
+      {
+        "label": "01-departure",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.8,16.8],
+        "over50": 0,
+        "heapMiB": 24.4,
+        "buffersMiB": 140.7
+      },
+      {
+        "label": "02-silver-pass",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.8,16.8],
+        "over50": 0,
+        "heapMiB": 24.1,
+        "buffersMiB": 140.2
+      },
+      {
+        "label": "03-final",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.7,16.8],
+        "over50": 0,
+        "heapMiB": 24.1,
+        "buffersMiB": 140.3
+      },
+      {
+        "label": "seeburg",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.7,16.8],
+        "over50": 0,
+        "heapMiB": 24.4,
+        "buffersMiB": 140.3
+      },
+      {
+        "label": "valdora",
+        "offline": false,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.8,16.8],
+        "over50": 0,
+        "heapMiB": 24.4,
+        "buffersMiB": 140.3
+      },
+      {
+        "label": "01-departure",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.8,16.8],
+        "over50": 0,
+        "heapMiB": 24.9,
+        "buffersMiB": 165
+      },
+      {
+        "label": "02-silver-pass",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.7,16.8],
+        "over50": 0,
+        "heapMiB": 24.5,
+        "buffersMiB": 164.5
+      },
+      {
+        "label": "03-final",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.7,16.8],
+        "over50": 0,
+        "heapMiB": 24.5,
+        "buffersMiB": 164.6
+      },
+      {
+        "label": "seeburg",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.8,16.8],
+        "over50": 0,
+        "heapMiB": 24.8,
+        "buffersMiB": 164.6
+      },
+      {
+        "label": "valdora",
+        "offline": true,
+        "width": 1280,
+        "height": 720,
+        "frames": 241,
+        "ms": [16.7,16.8,16.8],
+        "over50": 0,
+        "heapMiB": 24.8,
+        "buffersMiB": 164.6
+      }
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+  },
+  "portable": 64514213,
+  "extras": {
+    "time/auto-2-inlets.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "auto",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2082.0999999046326,
+      "portsShown": 263.6,
+      "entry": 593.1,
+      "freight": 524.4,
+      "apron": 19.1,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [11,12,13,833],
+              "triangles": [273163,328993,337057,5512481],
+              "submit": [1.3,4.8,5.9,7.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.3,4.6,6,7.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [1.4,4.8,7.9,17],
+              "addedPrograms": 2
+            },
+            {
+              "id": "crag-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [12,12,12,586],
+              "triangles": [240291,240291,240291,3847967],
+              "submit": [1.7,4.8,6.6,7.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shoal",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [9,9,10,549],
+              "triangles": [280121,280121,291425,4090803],
+              "submit": [1.1,2.6,5.6,5.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.7,4.9,6.6,8.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [21,21,21,592],
+              "triangles": [457783,457783,457783,4268094],
+              "submit": [1.8,4.2,5.9,6.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "speedwell",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [39,39,39,601],
+              "triangles": [489185,489185,489185,3906755],
+              "submit": [1.3,3.5,7.4,10.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.3,3.1,7.3,7.3],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1213,
+            "textures": 100,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [11,12,13,598],
+              "triangles": [273163,328993,337057,4124920],
+              "submit": [2.1,4.3,6.7,6.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.4,4.2,5.7,5.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [1.3,3.7,5,6.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "crag-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [12,12,12,586],
+              "triangles": [240291,240291,240291,3847967],
+              "submit": [2.2,4.3,5.7,6.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shoal",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [9,9,10,549],
+              "triangles": [280121,280121,291425,4090803],
+              "submit": [1.2,2.7,4.5,5.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.6,4.4,5.4,7.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [21,21,21,592],
+              "triangles": [457783,457783,457783,4268094],
+              "submit": [1.4,4.1,5.3,6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "speedwell",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [39,39,39,601],
+              "triangles": [489185,489185,489185,3906755],
+              "submit": [1.8,5,6.3,6.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2160x1350": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.6,4.3,6,6.9],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1213,
+            "textures": 100,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        }
+      ]
+    },
+    "time/economy-2-inlets.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "economy",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 1952,
+      "portsShown": 287.8,
+      "entry": 706.9,
+      "freight": 268.2,
+      "apron": 21.3,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [11,12,13,833],
+              "triangles": [273163,328993,337057,5512481],
+              "submit": [1.6,4.6,5.7,7.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.3,4.1,5.1,5.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [1.7,3.7,5.6,12.9],
+              "addedPrograms": 2
+            },
+            {
+              "id": "crag-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [12,12,12,586],
+              "triangles": [240291,240291,240291,3847967],
+              "submit": [1.4,3.6,5.7,7.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shoal",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [9,9,10,549],
+              "triangles": [280121,280121,291425,4090803],
+              "submit": [1.5,4.1,5.8,6.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [2,3.6,6.1,7.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [21,21,21,592],
+              "triangles": [457783,457783,457783,4268094],
+              "submit": [1.8,5.1,6.4,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "speedwell",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [39,39,39,601],
+              "triangles": [489185,489185,489185,3906755],
+              "submit": [1.3,1.7,2.7,10.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.3,1.7,2.3,5.3],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1213,
+            "textures": 100,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 391.58
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [11,12,13,598],
+              "triangles": [273163,328993,337057,4124920],
+              "submit": [1.1,2.1,2.8,5.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.1,3,4.1,4.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [2.1,4,5.9,6.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "crag-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [12,12,12,586],
+              "triangles": [240291,240291,240291,3847967],
+              "submit": [2,4.1,5.3,5.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shoal",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [9,9,10,549],
+              "triangles": [280121,280121,291425,4090803],
+              "submit": [2,3.6,5.8,6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.5,3.2,4.7,5.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [21,21,21,592],
+              "triangles": [457783,457783,457783,4268094],
+              "submit": [1.5,4.2,5.3,5.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "speedwell",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [39,39,39,601],
+              "triangles": [489185,489185,489185,3906755],
+              "submit": [1.3,4,4.3,4.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.7,3.9,5.5,5.9],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1213,
+            "textures": 100,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 391.58
+          }
+        }
+      ]
+    },
+    "time/economy-2-remount-1.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "economy",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2068.5,
+      "portsShown": 258.2,
+      "entry": 591.6,
+      "freight": 513,
+      "apron": 20.5,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 330
+              },
+              "calls": [59,104,108,305],
+              "triangles": [742886,794793,804357,2176145],
+              "submit": [1.9,4.5,5.9,6.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [1.7,4.2,4.8,5.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [1.6,4,5,10.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [23,23,23,577],
+              "triangles": [478303,479155,479155,4060376],
+              "submit": [1.7,4,4.7,5.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [1.7,4.3,6.9,7.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,20,20,287],
+              "triangles": [347901,408055,408055,1987335],
+              "submit": [2,4.6,6,6.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [1.3,2.8,4.3,5.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [1.3,4.3,5.2,6.1],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 391.58
+          }
+        }
+      ]
+    },
+    "time/economy-2-remount-2.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "economy",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2079.7999999523163,
+      "portsShown": 262.9,
+      "entry": 595.5,
+      "freight": 521.1,
+      "apron": 20.1,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "stairs",
+              "frames": 330,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 330
+              },
+              "calls": [59,104,108,305],
+              "triangles": [742886,794793,804357,2176145],
+              "submit": [2.1,4.8,5.9,7.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "yard",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [25,30,30,631],
+              "triangles": [599610,618886,618886,4583219],
+              "submit": [2,4.9,5.7,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "meadows",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [19,21,21,599],
+              "triangles": [384547,385855,385855,4079380],
+              "submit": [2.3,4.9,6.8,11.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [23,23,23,577],
+              "triangles": [478303,479155,479155,4060376],
+              "submit": [1.9,4.8,5.6,5.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 180
+              },
+              "calls": [16,17,17,287],
+              "triangles": [330484,340036,340036,1979470],
+              "submit": [2.5,4.2,5.7,6.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,20,20,287],
+              "triangles": [347901,408055,408055,1987335],
+              "submit": [1.9,4.6,5.6,7.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "viaduct",
+              "frames": 300,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 300
+              },
+              "calls": [17,17,17,287],
+              "triangles": [321544,321544,321544,1960978],
+              "submit": [2.2,4.5,5.6,7.2],
+              "addedPrograms": 0
+            },
+            {
+              "id": "steel",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "1440x900": 240
+              },
+              "calls": [19,19,19,289],
+              "triangles": [353760,353760,353760,1993194],
+              "submit": [2.3,4.6,5.8,6.2],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 99,
+            "programs": 153,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 391.58
+          }
+        }
+      ]
+    },
+    "time/native-2-hulls-1.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2065.5,
+      "portsShown": 263.3,
+      "entry": 590.2,
+      "freight": 495.1,
+      "apron": 20.9,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [23,23,23,827],
+              "triangles": [478303,479155,479155,5660431],
+              "submit": [1.5,4.5,6.3,7.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,13,598],
+              "triangles": [273163,328993,337057,4124920],
+              "submit": [1.2,3.5,5.6,5.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [17,20,20,586],
+              "triangles": [347901,408055,408055,4142468],
+              "submit": [1.7,4,5.1,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [2,3.6,5.7,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [1.6,4.2,6.3,13.8],
+              "addedPrograms": 2
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.6,4.5,6.4,8.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.5,4.3,5.5,5.9],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [16,17,17,571],
+              "triangles": [330484,340036,340036,3913597],
+              "submit": [1.4,4.1,5.1,6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [21,21,21,306],
+              "triangles": [457783,457783,457783,2309711],
+              "submit": [1.6,4.2,5.4,6.2],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 98,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        }
+      ]
+    },
+    "time/native-2-hulls-2.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2080.0999999046326,
+      "portsShown": 261.9,
+      "entry": 591.4,
+      "freight": 532.6,
+      "apron": 21.3,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "bank",
+              "frames": 240,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [23,23,23,827],
+              "triangles": [478303,479155,479155,5660431],
+              "submit": [1.3,3.9,5.3,10],
+              "addedPrograms": 0
+            },
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,13,598],
+              "triangles": [273163,328993,337057,4124920],
+              "submit": [1.7,4.1,5.6,6.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "packet",
+              "frames": 300,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [17,20,20,586],
+              "triangles": [347901,408055,408055,4142468],
+              "submit": [1.2,4,6,7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.2,3.8,5.6,6.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [2.1,4.2,5.4,16],
+              "addedPrograms": 2
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.3,3.5,4.7,7.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.5,4.5,5.3,5.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "channel",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [16,17,17,571],
+              "triangles": [330484,340036,340036,3913597],
+              "submit": [1.2,4.2,5.6,5.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [21,21,21,306],
+              "triangles": [457783,457783,457783,2309711],
+              "submit": [1.4,4.4,5.9,5.9],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1210,
+            "textures": 98,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        }
+      ]
+    },
+    "time/native-2-inlets.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 1957.1000001430511,
+      "portsShown": 263.5,
+      "entry": 592.9,
+      "freight": 262.9,
+      "apron": 22.9,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,13,833],
+              "triangles": [273163,328993,337057,5512481],
+              "submit": [1.3,4.9,7.4,8.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.3,4.9,6,6.3],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [1.4,4.6,8.4,15.3],
+              "addedPrograms": 2
+            },
+            {
+              "id": "crag-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [12,12,12,586],
+              "triangles": [240291,240291,240291,3847967],
+              "submit": [1.3,3.8,5.6,6.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shoal",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [9,9,10,549],
+              "triangles": [280121,280121,291425,4090803],
+              "submit": [1.5,4,5.7,6.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.3,4.8,7.1,8.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [21,21,21,592],
+              "triangles": [457783,457783,457783,4268094],
+              "submit": [1.5,4.3,5.7,7.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "speedwell",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [39,39,39,601],
+              "triangles": [489185,489185,489185,3906755],
+              "submit": [1.3,3.7,5.4,11.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.5,4.6,5.5,5.7],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1213,
+            "textures": 100,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "pool",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,13,598],
+              "triangles": [273163,328993,337057,4124920],
+              "submit": [1.2,4.4,5.9,6.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "rising",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [15,15,15,600],
+              "triangles": [344605,344605,344605,4141395],
+              "submit": [1.6,4.2,6.2,6.5],
+              "addedPrograms": 0
+            },
+            {
+              "id": "moon-path",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [11,12,12,573],
+              "triangles": [272779,288123,288123,3753535],
+              "submit": [1.8,4.7,6.3,6.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "crag-bay",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [12,12,12,586],
+              "triangles": [240291,240291,240291,3847967],
+              "submit": [2.1,4.5,6.7,6.8],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shoal",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [9,9,10,549],
+              "triangles": [280121,280121,291425,4090803],
+              "submit": [2.1,4.3,6.4,6.4],
+              "addedPrograms": 0
+            },
+            {
+              "id": "jetty",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [17,17,17,607],
+              "triangles": [340036,340036,340036,4050829],
+              "submit": [1.2,2.7,5.1,5.6],
+              "addedPrograms": 0
+            },
+            {
+              "id": "shingle",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [21,21,21,592],
+              "triangles": [457783,457783,457783,4268094],
+              "submit": [1.5,4.4,5.7,7.1],
+              "addedPrograms": 0
+            },
+            {
+              "id": "speedwell",
+              "frames": 180,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [39,39,39,601],
+              "triangles": [489185,489185,489185,3906755],
+              "submit": [1.8,4.1,5.6,5.7],
+              "addedPrograms": 0
+            },
+            {
+              "id": "valley-bay",
+              "frames": 180,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [22,22,22,615],
+              "triangles": [342307,342307,342307,4072769],
+              "submit": [1.8,4.1,5.6,6.6],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1213,
+            "textures": 100,
+            "programs": 155,
+            "meshMiB": 81.91,
+            "rgbaMipMiB": 519.58
+          }
+        }
+      ]
+    },
+    "entry/shore2-1.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "runs": [
+        {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+          "firstView": 2075.2999999523163,
+          "portsShown": 268.7,
+          "entry": 601.2,
+          "freight": 529.9,
+          "apron": 21.1,
+          "key": 3.7
+        },
+        {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+          "firstView": 1962.9000000953674,
+          "portsShown": 266.4,
+          "entry": 601.5,
+          "freight": 281.7,
+          "apron": 21.2,
+          "key": 3.7
+        },
+        {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+          "firstView": 1961,
+          "portsShown": 263.2,
+          "entry": 600.6,
+          "freight": 267.5,
+          "apron": 20.8,
+          "key": 4
+        }
+      ]
+    },
+    "entry/shore2-2.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "runs": [
+        {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+          "firstView": 2087.7999999523163,
+          "portsShown": 266.8,
+          "entry": 599,
+          "freight": 535.9,
+          "apron": 21.1,
+          "key": 3.1
+        },
+        {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+          "firstView": 1966.2000000476837,
+          "portsShown": 260.5,
+          "entry": 590.9,
+          "freight": 269.4,
+          "apron": 20.7,
+          "key": 4.3
+        },
+        {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+          "firstView": 1960.4000000953674,
+          "portsShown": 267.1,
+          "entry": 599.9,
+          "freight": 267.4,
+          "apron": 20.8,
+          "key": 2.9
+        }
+      ]
+    },
+    "voyage/crew-1.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "results": [
+        {
+          "rate": 1,
+          "legs": [
+            {
+              "id": "ridge",
+              "frames": 119,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "1×"
+            },
+            {
+              "id": "bridge",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "1×"
+            },
+            {
+              "id": "exterior",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "cutaway",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "return",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "walkway",
+              "frames": 113,
+              "ms": [16.7,16.8,33.3,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            }
+          ]
+        },
+        {
+          "rate": 20,
+          "legs": [
+            {
+              "id": "ridge",
+              "frames": 119,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "20×"
+            },
+            {
+              "id": "bridge",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "20×"
+            },
+            {
+              "id": "exterior",
+              "frames": 95,
+              "ms": [16.7,16.7,33.3,33.3],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "cutaway",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "return",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "walkway",
+              "frames": 113,
+              "ms": [16.7,33.3,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            }
+          ]
+        }
+      ]
+    },
+    "voyage/crew-2.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "results": [
+        {
+          "rate": 1,
+          "legs": [
+            {
+              "id": "ridge",
+              "frames": 119,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "1×"
+            },
+            {
+              "id": "bridge",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "1×"
+            },
+            {
+              "id": "exterior",
+              "frames": 95,
+              "ms": [16.7,16.8,33.3,33.3],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "cutaway",
+              "frames": 95,
+              "ms": [16.7,16.7,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "return",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "walkway",
+              "frames": 113,
+              "ms": [16.7,16.8,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            }
+          ]
+        },
+        {
+          "rate": 20,
+          "legs": [
+            {
+              "id": "ridge",
+              "frames": 119,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "20×"
+            },
+            {
+              "id": "bridge",
+              "frames": 95,
+              "ms": [16.7,16.7,16.7,16.7],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "20×"
+            },
+            {
+              "id": "exterior",
+              "frames": 95,
+              "ms": [16.7,16.8,33.3,33.3],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "cutaway",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "return",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "walkway",
+              "frames": 113,
+              "ms": [16.7,16.8,33.3,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            }
+          ]
+        }
+      ]
+    },
+    "voyage/silver.json": {
+      "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "results": [
+        {
+          "rate": 1,
+          "legs": [
+            {
+              "id": "ridge",
+              "frames": 119,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "1×"
+            },
+            {
+              "id": "bridge",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "1×"
+            },
+            {
+              "id": "exterior",
+              "frames": 95,
+              "ms": [16.7,16.7,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "cutaway",
+              "frames": 95,
+              "ms": [16.7,16.8,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "return",
+              "frames": 95,
+              "ms": [16.7,16.7,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            },
+            {
+              "id": "walkway",
+              "frames": 113,
+              "ms": [16.7,16.8,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "1×"
+            }
+          ]
+        },
+        {
+          "rate": 20,
+          "legs": [
+            {
+              "id": "ridge",
+              "frames": 119,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "20×"
+            },
+            {
+              "id": "bridge",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,7],
+              "pace": "20×"
+            },
+            {
+              "id": "exterior",
+              "frames": 95,
+              "ms": [16.7,16.8,33.4,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "cutaway",
+              "frames": 95,
+              "ms": [16.7,16.8,33.3,33.3],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "return",
+              "frames": 95,
+              "ms": [16.7,16.8,16.8,16.8],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            },
+            {
+              "id": "walkway",
+              "frames": 113,
+              "ms": [16.7,16.8,33.3,33.4],
+              "over50": 0,
+              "sizes": [
+                "2880x1800"
+              ],
+              "zoom": [1,1],
+              "pace": "20×"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
