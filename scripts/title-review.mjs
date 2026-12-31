@@ -60,6 +60,10 @@ async function exercise(offline) {
   const focus = (id) => wait('[data-title=' + id + ']:focus')
   const check = async (id = 'new', available = id === 'continue') => {
     await focus(id)
+    assert.equal(
+      await page.locator('#main-name + .title-route:visible').innerText(),
+      'AIRSHIP SIMULATOR',
+    )
     assert.deepEqual(
       await page.locator('#options button:visible').allTextContents(),
       available ? ['Continue', ...fresh] : fresh,
@@ -129,6 +133,7 @@ async function exercise(offline) {
     await press('ArrowDown')
     await press('Enter')
     await wait('[data-action=import]')
+    assert.match(await page.textContent('#logbook .overline'), /Alpine Express.*Captain’s log/)
     assert.match(await page.textContent('#logbook'), /No saved passages/)
     await press('Escape')
     await check('load')
@@ -224,6 +229,11 @@ async function exercise(offline) {
         await wait('.dispatch-title')
         assert.match(await page.textContent('.dispatch-title strong'), /62/)
         assert.match(await page.textContent('#logbook .overline'), /Valdora/)
+        if (!i) {
+          await action('receipt')
+          await wait('.receipt-title')
+          assert.match(await page.textContent('#logbook .overline'), /Alpine Express.*Valdora/)
+        }
         await action('close')
       } else await resumeManual()
       await quit(!office)
