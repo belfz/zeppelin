@@ -1,6 +1,6 @@
 import { LatheGeometry, Quaternion, Vector2, Vector3 } from 'three'
 import { apron } from './apron.js'
-import { railBrass as brass } from './depot.js'
+import { railBrass as brass } from './rail-light.js'
 import { berthHeight } from './mooring.js'
 
 // All the fittings share the yard's instanced ironwork and glass. Local

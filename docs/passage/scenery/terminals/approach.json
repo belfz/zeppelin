@@ -1,0 +1,696 @@
+{
+  "base": {
+    "approach": {
+      "commit": "4822eaf965b92a62b6f0ba8023a312986cb77dc4",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2256.9000000953674,
+      "entry": 696.6,
+      "freight": 777.4,
+      "apron": 21.2,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "swivel",
+              "frames": 180,
+              "ms": [
+                16.7,
+                16.8,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [
+                22,
+                246,
+                249,
+                1131
+              ],
+              "triangles": [
+                518078,
+                930944,
+                931408,
+                6272272
+              ],
+              "submit": [
+                1.2,
+                2.2,
+                3,
+                9.4
+              ],
+              "addedPrograms": 1
+            },
+            {
+              "id": "scope",
+              "frames": 240,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [
+                21,
+                21,
+                21,
+                21
+              ],
+              "triangles": [
+                569686,
+                569686,
+                569686,
+                569686
+              ],
+              "submit": [
+                1.2,
+                1.4,
+                1.6,
+                3.1
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "inbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                349,
+                483,
+                483,
+                818
+              ],
+              "triangles": [
+                901678,
+                1098428,
+                1098428,
+                3015893
+              ],
+              "submit": [
+                2.9,
+                3.3,
+                3.7,
+                6.5
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "outbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.8,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                501,
+                502,
+                502,
+                510
+              ],
+              "triangles": [
+                1138480,
+                1138492,
+                1138492,
+                1287096
+              ],
+              "submit": [
+                3.3,
+                3.6,
+                3.7,
+                3.8
+              ],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1201,
+            "textures": 95,
+            "programs": 150,
+            "meshMiB": 79.92,
+            "rgbaMipMiB": 495.83
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "swivel",
+              "frames": 180,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [
+                22,
+                246,
+                249,
+                584
+              ],
+              "triangles": [
+                518078,
+                930944,
+                931408,
+                2828722
+              ],
+              "submit": [
+                1.5,
+                3.7,
+                5,
+                5.2
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "scope",
+              "frames": 240,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [
+                21,
+                21,
+                21,
+                21
+              ],
+              "triangles": [
+                569686,
+                569686,
+                569686,
+                569686
+              ],
+              "submit": [
+                1.2,
+                3.6,
+                4.6,
+                6
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "inbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                346,
+                483,
+                483,
+                818
+              ],
+              "triangles": [
+                900214,
+                1098428,
+                1098428,
+                2995742
+              ],
+              "submit": [
+                2.9,
+                4.5,
+                5.6,
+                5.9
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "outbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                501,
+                502,
+                502,
+                510
+              ],
+              "triangles": [
+                1138480,
+                1138492,
+                1138492,
+                1287096
+              ],
+              "submit": [
+                3.1,
+                3.3,
+                3.5,
+                3.6
+              ],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1201,
+            "textures": 95,
+            "programs": 150,
+            "meshMiB": 79.92,
+            "rgbaMipMiB": 495.83
+          }
+        }
+      ]
+    },
+    "lenses": {
+      "commit": "4822eaf965b92a62b6f0ba8023a312986cb77dc4",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "version": "159.0.8154.113",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2101,
+      "entry": 699.7,
+      "freight": 781.1,
+      "apron": 23.5,
+      "port": "seeburg",
+      "result": [
+        {
+          "id": "scope",
+          "frames": 239,
+          "sizes": [
+            "2880x1800"
+          ],
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "over50": 0,
+          "calls": [
+            18,
+            20,
+            20,
+            823
+          ],
+          "triangles": [
+            470786,
+            470786,
+            470786,
+            5265061
+          ]
+        }
+      ]
+    }
+  },
+  "candidate": {
+    "approach": {
+      "commit": "4d08cdb8c3c19b11df8b5aaa6a153dfc4356942c",
+      "version": "159.0.8154.113",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 2,
+      "mode": "native",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2164.600000143051,
+      "entry": 700.8,
+      "freight": 534.2,
+      "apron": 21,
+      "laps": [
+        {
+          "ranges": [
+            {
+              "id": "swivel",
+              "frames": 180,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [
+                24,
+                248,
+                251,
+                1136
+              ],
+              "triangles": [
+                534916,
+                947782,
+                948246,
+                6306036
+              ],
+              "submit": [
+                1.6,
+                2.5,
+                3,
+                9.5
+              ],
+              "addedPrograms": 1
+            },
+            {
+              "id": "scope",
+              "frames": 240,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [
+                23,
+                23,
+                23,
+                23
+              ],
+              "triangles": [
+                586524,
+                586524,
+                586524,
+                586524
+              ],
+              "submit": [
+                1.4,
+                2.9,
+                3.4,
+                4.2
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "inbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                352,
+                486,
+                486,
+                824
+              ],
+              "triangles": [
+                918604,
+                1115354,
+                1115354,
+                3032819
+              ],
+              "submit": [
+                2.7,
+                3.3,
+                3.5,
+                5.5
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "outbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                504,
+                505,
+                505,
+                516
+              ],
+              "triangles": [
+                1155330,
+                1155418,
+                1155418,
+                1320948
+              ],
+              "submit": [
+                3.2,
+                3.5,
+                3.6,
+                3.7
+              ],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1204,
+            "textures": 96,
+            "programs": 152,
+            "meshMiB": 80.25,
+            "rgbaMipMiB": 502.25
+          }
+        },
+        {
+          "ranges": [
+            {
+              "id": "swivel",
+              "frames": 180,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 180
+              },
+              "calls": [
+                24,
+                248,
+                251,
+                589
+              ],
+              "triangles": [
+                534916,
+                947782,
+                948246,
+                2862486
+              ],
+              "submit": [
+                1.5,
+                3.3,
+                4.3,
+                4.4
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "scope",
+              "frames": 240,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 240
+              },
+              "calls": [
+                23,
+                23,
+                23,
+                23
+              ],
+              "triangles": [
+                586524,
+                586524,
+                586524,
+                586524
+              ],
+              "submit": [
+                2.6,
+                4.1,
+                5,
+                5.5
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "inbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.8,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                349,
+                486,
+                486,
+                824
+              ],
+              "triangles": [
+                917140,
+                1115354,
+                1115354,
+                3029594
+              ],
+              "submit": [
+                2.7,
+                3.3,
+                3.4,
+                6
+              ],
+              "addedPrograms": 0
+            },
+            {
+              "id": "outbound",
+              "frames": 300,
+              "ms": [
+                16.7,
+                16.7,
+                16.8,
+                16.8
+              ],
+              "over50": 0,
+              "buffer": {
+                "2880x1800": 300
+              },
+              "calls": [
+                504,
+                505,
+                505,
+                516
+              ],
+              "triangles": [
+                1155330,
+                1155418,
+                1155418,
+                1320948
+              ],
+              "submit": [
+                3.2,
+                3.4,
+                3.5,
+                3.5
+              ],
+              "addedPrograms": 0
+            }
+          ],
+          "memory": {
+            "geometries": 1204,
+            "textures": 96,
+            "programs": 152,
+            "meshMiB": 80.25,
+            "rgbaMipMiB": 502.25
+          }
+        }
+      ]
+    },
+    "lenses": {
+      "commit": "4d08cdb8c3c19b11df8b5aaa6a153dfc4356942c",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "version": "159.0.8154.113",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "firstView": 2124.4000000953674,
+      "entry": 694.7,
+      "freight": 526.4,
+      "apron": 22.9,
+      "port": "seeburg",
+      "result": [
+        {
+          "id": "scope",
+          "frames": 239,
+          "sizes": [
+            "2880x1800"
+          ],
+          "ms": [
+            16.7,
+            16.7,
+            16.8,
+            16.8
+          ],
+          "over50": 0,
+          "calls": [
+            20,
+            22,
+            22,
+            828
+          ],
+          "triangles": [
+            486356,
+            486356,
+            486356,
+            5296289
+          ]
+        }
+      ]
+    }
+  }
+}

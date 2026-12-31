@@ -17,6 +17,12 @@ export const stops = {
   customs: 4,
   office: 3,
   station: 3,
+  'night-hall': 3,
+  towers: 4,
+  scope: 4,
+  inbound: 5,
+  outbound: 5,
+  swivel: 3,
   hangar: 3,
   sheds: 3,
   meadows: 5,
@@ -103,6 +109,45 @@ export function sample(id, u, port = 'seeburg') {
       aim = local([-3.8 + 5.6 * u, 3.04, -72.05])
       fov = 42
       minute = id === 'customs' ? 19 * 60 + 10 : 720
+      break
+    case 'night-hall':
+      eye = local([-9 + 12 * u, 2.45 + 0.3 * u, -64.5 + 0.5 * Math.sin(Math.PI * u)])
+      aim = local([-3.8 + 5.6 * u, 3.04, -72.05])
+      fov = 42
+      minute = 1289
+      break
+    case 'swivel':
+    case 'scope': {
+      // The public on-foot limit is 50 m. Inspect the same front from
+      // just inside the boundary, with the normal eye and 7x projection.
+      const x = 14 - 5 * u
+      const zoom = id === 'scope'
+      const yaw = Math.atan2(-x - 2.6, 24 * side)
+      walk = {
+        x,
+        y: 48 * side,
+        yaw: yaw + (zoom ? 0 : 1.75 * (1 - ramp(0.0, 0.75, u))),
+        pitch: zoom ? 0.044 : 0.24,
+        level: 'apron',
+      }
+      if (zoom) fov = (2 * Math.atan(Math.tan((69 * Math.PI) / 360) / 7) * 180) / Math.PI
+      minute = 1153
+      break
+    }
+    case 'inbound':
+    case 'outbound': {
+      const along = id === 'inbound' ? 1 : -1
+      eye = local([along * (765 - 632 * u), 65 - 42 * u, -151 - 44 * Math.cos(Math.PI * u)])
+      aim = local([0, 14, -81])
+      minute = 1165
+      fov = 15 + 11 * u
+      break
+    }
+    case 'towers':
+      eye = local([22 - 34 * u, 15 + 10 * u, -41.3])
+      aim = local([0, port === 'valdora' ? 22 : 13, -81])
+      minute = 576
+      fov = 43
       break
     case 'station':
       eye = local([65 - 14 * u, 13, -28])

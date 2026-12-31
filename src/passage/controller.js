@@ -434,6 +434,11 @@ export function passageControl({
     scope(trip)
     gyroSound(null)
     hadLock = !!lockOf(trip)
+    terrain.root.visible = enabled
+    table.active(enabled)
+    // The freight fittings and boarding stage are attached by begin().
+    // Let the GPU link them while the first soundscape starts.
+    if (enabled) world.prepareField(terrain.root, camera)
     ambience.passage = enabled
     ambience.sync()
     if (!enabled) rope(null)
@@ -441,8 +446,6 @@ export function passageControl({
     market.hidden = !atMarket(trip)
     $('#clock-toggle').hidden = enabled
     if (import.meta.env.MODE === 'baseline') sail.hidden = enabled
-    terrain.root.visible = enabled
-    table.active(enabled)
     $('#berth').disabled = $('#hoist').disabled = enabled
     scene.updateMatrixWorld()
   }

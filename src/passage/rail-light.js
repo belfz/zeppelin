@@ -1,3 +1,5 @@
+export const railBrass = 0xc98e39
+
 // The sky probe deliberately excludes the ship. Mask its specular term
 // with the same ellipsoid as the pad shadow and a softer, darker reflection
 // below the horizon. Both the hinged stair and the shore rail use this.

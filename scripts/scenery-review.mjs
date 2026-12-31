@@ -1,4 +1,4 @@
-// node scripts/scenery-review.mjs <tag> stills|film|time|entry [scene ...]
+// node scripts/scenery-review.mjs <tag> stills|film|time|entry|lenses [scene ...]
 // Run against a frozen Vite baseline build. No readbacks or video encoders
 // in the timing run. The shipping game does not expose a camera interface.
 import assert from 'node:assert/strict'
@@ -11,14 +11,14 @@ import { passageBrowser } from './passage-browser.mjs'
 import { sample, stops, reel } from './scenery-paths.mjs'
 
 const [, , tag, action, ...args] = process.argv
-assert.ok(['stills', 'film', 'time', 'entry'].includes(action))
+assert.ok(['stills', 'film', 'time', 'entry', 'lenses'].includes(action))
 const out = 'artifacts/lounge/scenery/' + tag
 const commit = readFileSync(out + '/commit.txt', 'utf8').trim()
 const port = process.env.PORT_ID || 'seeburg'
 const prefix = port === 'seeburg' ? '' : port + '-'
 const scenes = args.length ? args : action === 'film' ? reel : Object.keys(stops)
 const rate = 30
-const timed = action === 'time' || action === 'entry'
+const timed = ['time', 'entry', 'lenses'].includes(action)
 const viewport = timed ? { width: 1440, height: 900 } : { width: 1600, height: 900 }
 mkdirSync(out + '/' + action, { recursive: true })
 const server = await preview({
@@ -29,7 +29,7 @@ const server = await preview({
 const { browser } = await passageBrowser()
 const errors = []
 
-function install() {
+function install(optics) {
   const w = window.lounge,
     {
       renderer,
@@ -42,7 +42,7 @@ function install() {
     gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER,
   )
   walk.releaseMouse()
-  trip.pause(true)
+  trip.pause(!optics)
   trip.skySeed = 221
   // Feed geographic fixes to the real scenery before the sky sample, terrain
   // rings, mast shadow, exposure, smoke, windows and traffic are updated.
@@ -65,7 +65,7 @@ function install() {
   w.beginRender = () => {
     if (!pose) return
     camera.fov = pose.fov
-    camera.zoom = 1
+    if (!optics) camera.zoom = 1
     camera.clearViewOffset()
     if (pose.eye) {
       camera.position.fromArray(pose.eye)
@@ -101,7 +101,7 @@ async function setup(mode, density) {
   })
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
-  await page.addStyleTag({ content: 'body > :not(canvas) {display:none!important}' })
+  await page.addStyleTag({ content: 'body > :not(canvas):not(#binoculars) {display:none!important}' })
   const { begin } = await captain(page, out, errors)
   await page.evaluate((mode) => {
     const w = lounge
@@ -152,7 +152,7 @@ async function setup(mode, density) {
     await page.waitForFunction(() => lounge.arrival.key != null)
     await page.keyboard.up('w')
   }
-  const metadata = await page.evaluate(install)
+  const metadata = await page.evaluate(install, action === 'lenses')
   return { page, metadata }
 }
 
@@ -230,6 +230,16 @@ try {
       out + '/entry/' + (process.env.RUN || 'first') + '.json',
       JSON.stringify(meta, null, 2),
     )
+  } else if (action === 'lenses') {
+    const { glasses } = await import('./scenery-glasses.mjs')
+    const { page, metadata } = await setup('native', 2)
+    const result = await glasses(page, port, args.length ? args : ['scope'], out + '/lenses')
+    const log = { commit, viewport, version: browser.version(), ...metadata, port, result }
+    writeFileSync(
+      out + '/lenses/' + (process.env.RUN || port) + '.json',
+      JSON.stringify(log, null, 2),
+    )
+    await page.close()
   } else if (timed) {
     const { measure } = await import('./scenery-profile.mjs')
     await measure({ setup, scenes, out, port, commit, version: browser.version(), viewport })

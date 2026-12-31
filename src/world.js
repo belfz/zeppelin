@@ -184,6 +184,45 @@ export async function makeWorld(renderer, progress) {
     for (const room of rooms) room.dirty = true
     previousSky = null
   }
+  let preparedField = false
+  function prepareField(landscape, camera) {
+    if (preparedField || !renderer.extensions.has('KHR_parallel_shader_compile')) return
+    preparedField = true
+    // The first view from the mast includes the unfolded stage, freight
+    // rig, and a wheelhouse reflection. Prepare each new finish once per
+    // output space. The reflection cube uses linear output.
+    const jobs = new T.Group()
+    const seen = new Set()
+    function include(node) {
+      if (!(node.isMesh || node.isSprite) || seen.has(node.material)) return
+      seen.add(node.material)
+      jobs.add(node.clone(false))
+    }
+    for (const root of ship.children) {
+      if (
+        root.userData.berthState === 'moored' ||
+        /^(S04_|Helm_|Cargo_crane|Cargo_gyro)/.test(root.name)
+      ) root.traverse(include)
+    }
+    renderer.compile(jobs, camera, scene)
+    landscape.traverse((node) => {
+      if (node.layers.isEnabled(horizonLayer)) include(node)
+    })
+    const previous = renderer.getRenderTarget()
+    const face = renderer.getActiveCubeFace()
+    const mip = renderer.getActiveMipmapLevel()
+    const view = probe.children[0]
+    const mask = view.layers.mask
+    try {
+      view.layers.mask = visibleLayers('interior', helm.position)
+      view.layers.enable(horizonLayer)
+      renderer.setRenderTarget(target)
+      renderer.compile(jobs, view, scene)
+    } finally {
+      view.layers.mask = mask
+      renderer.setRenderTarget(previous, face, mip)
+    }
+  }
   function capture(room, mode) {
     const hidden = panels.filter((panel) => !panel.visible)
     for (const panel of hidden) panel.visible = true
@@ -349,5 +388,5 @@ export async function makeWorld(renderer, progress) {
     }
   }
   const hubs = rotors.map(({ position }) => ({ x: position.x + 125, y: -position.z }))
-  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, prepareInstrument, update, deckLighting, setLoaded, textureQuality }
+  return { scene, ship, nav, access, freightArt, hubs, configure, prepareInterior, prepareInstrument, prepareField, update, deckLighting, setLoaded, textureQuality }
 }

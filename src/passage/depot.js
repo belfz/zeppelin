@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { railLight } from './rail-light.js'
+import { railLight, railBrass } from './rail-light.js'
+import { loadingBay, spire, vestibule, watchDeck } from './facades.js'
 
 const steel = 0x3e5557,
   cream = 0xffebbe,
@@ -10,7 +11,6 @@ const steel = 0x3e5557,
   walnut = 0x7d452a
 
 export const windowBlue = 0x396270
-export const railBrass = 0xc98e39
 
 // Customs yards. Local +x points toward the approach. Mirror the service
 // tracks and warehouses between ports, leaving the two stages unobstructed.
@@ -83,16 +83,15 @@ export function warehouse(kit, x, h, z, side, alpine) {
   const { box, rod } = kit
   const paint = alpine ? enamel : steel
   const front = (d) => z + side * d
-  box(x, 0.58, z, 40.5, 2.16, 17.4, 0x89765a)
+  kit.wall.stone(x, 0.12, z, 40.5, 0.99, 17.4, 0xb3a38a)
   box(x, 0.06, front(10.3), 39, 1.08, 3.43, 0x887b64)
   box(x, 0.53, front(12), 39.1, 0.16, 0.14, cream)
   for (const sign of [-1, 1]) {
     const u = x + sign * 20.067
-    box(u, h * 0.66, z, 0.24, h * 0.35, 10.6, windowBlue)
     for (let i = -2; i <= 2; i++)
       box(u + sign * 0.16, h * 0.66, z + i * 1.88, 0.13, h * 0.36, 0.16, cream)
     for (const level of [0.49, 0.83]) box(u + sign * 0.16, h * level, z, 0.16, 0.28, 10.9, cream)
-    box(u, h * 0.21, z, 0.28, h * 0.4, 4.85, paint)
+    kit.wall.slide(u, h * 0.21, z, 0.28, h * 0.4, 4.85, paint)
     box(u + sign * 0.17, h * 0.21, z, 0.08, h * 0.4, 0.116, ochre)
     for (const v of [-1, 1]) box(u + sign * 0.1, h * 0.49, z + v * 8.15, 0.29, h, 0.37, steel)
   }
@@ -102,11 +101,10 @@ export function warehouse(kit, x, h, z, side, alpine) {
   box(x, roof, front(13.13), 39.82, 0.31, 0.16, paint)
   for (let i = -3; i <= 3; i++) {
     const u = x + i * 6.34
-    box(u, 1.94, front(8.76), 5.24, 2.72, 0.24, paint)
-    box(u, 1.95, front(8.91), 0.11, 2.64, 0.13, cream)
     rod([u - 2.95, 0.36, front(11.45)], [u - 2.95, roof, front(11.45)], 0.11, pitch)
     rod([u - 2.95, h * 0.82, front(8.53)], [u - 2.95, roof, front(12.95)], 0.08, steel)
   }
+  loadingBay(kit, x, h, z, side, paint, roof)
   if (Math.abs(x) < 180) {
     for (let i = 0; i < 3; i++) barrow(kit, x + (i - 1) * 8.5, front(14.86), i)
   }
@@ -114,7 +112,7 @@ export function warehouse(kit, x, h, z, side, alpine) {
 
 function clockFace(root, x, y, z, side) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 256
+  canvas.width = canvas.height = 384
   const c = canvas.getContext('2d')
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
@@ -130,6 +128,7 @@ function clockFace(root, x, y, z, side) {
   face.rotation.y = side > 0 ? 0 : Math.PI
   face.name = 'Valdora · station clock'
   root.add(face)
+  c.scale(1.5, 1.5)
   c.translate(128, 128)
   const bar = (angle, width, start, end) => {
     c.save()
@@ -137,12 +136,16 @@ function clockFace(root, x, y, z, side) {
     c.fillRect(-width / 2, -end, width, end - start)
     c.restore()
   }
+  const enamel = c.createRadialGradient(0, -29, 36, 0, 0, 125)
+  enamel.addColorStop(0, '#fff6d8')
+  enamel.addColorStop(0.88, '#ebdcb6')
+  enamel.addColorStop(1, '#b49a72')
   let previous
   return (utc) => {
     const minutes = Math.floor(utc / 60000) % 720
     if (previous === minutes) return
     previous = minutes
-    c.fillStyle = '#efe4c2'
+    c.fillStyle = enamel
     c.fillRect(-128, -128, 256, 256)
     c.strokeStyle = c.fillStyle = '#222b30'
     c.lineWidth = 7
@@ -150,11 +153,20 @@ function clockFace(root, x, y, z, side) {
     c.arc(0, 0, 122, 0, Math.PI * 2)
     c.stroke()
     for (let i = 0; i < 60; i++) bar((i * Math.PI) / 30, i % 5 ? 2.7 : 8, i % 5 ? 104 : 88, 115)
+    c.lineWidth = 1.5
+    c.strokeStyle = '#b88d4c'
+    c.beginPath()
+    c.arc(0, 0, 82, 0, Math.PI * 2)
+    c.stroke()
     bar((minutes * Math.PI) / 360, 13, -17, 69)
     bar((minutes * Math.PI) / 30, 8, -11, 97)
     c.fillStyle = '#8c2c20'
     c.beginPath()
     c.arc(0, 0, 10, 0, Math.PI * 2)
+    c.fill()
+    c.fillStyle = '#ffcf79'
+    c.beginPath()
+    c.arc(0, 0, 4, 0, Math.PI * 2)
     c.fill()
     map.needsUpdate = true
   }
@@ -162,26 +174,23 @@ function clockFace(root, x, y, z, side) {
 
 // A stepped lakeside watch room at Seeburg and a clock tower at Valdora.
 // The face follows the voyage clock even on a saved overnight crossing.
-export function customs(root, kit, side, paint) {
+export function customs(root, kit, side, paint, port) {
   const { box, rod, lamp } = kit
   const x = 0,
     z = -81 * side
-  const wall = side > 0 ? 0xe4d8b8 : 0xe9ba7b
+  const north = port === 'falkenau'
+  const wall = north ? 0xeae3d5 : side > 0 ? 0xe4d8b8 : 0xe9ba7b
   const cap = side > 0 ? 19 : 31
-  box(x, 2.75, z, 28, 6.45, 17, wall)
+  kit.wall.render(x, 2.75, z, 28, 6.45, 17, wall)
   for (const s of [-1, 1]) {
-    box(x, 3.69, z + s * 8.61, 27, 0.99, 0.3, windowBlue)
+    kit.glass(x, 3.69, z + s * 8.554, 27, 0.99, s > 0 ? 0 : Math.PI, 4, 0.33, 7)
     for (let i = -6; i <= 6; i++) box(x + i * 2, 3.69, z + s * 8.79, 0.16, 1.24, 0.17, cream)
-    box(x + s * 14.1, 3.7, z, 0.3, 1.15, 15, windowBlue)
+    kit.glass(x + s * 14.15, 3.7, z, 15, 1.15, Math.PI * 0.5 * s, 4, 0.85, 4)
   }
   box(x, 6.09, z, 29.3, 0.51, 18.3, paint)
-  box(x, cap * 0.5, z, 10.5, cap, 10.5, wall)
+  kit.wall.render(x, cap * 0.5, z, 10.5, cap, 10.5, wall)
   box(x, 9.65, z + 6 * side, 13, 1.09, 2.78, cream)
-  box(x, 4.7, z + 7 * side, 10.5, 9.2, 4.31, paint)
-  for (let i = -2; i <= 2; i++) {
-    box(x + i * 1.91, 3.45, z + 9.2 * side, 1.55, 6, 0.22, windowBlue)
-    box(x + i * 1.91, 5.51, z + 9.45 * side, 1.64, 0.18, 0.4, cream)
-  }
+  vestibule(kit, side, paint, port)
   for (const sign of [-1, 1]) {
     box(x + sign * 9.85, 0.13, z + 10.92 * side, 6, 0.88, 3.84, steel)
     barrow(kit, x + sign * 9.85, z + 14.54 * side, 0)
@@ -204,17 +213,12 @@ export function customs(root, kit, side, paint) {
       for (const j of [-1, 1]) rod([x + 6.6 * i, 31.52, z + 6.6 * j], [x, 38.74, z], 0.081, steel)
     rod([x, 37, z], [x, 40, z], 0.164, steel)
     lamp(x, 40, z, 0.24, ochre)
-    for (let i = -1; i <= 1; i++) {
-      box(x + 2.46 * i, 15.95, z + side * 5.33, 1.27, 5.7, 0.18, windowBlue)
-      for (const s of [-1, 1]) {
-        box(x + 5.33 * s, 24.51, z + 2.26 * i, 0.18, 5.32, 1.21, windowBlue)
-        box(x + 5.33 * s, 15.95, z + 2.26 * i, 0.18, 5.7, 1.34, windowBlue)
-      }
-    }
-    return clockFace(root, x, 24.6, z + 5.3 * side, side)
+    spire(kit, z, side, paint)
+    return clockFace(root, x, 24.6, z + 5.33 * side, side)
   }
   for (const h of [12, 14, 18.9]) box(x, h, z, 14.14, 0.47, 14.14, paint)
-  box(x, 16.5, z, 12.4, 4.45, 12.4, windowBlue)
+  box(x, 16.5, z, 12.4, 4.45, 12.4, steel)
+  watchDeck(kit, z, paint, north)
   for (const s of [-1, 1]) {
     for (let i = -3; i <= 3; i++) {
       box(x + i * 2, 16.54, z + s * 6.28, 0.19, 4.56, 0.19, cream)
@@ -229,7 +233,7 @@ export function customs(root, kit, side, paint) {
   rod([x, 21.1, z], [x, 21.4, z], 2.08, ochre)
   // Two opposed lenses, each with a dark hood and an amber reflector.
   const head = new T.Group()
-  head.name = 'Seeburg · rotating beacon'
+  head.name = (north ? 'Falkenau' : 'Seeburg') + ' · rotating beacon'
   head.position.set(x, 23, z)
   const hood = new T.Mesh(
     new T.CylinderGeometry(0.9, 0.9, 3.85, 16),
@@ -262,7 +266,8 @@ export function weathering(material, { grain, diffuse }) {
     shader.uniforms.burnished = { value: new T.Color(railBrass) }
     const surfaces = 'varying vec3 yardPost; varying float roofSheet, pane, polished;\n'
     shader.vertexShader =
-      surfaces + 'uniform vec3 jamb, burnished;\n' +
+      surfaces +
+      'uniform vec3 jamb, burnished;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
@@ -273,7 +278,8 @@ export function weathering(material, { grain, diffuse }) {
         #include <project_vertex>`,
       )
     shader.fragmentShader =
-      surfaces + 'uniform float skylight; uniform sampler2D soot;\n' +
+      surfaces +
+      'uniform float skylight; uniform sampler2D soot;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -289,15 +295,21 @@ export function weathering(material, { grain, diffuse }) {
     // The varnished and bare surfaces sample the same sky cube as the hull.
     // Split the finishes at the vertex instead of adding a draw per metal.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <roughnessmap_fragment>', `
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `
         #include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor, .156+.051*fleck+.036*run.g, polished);
-      `)
-      .replace('#include <metalnessmap_fragment>', `
+      `,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `
         #include <metalnessmap_fragment>
         metalnessFactor=mix(metalnessFactor,.915,polished);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.582,.182)*(1.+fleck*.12),polished);
-      `)
+      `,
+      )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
@@ -345,6 +357,15 @@ export const serviceYard = /* glsl */ `
     float road = (1.-smoothstep(3.,6.,access))*smoothstep(83.,105.,-q.y)*(1.-smoothstep(240.,500.,-q.y));
     surface=mix(surface,vec3(.54,.473,.371)*light,max(path,road));
     float ballast=area(q-vec2(55.,71.),vec2(320.,3.9),3.7);
-    return mix(surface,vec3(.315,.30,.286)*(.52+.92*nearGrain.r),ballast);
+    surface=mix(surface,vec3(.315,.30,.286)*(.52+.92*nearGrain.r),ballast);
+    if(spanM<720.&&concrete>.0){
+      float hall=area(q+vec2(0.,81.),vec2(14.1,8.7),2.52);
+      float vault=area(q-vec2(-96.,135.),vec2(112.,34.),3.14);
+      vec2 dock=vec2(mod(q.x-42.+23.5,47.)-23.5,q.y+89.);
+      float warehouses=area(dock-vec2(0.,1.63),vec2(20.3,10.43),2.52)
+            *step(19.,q.x)*step(q.x,300.);
+      surface*=1.-.58*max(hall,max(warehouses,vault))*(1.-smoothstep(380.,720.,spanM));
+    }
+    return surface;
   }
 `
