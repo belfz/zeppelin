@@ -9,6 +9,13 @@ import { encode, decode } from '../src/passage/snapshot.js'
 const open = (file = 'scout/freight/03-patrol') =>
   decode(readFileSync('docs/' + file + '.json', 'utf8'), { plan, terrain, nav })
 const reload = (r, cabin) => decode(encode(r, cabin), { plan, terrain, nav })
+function loadPanel({ lights, rows, delay }) {
+  const panel = new Circuits(nav.electrical)
+  panel.restore(lights)
+  panel.litRows = rows
+  panel.rowDelay = delay
+  return panel
+}
 const noon = Date.UTC(1936, 5, 2, 12)
 const night = Date.UTC(1936, 5, 2, 23)
 const { trip: sample } = open()
@@ -49,6 +56,8 @@ assert.ok(
 // A mid-cruise throw cannot alter the existing appointment. Round-trip a
 // mixed set of switches while the hold relays are partway through a run.
 const { trip, cabin } = open()
+const savePanel = (panel) =>
+  reload(trip, { ...cabin, lights: panel.toJSON(), rows: panel.litRows, delay: panel.rowDelay })
 const c = new Circuits(nav.electrical)
 c.restore(cabin.lights)
 assert.equal(c.master, true)
@@ -62,19 +71,20 @@ const before = [...c.fixtures.keys()].map((id) => c.power(id))
 const pending = trip.pirateDue
 c.toggle('master')
 c.blackout(true)
-c.advance(100)
+const tripped = c.toJSON()
+for (const id of ['master', ...c.groups.keys()]) c.toggle(id)
+assert.deepEqual(c.toJSON(), tripped)
+c.advance(100, assert.fail)
 c.blackout(false)
-c.advance(100)
+c.advance(100, assert.fail)
 assert.equal(c.setting('instruments'), 0.24)
 assert.equal(c.setting('dining'), 0)
 for (const id of c.fixtures.keys()) assert.equal(c.power(id), 0)
-const state = reload(trip, { ...cabin, lights: c.toJSON(), rows: c.litRows, delay: c.rowDelay })
+const state = savePanel(c)
 assert.equal(state.trip.pirateDue, pending)
 assert.equal(state.cabin.lights.master, false)
-const restored = new Circuits(nav.electrical)
-restored.restore(state.cabin.lights)
-restored.litRows = state.cabin.rows
-restored.rowDelay = state.cabin.delay
+assert.equal(state.cabin.lights.cargoAtCut, undefined)
+const restored = loadPanel(state.cabin)
 restored.toggle('master')
 assert.deepEqual(
   [...restored.fixtures.keys()].map((id) => restored.power(id)),
@@ -89,7 +99,69 @@ assert.ok(restored.master)
 assert.equal(restored.level('instruments'), 0.24)
 assert.equal(restored.level('dining'), 0)
 assert.throws(() => restored.restore({ ...legacy, master: 'false' }))
+assert.throws(() => restored.restore({ ...legacy, master: false, cargoAtCut: 'on' }))
 assert.ok(restored.master)
+
+// All local switches still move with the captain's switch open. Keep the
+// dimmer detent and the last brightness of an ordinary switch across a save.
+const panel = new Circuits(nav.electrical)
+panel.setLevel('lounge', 0.4)
+panel.toggle('dining')
+panel.toggle('master')
+for (const id of panel.groups.keys()) {
+  if (id === 'cargo' || id === 'instruments') continue
+  panel.toggle(id)
+  assert.equal(panel.setting(id), id === 'dining' ? 1 : 0, id)
+  assert.equal(panel.level(id), 0, id)
+}
+for (const detent of [0.24, 0, 1, 0.24]) {
+  panel.toggle('instruments')
+  assert.equal(panel.setting('instruments'), detent)
+  assert.equal(panel.level('instruments'), 0)
+}
+for (const id of panel.fixtures.keys()) assert.equal(panel.power(id), 0, id)
+const updated = loadPanel(savePanel(panel).cabin)
+assert.deepEqual(updated.toJSON(), panel.toJSON())
+updated.toggle('lounge')
+assert.equal(updated.setting('lounge'), 0.4)
+assert.equal(updated.power('sconce-aft'), 0)
+updated.toggle('master')
+const expectedLevels = { lounge: 0.4, dining: 1, instruments: 0.24, cargo: 1 }
+for (const { id, circuit } of updated.fixtures.values())
+  assert.equal(updated.power(id), expectedLevels[circuit] ?? 0, id)
+
+// Changing the hold command while the supply is cut must never flash the
+// old lights or replay the clicks. Reversing back resumes the exact pause.
+for (const start of [0, 1]) {
+  const hold = new Circuits(nav.electrical)
+  hold.setLevel('cargo', start)
+  hold.toggle('cargo')
+  hold.advance(0.35)
+  hold.toggle('master')
+  const { litRows, rowDelay } = hold
+  hold.toggle('cargo')
+  hold.advance(100, assert.fail)
+  assert.equal(hold.setting('cargo'), start)
+  assert.equal(hold.litRows, litRows)
+  assert.equal(hold.rowDelay, rowDelay)
+  const saved = savePanel(hold).cabin
+  const changed = loadPanel(saved)
+  changed.toggle('master')
+  for (const { id, circuit } of changed.fixtures.values())
+    if (circuit === 'cargo') assert.equal(changed.power(id), start, id)
+  changed.advance(100, assert.fail)
+
+  const resumed = loadPanel(saved)
+  resumed.toggle('cargo')
+  resumed.toggle('master')
+  assert.equal(resumed.litRows, litRows)
+  assert.equal(resumed.rowDelay, rowDelay)
+  const heard = []
+  resumed.advance(rowDelay / 2, assert.fail)
+  resumed.advance(rowDelay / 2, (station, on) => heard.push([station, on]))
+  const row = start ? litRows - 1 : litRows
+  assert.deepEqual(heard, [[resumed.cargoRows[row] + 125, !start]])
+}
 
 // Step straight to the due instant at the saved position. A warning
 // defers the decision. Darkness consumes it even on a miss.

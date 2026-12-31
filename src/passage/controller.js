@@ -91,7 +91,6 @@ export function passageControl({
   camera,
   controls,
   doors,
-  wheelLights,
   view,
   home,
   play,
@@ -609,7 +608,6 @@ export function passageControl({
     }
     if (trip.phase === 'casting') return
     if (action === 'leave') {
-      if (wheelLights(true)) return
       if (!walk.active) setView('interior')
       standDown()
       release()
@@ -1027,7 +1025,14 @@ export function passageControl({
     if (byHoist()) return !trip.port ? 'Parachute crane · S04' : 'Operate hoist'
     const action = panel.prompt(trip)
     if (action) return action
-    if (trip && !trip.helm && walk.onBridge && !walk.ladderAction && walk.x < 45.5) return 'Take helm'
+    if (trip && !trip.helm && walk.onBridge && !walk.ladderAction) {
+      // Keep the walk up from the ladder, but a missed switch at the
+      // chart table shouldn't send the player back to the wheel.
+      const dx = helmPosition.x - walk.x, dy = helmPosition.y - walk.y
+      const range = Math.hypot(dx, dy)
+      const ahead = (dx * Math.sin(walk.yaw) + dy * Math.cos(walk.yaw)) * Math.cos(walk.pitch)
+      if (range < 1.8 || ahead > range * 0.8) return 'Take helm'
+    }
   }
   function beforeFrame(time) {
     if (!trip) {
@@ -1139,7 +1144,7 @@ export function passageControl({
       drawChart(book.querySelector('canvas.strip'), nav)
       chartReadings(book, trip, nav, touch)
     }
-    if (trip.helm) draw(trip, nav, walk.active, wheelLights())
+    if (trip.helm) draw(trip, nav, walk.active)
     market.hidden = !atMarket(trip)
     quay.hidden =
       trip.phase !== 'berth' ||
