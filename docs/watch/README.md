@@ -4,7 +4,14 @@ Rebuild with `npm run model`. Use `node scripts/watch-review.mjs` to reproduce t
 
 ## Bridge
 
-The [control car photographs](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/) and [description of flight operations](https://www.airships.net/hindenburg/flight-operations-procedures/) informed the distinct heading and elevation stations. The smaller instrument grouping, scales, woodwork and chart are original choices for Aurelia. The compass reads true heading at the fixed red index, in tens of degrees. Open the clock and change heading to exercise it. Other needles, wheels and engine orders are display positions pending a flight model.
+The [control car photographs](https://www.airships.net/hindenburg/interiors/control-car-flight-instruments/) and [description of flight operations](https://www.airships.net/hindenburg/flight-operations-procedures/) informed the distinct heading and elevation stations. The smaller instrument grouping, scales, woodwork and chart are original choices for Aurelia. The compass reads true heading at the fixed red index, in tens of degrees. At the helm in flight, use the up and down arrows to move the elevator wheel. The climb, pitch and altitude needles follow the ship.
+
+The port stand sits 128 mm inside the nearest deck edge. The floor narrows below the windows, so the placement test checks the cast foot against all 24 floor edges. Run `node scripts/elevator-review.mjs` to repeat these Falkenau views, walk both ways past the stand and check the wheel and needle pivots in flight. To capture the original angles, run the same script with `--before` on [the previous model](https://github.com/belfz/zeppelin/commit/6b41f9ddf15ac9b91d7e2a62a0d8fad8043f1125).
+
+| 1 June 1936 · UTC | Pilots’ cabin | Close view | Airport apron | Exterior orbit |
+| --- | --- | --- | --- | --- |
+| 08:15 | [Wheels](stand/inside-day.jpg) | [Foot](stand/foot-day.jpg) | [Skin](stand/apron-day.jpg) | [Control car](stand/orbit-day.jpg) |
+| 23:40 | [Wheels](stand/inside-night.jpg) | [Foot](stand/foot-night.jpg) | [Skin](stand/apron-night.jpg) | [Control car](stand/orbit-night.jpg) |
 
 Every moving part has an origin on its physical axle. The Blender build tests a rotation about each controlAxis, expressed in Blender coordinates. Convert (x, y, z) to (x, z, −y) for Three.js. The navigation sheet is a separate quad. Its top edge points starboard, 90° clockwise from the bow. Its right edge points aft. The lower half of the 2048 px atlas maps to the sheet. The Lake Constance exercise course is schematic and unscaled.
 

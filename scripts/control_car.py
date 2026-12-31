@@ -273,7 +273,8 @@ class Workshop:
             self.plate(p(-0.01, 0, z), v, -u, w, d, h, m, 0.04, 0.004)
         for s in (-1, 1):
             for j in (-1, 1):
-                self.fastener(p(s * 0.128 - 0.01, j * 0.18, 0.05), Z, 0.012, self.steel)
+                # Centre each head on the curved brass ledge, clear of the raised casting.
+                self.fastener(p(s * 0.134 - 0.01, j * 0.184, 0.05), Z, 0.012, self.steel)
             # Guarded control cable and bearing blocks running down each side.
             self.pin(p(-0.051, s * 0.178, 0.073), p(-0.051, s * 0.178, 1.14), 0.018, self.steel, 12)
             self.pin(p(0.041, s * 0.169, 0.073), p(0.041, s * 0.169, 0.91), 0.011, self.black, 10)
