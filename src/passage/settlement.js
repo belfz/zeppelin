@@ -1,3 +1,4 @@
+import { missionTime } from '../voyage-clock.js'
 import { brokenCase, needsRepair, split } from './breakage.js'
 import { invoice } from './accounts.js'
 import { balance } from './trim.js'
@@ -109,7 +110,7 @@ function closeAccount(run, recovered = false) {
     booked: job.booked,
     departed: job.departed,
     captured: recovered ? null : job.captured,
-    utc: run.clock.utcMs,
+    utc: missionTime(run.clock),
     ...(job.timings ? { timings: { ...job.timings } } : {}),
     seconds: (run.steps - job.step) * tick,
     away: run.openDeckSeconds - job.away,

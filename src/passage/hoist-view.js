@@ -396,6 +396,7 @@ export function cargoStation({
     interrupt,
     open,
     advance,
+    clearInput: input.clear,
     camera: view.camera,
     get below() {
       return !!h && view.below

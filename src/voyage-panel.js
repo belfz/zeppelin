@@ -6,11 +6,9 @@ export function voyagePanel(clock, release) {
   const pause = panel.querySelector('#pause')
   const speed = panel.querySelector('#rate')
   const form = panel.querySelector('form')
-  const instant = form.querySelector('#instant')
   const readouts = document.querySelectorAll('#utc, #voyage-time')
   let lastSky
   let lastSecond
-  let draftedTime
 
   function refresh(sky) {
     if (!panel.hidden && sky && sky !== lastSky) {
@@ -32,8 +30,6 @@ export function voyagePanel(clock, release) {
   }
 
   function populate() {
-    instant.value = new Date(clock.utcMs).toISOString().slice(0, 19)
-    draftedTime = instant.value
     for (const [name, value] of Object.entries(clock.observer)) form.elements[name].value = value
     pause.textContent = clock.rate ? 'Pause' : 'Resume'
     if (clock.rate) speed.value = clock.rate
@@ -62,8 +58,6 @@ export function voyagePanel(clock, release) {
   }
   form.onsubmit = (event) => {
     event.preventDefault()
-    // datetime-local stores the entered fields as milliseconds without a time-zone offset.
-    if (instant.value !== draftedTime) clock.setTime(instant.valueAsNumber)
     clock.setObserver(
       Object.fromEntries(Object.keys(origin).map((name) => [name, form.elements[name].valueAsNumber])),
     )

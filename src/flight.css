@@ -225,6 +225,9 @@ body.flying #view {
   height: var(--title-height);
   margin-bottom: 12px;
 }
+#scout-map [data-action=date-time] {
+  margin: 0 10px 0 auto;
+}
 #scout-map h2 {
   font: 500 24px Cinzel, serif;
   margin: 0;

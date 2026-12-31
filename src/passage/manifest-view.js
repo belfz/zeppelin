@@ -1,3 +1,4 @@
+import { calendarTime } from '../voyage-clock.js'
 import { earned } from './drop/release.js'
 import { infringement } from './drop/station.js'
 import { marketButton } from './market.js'
@@ -6,7 +7,7 @@ import { missionDesk } from './missions.js'
 import './accounts.css'
 import { passages } from './gyropilot.js'
 import { clockTime, distance, duration, marks } from './readings.js'
-import { button, map } from './book.js'
+import { button, dateButton, map } from './book.js'
 import { outposts, fieldBrief } from './drop/outposts.js'
 import { stowageProblem } from './logistics.js'
 import { ports, tick } from './route.js'
@@ -18,7 +19,7 @@ const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 export function dispatchPage(trip) {
   const request = trip.job
   const port = masts[trip.port]
-  const header = `<div class="overline">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E</div>
+  const header = `<div class="overline with-clock">${ports[trip.port].name} · ${port.latitude.toFixed(2)}° N &nbsp; ${port.longitude.toFixed(2)}° E${dateButton}</div>
     <div class="dispatch-title"><h2>Freight for ${request?.site?.name || ports[trip.to].name}</h2><strong>${marks(trip.balance)}</strong>${marketButton}</div>`
   const inspect =
     button('close', 'Inspect port') +
@@ -89,12 +90,12 @@ function comparison(r) {
         ' estimate.'
   return [preface, ...lines].join(' ')
 }
-function logEntries(r, extra = '') {
+function logEntries(r, stamp, extra = '') {
   if (!r.timings) return ''
   return `<details class="terms journey">
     <summary>Passage log · ${passages[r.scenario].name}${extra ? ' · ' + distance(r.metres) + ' · ' + duration(r.seconds) : ''}</summary>
     ${extra}
-    <p>Undocked ${clockTime(r.departed)} · ${r.captured == null ? 'Recovered' : 'Docked'} ${clockTime(r.captured ?? r.utc)} UTC</p>
+    <p>Undocked ${stamp(r.departed)} · ${r.captured == null ? 'Recovered' : 'Docked'} ${stamp(r.captured ?? r.utc)} UTC</p>
     <dl>${breakdown(r.timings)
       .map(([label, seconds]) => `<dt>${label}</dt><dd>${duration(seconds)}</dd>`)
       .join('')}</dl>
@@ -116,6 +117,7 @@ function caseTable(cases) {
 }
 export function receiptPage(trip) {
   const r = trip.receipts.at(-1)
+  const stamp = (time) => clockTime(calendarTime(trip.clock, time))
   const destination = ports[r.destination].name
   const numbers = `<div class="numbers">
      <div><small>Distance</small><strong>${distance(r.metres)}</strong></div>
@@ -125,7 +127,7 @@ export function receiptPage(trip) {
     </div>`
   const row = (name, amt, style = '') =>
     `<tr class="${style}"><th colspan="${r.cases ? 2 : 1}">${name}</th><td>${marks(amt)}</td></tr>`
-  return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${clockTime(r.utc)} UTC</div>
+  return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${stamp(r.utc)} UTC</div>
     <div class="receipt-title"><h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>${marketButton}</div>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${r.cases ? outposts[r.key].site.name + ' → ' : ''}${destination}</small>
@@ -133,7 +135,7 @@ export function receiptPage(trip) {
       <i class="stamp">${r.paidAt != null ? 'FILED' : r.cases && !r.fee ? 'CLOSED' : 'PAID'}</i>
       <span>${r.cases ? outposts[r.key].site.name + ' · ' + r.manifest.length + ' of ' + r.cases.length + ' delivered · ' + kg(r.mass) : 'Discharged ' + kg(r.mass) + ' &nbsp; · &nbsp; ' + r.manifest.join(' &nbsp; · &nbsp; ')}</span>
       <table class="invoice">${r.cases ? caseTable(r.cases) : ''}<tbody>
-        ${r.cases ? row(r.paidAt != null ? (r.fee ? 'Paid in flight · ' : 'No fees · ') + clockTime(r.paidAt) + ' UTC' : 'Gross parachute fees', r.fee, 'gross') : row(r.complete ? 'Freight fee' : 'One of two cases', r.fee)}
+        ${r.cases ? row(r.paidAt != null ? (r.fee ? 'Paid in flight · ' : 'No fees · ') + stamp(r.paidAt) + ' UTC' : 'Gross parachute fees', r.fee, 'gross') : row(r.complete ? 'Freight fee' : 'One of two cases', r.fee)}
         ${r.bonus ? row('Matched pair bonus', r.bonus) : ''}
         ${row('Fuel · ' + kg(r.kg) + ' at ' + r.rates.fuelPer100 + ' ℳ / 100 kg', -r.bunker)}
         ${r.parts ? row(r.sparesUsed ? 'Replenish spare fuse' : 'New fuse', -r.parts) : ''}
@@ -145,7 +147,7 @@ export function receiptPage(trip) {
       </tbody></table>
       <div class="difference">${comparison(r)}</div>
     </article>
-    ${r.cases && r.timings ? logEntries(r, numbers) : numbers + logEntries(r)}
+    ${r.cases && r.timings ? logEntries(r, stamp, numbers) : numbers + logEntries(r, stamp)}
     <p class="yard-ready">Hold clear · Tanks full · One spare fuse</p>
     <div class="foot">${button('close', 'Stay in port')}${!trip.sealed ? button('apron', 'Walk outside') : ''}
       ${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`

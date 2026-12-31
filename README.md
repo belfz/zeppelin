@@ -102,7 +102,9 @@ Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained
 
 Every new Alpine passage starts at 04:30 UTC on 1 June 1936. The ship’s position and time set the sky. At cruise the clock advances 20 seconds for each real second and eases down to 1× near the masts and drop fields. A save restores the same instant. **T** opens the chart or freight office.
 
-In Sandbox press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Enter the date and time as UTC even if the device uses another time zone. Open **Observer position** to change the coordinates and choose **Apply**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
+Press **T** and choose [**Date & time**](docs/passage/clock/chronometer.webp) on the chart, in the freight office or in Sandbox. The Lark has the same control on its chart. At the crane or rifle, **T** opens the instrument directly. Play pauses while you edit. Turn the month wheel, type a year from 1700 to 2200 and pick a day. Click the drums to type a 24-hour time or scroll to turn them one step. **Apply** sets UTC at zero seconds. **Esc** cancels. Your speed setting, position, fuel, accounts and time left before incidents stay intact. The save slot still shows your computer’s local time.
+
+In Sandbox press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Open **Observer position** to change the coordinates and choose **Apply position**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
 
 The inspection starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. Both modes share the same observer and astronomical calculations.
 

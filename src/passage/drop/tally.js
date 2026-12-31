@@ -1,3 +1,4 @@
+import { missionTime } from '../../voyage-clock.js'
 import { split } from '../breakage.js'
 import { tick } from '../route.js'
 import { matches, matchesLot, quotation } from '../logistics.js'
@@ -41,9 +42,9 @@ export function validAirbill(run) {
 export function paymentTime(run) {
   const last = latestDrop(run)
   const since = run.elapsed - last.drop.separatedAt - riskSeconds
-  return Math.round(run.clock.utcMs + run.fractionMs - since * 1000)
+  return Math.round(missionTime(run.clock) + run.fractionMs - since * 1000)
 }
-export function payDrops(run, paidAt = run.clock.utcMs) {
+export function payDrops(run, paidAt = missionTime(run.clock)) {
   if (
     !run.delivery ||
     split(run) ||

@@ -56,6 +56,7 @@ import { clockTime, degrees, distance, marks, print, paceReading } from './readi
 import {
   chartReadings,
   chartPage,
+  pauseReadings,
   pausePage,
   paceDetail,
   toggleCollision,
@@ -92,6 +93,7 @@ export function passageControl({
   controls,
   doors,
   wheelLights,
+  editClock,
   view,
   home,
   play,
@@ -284,7 +286,8 @@ export function passageControl({
     if (trip?.impact && next === 'pause' && trip.impact.done) next = 'wreck'
     const alert = next === 'spill' || next === 'raid'
     if (next === 'spill') interruptedChart = page === 'chart'
-    if (alert || (next === 'pause' && !['files', 'leaving', 'abandon'].includes(page)))
+    const openingChart = ['chart', 'dispatch'].includes(next) && !['chart', 'dispatch'].includes(page)
+    if (alert || openingChart || (next === 'pause' && !['files', 'leaving', 'abandon'].includes(page)))
       resumeLook = walk.active && walk.looking
     release()
     if (next === 'chart' && trip?.phase === 'berth') next = 'dispatch'
@@ -646,7 +649,7 @@ export function passageControl({
     if (page === 'pause' && ['arrived', 'outside', 'stranded'].includes(trip.phase)) return
     if (page === 'abandon' || page === 'leaving') return show('pause')
     if (page === 'practice') return show(trip ? 'pause' : null)
-    const recapture = (page === 'pause' || page === 'raid') && resumeLook
+    const recapture = ['pause', 'raid', 'chart', 'dispatch'].includes(page) && resumeLook && walk.active
     fold()
     if (recapture) walk.lookAround({ afterEscape: key === 'Escape' })
   }
@@ -670,6 +673,7 @@ export function passageControl({
     const action = control?.dataset.action
     if (!action) return
     if (action === 'close') return cancel()
+    if (action === 'date-time') return editClock()
     if (action === 'market') return visitMarket()
     if (page === 'market' && action === 'fit') {
       const choice = book.querySelector('input:checked')
@@ -860,8 +864,14 @@ export function passageControl({
   }
 
   function keydown(event) {
-    if (loadingBay.keydown(event)) return true
     const code = event.code
+    // These controls own their own camera. Opening a chart here would
+    // release the rifle or the crane, so bring up just the instrument.
+    if (code === 'KeyT' && (loadingBay.active || defence.raised || page === 'pause')) {
+      if (!event.repeat && !trip?.impact) editClock()
+      return true
+    }
+    if (loadingBay.keydown(event)) return true
     if (trip && code === 'Escape') {
       // Handle the key here before a native dialog cancel can close the
       // newly opened menu. The location picker owns its own first Escape.
@@ -1284,6 +1294,11 @@ export function passageControl({
     clearInputs() {
       repairs.clear()
       keys.clear()
+      loadingBay.clearInput()
+    },
+    refreshCalendar() {
+      if (page === 'chart') chartReadings(book, trip, trip.fix, touch)
+      if (page === 'pause') pauseReadings(book, trip)
     },
     arrive: repairs.arrive,
     prompt,

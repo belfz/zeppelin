@@ -1,3 +1,4 @@
+import { missionTime } from '../voyage-clock.js'
 import { chronometer } from './journey.js'
 import { agreement } from './accounts.js'
 import { changePassage, dockService } from './gyropilot.js'
@@ -86,7 +87,7 @@ export function reserve(run, key, plan, destination) {
     terms,
     id,
     manifest: freight.map((item) => item.id),
-    booked: run.clock.utcMs,
+    booked: missionTime(run.clock),
     timings: chronometer(),
     step: run.steps,
     away: run.openDeckSeconds,

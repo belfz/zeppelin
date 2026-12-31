@@ -1,6 +1,6 @@
 # The sky at the ship
 
-The viewer bundles [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy/tree/master/source/js) by Don Cross under the [MIT license](../public/astronomy-license.txt). No runtime service or device location is needed. The voyage editor accepts 1700–2100. The comparison below samples dates in 1936 and 2026.
+The viewer bundles [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy/tree/master/source/js) by Don Cross under the [MIT license](../public/astronomy-license.txt). No runtime service or device location is needed. The voyage editor accepts 1700–2200. The comparison below samples dates in 1936 and 2026.
 
 [skyAt](../src/astronomy.js) takes UTC milliseconds, geodetic latitude and east longitude in degrees, height in metres and true heading. It uses the library’s UT time model with the supplied UTC as UT, without a separate Earth rotation correction. Equator with coordinates of date and aberration enabled includes observer parallax. Horizon supplies geometric altitude and azimuth clockwise from true north. The apparent centre includes the library’s normal atmospheric refraction model. Height changes the observer position. Refraction assumes a standard atmosphere and a level astronomical horizon. Local pressure, horizon dip, terrain and upper-limb contact times are outside this model.
 
