@@ -29,6 +29,9 @@ function edit(r, when) {
   assert.equal(after.clock.utcMs, when)
   assert.equal(missionTime(after.clock), original)
   assert.equal(calendarTime(r.clock, original), when)
+  // A new date discards the previous day's short-lived visual origin.
+  assert.equal(after.clock.midnightAt, undefined)
+  delete before.clock.midnightAt
   before.clock.utcMs = when
   before.clock.calendarOffsetMs = when - original
   assert.deepEqual(after, before)
@@ -125,6 +128,7 @@ const raw = encode(next, JSON.parse(record(next)).cabin, 'voyage', savedAt)
 assert.equal(decode(raw, { plan, nav, terrain }).savedAt, savedAt)
 for (const offset of [null, '1', 0.5, Number.MAX_SAFE_INTEGER, -Number.MAX_SAFE_INTEGER])
   tamper(next, (s) => (s.clock.calendarOffsetMs = offset))
+tamper(next, (s) => (s.clock.midnightAt = s.steps + 1))
 tamper(next, (s) => s.balance++)
 tamper(next, (s) => (s.upgrades.lark.utc = missionTime(s.clock) + 1))
 assert.equal(next.book('optics', plan), '')

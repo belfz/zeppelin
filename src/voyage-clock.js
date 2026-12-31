@@ -1,5 +1,6 @@
 // Fictional departure, independent of the computer's date and time zone.
 export const departure = Date.UTC(1936, 5, 1, 12)
+export const dayMs = 86400000
 export const calendarYears = Object.freeze([1700, 2200])
 
 // Keep signed records and incident appointments on the original timeline.
@@ -28,8 +29,9 @@ export class VoyageClock {
   #lastFrame
   #rate
 
-  constructor({ utcMs = departure, calendarOffsetMs = 0, rate = 1, observer = origin } = {}) {
+  constructor({ utcMs = departure, calendarOffsetMs = 0, rate = 1, observer = origin, midnightAt } = {}) {
     this.setTime(utcMs, calendarOffsetMs)
+    this.midnightAt = midnightAt
     this.rate = rate
     this.setObserver(observer)
   }
@@ -61,6 +63,7 @@ export class VoyageClock {
     )
       throw new RangeError('Invalid voyage time')
     this.utcMs = utcMs
+    this.midnightAt = undefined
     this.calendarOffsetMs = calendarOffsetMs
     this.disconnect()
   }
@@ -102,6 +105,7 @@ export class VoyageClock {
   toJSON() {
     return {
       utcMs: this.utcMs,
+      ...(this.midnightAt != null ? { midnightAt: this.midnightAt } : {}),
       ...(this.calendarOffsetMs ? { calendarOffsetMs: this.calendarOffsetMs } : {}),
       rate: this.#rate,
       observer: { ...this.observer },

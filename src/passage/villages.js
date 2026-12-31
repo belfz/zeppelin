@@ -9,6 +9,7 @@ import { alpineAir, crown, needles, woodland } from './highlands.js'
 import { outposts } from './drop/outposts.js'
 import { crossings } from './wayside.js'
 import { lanes } from './lanes.js'
+import { newYear } from './fireworks.js'
 
 // One small kit of pitched roofs, bell towers and firs. Group by valley
 // section so only nearby hamlets cost draw calls. Windows wake at twilight.
@@ -342,6 +343,8 @@ export function villages(root, relief, uniforms) {
   const temp = new T.Object3D()
   const list = kit.map(batch)
   const sectors = []
+  const squares = []
+  const roofs = []
   const clearings = Object.values(outposts).map(({ site }) => site)
   for (const { s: origin, t: across, capital: central } of districts()) {
     const group = new T.Group()
@@ -372,6 +375,8 @@ export function villages(root, relief, uniforms) {
       const y = elevation(s, t)
       if (y > 1930 || Math.abs(y - elevation(s + 12, t + 12)) > 6) return
       list[kind].add(origin - s, y, -t, w, h, d, angle, hex)
+      // Falkenau is built block by block rather than around one belfry.
+      if (kind === 3 && list[kind].length % 31 === 0) squares.push({ s, t, city: true })
     }
     function village(s, t, big) {
       const yaw = rand() * 2 - 1
@@ -404,6 +409,7 @@ export function villages(root, relief, uniforms) {
           if (rand() < 0.52) plant(2, x + 10, z + 10, 9, 21, 9, yaw, pine[1])
         }
       if (list[0].length > count + 1) {
+        squares.push({ s, t, big })
         temp.position.set(origin - s, elevation(s, t), -t)
         temp.rotation.y = yaw
         temp.scale.set(72 * (n + 5), n, 62 * (n + 5))
@@ -470,6 +476,7 @@ export function villages(root, relief, uniforms) {
         instances.length,
       )
       instances.write(mesh, ground, start)
+      if (i !== 2) roofs.push({ origin, data: mesh.instanceMatrix.array })
       if (i === 2) ground.instanceColor.array.fill(255, start * 3, (start + mesh.count) * 3)
       start += mesh.count
       group.add(mesh)
@@ -485,7 +492,9 @@ export function villages(root, relief, uniforms) {
     blocks.add(group)
     sectors.push(group)
   }
-  return (ship) => {
+  const celebrate = newYear(root, relief, squares, roofs)
+  return (ship, run) => {
+    celebrate(ship, run)
     blocks.position.set(ship.s, -ship.altitude, ship.t)
     for (const sector of sectors) {
       const range = Math.hypot(ship.s + sector.position.x, ship.t - sector.userData.across)

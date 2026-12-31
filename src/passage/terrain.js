@@ -415,7 +415,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     const here = sortie?.carrier.observer ?? ship
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
-    settlements(here)
+    settlements(here, run)
     detail(here)
     skyline(here, seconds)
     const locomotive = traffic(here, voyage)
