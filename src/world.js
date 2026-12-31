@@ -28,7 +28,7 @@ export async function makeWorld(renderer, progress) {
   ])
   const ship = gltf.scene
   batchSeating(ship)
-  masterSwitch(ship, nav.bridge.floor)
+  masterSwitch(ship, nav)
   const compass = ship.getObjectByName('Helm_compass_card')
   const { backdrop } = sky
   scene.add(ship, backdrop)

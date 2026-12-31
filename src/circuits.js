@@ -60,6 +60,14 @@ export class Circuits {
   setMaster(on) {
     if (typeof on !== 'boolean') throw new TypeError('Invalid master switch')
     if (on === this.master) return
+    // Keep an interrupted run frozen through any number of lever throws.
+    // A different final command takes effect before the supply returns.
+    const cargo = !this.off.has('cargo')
+    if (!on) this.cargoAtCut = cargo
+    else if (cargo !== this.cargoAtCut) {
+      this.litRows = cargo ? this.cargoRows.length : 0
+      this.rowDelay = 0
+    }
     this.master = on
     this.changed()
   }
@@ -100,6 +108,9 @@ export class Circuits {
       this.off.delete(id)
       this.levels.set(id, value)
     }
+    // The animation reads the command directly. Leave lamp output and
+    // reflection caches alone until the supply actually comes back.
+    if (!this.powered) return
     if (id === 'cargo') {
       if (sequence) {
         this.rowDelay = 0.08
@@ -133,18 +144,18 @@ export class Circuits {
   toggle(id) {
     if (this.tripped) return
     if (id === 'master') return this.setMaster(!this.master)
-    if (!this.master) return
-    if (id === 'instruments') {
-      const power = this.level(id)
-      return this.setLevel(id, power === 1 ? .24 : power ? 0 : 1)
-    }
-    this.setLevel(id, this.level(id) ? 0 : this.levels.get(id), true)
+    const setting = this.setting(id)
+    if (id === 'instruments') return this.setLevel(id, setting === 1 ? .24 : setting ? 0 : 1)
+    this.setLevel(id, setting ? 0 : this.levels.get(id), true)
   }
 
   toJSON() {
+    // The row count alone cannot tell a paused startup from a shutdown.
+    const cargo = !this.off.has('cargo')
     return {
       version: 1,
       master: this.master,
+      ...(!this.master && cargo !== this.cargoAtCut && { cargoAtCut: this.cargoAtCut }),
       levels: Object.fromEntries(this.levels),
       off: [...this.off],
     }
@@ -154,6 +165,7 @@ export class Circuits {
     if (
       state?.version !== 1 ||
       (state.master !== undefined && typeof state.master !== 'boolean') ||
+      (state.cargoAtCut !== undefined && typeof state.cargoAtCut !== 'boolean') ||
       !state.levels ||
       typeof state.levels !== 'object' ||
       Array.isArray(state.levels) ||
@@ -168,7 +180,9 @@ export class Circuits {
     this.master = state.master ?? true
     this.levels = next.levels
     this.off = next.off
-    this.litRows = next.litRows
+    this.cargoAtCut = state.cargoAtCut ?? !this.off.has('cargo')
+    this.litRows = this.master ? next.litRows : this.cargoAtCut ? this.cargoRows.length : 0
+    this.rowDelay = 0
     this.changed()
   }
 }
