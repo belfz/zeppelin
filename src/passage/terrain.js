@@ -15,6 +15,7 @@ import { alpineAir } from './highlands.js'
 import { margins } from './margins.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
+import { lakes } from './lake.js'
 import { wayside } from './wayside.js'
 import { grid, groundStep, railway, towpath } from './relief.js'
 
@@ -111,7 +112,7 @@ const fragmentShader = /* glsl */ `
   ${alpineAir}
   uniform vec4 bridge, packet;
   uniform vec3 outpost;
-  uniform vec2 span;
+  uniform vec4 span;
   vec4 noiseAt(vec2 st, float metres) {
     return texture2D(grain, st / (512. * metres));
   }
@@ -120,6 +121,7 @@ const fragmentShader = /* glsl */ `
   float stroke(float d, float halfWidth, float pixel) {
     return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
   }
+  ${lakes}
   void main() {
     vec2 p = vPoint.xz;
     float distanceM = length(vView);
@@ -135,148 +137,159 @@ const fragmentShader = /* glsl */ `
     vec4 detail = noiseAt(p,5.6);
     vec4 speck = noiseAt(p,1.05);
     float mottle = dot(vec4(wide.r,fold.b,tuft.r,detail.r)-.5,vec4(.26,.26,.24,.24));
-    vec2 dx = vec2(86.,0.);
-    vec2 slope = vec2(land(p-dx.xy)-land(p+dx.xy),land(p-dx.yx)-land(p+dx.yx))/172.;
-    float grade = length(slope);
-    float angle = 1. - smoothstep(.19,.62,grade + mottle * .45);
-    // Break the uniform grey faces into tilted strata, gullies and scree.
-    // Limit the high frequencies on distant snow so it stays still in motion.
-    float crag = (1.-angle)*.39 + .06;
-    float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
-    vec4 seam = noiseAt(vec2(p.x-p.y*.48+mottle*53.,stratum*6.),98.);
-    vec2 rough = (tuft.rg-.5)*.65 + (seam.gb-.5)*.75 + (detail.rg-.5)*.48;
-    vec3 n = normalize(vec3(slope.x + crag*rough.x,1.,slope.y + crag*rough.y));
-    float vegetation = 1.-smoothstep(1710.,2040.,height + mottle*610. + 160.*grade);
-    float below = 1.-smoothstep(1260.,1560.,height + mottle*270.);
-    float field = below * (1.-smoothstep(.078,.223,grade + .042*(fold.y-.5)));
-    float wood = vegetation * smoothstep(.267,.54,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
-    vec3 meadow = mix(vec3(.32,.435,.22),vec3(.69,.645,.364),.64*fold.r + .36*wide.b);
-    vec3 ground = meadow;
-    // Deform adjoining patches together on the valley floor. Leave room
-    // for the riverside earthworks, rough pasture and the village streets.
-    if(field>.0 && water>0.){
-      vec2 survey = mat2(.96,-.28,.28,.96)*p + wide.xy*391. + fold.gb*39.;
-      vec3 grainCrop = texture2D(pasture,(survey + (tuft.rg-.5)*2.1)/4096.).rgb;
-      float flush = dot(grainCrop,vec3(.51,.49,0.));
-      vec3 crop = grainCrop * mix(vec3(.83,.96,1.02),vec3(1.09,1.,.88),wide.a);
-      crop += (.8*fold.a+.2*tuft.g-.5)*vec3(.076,.062,.025);
-      vec2 row = vec2(.616,.787);
-      float straw=sin(dot(survey,row)*2.24)*.034*(1.-smoothstep(215.,910.,distanceM));
-      crop*=1.+straw*smoothstep(.42,.64,flush);
-      ground=mix(meadow,crop,field*smoothstep(50.,165.,water)*(.82+.18*below));
-    }
-    vec3 copse = mix(vec3(.103,.222,.147),vec3(.226,.312,.126),tuft.g);
-    ground=mix(ground,copse,wood*(1.-.44*field));
-
-    // Narrow fractures cross broader ledges. The broken fans below them
-    // are pale scree, with blue-grey ice in shadow and ridged old snow.
-    float cleft=abs(.62*seam.g+.25*tuft.x+.13*detail.b-.49);
-    float rock = smoothstep(.071,.33,cleft);
-    float ledge=smoothstep(.09,.17,cleft+.055*detail.r);
-    float fan=(1.-smoothstep(.17,.55,grade)) * smoothstep(1310.,1740.,height+fold.x*155.);
-    vec3 stone = mix(vec3(.225,.247,.296),vec3(.673,.59,.505),wide.a*.49+fold.g*.26+seam.r*.25);
-    stone *= .72 + .28*rock + .20*ledge + .245*(seam.x-.5) - .18*smoothstep(.67,.94,tuft.a);
-    stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
-    ground=mix(stone,ground,angle*vegetation);
-    float drift = (seam.g-.49)*99. + (tuft.a-.5)*163. + 162.*n.x;
-    float snow=smoothstep(1995.,2205.,height + mottle*460. + drift - grade*346.);
-    vec3 ice=mix(vec3(.62,.722,.83),vec3(.982,.996,1.),smoothstep(.38,1.,n.y)+.19*(tuft.g-.5));
-    ground=mix(ground,ice,snow);
-    float textureGain = mix(.51,.95,vegetation)+.33*wood-.19*field;
-    ground *= 1. + textureGain*(mottle*.61 + .157*(detail.b-.5) + .11*(speck.a-.5));
-    // At ground level break up the broad terrain samples with windrows,
-    // cleaved stone and a finer grain. Use mipmapped world-space detail
-    // and fade it out well before leaving the innermost terrain ring.
-    float closeUp = 1.-smoothstep(165.,510.,distanceM);
-    if(closeUp>0. && water>-16.) {
-      vec2 furrow = mat2(.88,.47,-.47,.88) * p;
-      vec4 blades = noiseAt(furrow*vec2(.52,1.3)+speck.rg*.18,.22);
-      vec4 grit = noiseAt(p+blades.ra*.055,.085);
-      vec4 split = noiseAt(vec2(p.x-p.y*.52,height*2.+p.x*.33-p.y*.18)+speck.rg*.22,.57);
-      float grass = (blades.g-.5)*.49+(grit.x-.5)*.68+(speck.g-.5)*.275;
-      float fissure = 1.-smoothstep(.06,.32,split.x*.71+speck.b*.25+grit.r*.04);
-      float veins = smoothstep(.57,.98,split.y*.73+grit.g*.27)*.49;
-      float rock = veins-fissure*.57+(grit.z-.5)*.59+(speck.r-.5)*.22;
-      ground *= 1.+closeUp*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
-      n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*closeUp*mix(.56,.16,angle));
-    }
-    // Meadow, scrub and intermittent gravel between the fields and the
-    // water. Vary the width of the strand, never the surveyed waterline.
     float pixel = clamp(.62*fwidth(water),.7,44.);
-    if (water > -pixel && water < 270.) {
-      float apron = 69. + 112.*wide.b + 62.*(fold.g-.5) + 36.*(tuft.r-.5);
-      float brush = smoothstep(.18,.82,.59*fold.r+.31*tuft.g+.1*detail.r);
-      vec3 bank = mix(vec3(.12,.25,.16),vec3(.49,.54,.27),brush);
-      bank *= 1. + mottle*.99 + (detail.b-.5)*.23 + (speck.r-.5)*.16;
-      ground = mix(ground,bank,angle*(1.-smoothstep(apron*.29,apron,water)));
-      float wash = 3. + 21.*smoothstep(.24,.81,fold.a*.6 + tuft.b*.27 + detail.g*.13);
-      float gravel = 1.-smoothstep(wash*.64-pixel,wash+pixel,water);
-      vec3 shingle = mix(vec3(.39,.385,.318),vec3(.81,.758,.584),tuft.g*.55+fold.b*.45);
-      shingle *= (.67+.33*smoothstep(0.,6.,water))*(1.+(speck.b-.5)*.35+mottle*.63);
-      ground = mix(ground,shingle,gravel);
-      // The dry offsets leave room for both tracks, even at grazing angles.
-      float path = stroke(water-${towpath}.-(tuft.g-.5)*17.,6.,max(pixel,5.));
-      float rail = stroke(water-${railway}.,4.,max(pixel,4.));
-      ground = mix(ground,vec3(.82,.745,.58),path*angle*.74);
-      ground *= 1. - rail*angle*.51;
-    }
-    ${streets}
-    vec2 yard=yardFrame(p);
+    float pixelM = max(.013,.5*max(length(dFdx(p)),length(dFdy(p))));
+    float closeUp = 1.-smoothstep(165.,510.,distanceM);
+    vec2 yard = yardFrame(p);
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
-    if(atField && abs(yard.x)<405. && abs(yard.y)<505.)
-      ground=serviceRoads(ground,yard,detail,speck,distanceM);
-    // Paint the pennants onto the actual relief, including ring seams.
-    // The white perimeter is the surveyed limit. The orange disc is a
-    // fixed-size aiming reference even on the introductory 350 m field.
-    vec2 zone = abs(p - outpost.xy);
-    float fieldLights = 0.;
-    if (outpost.z > 0. && max(zone.x,zone.y) < outpost.z + 24.) {
-      float r = length(zone);
-      float edge = 1.-smoothstep(1.7,3.8,abs(r-outpost.z));
-      float a = atan(zone.y,zone.x+.001);
-      float flags = smoothstep(-.25,.25,cos(a*48.));
-      float target = 1.-smoothstep(26.,27.,r);
-      float cross = max(max(zone.x,zone.y) - 18., min(zone.x,zone.y) - 5.);
-      float stripe = max(1.-smoothstep(-.5,.5,cross),smoothstep(23.,24.,r));
-      vec3 linen = mix(vec3(.94,.21,.066),vec3(1.,.98,.85),stripe);
-      ground = mix(ground,linen*(.97+.1*mottle),target);
-      ground = mix(ground,vec3(1.,.94,.7),flags*edge);
-      fieldLights = stripe*target*.48 + flags*edge*.33;
+    float cliff = 0.;
+    vec2 slope = vec2(0.);
+    if(water>-325.) {
+      vec2 dx = vec2(86.,0.);
+      vec2 a = textureLod(relief, texel(p-dx.xy),0.).rg - textureLod(relief, texel(p+dx.xy),0.).rg;
+      vec2 b = textureLod(relief, texel(p-dx.yx),0.).rg - textureLod(relief, texel(p+dx.yx),0.).rg;
+      slope = vec2(a.x,b.x)/172.;
+      if(water<78.) cliff=scarp(p,-vec2(a.y,b.y),height)*smoothstep(-325.,-123.,water);
     }
-    float sun = max(0., dot(n,lamp)) * vShadow;
-    // High, broken shade drifts along the slopes. Leave the lamps and
-    // checkerboards at the aerodromes under the same light as the ship.
-    float inland = smoothstep(2200.,9400.,min(length(p-city),min(length(p),length(p-vec2(300000.,0.)))));
-    vec4 cover = noiseAt(p+fold.ab*265.+vec2(.23,.18)*time, 2220.);
-    float overcast = smoothstep(.35,.76,cover.g*.62+wide.g*.29+fold.a*.09);
-    sun *= 1. - .62*overcast*inland;
-    vec3 colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
-    vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
-    colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
-    colour += (fieldLights+streetLight) * vec3(1.,.76,.39) * (1.-day);
-    // Keep the visible shoreline on the signed waterline used by the
-    // contact probe. Mottling softens the transition on either bank.
-    float rim = water * (.82 + .74*tuft.g + .32*detail.r);
-    if (water < pixel) {
-      vec3 ripple = noiseAt(p*vec2(.36,1.3) + time * vec2(.27,.46), 3.).xyz;
-      vec3 normal = normalize(vec3((ripple.x-.5)*.11,1.,(ripple.y-.5)*.14));
-      if(closeUp>0.){
-        vec4 capillary=noiseAt(p*vec2(.48,1.6)+vec2(.19,.28)*time,.39);
-        vec4 chop=noiseAt(p*vec2(.82,1.4)+ripple.xy*.24-vec2(.17,.13)*time,.18);
-        vec2 roughness=(capillary.xy-.5)*.14+(chop.yz-.5)*.092;
-        normal=normalize(normal+vec3(roughness.x,0.,roughness.y)*closeUp);
+    // Deep water never needs the fields, street map or stone strata.
+    vec3 colour=vec3(0.);
+    if (water > -pixel) {
+      float grade = length(slope);
+      float angle = 1. - smoothstep(.19,.62,grade + mottle * .45);
+      // Break the uniform grey faces into tilted strata, gullies and scree.
+      // Limit the high frequencies on distant snow so it stays still in motion.
+      float crag = (1.-angle)*.39 + .06;
+      float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
+      vec4 seam = noiseAt(vec2(p.x-p.y*.48+mottle*53.,stratum*6.),98.);
+      vec2 rough = (tuft.rg-.5)*.65 + (seam.gb-.5)*.75 + (detail.rg-.5)*.48;
+      vec3 n = normalize(vec3(slope.x + crag*rough.x,1.,slope.y + crag*rough.y));
+      float vegetation = 1.-smoothstep(1710.,2040.,height + mottle*610. + 160.*grade);
+      float below = 1.-smoothstep(1260.,1560.,height + mottle*270.);
+      float field = below * (1.-smoothstep(.078,.223,grade + .042*(fold.y-.5)));
+      float wood = vegetation * smoothstep(.267,.54,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
+      vec3 meadow = mix(vec3(.32,.435,.22),vec3(.69,.645,.364),.64*fold.r + .36*wide.b);
+      vec3 ground = meadow;
+      // Deform adjoining patches together on the valley floor. Leave room
+      // for the riverside earthworks, rough pasture and the village streets.
+      if(field>.0 && water>0.){
+        vec2 survey = mat2(.96,-.28,.28,.96)*p + wide.xy*391. + fold.gb*39.;
+        vec3 grainCrop = texture2D(pasture,(survey + (tuft.rg-.5)*2.1)/4096.).rgb;
+        float flush = dot(grainCrop,vec3(.51,.49,0.));
+        vec3 crop = grainCrop * mix(vec3(.83,.96,1.02),vec3(1.09,1.,.88),wide.a);
+        crop += (.8*fold.a+.2*tuft.g-.5)*vec3(.076,.062,.025);
+        vec2 row = vec2(.616,.787);
+        float straw=sin(dot(survey,row)*2.24)*.034*(1.-smoothstep(215.,910.,distanceM));
+        crop*=1.+straw*smoothstep(.42,.64,flush);
+        ground=mix(meadow,crop,field*smoothstep(50.,165.,water)*(.82+.18*below));
       }
-      vec3 lake = mix(vec3(.038,.211,.323),vec3(.129,.554,.544),smoothstep(-294.,4.,rim));
-      lake += (vec3(.062,.164,.174)*(fold.b-.5) + .066*(tuft.g-.5)) * (1.-smoothstep(-80.,14.,rim));
-      lake *= .15 + .85*diffuse + .28*lunar;
-      lake += vec3(.21,.17,.1)*smoothstep(-12.,10.,rim)*diffuse;
-      float fresnel = pow(1.-clamp(dot(v,normal),0.,1.),3.);
-      lake = mix(lake,sky,.10 + .83*fresnel);
-      lake += vec3(1.,.85,.56) * pow(max(0.,dot(reflect(-lamp,normal),v)),320.) * solar * vShadow;
-      vec2 steamer = p - packet.xy + lamp.xz*5./max(.24,lamp.y);
-      float hull = length(vec2(.2*dot(steamer,packet.zw),dot(steamer,vec2(-packet.w,packet.z))));
-      lake *= 1. - (.2+.46*solar*vShadow)*(1.-smoothstep(5.,11.,hull));
-      colour = mix(lake,colour,smoothstep(-pixel,pixel,water));
+      vec3 copse = mix(vec3(.103,.222,.147),vec3(.226,.312,.126),tuft.g);
+      ground=mix(ground,copse,wood*(1.-.44*field));
+
+      // Narrow fractures cross broader ledges. The broken fans below them
+      // are pale scree, with blue-grey ice in shadow and ridged old snow.
+      float cleft=abs(.62*seam.g+.25*tuft.x+.13*detail.b-.49);
+      float rock = smoothstep(.071,.33,cleft);
+      float ledge=smoothstep(.09,.17,cleft+.055*detail.r);
+      float fan=(1.-smoothstep(.17,.55,grade)) * smoothstep(1310.,1740.,height+fold.x*155.);
+      vec3 stone = mix(vec3(.225,.247,.296),vec3(.673,.59,.505),wide.a*.49+fold.g*.26+seam.r*.25);
+      stone *= .72 + .28*rock + .20*ledge + .245*(seam.x-.5) - .18*smoothstep(.67,.94,tuft.a);
+      stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
+      ground=mix(stone,ground,angle*vegetation);
+      float drift = (seam.g-.49)*99. + (tuft.a-.5)*163. + 162.*n.x;
+      float snow=smoothstep(1995.,2205.,height + mottle*460. + drift - grade*346.);
+      vec3 ice=mix(vec3(.62,.722,.83),vec3(.982,.996,1.),smoothstep(.38,1.,n.y)+.19*(tuft.g-.5));
+      ground=mix(ground,ice,snow);
+      float textureGain = mix(.51,.95,vegetation)+.33*wood-.19*field;
+      ground *= 1. + textureGain*(mottle*.61 + .157*(detail.b-.5) + .11*(speck.a-.5));
+      // At ground level break up the broad terrain samples with windrows,
+      // cleaved stone and a finer grain. Use mipmapped world-space detail
+      // and fade it out well before leaving the innermost terrain ring.
+      float meadowGrain = 1.;
+      if(closeUp>0.) {
+        vec2 furrow = mat2(.88,.47,-.47,.88) * p;
+        vec4 blades = noiseAt(furrow*vec2(.52,1.3)+speck.rg*.18,.22);
+        vec4 grit = noiseAt(p+blades.ra*.055,.085);
+        vec4 split = noiseAt(vec2(p.x-p.y*.52,height*2.+p.x*.33-p.y*.18)+speck.rg*.22,.57);
+        float grass = (blades.g-.5)*.49+(grit.x-.5)*.68+(speck.g-.5)*.275;
+        float fissure = 1.-smoothstep(.06,.32,split.x*.71+speck.b*.25+grit.r*.04);
+        float veins = smoothstep(.57,.98,split.y*.73+grit.g*.27)*.49;
+        float rock = veins-fissure*.57+(grit.z-.5)*.59+(speck.r-.5)*.22;
+        meadowGrain += closeUp*grass;
+        ground *= 1.+closeUp*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
+        n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*closeUp*mix(.56,.16,angle));
+      }
+      // Meadow, scrub and intermittent gravel between the fields and the
+      // water. Vary the width of the strand, never the surveyed waterline.
+      if (water < 270.) {
+        float apron = 69. + 112.*wide.b + 62.*(fold.g-.5) + 36.*(tuft.r-.5);
+        float brush = smoothstep(.18,.82,.59*fold.r+.31*tuft.g+.1*detail.r);
+        vec3 bank = mix(vec3(.12,.25,.16),vec3(.49,.54,.27),brush);
+        bank *= (1. + mottle*.99 + (detail.b-.5)*.27 + (speck.r-.5)*.18)*meadowGrain;
+        ground = mix(ground,bank,angle*(1.-smoothstep(apron*.29,apron,water)));
+        float inlet = smoothstep(.18,.84,fold.a*.52 + tuft.b*.31 + detail.g*.17);
+        float ragged = 1. + (speck.g-.5)*.29 + (detail.x-.5)*.44;
+        float wash = (1.9 + 23.*inlet)*ragged*(1.-.52*cliff);
+        float gravel = 1.-smoothstep(wash*.57-pixel,wash+pixel,water);
+        if(gravel>.0) {
+          vec3 pebbles=stones(p,speck);
+          vec3 bed=riverBed(pebbles,speck,tuft);
+          float wet = 1.-smoothstep(.0,3.8+detail.y*1.67,water+speck.x-.45);
+          bed*=mix(vec3(1.13,1.08,1.028),vec3(.39,.46,.48),wet)*(1.+mottle*.67);
+          ground=mix(ground,bed,gravel);
+        }
+        float hedge=smoothstep(.43,.64,tuft.g*.55+detail.r*.37+speck.z*.08);
+        float moss=smoothstep(.29,.77,detail.b*.63+.37*speck.g);
+        float belt=smoothstep(1.,6.,water-wash*.55)*(1.-smoothstep(11.,33.,water));
+        ground=mix(ground,mix(vec3(.096,.169,.071),vec3(.391,.41,.154),moss)*meadowGrain,belt*hedge*.73);
+        // The dry offsets leave room for both tracks, even at grazing angles.
+        float path = stroke(water-${towpath}.-(tuft.g-.5)*17.,6.,max(pixel,5.));
+        float rail = stroke(water-${railway}.,4.,max(pixel,4.));
+        ground = mix(ground,vec3(.82,.745,.58),path*angle*.74);
+        // Weathered ballast near the water. As the line becomes
+        // subpixel, leave just enough contrast to keep the route legible.
+        vec3 ballast=vec3(.248,.214,.18)*(.68+.74*speck.z)*meadowGrain;
+        ground=mix(ground,ballast,rail*angle*.78);
+      }
+      ${streets}
+      if(atField && abs(yard.x)<405. && abs(yard.y)<505.)
+        ground=serviceRoads(ground,yard,detail,speck,distanceM);
+      // Paint the pennants onto the actual relief, including ring seams.
+      // The white perimeter is the surveyed limit. The orange disc is a
+      // fixed-size aiming reference even on the introductory 350 m field.
+      vec2 zone = abs(p - outpost.xy);
+      float fieldLights = 0.;
+      if (outpost.z > 0. && max(zone.x,zone.y) < outpost.z + 24.) {
+        float r = length(zone);
+        float edge = 1.-smoothstep(1.7,3.8,abs(r-outpost.z));
+        float a = atan(zone.y,zone.x+.001);
+        float flags = smoothstep(-.25,.25,cos(a*48.));
+        float target = 1.-smoothstep(26.,27.,r);
+        float cross = max(max(zone.x,zone.y) - 18., min(zone.x,zone.y) - 5.);
+        float stripe = max(1.-smoothstep(-.5,.5,cross),smoothstep(23.,24.,r));
+        vec3 linen = mix(vec3(.94,.21,.066),vec3(1.,.98,.85),stripe);
+        ground = mix(ground,linen*(.97+.1*mottle),target);
+        ground = mix(ground,vec3(1.,.94,.7),flags*edge);
+        fieldLights = stripe*target*.48 + flags*edge*.33;
+      }
+      float sun = max(0., dot(n,lamp)) * vShadow;
+      // High, broken shade drifts along the slopes. Leave the lamps and
+      // checkerboards at the aerodromes under the same light as the ship.
+      float inland = smoothstep(2200.,9400.,min(length(p-city),min(length(p),length(p-vec2(300000.,0.)))));
+      vec4 cover = noiseAt(p+fold.ab*265.+vec2(.23,.18)*time, 2220.);
+      float overcast = smoothstep(.35,.76,cover.g*.62+wide.g*.29+fold.a*.09);
+      sun *= 1. - .62*overcast*inland;
+      colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
+      vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
+      colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
+      colour += (fieldLights+streetLight) * vec3(1.,.76,.39) * (1.-day);
+    }
+    // Coverage still uses the survey's signed distance. Bed refraction
+    // and the changing width of the shoal cannot move the charted shore.
+    float dry = smoothstep(-pixel,pixel,water);
+    if (water < pixel) {
+      vec3 lake=lakeWater(p,v,water,cliff,distanceM,height,closeUp,pixelM,sky,
+                          wide,fold,tuft,detail,speck);
+      colour = mix(lake,colour,dry);
     }
     if(abs(p.x-bridge.x)<1770.){
       vec2 d = p - bridge.xy + lamp.xz*max(0.,bridge.w-height)/max(.2,lamp.y);
@@ -309,7 +322,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export function countryside(scene, relief, renderer, maps) {
+export function countryside(scene, relief, renderer, maps, prepare) {
   const { width, height, s, t, step } = grid
   // Keep the compact survey as the sole CPU copy. The renderer reads
   // image.data on upload (also after context restoration). Release the
@@ -348,7 +361,10 @@ export function countryside(scene, relief, renderer, maps) {
     lamp: { value: new T.Vector3() },
     raySun: { value: new T.Vector3() },
     bridge: { value: new T.Vector4() },
-    span: { value: new T.Vector2() },
+    span: { value: new T.Vector4() },
+    moonbeam: { value: new T.Vector3() },
+    sailing: { value: 0 },
+    keelTurn: { value: new T.Vector2() },
     packet: { value: new T.Vector4() },
     time: { value: 0 },
     day: { value: 0 },
@@ -364,6 +380,10 @@ export function countryside(scene, relief, renderer, maps) {
   surface.frustumCulled = false
   surface.renderOrder = 20
   root.add(surface)
+  prepare(surface)
+  // Queue the small material maps ahead of the first frame. Keep the
+  // larger survey lazy until a flight is actually selected.
+  for (const layer of Object.values(maps)) renderer.initTexture(layer.value)
   cloudbank(root, uniforms, relief)
   const station = new T.Group()
   station.name = 'S04 · field and ground'
@@ -397,6 +417,9 @@ export function countryside(scene, relief, renderer, maps) {
     const { sun } = sky
     const [x, y, z] = shipDirection(sun.azimuth, sun.elevation, route.course)
     uniforms.lamp.value.set(-x, y, -z)
+    const [mx, my, mz] = shipDirection(sky.moon.azimuth, sky.moon.elevation, route.course)
+    uniforms.moonbeam.value.set(-mx, my, -mz)
+    uniforms.sailing.value = voyage % 65536
     fields(ship, clock.utcMs, seconds, sealed ? null : port)
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg

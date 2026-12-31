@@ -114,7 +114,17 @@ async function setup(mode, density) {
       (e) => {
         const action = e.target.closest('[data-action]')?.dataset.action
         const start = performance.now()
-        if (e.target.closest('#sail')) w.officeStart = start
+        if (e.target.closest('#sail')) {
+          w.officeStart = start
+          // Keep the port selector's first visible frame separate from
+          // the automation delay needed to select the port and job.
+          function ready() {
+            if (document.querySelector('[data-action=seeburg]')?.getClientRects().length)
+              w.arrival.portsShown = +(performance.now() - start).toFixed(1)
+            else if (!w.arrival.entry) requestAnimationFrame(ready)
+          }
+          requestAnimationFrame(ready)
+        }
         if (action !== 'freight' && action !== 'apron') return
         if (action === 'freight') w.arrival.entry = +(start - w.officeStart).toFixed(1)
         w.endRender = () => {

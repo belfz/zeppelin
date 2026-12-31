@@ -35,6 +35,19 @@ export const stops = {
   orchard: 4,
   bank: 4,
   moon: 3,
+  'moon-path': 3,
+  'valley-bay': 3,
+  jetty: 3,
+  rising: 3,
+  pool: 3,
+  shingle: 3,
+  inshore: 3,
+  outlet: 3,
+  'turn-wake': 4,
+  'paddle-wake': 4,
+  'crag-bay': 3,
+  shoal: 3,
+  speedwell: 3,
   glint: 3,
   channel: 3,
   packet: 5,
@@ -195,6 +208,69 @@ export function sample(id, u, port = 'seeburg') {
     case 'orchard':
       fly(36120 + 126 * u, 755, 767, 34, [-65, -38, -40], [-520, -254, -198], 565)
       break
+    case 'pool':
+    case 'rising':
+    case 'moon-path': {
+      // The rays point at the reflected bodies at Seeburg on 1 June.
+      const evening = id === 'moon-path'
+      const eye = [14 - 28 * u, -119, 0]
+      const aim = id === 'pool' ? [0, -194, -21] : evening ? [13, -148, -61] : [-111, -135, 45]
+      fly(3100, 3800, 550, 39, eye, aim, id === 'pool' ? 500 : evening ? 1290 : 264)
+      break
+    }
+    case 'inshore':
+      fly(-6920, 8727, 490, 49, [-4.3 + 4 * u, -95.48, 9 - 8.3 * u], [-5.7, -98, -25], 450)
+      break
+    case 'outlet':
+      fly(302311, -3526, 890, 55, [6 - 16 * u, -86.79, 4], [32 - 16 * u, -89, 12], 397)
+      break
+    case 'turn-wake':
+    case 'paddle-wake': {
+      const turn = id === 'turn-wake'
+      const [s, t, a, b, h] = sailings[turn ? 2 : 0]
+      const phase = 1.79 + (turn ? 3.2 : 0)
+      elapsed = (((turn ? 6.28 : 5.151) - phase) * a) / 10.4 + sec
+      const angle = (elapsed * 10.4) / a + phase
+      const yaw = Math.atan2(b * Math.cos(angle), a * Math.sin(angle))
+      const [sx, sz] = [Math.cos(yaw), Math.sin(yaw)]
+      const local = (x, z, y) => [x * sx + z * sz, y - 180, -x * sz + z * sx]
+      fly(
+        s + a * Math.cos(angle),
+        t + b * Math.sin(angle),
+        h + 180,
+        41,
+        turn ? local(-86 + 57 * u, 68, 186) : local(-136 + 33 * u, 36 - 11 * u, 45 - 16 * u),
+        local(turn ? -58 : -32, 0, 2),
+        500,
+      )
+      break
+    }
+    case 'shingle':
+      fly(2890 + 24 * u, 2516, 462, 41, [-2, -65, 0], [-13, -70, 10], 464)
+      break
+    case 'valley-bay':
+      fly(299755 + 74 * u, -9448, 935, 47, [18, -108, -2], [-38, -135, -61], 816)
+      break
+    case 'jetty': {
+      const [s, t, k, h, left, right] = crossings[2]
+      const scale = Math.hypot(1, k)
+      const lo = left * scale - 36,
+        width = (right - left) * scale + 72
+      const step = width / Math.ceil(width / 55)
+      const pier = (lo + step * Math.round(-lo / step)) / scale
+      fly(s + k * pier, t + pier, h + 105, 40, [47 - 29 * u, -123, -22], [0, -147, 0], 863)
+      break
+    }
+    case 'crag-bay':
+      fly(299430 + 175 * u, -10825, 1160, 52, [0, -127, -338], [-19, -328, 108], 588)
+      break
+    case 'shoal':
+      fly(2951 + 125 * u, 2352, 746, 40, [0, -125, 162], [-43, -283, -60], 588)
+      break
+    case 'speedwell':
+      fly(299407 + 43 * u, -10850, 940, 49, [0, -116, 34], [-60, -133, -48], 606)
+      break
+
     case 'bank':
     case 'moon':
     case 'glint':

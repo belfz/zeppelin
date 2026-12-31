@@ -789,7 +789,9 @@ export function passageControl({
         })
         const [survey, maps] = await Promise.all([data, landscapeMaps()])
         relief = survey
-        terrain = countryside(scene, relief, renderer, maps)
+        terrain = countryside(scene, relief, renderer, maps, (surface) => {
+          world.prepareSurface(surface, camera)
+        })
         terrain.root.visible = false
         // Start linking the landscape programs while the captain chooses
         // a port. Use the actual light rig and sky, without drawing a frame

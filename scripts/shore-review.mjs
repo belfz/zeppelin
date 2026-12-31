@@ -45,6 +45,42 @@ function coastRings() {
   const alpha = renderer.getClearAlpha()
   const target = new T.WebGLRenderTarget(192, 192)
   const data = new Uint8Array(192 * 192 * 4)
+  // Inspect the real coverage term on the rendered grid. Only the final
+  // output of the material is replaced, keeping projective interpolation,
+  // the sampler and texture coordinates from the shipping water shader.
+  const shader = original.material
+  const diagnostic = new T.ShaderMaterial({
+    uniforms: shader.uniforms,
+    vertexShader: shader.vertexShader,
+    fragmentShader: shader.fragmentShader.replace(
+      '#include <colorspace_fragment>',
+      'gl_FragColor=vec4(dry,cliff,1.,1.);',
+    ),
+  })
+  const { terrain } = lounge.passage.trip
+  function shoreline(s, t) {
+    surface.material = diagnostic
+    renderer.clear()
+    renderer.render(scene, camera)
+    renderer.readRenderTargetPixels(target, 0, 0, 192, 192, data)
+    surface.material = shader
+    let wrong = 0,
+      wet = 0,
+      steepness = 0
+    for (let row = 0; row < 192; row++)
+      for (let col = 0; col < 192; col++) {
+        const i = (row * 192 + col) * 4
+        const d = terrain.waterline(s + col - 95.5, t - row + 95.5)
+        // Allow sub-texel filtering error on either side of the zero.
+        if (Math.abs(d) > 0.34 && d > 0 !== data[i] >= 128) wrong++
+        if (d < 0) {
+          wet++
+          steepness += data[i + 1] / 255
+        }
+      }
+    return { wrong, wet, steepness: +(steepness / wet).toFixed(3) }
+  }
+
   const stats = []
   try {
     renderer.setClearColor(0xff00ff, 1)
@@ -54,6 +90,8 @@ function coastRings() {
       [-6900, 8730, 392],
       [302400, -3529, 800],
       [299800, -9411, 800],
+      [299375, -10875, 800],
+      [-350, 10225, 392],
     ]) {
       let reference,
         gaps = 0,
@@ -85,17 +123,19 @@ function coastRings() {
       }
       // Keep the airship's moving sunlight shadow outside the patch.
       draw(410, 360)
+      const coverage = shoreline(s, t)
       for (let step = 12; step < 768; step *= 2) {
         draw(63 * step, 0)
         draw(65 * step, 0)
         draw(-64 * step, 64 * step)
       }
-      stats.push({ s, gaps, worst, changed, worstPass, passes })
+      stats.push({ s, ...coverage, gaps, worst, changed, worstPass, passes })
     }
   } finally {
     here.copy(centre)
     renderer.setRenderTarget(old)
     renderer.setClearColor(clear, alpha)
+    diagnostic.dispose()
     target.dispose()
   }
   return stats
@@ -290,6 +330,10 @@ await review(
     const rings = await page.evaluate(coastRings)
     console.log('Shore patches', rings)
     for (const patch of rings) {
+      assert.equal(patch.wrong, 0)
+      assert.ok(patch.wet > 1000 && patch.wet < 192 * 192 - 1000)
+      if (patch.s === 2950 || patch.s === 302400) assert.ok(patch.steepness < 0.18)
+      if (patch.s === 299375 || patch.s === -350) assert.ok(patch.steepness > 0.62)
       assert.equal(patch.gaps, 0)
       // Allow subpixel shading and interpolation differences on the coarsest ring.
       assert.ok(patch.worstPass < 0.001 * 192 * 192)
