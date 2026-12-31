@@ -6,6 +6,27 @@ import { crossings, sailings } from '../src/passage/wayside.js'
 
 export const reel = ['stairs', 'yard', 'customs', 'meadows', 'trees', 'bank', 'packet', 'viaduct']
 export const stops = {
+  truck: 3,
+  cart: 3,
+  tanker: 3,
+  windows: 3,
+  saloon: 4,
+  paddle: 3,
+  stern: 3,
+  'scope-boat': 4,
+  'boat-night': 4,
+  coaches: 3,
+  express: 4,
+  portal: 4,
+  'scope-train': 4,
+  abutment: 3,
+  voussoirs: 3,
+  'outer-pier': 3,
+  'arch-shadow': 4,
+  'steel-shadow': 4,
+  girders: 3,
+  'train-fast': 4,
+  'bend-fast': 4,
   stairs: 5.5,
   return: 4,
   landing: 2,
@@ -58,7 +79,7 @@ export const stops = {
 const yard = ([x, height, z]) => [x - 125, height - berthHeight, z]
 
 export function sample(id, u, port = 'seeburg') {
-  const sec = u * stops[id]
+  const sec = u * stops[id] * (id.endsWith('-fast') ? 20 : 1)
   const side = port === 'valdora' ? -1 : 1
   const local = ([x, h, z]) => yard([x, h, z * side])
   const ship = alongside(port)
@@ -115,6 +136,153 @@ export function sample(id, u, port = 'seeburg') {
       aim = yard([38, -0.15, 56.9])
       fov = 15
       break
+    case 'truck':
+      eye = local([35.5 + 2.5 * u, 1.17, -69.3])
+      aim = local([40.158 - 0.92 * u, 0.92, -74.477])
+      fov = 36
+      minute = 555
+      break
+    case 'cart':
+      eye = local([27.5 + 2.57 * u, 0.694 + 0.456 * u, -69.51])
+      aim = local([32.73 + 0.58 * u, 0.676, -74.09])
+      fov = 36
+      minute = 668
+      break
+    case 'tanker':
+      eye = local([50 + 29 * u, 4.76, 54.894])
+      aim = local([58 + 29 * u, 1.774, 71])
+      fov = 34
+      minute = 753
+      break
+    case 'windows':
+      eye = local([63 + 8.5 * u, 1.65, 49.12])
+      aim = local([73 + 7 * u, 1.577, 71])
+      fov = 14
+      minute = 1153
+      break
+    case 'bend-fast':
+    case 'saloon':
+    case 'paddle':
+    case 'stern':
+    case 'scope-boat':
+    case 'boat-night': {
+      const bend = id === 'bend-fast'
+      const [s, t, a, b, h] = sailings[bend ? 1 : 0]
+      const phase = 1.79 + (bend ? 1.6 : 0)
+      elapsed = (((bend ? 6.142 : 5.151) - phase) * a) / 10.4 + sec
+      const theta = (elapsed * 10.4) / a + phase
+      const x = s + a * Math.cos(theta),
+        z = t + b * Math.sin(theta)
+      const yaw = Math.atan2(b * Math.cos(theta), a * Math.sin(theta))
+      function packet(along, up, across) {
+        return [
+          Math.cos(yaw) * along + Math.sin(yaw) * across,
+          -180 + up,
+          -Math.sin(yaw) * along + Math.cos(yaw) * across,
+        ]
+      }
+      const close = id === 'paddle'
+      const stern = id === 'stern'
+      const scope = id === 'scope-boat'
+      const cabin = id === 'saloon'
+      const camera = bend
+        ? packet(-118, 85, 87)
+        : close
+          ? packet(5 - 21 * u, 5.138, 27)
+          : stern
+            ? packet(-89, 42 - 16 * u, 23)
+            : scope
+              ? packet(243 - 279 * u, 164, 346)
+              : cabin
+                ? packet(43 - 43 * u, 14, 32)
+                : packet(78 - 77 * u, 21, 76)
+      const centre = bend
+        ? packet(-26, 5, 0)
+        : close
+          ? packet(-4, 4, 0)
+          : stern
+            ? packet(-41, 4, 0)
+            : cabin
+              ? packet(19 - 15 * u, 8.5, 0)
+              : packet(0, 8, 0)
+      fly(
+        x,
+        z,
+        h + 180,
+        scope ? 69 : bend ? 51 : stern ? 44 : close ? 31 : 34,
+        camera,
+        centre,
+        id === 'boat-night' ? 1187 : 465,
+      )
+      break
+    }
+    case 'arch-shadow':
+    case 'steel-shadow': {
+      // Hold the embankment, pier feet and deck in frame at low Sun.
+      const steel = id === 'steel-shadow'
+      const i = Number(steel)
+      const [s, t, k, h, left] = crossings[i]
+      const speed = 13 + i * 1.52
+      elapsed = (-left * Math.hypot(k, 1) + 150 - 137 * i) / speed + sec
+      fly(
+        s,
+        t,
+        h + 180,
+        41,
+        [219, -94, (steel ? 1 : -1) * 189 + u * 24],
+        [0, -190, 0],
+        steel ? 330 : 450,
+      )
+      break
+    }
+    case 'outer-pier':
+    case 'train-fast':
+    case 'coaches':
+    case 'express':
+    case 'portal':
+    case 'scope-train':
+    case 'abutment':
+    case 'voussoirs':
+    case 'girders': {
+      const steel = id === 'girders'
+      const i = id === 'outer-pier' ? 0 : steel ? 1 : 2
+      const [s, t, k, h, left, right] = crossings[i]
+      const scale = Math.hypot(k, 1)
+      const speed = 13 + i * 1.52
+      const start = id === 'train-fast' ? -637 : id === 'coaches' ? 50 : 19
+      elapsed =
+        id === 'portal'
+          ? (91 - 137 * i) / speed + sec + ((right - left) * scale + 482) / speed
+          : (-left * scale + 81 + start - 137 * i) / speed + sec
+      const x = id === 'portal' ? left * scale + 10 + sec * speed : start + sec * speed
+      const span = ((right - left) * scale + 72) / Math.ceil(((right - left) * scale + 72) / 55)
+      const pier =
+        left * scale -
+        36 +
+        span * (steel ? 2 : 1) * Math.round((36 - left * scale) / span / (steel ? 2 : 1))
+      function track(along, up, across) {
+        return [(-k * along + across) / scale, -190 + up, (-along - k * across) / scale]
+      }
+      const shallow = left * scale - 36 + 17 * span
+      const scope = id === 'scope-train'
+      const scene = {
+        'train-fast': [track(x + 38, 125, 214), track(x - 68, -16, 0)],
+        portal: [track(left * scale + 94, 10, 36 - 11 * u), track(left * scale + 52, 4.6, 0)],
+        express: [track(x + 27, 8.356 + u * 5, -39), track(x - 14, 3.54, 0)],
+        coaches: [track(11 + u * 18, 5.8, 28), track(7 + u * 18, 3.28, 0)],
+        girders: [track(pier - 35 + u * 50, -7.226, 37), track(pier, -10.217, 0)],
+        'outer-pier': [
+          track(shallow + 12 - 20 * u, -34.2, 26 - 4 * u),
+          track(shallow, -40.58, 4.7),
+        ],
+        abutment: [track(pier + 8, -21.45, 69 - 20 * u), track(pier, -34, 0)],
+        voussoirs: [track(pier + 18 + u * 29, -13.1, 43), track(pier + 27, -14.53, 0)],
+        'scope-train': [track(162 - 108 * u, 108, 321), track(x - 28, -5, 0)],
+      }
+      fly(s, t, h + 190, scope ? 69 : 44, ...scene[id], id === 'coaches' ? 1164 : 485)
+      break
+    }
+
     case 'yard':
       eye = local([27 + 10 * u, 1.47, -67 - 1.5 * u])
       aim = local([32 + 7 * u, 1.18, -73.3])
@@ -330,6 +498,7 @@ export function sample(id, u, port = 'seeburg') {
     fov,
     walk,
     observer: observerAt(ship),
+    ...(id.endsWith('-fast') && { realSeconds: elapsed / 20 }),
     utcMs: Date.UTC(1936, 5, 1, 0, minute) + Math.round(1000 * sec),
   }
 }

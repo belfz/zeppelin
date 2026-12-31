@@ -176,13 +176,17 @@ async function printChart(blocked) {
   })
   await page.addInitScript((disabled) => {
     window.finished = false
+    window.sheets = []
+    window.posts = []
     const RealWorker = Worker
     window.Worker = class Printer extends RealWorker {
       constructor(...args) {
         if (disabled) throw Error('This viewer cannot use workers')
         super(...args)
         this.addEventListener('message', (e) => {
-          if (e.data?.length === 1080 * 756 * 4) window.finished = true
+          const pixels = e.data?.pixels || e.data
+          if (pixels?.length === 1080 * 756 * 4) window.finished = true
+          if (e.data?.surface) window.expanded = e.data.surface
         })
       }
     }
@@ -190,6 +194,18 @@ async function printChart(blocked) {
     CanvasRenderingContext2D.prototype.putImageData = function (image, ...rest) {
       if (image.width === 1080 && image.height === 756) window.paper = image.data
       return original.call(this, image, ...rest)
+    }
+    const text = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (label, ...rest) {
+      if (this.canvas.width === 1344 && this.canvas.height === 629 && String(label).includes('→'))
+        window.sheets.push(label)
+      return text.call(this, label, ...rest)
+    }
+    const upload = WebGL2RenderingContext.prototype.texSubImage2D
+    WebGL2RenderingContext.prototype.texSubImage2D = function (...args) {
+      if (args[4] === 3072 && args[5] === 2112 && args[7] === this.HALF_FLOAT)
+        window.posts.push(args[8])
+      return upload.apply(this, args)
     }
   }, blocked)
   try {
@@ -199,11 +215,34 @@ async function printChart(blocked) {
     await page.waitForSelector('#trip-import', { state: 'attached' })
     await page.waitForFunction(() => !!window.paper, null, { timeout: 10000 })
     assert.equal(await page.evaluate(() => window.finished), !blocked)
-    const result = await page.evaluate(async () =>
-      Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', window.paper))),
-    )
+    if (process.env.PRINT_PROOF === 'legacy') {
+      assert.deepEqual(errors, [])
+      return page.evaluate(async () =>
+        Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', window.paper))),
+      )
+    }
+    assert.deepEqual(await page.evaluate(() => window.sheets), [])
+    if (!blocked) await page.waitForFunction(() => !!window.expanded, null, { timeout: 5000 })
+    await page.setInputFiles('#trip-import', 'docs/passage/falkenau/beacons.json')
+    await page.waitForFunction(() => window.sheets.length && window.posts.length, null, {
+      timeout: 10000,
+    })
+    const { ink, posts, worker, uploads, labels } = await page.evaluate(async () => {
+      const digest = async (data) =>
+        Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)))
+      return {
+        ink: await digest(window.paper),
+        posts: await digest(window.posts[0]),
+        worker: window.expanded && (await digest(window.expanded)),
+        uploads: window.posts.length,
+        labels: window.sheets,
+      }
+    })
+    assert.equal(uploads, 1)
+    assert.deepEqual(labels, ['Seeburg  →  Falkenau'])
+    if (!blocked) assert.deepEqual(worker, posts)
     assert.deepEqual(errors, [])
-    return result
+    return { ink, posts }
   } finally {
     await page.close()
   }
@@ -213,7 +252,7 @@ try {
   if (process.env.PRINT_PROOF) {
     const working = await printChart(false)
     assert.deepEqual(working, await printChart(true))
-    console.log('Matched the complete offline chart with workers enabled and blocked.')
+    console.log('Matched offline chart data with workers enabled and blocked.')
   } else for (const rate of [1, 20]) await fly(rate)
   if (!picture && !process.env.PRINT_PROOF)
     writeFileSync(

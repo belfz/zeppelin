@@ -6,6 +6,9 @@ A fixed voyage for [#221](https://github.com/belfz/zeppelin/issues/221). The sta
 2. [The airports and their windows](terminals/README.md)
 3. [The valley and Silver Pass](landscape/README.md)
 4. [Lakes, rivers and wet banks](shores/README.md)
+5. [The railway, paddle steamers and service yard](traffic/README.md) · [All five changes on film](traffic/comparison.mp4) · [Six playable saves](traffic/README.md#six-playable-stops)
+
+To take these views offline, run `npm run build` and `python3 scripts/playtest-pack.py --scenery`. Extract `artifacts/lounge/playtest/Aurelia-Scenery.zip`. Open `Aurelia.html` and select **Load Game → Import JSON**. The `Stops` folder includes the express, lake packet, steel crossing and three places to stand at Seeburg. The `Flights` folder includes Silver Pass, both lake approaches and two arrivals at Falkenau.
 
 ## What is measured
 
@@ -20,7 +23,16 @@ The test machine was an Apple M1 Max with 64 GB of unified memory, macOS 26.7.3,
 
 Use the same dependencies as the game, Playwright Chromium and FFmpeg with libx264, FreeType and ffprobe. The tools use the existing instrumented baseline mode. They add no review controls or dependencies to the game.
 
-Freeze each revision while it is checked out. Keep the two directories under separate tags. To repeat the original, freeze that commit first, then use the review scripts from this branch to drive both frozen builds.
+| Frozen directory | Game revision | Scene |
+| --- | --- | --- |
+| `original` | [`945199e`](https://github.com/belfz/zeppelin/commit/945199e74858099b92f214e506e6b1bac0f3b35d) | Before #222 |
+| `boarding` | [`4822eaf`](https://github.com/belfz/zeppelin/commit/4822eaf965b92a62b6f0ba8023a312986cb77dc4) | Boarding area and apron |
+| `terminals` | [`4d08cdb`](https://github.com/belfz/zeppelin/commit/4d08cdb8c3c19b11df8b5aaa6a153dfc4356942c) | Airport buildings and windows |
+| `landscape` | [`533b016`](https://github.com/belfz/zeppelin/commit/533b0164e6bdacdd1988e94b5f72a5c73e545020) | Terrain and vegetation |
+| `shores` | [`cbd0b26`](https://github.com/belfz/zeppelin/commit/cbd0b26e1c150603023147d2ef841941bee42d38) | Lakes, rivers and shorelines |
+| `traffic` | [`5a63cd9`](https://github.com/belfz/zeppelin/commit/5a63cd91d0677be40644f538ab8e5fe82f4ec61c) | Bridges, steamers and vehicles |
+
+Freeze each revision while it is checked out. Set `tag` from the first column and keep the portable HTML alongside the instrumented build. For a comparison of the whole trip, freeze `original` first, then `traffic`. Use the review scripts from `traffic` to drive both frozen builds.
 
 ```sh
 tag=original  # change for the second build
@@ -29,6 +41,7 @@ mkdir -p "$dir"
 git rev-parse HEAD > "$dir/commit.txt"
 node --input-type=module -e 'import {build} from "vite"; await build({mode:"baseline",build:{outDir:process.argv[1]}})' "$dir/replay"
 npm run build
+cp dist/Aurelia.html "$dir/Aurelia.html"
 npm test
 npm run test:browser
 npm run test:performance
@@ -43,9 +56,32 @@ node scripts/scenery-review.mjs "$tag" entry
 node scripts/scenery-review.mjs "$tag" time stairs return rail yard customs station meadows trees silver bank channel packet viaduct steel
 ```
 
+The [additional comparisons](traffic/rechecks.md) alternate builds with a new browser process for each invocation. For example, the following repeats the main route at full resolution. Set `MODES="auto economy"` and `RUN="complete-$i"` for the two other settings. Use a separate launch for every timed test, with no captures or other graphics work at the same time.
+
+```sh
+i=0
+for tag in original traffic traffic original; do
+  MODES=native LAPS=1 RUN="tour-$i" node scripts/scenery-review.mjs "$tag" time stairs return rail yard customs station meadows trees silver bank channel packet viaduct steel
+  REPEATS=4 RUN="tour-$i" node scripts/scenery-review.mjs "$tag" entry
+  RUN="crewFull-$i" node scripts/scenery-flight.mjs "$tag"
+  i=$((i + 1))
+done
+```
+
+To reverse the order for the extra Full-resolution check, repeat the `time` command alone with `traffic original original traffic` and `RUN="opposite-$i"`. Start `i` at zero again.
+
+## Two contracts at normal browser speed
+
+The [ordinary freight trial](../../../scripts/freight-trial.mjs) can also use the frozen single-file games. Each run takes roughly 25 minutes. Leave out `--quick` for this test. The browser clock runs at normal speed while the voyage clock follows the same speed limits as the captain. The first job carries optics to Valdora. At the mast, fit **Trim assist** and take on machinery. The outbound flight is uninterrupted. During the return, isolate the faulty gyropilot, save, reload the page and fit the spare. The same browser tab keeps the save history, with networking off. The frame counts exclude the reload. Automatic uses a 1440 × 900 viewport at device scale 2. Results go to each build’s `round-trip/report.json`.
+
+```sh
+SCENERY_BUILD=original node scripts/freight-trial.mjs
+SCENERY_BUILD=traffic node scripts/freight-trial.mjs
+```
+
 ## Images and film
 
-[Camera paths](../../../scripts/scenery-paths.mjs) specify every fix, local eye and target, lens and duration. Begin a quiet freight session at Seeburg with the saved random seed in the mission fixture. Hold input while the script advances the geographic observer, UTC on 1 June 1936, sky seed 221, ship and traffic clock. One second of film advances the scene by one second. The stairs use the walking camera and deck heights. The other views use choreographed cameras, including a few angles outside normal walk bounds to inspect the modelling. The mast, apron and regional checks separately exercise the player routes.
+[Camera paths](../../../scripts/scenery-paths.mjs) specify every fix, local eye and target, lens and duration. Begin a quiet freight session at Seeburg with the saved random seed in the mission fixture. Hold input while the script advances the geographic observer, UTC on 1 June 1936, sky seed 221, ship and traffic clock. One second of the main film advances the scene by one second. The last shot of the transport film uses 20× voyage time on both sides. The stairs use the walking camera and deck heights. The other views use choreographed cameras, including a few angles outside normal walk bounds to inspect the modelling. The mast, apron and regional checks separately exercise the player routes.
 
 Record full-quality 1600 × 900 views at device scale 1, with controls omitted, at 30 samples per second. Each pair uses the same path and sample index. First, middle and last stills are available. The edit downsamples both halves equally, adds labels above the picture and checks the frame counts and full decode. The silent film shows motion and visual continuity. It cannot be used to measure gameplay speed.
 
@@ -70,10 +106,12 @@ node scripts/scenery-cut.mjs boarding terminals terminals stills office office-e
 node scripts/scenery-cut.mjs boarding terminals terminals film office customs scope night-hall hangar station
 
 # Launch Silver Pass from the offline file at 1× and 20×, then inspect farms
-cp dist/Aurelia.html "artifacts/lounge/scenery/$tag/Aurelia.html"
 node scripts/scenery-flight.mjs "$tag"
-# For landscape and later revisions, verify worker and synchronous printing
-PRINT_PROOF=1 node scripts/scenery-flight.mjs "$tag"
+# Compare worker and synchronous printing. The last revision also stages relief.
+case "$tag" in
+  landscape|shores) PRINT_PROOF=legacy node scripts/scenery-flight.mjs "$tag" ;;
+  traffic) PRINT_PROOF=1 node scripts/scenery-flight.mjs "$tag" ;;
+esac
 node scripts/scenery-review.mjs "$tag" film meadows trees crown silver evening verge
 node scripts/scenery-cut.mjs terminals landscape landscape stills meadows-mid trees-mid crown-mid thicket-mid silver-end evening-mid verge falkenau-inbound-mid falkenau-outbound-mid
 node scripts/scenery-cut.mjs terminals landscape landscape film meadows trees crown silver evening verge
@@ -85,4 +123,62 @@ RUN=inlets node scripts/scenery-review.mjs "$tag" time pool rising moon-path cra
 node scripts/scenery-review.mjs "$tag" film inshore shingle bank rising moon-path jetty paddle-wake
 node scripts/scenery-cut.mjs landscape shores shores stills bank-mid shingle-mid inshore valley-bay-mid crag-bay-mid shoal-mid rising-mid moon-path-mid pool jetty-end paddle-wake-mid
 node scripts/scenery-cut.mjs landscape shores shores film inshore shingle bank rising moon-path jetty paddle-wake
+
+# Rolling stock. Include bridge, deck shadow and optical transitions.
+node scripts/wayside-test.mjs
+node scripts/wayside-review.mjs
+node scripts/wayside-bookmarks.mjs
+node scripts/scenery-lookouts.mjs "$tag"
+# Read back animation uniforms in the finished game only
+node scripts/scenery-transmission.mjs traffic
+RUN=steam node scripts/scenery-review.mjs "$tag" time express paddle coaches cart truck portal girders train-fast bend-fast
+STILLS=1 RUN=steam node scripts/scenery-review.mjs "$tag" lenses scope-train scope-boat scope
+node scripts/scenery-review.mjs "$tag" film cart truck tanker express wheels coaches portal girders abutment paddle stern bend-fast
+
+# Compare a fresh process and two subsequent documents with the network disabled
+node scripts/scenery-entry.mjs original shores traffic traffic shores original
+RUN=sequence node scripts/scenery-entry.mjs traffic shores shores traffic shores traffic traffic shores
+
+# For comparison stills, capture these on both builds first
+node scripts/scenery-review.mjs "$tag" stills yard cart truck tanker wheels portal express coaches abutment outer-pier voussoirs girders steel paddle stern saloon boat-night arch-shadow steel-shadow
+node scripts/scenery-cut.mjs shores traffic traffic stills yard-mid cart-mid truck-mid tanker-mid wheels-mid portal-mid express-mid coaches-mid abutment-mid outer-pier-mid voussoirs-mid girders-mid steel-mid paddle-mid stern-mid saloon-mid boat-night-mid arch-shadow-mid steel-shadow-mid
+node scripts/scenery-cut.mjs original traffic traffic/voyage stills stairs-mid yard-mid customs-mid meadows-mid trees-mid bank-mid packet-mid viaduct-mid
+
+# Cut the transport film and then the original eight-shot reel. The command
+# with no shot names uses the complete pre-epic itinerary.
+node scripts/scenery-cut.mjs shores traffic traffic film cart truck tanker express wheels coaches portal girders abutment paddle stern bend-fast
+mv docs/passage/scenery/traffic/comparison.mp4 docs/passage/scenery/traffic/traffic.mp4
+node scripts/scenery-cut.mjs original traffic traffic film
 ```
+
+## Checking coverage and GPU cost
+
+Use the [coverage test](../../../scripts/scenery-culling.mjs) on the final revision. It reads a separate 640 × 360 target at five points on every path. It checks the entire sky mask and projected ground against a draw with every patch enabled. The ordinary flight, reflection and drop views keep their normal resolutions.
+
+```sh
+node scripts/ground-patches-test.mjs
+node scripts/scenery-review.mjs traffic clip
+```
+
+[GPU diagnostics](traffic/gpu.md) need WebGL 2 with elapsed-time queries. Freeze `79660f0` under the optional tag `trafficFirst` to include the first traffic meshes before the optimisation pass. This runs the same poses first with a four-render workload and then with a single game draw. Each invocation launches a fresh browser. Keep recordings, pixel comparisons and other GPU workloads out of these runs.
+
+```sh
+for n in 4 1; do
+  i=0
+  for tag in original shores trafficFirst traffic traffic trafficFirst shores original; do
+    RUN="repeat-$n-$i" COUNT=90 DRAWS="$n" node scripts/scenery-review.mjs "$tag" gpu stairs return yard customs meadows trees bank pool channel packet viaduct steel express
+    i=$((i + 1))
+  done
+done
+```
+
+The [fixed scene repeat](traffic/fixed.md) uses [the standard lighting protocol](../../performance/README.md) at the same two device densities and fixed resolutions. To repeat from a checkout, run each command on each revision, recording the result before the next build overwrites the corresponding `results.json`.
+
+```sh
+npm run build
+npm run test:performance
+npm run test:performance -- --full
+npm run test:performance -- --economy
+```
+
+With the optional Playwright browsers installed, use `node scripts/scenery-lookouts.mjs traffic --webkit` and `node scripts/scenery-lookouts.mjs traffic --firefox` to check the imported saves without a network connection. The Chromium timing tables stand on their own.

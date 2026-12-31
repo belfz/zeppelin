@@ -14,6 +14,27 @@ const short = (tag) => readFileSync(scratch(tag) + '/commit.txt', 'utf8').slice(
 const output = 'docs/passage/scenery/' + cut
 mkdirSync(output, { recursive: true })
 const chapters = {
+  truck: 'Seeburg · Workshop lorry',
+  cart: 'Seeburg · Luggage cart',
+  tanker: 'Sidings · Tank wagons',
+  windows: 'Goods yard · Dusk',
+  saloon: 'Upper deck',
+  paddle: 'Paddle box',
+  stern: 'Stern and wake',
+  'scope-boat': 'Steamer · Binoculars',
+  'boat-night': 'Saloon after dark',
+  coaches: 'Coaches · Evening',
+  express: 'Mountain express',
+  portal: 'Valley tunnel',
+  'scope-train': 'Express · Binoculars',
+  abutment: 'River piers',
+  voussoirs: 'Ring stones',
+  'outer-pier': 'Stonework · Upstream pier',
+  'arch-shadow': 'Morning light through stone arches',
+  'steel-shadow': 'First light across the trusses',
+  girders: 'Steel lattice',
+  'train-fast': 'Rail crossing · 20×',
+  'bend-fast': 'Lake turn · 20×',
   stairs: 'Seeburg · Boarding stairs',
   return: 'Back to the ship',
   landing: 'Oak landing',
@@ -78,10 +99,11 @@ const verify = (file, n, width, height) => {
   ])
   const [video] = JSON.parse(data).streams
   assert.deepEqual(
-    [video.width, video.height, video.r_frame_rate, Number(video.nb_frames)],
-    [width, height, '30/1', n],
+    [video.width, video.height, video.r_frame_rate, video.avg_frame_rate, Number(video.nb_frames)],
+    [width, height, '30/1', '30/1', n],
     file,
   )
+  assert.ok(Math.abs(Number(video.duration) - n / 30) < 0.00001, file)
 }
 
 function render(shots) {
@@ -157,7 +179,11 @@ function render(shots) {
   )
   args.push('-filter_complex', graph.join(';'), '-map', '[reel]', '-an')
   if (frames)
+    // concat uses a variable time base. Give the last frame its full
+    // duration too, including when seeking in a browser.
     args.push(
+      '-r',
+      '30',
       '-c:v',
       'libx264',
       '-preset',

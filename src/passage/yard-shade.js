@@ -73,7 +73,10 @@ export function yardShade(renderer, uniforms, fields) {
       [field.rampGroup, gear],
     ]) {
       for (const node of source.children) {
-        if (!node.isInstancedMesh || node.material.isMeshBasicMaterial) continue
+        // Stamp the solid body. Pins, rails and rods are below the
+        // resolution of a shadow texel at the service sheds.
+        if (!node.isInstancedMesh || node.material.isMeshBasicMaterial || node.userData.fitting)
+          continue
         const proxy = new T.InstancedMesh(node.geometry, stamp, node.count)
         proxy.instanceMatrix = node.instanceMatrix
         proxy.frustumCulled = false

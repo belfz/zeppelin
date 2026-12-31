@@ -31,22 +31,28 @@ const trial = [
   ...(drop ? ['airdrop', real ? '1x' : '20x'] : []),
   ...(home ? ['home'] : []),
 ].join('-')
-const out = 'artifacts/lounge/trials/' + trial + '/'
+// A frozen build can also fly both contracts at normal browser speed.
+// Keep its observations beside the other capture-free scenery tests.
+const scenery = process.env.SCENERY_BUILD
+if (scenery) assert.ok(!quick && !served && !drop && !crash && !wave && /^[\w-]+$/.test(scenery))
+const archive = scenery && 'artifacts/lounge/scenery/' + scenery + '/'
+const file = (archive || 'dist/') + 'Aurelia.html'
+const out = archive ? archive + 'round-trip/' : 'artifacts/lounge/trials/' + trial + '/'
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
   channel: existsSync(chromium.executablePath()) ? 'chromium' : 'chrome',
 })
 const server = served ? await preview({ preview: { host: '127.0.0.1', port: 0, open: false } }) : null
-const address = server?.resolvedUrls.local[0] || pathToFileURL('dist/Aurelia.html').href
+const address = server?.resolvedUrls.local[0] || pathToFileURL(file).href
 const viewport = { width: 1440, height: 900 }
-const page = await browser.newPage({ viewport })
+const page = await browser.newPage({ viewport, deviceScaleFactor: scenery ? 2 : 1 })
 page.setDefaultTimeout(11000)
 const result = {
   trial,
   viewport,
   chromium: browser.version(),
   started: new Date().toISOString(),
-  offlineFile: createHash('sha256').update(readFileSync('dist/Aurelia.html')).digest('hex'),
+  offlineFile: createHash('sha256').update(readFileSync(file)).digest('hex'),
   legs: [],
   frames: [],
   errors: [],
@@ -159,10 +165,12 @@ async function event(name) {
       max: p(1),
       over50: sorted.filter((v) => v > 50.01).length,
       slow: f.slow.slice(0, 12),
+      ...(f.buffers && { buffers: f.buffers, over25: sorted.filter((v) => v > 25).length }),
     }
     f.name = name
     f.intervals = []
     f.slow = []
+    if (f.buffers) f.buffers = {}
     return { sample, card: document.querySelector('#route-card').innerText.replaceAll('\n', ' ') }
   }, name)
   if (row.sample.name && !quick) result.frames.push(row.sample)
@@ -469,7 +477,7 @@ async function leg(index) {
 try {
   if (!served) await page.context().setOffline(true)
   if (drop) await page.addInitScript(watchCanopies)
-  await page.addInitScript((quick) => {
+  await page.addInitScript(({ quick, recordBuffer }) => {
     const raf = window.requestAnimationFrame.bind(window)
     if (quick) {
       let last,
@@ -483,17 +491,23 @@ try {
     }
     let previous
     const f = (window.framesForTrial = { name: null, intervals: [], slow: [] })
+    if (recordBuffer) f.buffers = {}
     function sample(t) {
       if (f.name && previous && !quick) {
         const d = t - previous
         f.intervals.push(d)
+        if (recordBuffer) {
+          const view = document.getElementById('view')
+          const size = view ? view.width + ' × ' + view.height : 'No canvas'
+          f.buffers[size] = (f.buffers[size] || 0) + 1
+        }
         if (d > 50.01) f.slow.push({ frame: f.intervals.length, ms: Math.round(d) })
       }
       previous = t
       raf(sample)
     }
     raf(sample)
-  }, quick)
+  }, { quick, recordBuffer: Boolean(scenery) })
   await page.goto(address)
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
   await click('#sail')

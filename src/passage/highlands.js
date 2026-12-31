@@ -49,6 +49,50 @@ export const alpineAir = /* glsl */ `
   }
 `
 
+// The daylight rig persists across dusk, so at least one of the three
+// direct lights can have zero power. Standard materials multiply both
+// terms by max(dot(n,l),0). Skip the BRDF only when its answer is zero.
+// Keep the original hemispheric fill and sky reflections in every case.
+const directLight = T.ShaderChunk.lights_fragment_begin.replaceAll(
+  'RE_Direct( directLight,',
+  `if (dot(geometryNormal,directLight.direction)>0. && any(greaterThan(directLight.color,vec3(0.))))
+    RE_Direct( directLight,`,
+)
+export function sunlit(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <lights_fragment_begin>',
+    directLight,
+  )
+}
+
+// A passing train and its bridge need the same haze as the surrounding
+// trees. These materials use linear radiance and reserve 'diffuse' for paint.
+export function railwayAir(shader, sky) {
+  sunlit(shader)
+  Object.assign(shader.uniforms, {
+    sunlight: sky.raySun,
+    diffuseSky: sky.diffuse,
+    lunar: sky.lunar,
+    sunset: sky.sunset,
+  })
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <common>',
+    /* glsl */ `
+    #include <common>
+    uniform float diffuseSky,lunar,sunset;
+    uniform vec3 sunlight;
+    ${alpineAir.replaceAll('diffuse', 'diffuseSky')}
+    vec3 railwayLight(vec3 surface,float height) {
+      vec3 eye=normalize(vViewPosition);
+      float sunAngle=max(0.,dot(-inverseTransformDirection(eye,viewMatrix),sunlight));
+      vec3 veil=horizonColour(sunAngle*sunAngle*sunAngle);
+      float mist=valleyHaze(length(vViewPosition),height,.58);
+      return mix(surface,sRGBTransferEOTF(vec4(veil,1.)).rgb,mist);
+    }
+  `,
+  )
+}
+
 // A pair of spruce stands, larch and deciduous trees share a single batch.
 // Three stationary sprays pass through a tapered bole. The sloping top
 // carries the overhead projection for the view from the passenger windows.

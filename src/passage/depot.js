@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sunlit } from './highlands.js'
 import { railLight, railBrass } from './rail-light.js'
 import { loadingBay, spire, vestibule, watchDeck } from './facades.js'
 
@@ -14,69 +15,37 @@ export const windowBlue = 0x396270
 
 // Customs yards. Local +x points toward the approach. Mirror the service
 // tracks and warehouses between ports, leaving the two stages unobstructed.
-export function goodsTrain({ box, rod }, side) {
+export function goodsTrain({ box, rod }, side, root, fleet, barrows, lorries) {
   const track = side * 71
-  for (const z of [-0.86, 0.86]) box(55, -0.34, track + z, 635, 0.34, 0.19, steel)
+  // The wheel centres are tied to the rail tops, including in the smaller
+  // service vans. Leave the passing road clear of the loading platforms.
+  for (const z of [-0.86, 0.86]) {
+    box(55, -0.34, track + z, 635, 0.34, 0.19, steel)
+    box(55, -0.162, track + z, 635, 0.043, 0.224, zinc)
+  }
   for (let i = 0; i < 221; i++) box(i * 1.24 - 46, -0.43, track, 0.33, 0.23, 2.95, walnut)
+  const vans = [],
+    tanks = []
   for (let i = 0; i < 9; i++) {
-    const x = 40 + i * 15
-    const paint = i % 2 ? enamel : steel
-    box(x, 0.83, track, 13.8, 0.46, 3.54, pitch)
-    box(x, 0.57, track, 15, 0.25, 0.58, steel)
+    const tank = i === 2 || i === 3
+    const sx = tank ? 1.004 : 0.745
+    const group = tank ? tanks : vans
+    group.push([40 + i * 15, -0.14 - 0.225 * 0.94, track, 0, i % 2, [sx, 0.94, 0.85]])
+    if (i > 0) box(40 + i * 15 - 7.5, 0.874, track, 1.228, 0.211, 0.317, pitch)
+  }
+  for (const x of [24, 177]) {
     for (const sign of [-1, 1]) {
-      const z = track + 1.79 * sign
-      for (const u of [-4.3, 4.3]) {
-        rod([x + u, 0.31, track + 0.74 * sign], [x + u, 0.31, track + 1.71 * sign], 0.74, pitch)
-        rod([x + u, 0.31, z - 0.13 * sign], [x + u, 0.31, z + 0.1 * sign], 0.33, zinc)
-        box(x + u, 0.73, z, 2.75, 0.28, 0.24, steel)
-      }
-      if (i === 2 || i === 3) continue
-      box(x, 2.64, z, 4.64, 3.12, 0.15, walnut)
-      for (let j = -3; j <= 3; j++) box(x + 0.62 * j, 2.64, z + 0.1 * sign, 0.56, 3.1, 0.09, paint)
-      for (const j of [-3, -2, -1, 1, 2, 3])
-        box(x + 2.18 * j, 2.64, z + 0.19 * sign, 0.15, 3.23, 0.17, pitch)
-      for (const h of [1.18, 3.98]) box(x, h, z + 0.19 * sign, 13.3, 0.16, 0.13, pitch)
-      for (const a of [-1, 1]) {
-        const mid = z + 0.23 * sign
-        box(x + a * 4.15, 3.12, mid, 1.6, 0.66, 0.08, cream)
-        rod([x + a * 2.18, 3.98, mid], [x + a * 6.54, 1.18, mid], 0.077, pitch)
-        rod([x + 0.42 * a, 1.9, mid], [x + 0.42 * a, 2.68, mid], 0.08, ochre)
-      }
+      const z = track + sign * 0.856
+      rod([x, 0.744, z], [x + (x < 40 ? -1 : 1) * 1.64, -0.25, z], 0.086, pitch)
+      rod([x, -0.15, z], [x, 0.79, z], 0.11, pitch)
     }
-    if (i === 2 || i === 3) {
-      // Riveted kerosene tanks and their filling domes.
-      rod([x - 6.1, 2.57, track], [x + 6.1, 2.57, track], 1.61, cream)
-      rod([x, 3.63, track], [x, 4.58, track], 0.75, steel)
-      rod([x, 4.57, track], [x, 4.81, track], 0.89, enamel)
-      for (const j of [-6, -5, -3, 3, 5, 6]) {
-        rod(
-          [x + j - 0.112, 2.57, track],
-          [x + j + 0.112, 2.57, track],
-          1.67,
-          Math.abs(j) === 3 ? enamel : pitch,
-        )
-      }
-    } else {
-      box(x, 2.58, track, 13, 3.23, 3.55, paint)
-      box(x, 4.24, track, 13.7, 0.32, 4.18, pitch)
-    }
+    box(x, 0.818, track, 0.339, 0.251, 2.954, enamel)
+    for (let i = -2; i <= 2; i++) box(x, 0.818, track + i * 0.573, 0.354, 0.259, 0.26, cream)
   }
-}
-
-function barrow({ box, rod }, x, z, j) {
-  box(x, 0.52, z, 3.88, 0.21, 1.98, steel)
-  for (const a of [-1, 1]) {
-    for (const b of [-1, 1]) {
-      const axle = x + 1.37 * b
-      rod([axle, 0.13, z + a * 0.75], [axle, 0.13, z + a * 1.07], 0.42, pitch)
-      rod([axle, 0.13, z + a * 1.07], [axle, 0.13, z + a * 1.12], 0.19, ochre)
-    }
-    rod([x - 1.6, 0.43, z + 0.74 * a], [x - 3.35, 0.35, z], 0.05, steel)
-    const u = x + 0.93 * a
-    const h = 0.93 + 0.32 * ((j + a + 1) % 3)
-    box(u, 0.62 + h / 2, z, 1.7, h, 1.76, j % 2 ? 0xa57444 : 0xc39858)
-    for (const side of [-0.61, 0.61]) box(u + side, 0.62 + h / 2, z, 0.088, h + 0.03, 1.79, walnut)
-  }
+  fleet.park(root, 'Van', vans)
+  fleet.park(root, 'Tanker', tanks)
+  fleet.park(root, 'Lorry', lorries)
+  fleet.park(root, 'Trolley', barrows)
 }
 
 export function warehouse(kit, x, h, z, side, alpine) {
@@ -106,7 +75,7 @@ export function warehouse(kit, x, h, z, side, alpine) {
   }
   loadingBay(kit, x, h, z, side, paint, roof)
   if (Math.abs(x) < 180) {
-    for (let i = 0; i < 3; i++) barrow(kit, x + (i - 1) * 8.5, front(14.86), i)
+    for (let i = 0; i < 3; i++) kit.trolley(x + (i - 1) * 8.5, front(14.86), i)
   }
 }
 
@@ -193,7 +162,7 @@ export function customs(root, kit, side, paint, port) {
   vestibule(kit, side, paint, port)
   for (const sign of [-1, 1]) {
     box(x + sign * 9.85, 0.13, z + 10.92 * side, 6, 0.88, 3.84, steel)
-    barrow(kit, x + sign * 9.85, z + 14.54 * side, 0)
+    kit.trolley(x + sign * 9.85, z + 14.54 * side, 0)
     for (const edge of [-1, 1]) {
       box(x + sign * 5.22, cap * 0.5, z + edge * 5.22, 0.43, cap, 0.43, paint)
       box(x + sign * 5.22, cap - 1, z + edge * 5.22, 0.51, 2, 0.51, cream)
@@ -260,6 +229,7 @@ export function customs(root, kit, side, paint, port) {
 // contrasting sill wear. Sample at fixed yard coordinates in all views.
 export function weathering(material, { grain, diffuse }) {
   material.onBeforeCompile = (shader) => {
+    sunlit(shader)
     shader.uniforms.soot = grain
     shader.uniforms.skylight = diffuse
     shader.uniforms.jamb = { value: new T.Color(windowBlue) }
@@ -377,7 +347,38 @@ export const serviceYard = /* glsl */ `
       vec2 dock=vec2(mod(q.x-42.+23.5,47.)-23.5,q.y+89.);
       float warehouses=area(dock-vec2(0.,1.63),vec2(20.3,10.43),2.52)
             *step(19.,q.x)*step(q.x,300.);
-      surface*=1.-.58*max(hall,max(warehouses,vault))*(1.-smoothstep(380.,720.,spanM));
+      // Soft contact at rest, including moonlit aprons. The existing
+      // projected yard mask casts the longer, directional shadow.
+      vec2 quay=vec2(mod(q.x+122.+25.5,51.)-25.5,q.y+101.14);
+      vec2 cargo=q.x<3.?quay:vec2(dock.x,q.y+74.14);
+      float truck=area(cargo,vec2(2.94,.847),1.173);
+      float handcart=area(abs(cargo)-vec2(8.5,0.),vec2(1.603,.72),.87);
+      float van=area(q-vec2(100.,71.),vec2(66.79,1.52),1.575);
+      vec2 entrance=vec2(abs(q.x),q.y)-vec2(9.85,-66.46);
+      float cart=area(entrance,vec2(1.63,.762),.89);
+      float shadows=max(van,cart);
+      bool delivery=(q.x>-144.&&q.x<0.)||(q.x>23.&&q.x<161.);
+      if(delivery) shadows=max(shadows,max(truck,handcart));
+      float sheds=max(hall,max(warehouses,vault));
+      surface*=1.-max(.58*sheds,.64*shadows)*(1.-smoothstep(380.,720.,spanM));
+      // Only a tyre-sized patch, right beneath the solid rubber. Match
+      // trolley() in port-art, including the mirrored angle at Valdora.
+      if(spanM<76. && (cart>0. || (delivery && max(truck,handcart)>0.))){
+        vec2 tyre;
+        if(truck>0. && delivery){
+          float angle=.015+.086*fract((q.x-cargo.x)*.617);
+          float ca=cos(angle), sa=sin(angle);
+          vec2 axle=mat2(-ca,sa,sa,ca)*cargo;
+          tyre=abs(axle-vec2(.0845,0.))-vec2(2.1005,.969);
+          // Paired rear wheels on the goods lorries.
+          if(axle.x<0.)tyre.y=max(0.,max(tyre.y,-.274-tyre.y));
+        }else{
+          vec2 centre=cart>0.?entrance:abs(cargo)-vec2(8.5,0.);
+          tyre=abs(centre)-vec2(1.327,.913);
+        }
+        float weight=1.-smoothstep(.078,.292,length(tyre*vec2(.67,1.)));
+        surface*=1.-.49*weight*(1.-smoothstep(28.,76.,spanM));
+      }
     }
     return surface;
   }

@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { yardKit } from './port-art.js'
+import { crossingDeck, stoneAndIron } from './bridge.js'
 import { ramp } from './route.js'
+import { paddleAngle } from './running-gear.js'
 
 // Coordinates and deck elevations are tied to the baked relief. Each
 // track runs across the valley, entering the hills at either end.
@@ -22,14 +24,17 @@ export const sailings = [
 // Metres, measured from the steamer pivot. The survey checks the whole
 // wake, including its extreme corners, on every sailing. The bow is at +42 m.
 export const wakePlan = { length: 258, width: 118, astern: 87 }
-const coal = 0x23292b,
-  rail = 0x4c4946,
-  ivory = 0xfff0cc,
-  red = 0xa53c28
+
+// Preserve the full original sightline. Start fading only beyond it,
+// where an abrupt cut is easiest to see through the 7× binoculars.
+function distant(ship, s, t, along, across) {
+  const edge = Math.max(Math.abs(ship.s - s) - along, Math.abs(ship.t - t) - across)
+  return 1 - ramp(0, 3200, edge)
+}
 
 // Camera-facing soft puffs in a single submission. The source and trail
 // stay in the moving vehicle's frame, including on pause and reload.
-function plume(uniforms, height, speed, origin) {
+function plume(uniforms, height, speed, origin, portals = { value: new T.Vector2(-1e6, 1e6) }) {
   const N = 32
   const mesh = new T.InstancedMesh(
     new T.PlaneGeometry(),
@@ -38,36 +43,56 @@ function plume(uniforms, height, speed, origin) {
         ...uniforms,
         ceiling: { value: height },
         travel: { value: speed },
-        power: { value: 1 },
+        portals,
+        orbit: { value: new T.Vector3() },
       },
       transparent: true,
       depthWrite: false,
       vertexShader: `
       uniform float ceiling,travel,age;
+      uniform vec2 portals,landmarks;
+      uniform vec3 orbit;
+      vec2 direction(float a){return normalize(orbit.xy*vec2(sin(a),-cos(a)));}
+      // The older smoke stays over the earlier position of the stack.
+      // Account for changes in heading and speed at both ends of a lake.
+      vec2 trail(float u) {
+        if(travel>0.)return vec2(-u*travel,0.);
+        float now=orbit.z, old=now-u*12.*10.4/orbit.x;
+        vec2 shift=orbit.xy*(vec2(cos(now),sin(now))-vec2(cos(old),sin(old)));
+        vec2 f=direction(now);
+        shift-=8.9*(direction(old)-f);
+        return vec2(dot(f,shift), dot(vec2(-f.y,f.x),shift));
+      }
       varying vec2 uv0;
-      varying float u,phase;
+      varying float u,phase,exposed;
       void main(){
         float i = float(gl_InstanceID);
         phase = i*13.72;
-        u = fract((i+age)/32.);
-        vec3 p = vec3(-u*travel,u*ceiling + sin(phase)*u*6.,8.*u*cos(phase));
+        u = fract(i/32.+age/12.);
+        vec2 past=trail(u*smoothstep(.0,.13,u));
+        vec3 p = vec3(past.x,u*ceiling+sin(phase)*u*5.,past.y+6.*u*cos(phase));
         vec4 mv = modelViewMatrix * vec4(p,1.);
-        mv.xy += position.xy * (5. + sqrt(u)*37.);
+        // Keep puffs emitted under the mountain inside it. Smoke left
+        // over the open bridge dissipates after the chimney disappears.
+        float size=mix(4.4,1.71,step(1.,travel))+sqrt(u)*26.;
+        float clearance=min(past.x-portals.x,portals.y-past.x);
+        exposed=smoothstep(.03,1.+size*.38,clearance)*(travel>0.?landmarks.x:landmarks.y);
+        mv.xy += position.xy * size;
         uv0 = position.xy*2.;
         gl_Position = projectionMatrix * mv;
       }
     `,
       fragmentShader: `
       uniform sampler2D grain;
-      uniform float diffuse,lunar,power;
+      uniform float diffuse,lunar;
       varying vec2 uv0;
-      varying float u,phase;
+      varying float u,phase,exposed;
       void main(){
         float d = dot(uv0,uv0);
-        float cloud = texture2D(grain, (uv0*2.7+phase)*.001953125).g;
-        float density = (1.-smoothstep(.15,.98,d))*(.2+.65*cloud)*(1.-u);
+        float cloud = texture2D(grain, (uv0*4.9+phase+u*6.)*.001953125).g;
+        float density=(1.-smoothstep(.0,.76,d+(cloud-.5)*.371))*(.32+.51*cloud)*(1.-u)*(1.-u);
         vec3 colour = mix(vec3(.27,.26,.25),vec3(.98,.963,.944),smoothstep(.0,.35,u)+.08*uv0.y);
-        gl_FragColor = vec4(colour*(.09+.91*diffuse+.19*lunar),power*density);
+        gl_FragColor = vec4(colour*(.09+.91*diffuse+.19*lunar),exposed*density);
       }
     `,
     }),
@@ -79,26 +104,7 @@ function plume(uniforms, height, speed, origin) {
   return mesh
 }
 
-function archways(parent, start, width, count) {
-  const stone = new T.MeshStandardMaterial({ color: 0xb39c84, roughness: 1 })
-  const r = width * 0.428
-  const span = new T.Shape()
-  span.moveTo(-width / 2, -86)
-  span.lineTo(-r, -86)
-  span.absarc(0, -29, r, Math.PI, 0, true)
-  span.lineTo(r, -86)
-  span.lineTo(width / 2, -86)
-  span.lineTo(width / 2, -1)
-  span.lineTo(-width / 2, -1)
-  span.closePath()
-  const geo = new T.ExtrudeGeometry(span, { depth: 8, curveSegments: 9, bevelEnabled: false })
-  const arches = new T.InstancedMesh(geo, stone, count)
-  for (let i = 0; i < count; i++)
-    arches.setMatrixAt(i, new T.Matrix4().makeTranslation(start + width * (i + 0.5), 0, -4))
-  parent.add(arches)
-}
-
-function viaduct(parent, uniforms, site, i) {
+function viaduct(parent, uniforms, site, i, fleet) {
   const [s, t, k, h, left, right] = site
   const root = new T.Group()
   root.name = 'Mountain railway ' + (i + 1)
@@ -106,151 +112,68 @@ function viaduct(parent, uniforms, site, i) {
   parent.add(root)
   const scale = Math.hypot(k, 1)
   const lo = left * scale - 36,
-    hi = right * scale + 36,
-    mid = (lo + hi) / 2
+    hi = right * scale + 36
   const length = hi - lo
   const count = Math.ceil(length / 55),
     span = length / count
-  const { box, rod, finish } = yardKit(root)
-  box(mid, -1.7, 0, length, 3.4, 10, rail)
-  for (const z of [-4.6, 4.6]) {
-    box(mid, 0.06, z, length, 0.88, 0.86, 0xbfab8f)
-    box(mid, 0.1, z * 0.22, length, 0.25, 0.24, coal)
-  }
-  if (i % 2 === 0) {
-    archways(root, lo, span, count)
-    for (let n = 0; n < count; n++) {
-      const x = lo + n * span
-      box(x, -31, 0, 9, 3, 9, 0x897463)
-      box(x, -51, 0, 9, 16, 10, 0x806f60)
-    }
-  } else {
-    // Tall tapered piers support two Warren trusses on the southern line.
-    for (let n = 0; n < count; n++) {
-      const x = lo + n * span
-      if (n % 2 === 0) {
-        box(x, -52, 0, 9, 81, 12, 0x897762)
-        box(x, -12, 0, 12, 3, 14, 0xb59a78)
-      }
-      for (const z of [-4, 4]) {
-        box(x + span / 2, -10, z, span, 1.3, 1.35, red)
-        for (let j = 0; j < 4; j++) {
-          const a = x + (j * span) / 4
-          rod([a, j % 2 ? -10 : -3, z], [a + span / 4, j % 2 ? -3 : -10, z], 0.82, red)
-        }
-      }
-    }
-  }
-  finish()
+  const material = stoneAndIron(uniforms, fleet.rig, lo, span, count, i % 2 === 0)
+  const { entrance, exit } = crossingDeck(
+    yardKit(root, null, material),
+    material,
+    lo,
+    span,
+    count,
+    i % 2 === 1,
+  )
   const train = new T.Group()
+  train.name = 'Mountain express ' + (i + 1)
   root.add(train)
-  const kit = yardKit(train)
-  kit.box(-6, 1.5, 0, 15, 2, 4.8, coal)
-  kit.rod([1, 3, 0], [-10, 3, 0], 2.08, coal)
-  kit.rod([0, 3, 0], [0, 6.6, 0], 1.22, rail)
-  kit.box(-11, 3.65, 0, 5, 4.5, 4.6, 0x284336)
-  kit.box(-11, 6, 0, 5.55, 0.65, 5.4, coal)
-  kit.lamp(1.19, 3.9, 0, 0.62, 0xffd186)
+  const coaches = [],
+    vans = []
   for (let j = 0; j < 10; j++) {
-    const x = -25 - j * 21
-    kit.box(x, 1, 0, 20, 1.9, 4.1, coal)
-    kit.box(x, 3, 0, 19.5, 3.6, 4.35, i % 2 ? 0x204633 : red)
-    kit.box(x, 4.8, 0, 20, 0.61, 4.48, ivory)
-    for (let w = -8; w < 9; w += 3) kit.box(x + w, 3.45, 0, 2.4, 1.54, 4.4, 0x263134)
+    const van = j > 7 || (i % 2 === 0 && j === 0)
+    const site = [-30.678 - j * 20.168, 0, 0, 0, i % 2 ? 0.09 : 0.96]
+    if (van) vans.push(site)
+    else coaches.push(site)
   }
-  kit.finish()
-  const smoke = plume(uniforms, 58, 208, [0, 6, 0])
+  fleet.place(train, 'Locomotive', [[0, 0, 0]])
+  fleet.place(train, 'Coach', coaches)
+  fleet.place(train, 'Van', vans)
+  const speed = 13 + i * 1.52
+  const smoke = plume(uniforms, 49, speed * 12, [0, 6.486, 0], fleet.rig.tunnel)
   train.add(smoke)
   const locomotive = { train, s, index: i }
   return (a, seconds) => {
-    root.visible = Math.abs(a.s - s) < 12300 && Math.abs(a.t - t) < 12800
+    const strength = distant(a, s, t, 12300, 12800)
+    root.visible = strength > 0
     if (!root.visible) return
+    uniforms.landmarks.value.x = strength
     root.position.set(a.s - s, h - a.altitude, a.t - t)
     uniforms.bridge.value.set(s, t, k, h)
     uniforms.span.value.set(left, right, lo / scale, ((i % 2 ? 2 : 1) * span) / scale)
     // On the return stroke the entire train is behind the tunnel portal.
-    const advance = (seconds * (13 + i * 1.52) + 137 * i) % (length + 410)
+    const advance = (seconds * speed + 137 * i) % (length + 410)
     train.position.x = lo + advance - 45
-    smoke.material.uniforms.power.value =
-      ramp(0, 125, advance) * (1 - ramp(length - 120, length + 35, advance))
+    fleet.rig.advance.value = advance
+    fleet.rig.tunnel.value.set(entrance - train.position.x, exit - train.position.x)
     if (advance > 120 && advance < length - 55) return locomotive
   }
 }
 
-function hull(boat) {
-  const plan = new T.Shape()
-  plan.moveTo(-26, -6)
-  plan.bezierCurveTo(-40, -6, -40, 6, -26, 6)
-  plan.lineTo(19, 6)
-  plan.quadraticCurveTo(32, 5.5, 41, 0)
-  plan.quadraticCurveTo(32, -5.5, 19, -6)
-  plan.closePath()
-  const shell = new T.ExtrudeGeometry(plan, {
-    depth: 4,
-    bevelSegments: 2,
-    bevelSize: 0.45,
-    bevelThickness: 0.44,
-    curveSegments: 9,
-  })
-  const hull = new T.Mesh(shell, new T.MeshStandardMaterial({ color: coal }))
-  hull.rotation.x = -Math.PI / 2
-  hull.position.y = -1.24
-  boat.add(hull)
-  const deck = new T.Mesh(
-    new T.ShapeGeometry(plan),
-    new T.MeshStandardMaterial({ color: 0xb27844 }),
-  )
-  deck.rotation.x = -Math.PI / 2
-  deck.position.y = 3.23
-  boat.add(deck)
-}
-
-function steamer(parent, uniforms, circuit, i) {
+function steamer(parent, uniforms, circuit, i, fleet) {
   const [s, t, x, z, h] = circuit
   const boat = new T.Group()
   boat.name = 'Lake packet ' + (i + 1)
   parent.add(boat)
-  const { box, rod, finish } = yardKit(boat)
-  hull(boat)
-  box(-2, 4.6, 0, 57, 3.75, 11.9, ivory)
-  box(-2, 5.2, 0, 53, 1.45, 12.1, coal)
-  box(-2, 6.85, 0, 62, 0.94, 13.2, ivory)
-  box(3, 8.4, 0, 36, 3.5, 9.3, ivory)
-  box(14, 10.6, 0, 9, 3.65, 9.7, 0x986039)
-  box(14, 11.02, 0, 9.12, 1.71, 9.94, 0x213342)
-  box(14, 12.5, 0, 10.3, 1, 11, ivory)
-  rod([-5, 8, 0], [-8, 19, 0], 1.9, 0xe6a24c)
-  rod([-8, 19, 0], [-8.9, 22.4, 0], 2, coal)
-  rod([-7.75, 18.1, 0], [-8, 19, 0], 1.96, red)
-  for (const dz of [-1, 1]) {
-    rod([-4, 3, dz * 5], [-4, 3, dz * 8], 5.4, ivory)
-    rod([-4, 3, dz * 8], [-4, 3, dz * 8.15], 4.24, red)
-    rod([-4, 3, dz * 8.15], [-4, 3, dz * 8.36], 1.3, coal)
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 6
-      rod(
-        [-4, 3, 8.2 * dz],
-        [-4 + 4.18 * Math.cos(a), 3 + 4.18 * Math.sin(a), 8.2 * dz],
-        0.26,
-        ivory,
-      )
-    }
-    for (let j = -28; j <= 24; j += 3.24) box(j, 5.18, 6.1 * dz, 0.81, 2.4, 0.4, ivory)
-    rod([-31, 8.36, 6.35 * dz], [28, 8.36, 6.35 * dz], 0.19, coal)
-    for (let j = -31; j <= 28; j += 5.85) rod([j, 7.2, 6.3 * dz], [j, 8.36, 6.3 * dz], 0.15, ivory)
-    rod([24, 4.8, 5.7 * dz], [39, 4.8, 0.93 * dz], 0.16, ivory)
-    for (const a of [-19, 0]) rod([a - 4, 9, dz * 6], [a + 4, 9, dz * 6], 1.4, 0x94512f)
-  }
-  for (const a of [-26, 23]) {
-    rod([a, 5, 0], [a, 23, 0], 0.46, rail)
-    rod([a, 21, 0], [a * 0.33, 8, 0], 0.19, rail)
-    rod([a, 18, -3.6], [a, 18, 3.6], 0.3, rail)
-  }
-  finish()
-  boat.add(plume(uniforms, 45, 113, [-8.9, 22.4, 0]))
+  fleet.place(boat, 'Packet', [[0, 0, 0]])
+  const angle = paddleAngle(x, z)
+  const smoke = plume(uniforms, 42, 0, [-8.9, 22.4, 0])
+  boat.add(smoke)
   return (a, seconds) => {
-    boat.visible = Math.abs(a.s - s) < 13500 + x && Math.abs(a.t - t) < 13000 + z
+    const strength = distant(a, s, t, 13500 + x, 13000 + z)
+    boat.visible = strength > 0
     if (!boat.visible) return
+    uniforms.landmarks.value.y = strength
     const theta = (seconds * 10.4) / x + 1.79 + i * 1.6
     // The tight end of a circuit has slower water passing the paddles.
     // The wake trails along the local arc and weakens at the same time.
@@ -258,6 +181,8 @@ function steamer(parent, uniforms, circuit, i) {
     const dt = z * Math.cos(theta)
     const metresPerRadian = Math.hypot(ds, dt)
     uniforms.keelTurn.value.set((x * z) / metresPerRadian ** 3, metresPerRadian / x)
+    fleet.rig.paddle.value = angle(theta)
+    smoke.material.uniforms.orbit.value.set(x, z, theta % (Math.PI * 2))
     boat.position.set(a.s - s - x * Math.cos(theta), h - a.altitude, a.t - t - z * Math.sin(theta))
     boat.rotation.y = Math.atan2(dt, ds)
     uniforms.packet.value.set(
@@ -269,14 +194,17 @@ function steamer(parent, uniforms, circuit, i) {
   }
 }
 
-export function wayside(parent, common) {
+export function wayside(parent, common, fleet) {
   const uniforms = { ...common, age: { value: 0 } }
   const actors = [
-    ...crossings.map((site, i) => viaduct(parent, uniforms, site, i)),
-    ...sailings.map((site, i) => steamer(parent, uniforms, site, i)),
+    ...crossings.map((site, i) => viaduct(parent, uniforms, site, i, fleet)),
+    ...sailings.map((site, i) => steamer(parent, uniforms, site, i, fleet)),
   ]
   return (ship, voyage) => {
-    uniforms.age.value = voyage % 65536
+    uniforms.age.value = voyage % 12
+    uniforms.landmarks.value.set(1, 1)
+    fleet.rig.advance.value = 0
+    fleet.rig.tunnel.value.set(-1e6, 1e6)
     uniforms.bridge.value.x = uniforms.packet.value.x = -1000000
     let visible
     for (const update of actors) visible = update(ship, voyage) || visible

@@ -1,0 +1,355 @@
+{
+  "method": "Compare each decoded half with its source frame in 8-bit luma at 400 × 225 after excluding the caption and three edge columns on either side. Values are mean absolute errors in luma steps. swapControl uses the opposite half for comparison.",
+  "comparison.mp4": {
+    "frames": 1065,
+    "filmSHA256": "0d00f52974e4d28214314dda6140be913659aa0d2711095235278d3e58d5c214",
+    "shots": [
+      {
+        "shot": "stairs",
+        "start": 0,
+        "frames": 165,
+        "original": {
+          "meanLumaError": 0.74,
+          "largestFrameMeanLumaError": 0.9,
+          "swapControl": 8.02,
+          "sourceSHA256": "67ac97b1d869e143ca4895c9ff8bc11e11ecdb8b88c584084690cead9a787f81"
+        },
+        "traffic": {
+          "meanLumaError": 0.864,
+          "largestFrameMeanLumaError": 1.023,
+          "swapControl": 7.99,
+          "sourceSHA256": "fb673e21401d9317379950b023f3f74dca2578b59e828abf06738b4dcb12d059"
+        }
+      },
+      {
+        "shot": "yard",
+        "start": 165,
+        "frames": 120,
+        "original": {
+          "meanLumaError": 0.483,
+          "largestFrameMeanLumaError": 0.588,
+          "swapControl": 14.364,
+          "sourceSHA256": "78aced78414a2bf212bb8920a6303127c09edd4d52076c0bb8ba8d26211b68fa"
+        },
+        "traffic": {
+          "meanLumaError": 0.609,
+          "largestFrameMeanLumaError": 0.782,
+          "swapControl": 14.407,
+          "sourceSHA256": "efe1f705e18c925fe8e7c035b2677d48263f1a1b5032d95f61c477755be6a153"
+        }
+      },
+      {
+        "shot": "customs",
+        "start": 285,
+        "frames": 120,
+        "original": {
+          "meanLumaError": 0.375,
+          "largestFrameMeanLumaError": 0.426,
+          "swapControl": 31.4,
+          "sourceSHA256": "21a2a9fef601787fe9c971cb9fda35556e75d5b1c7a48d73f1d8a4f6681a2f9b"
+        },
+        "traffic": {
+          "meanLumaError": 0.795,
+          "largestFrameMeanLumaError": 0.977,
+          "swapControl": 31.411,
+          "sourceSHA256": "fc1187ad7567ac0a7fbfb9b52de8155cc005eb06324b9bcf8ab2041f54f2a660"
+        }
+      },
+      {
+        "shot": "meadows",
+        "start": 405,
+        "frames": 150,
+        "original": {
+          "meanLumaError": 0.969,
+          "largestFrameMeanLumaError": 1.281,
+          "swapControl": 23.788,
+          "sourceSHA256": "5a81f87571999d7e84878e359c46aaeb6fce7e524185a69e06709cb88142620f"
+        },
+        "traffic": {
+          "meanLumaError": 0.863,
+          "largestFrameMeanLumaError": 1.131,
+          "swapControl": 23.78,
+          "sourceSHA256": "583ff08c64e612e4d925a33a67f24b9ac890fae9ac3183584752dedcde206084"
+        }
+      },
+      {
+        "shot": "trees",
+        "start": 555,
+        "frames": 90,
+        "original": {
+          "meanLumaError": 0.651,
+          "largestFrameMeanLumaError": 0.837,
+          "swapControl": 19.261,
+          "sourceSHA256": "9721fc47587991e18667cfa939c11811a662bcab469d8c0caf0cb0d612018506"
+        },
+        "traffic": {
+          "meanLumaError": 0.701,
+          "largestFrameMeanLumaError": 0.928,
+          "swapControl": 19.032,
+          "sourceSHA256": "9bd495ce2429b97bf422b70f6905932db250957bc07bae40d6632d59bc615ce7"
+        }
+      },
+      {
+        "shot": "bank",
+        "start": 645,
+        "frames": 120,
+        "original": {
+          "meanLumaError": 0.732,
+          "largestFrameMeanLumaError": 0.901,
+          "swapControl": 15.041,
+          "sourceSHA256": "36027ce3d3762b7cb499cd28bb1b8502abba4c6de196ff2813a8dcc2b1bf627a"
+        },
+        "traffic": {
+          "meanLumaError": 1.0,
+          "largestFrameMeanLumaError": 1.252,
+          "swapControl": 15.188,
+          "sourceSHA256": "e9bbf63f8423fef5c5fc763ce4683394d945dad4cc5dabce28171ea3aa0bdeb2"
+        }
+      },
+      {
+        "shot": "packet",
+        "start": 765,
+        "frames": 150,
+        "original": {
+          "meanLumaError": 0.883,
+          "largestFrameMeanLumaError": 0.966,
+          "swapControl": 21.549,
+          "sourceSHA256": "31bdf67e5d17421dcce9ce65b37a8ae7460566b1e0b626c076f10c88cdf36736"
+        },
+        "traffic": {
+          "meanLumaError": 1.181,
+          "largestFrameMeanLumaError": 1.384,
+          "swapControl": 21.556,
+          "sourceSHA256": "d0169db6fd26cbcde33682978ded3af8d0c7d4d6529be574e35d9a2310422035"
+        }
+      },
+      {
+        "shot": "viaduct",
+        "start": 915,
+        "frames": 150,
+        "original": {
+          "meanLumaError": 0.596,
+          "largestFrameMeanLumaError": 0.676,
+          "swapControl": 26.34,
+          "sourceSHA256": "e4a91934af30f6acd78abf4a80983847399a9b285c2bf40d2f33b5c40a870fde"
+        },
+        "traffic": {
+          "meanLumaError": 0.895,
+          "largestFrameMeanLumaError": 1.213,
+          "swapControl": 26.458,
+          "sourceSHA256": "ea086a048b2d03b8ba8d33de0ff0285f2d505b84c48cc70b309553582b5b4e51"
+        }
+      }
+    ]
+  },
+  "traffic.mp4": {
+    "frames": 1140,
+    "filmSHA256": "060384b69ae6f35934f5df10df445dd7e7a798c0e112e1195de47ff826b4d4e1",
+    "shots": [
+      {
+        "shot": "cart",
+        "start": 0,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.499,
+          "largestFrameMeanLumaError": 0.568,
+          "swapControl": 17.919,
+          "sourceSHA256": "aeb969fa828b79633cddb060104b740d165569a4bc30436ed0e8ffb27f24fdef"
+        },
+        "traffic": {
+          "meanLumaError": 0.61,
+          "largestFrameMeanLumaError": 0.803,
+          "swapControl": 17.908,
+          "sourceSHA256": "8892b4ce8aa04a5988a81b997d63a87a0e2ae61e709be7a41880b4d143e74184"
+        }
+      },
+      {
+        "shot": "truck",
+        "start": 90,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.514,
+          "largestFrameMeanLumaError": 0.616,
+          "swapControl": 20.943,
+          "sourceSHA256": "fdc3fc67d75e8b682880183622aaa9edf9da9b1ab5f2cb790827952d60615e29"
+        },
+        "traffic": {
+          "meanLumaError": 0.573,
+          "largestFrameMeanLumaError": 0.722,
+          "swapControl": 21.018,
+          "sourceSHA256": "fe68e3317f6e3573199fa314e73645b4a18838514033bd9ed89a5e53b13b88b5"
+        }
+      },
+      {
+        "shot": "tanker",
+        "start": 180,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.735,
+          "largestFrameMeanLumaError": 0.908,
+          "swapControl": 20.463,
+          "sourceSHA256": "5b3870fefabf6d549428f341e6f8f994cb2c4a97609ebd94fad638cbabd92863"
+        },
+        "traffic": {
+          "meanLumaError": 0.749,
+          "largestFrameMeanLumaError": 0.922,
+          "swapControl": 20.498,
+          "sourceSHA256": "758ca2b11116585daaa0d8a4d4e43d624e7c54671d85881fac46863af9e93240"
+        }
+      },
+      {
+        "shot": "express",
+        "start": 270,
+        "frames": 120,
+        "shores": {
+          "meanLumaError": 0.569,
+          "largestFrameMeanLumaError": 0.768,
+          "swapControl": 15.021,
+          "sourceSHA256": "ced3340d63029d09f8ec6d1f022b901511393976636d5bcbffe2168c30973514"
+        },
+        "traffic": {
+          "meanLumaError": 0.886,
+          "largestFrameMeanLumaError": 1.158,
+          "swapControl": 15.037,
+          "sourceSHA256": "774b86b03d2fb91d43aa12e9b8036d346d1cb8571df0aba46d90c14b942e96b4"
+        }
+      },
+      {
+        "shot": "wheels",
+        "start": 390,
+        "frames": 60,
+        "shores": {
+          "meanLumaError": 0.304,
+          "largestFrameMeanLumaError": 0.418,
+          "swapControl": 17.985,
+          "sourceSHA256": "a886b981a60a4f3d2ac58b0f8f216a0d2c35fe6f254c69840c905cb4f4703323"
+        },
+        "traffic": {
+          "meanLumaError": 0.753,
+          "largestFrameMeanLumaError": 0.962,
+          "swapControl": 17.966,
+          "sourceSHA256": "ce8939175fa9b22a7d8c87e1f0b4c38afe100011d71667c67ae5aa06c9dd7c0c"
+        }
+      },
+      {
+        "shot": "coaches",
+        "start": 450,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.285,
+          "largestFrameMeanLumaError": 0.338,
+          "swapControl": 11.37,
+          "sourceSHA256": "36f580de36190ed600e0e0b3b93d104edba19e7d2c22fa9b24f5cc5ab3c1da0e"
+        },
+        "traffic": {
+          "meanLumaError": 0.641,
+          "largestFrameMeanLumaError": 0.763,
+          "swapControl": 11.356,
+          "sourceSHA256": "3c48bfadf142b0c847f1fb30e91cdbf7a3355eb11a2c9491cd72e2a892d01590"
+        }
+      },
+      {
+        "shot": "portal",
+        "start": 540,
+        "frames": 120,
+        "shores": {
+          "meanLumaError": 0.718,
+          "largestFrameMeanLumaError": 0.898,
+          "swapControl": 14.729,
+          "sourceSHA256": "a247cecdd97438603240c78d8d1d4724a35c9e65b030fec450c5d671e1b3b84c"
+        },
+        "traffic": {
+          "meanLumaError": 0.83,
+          "largestFrameMeanLumaError": 1.128,
+          "swapControl": 14.727,
+          "sourceSHA256": "6a5703687f2bcd80c30033d3fef748c915ddb1388f6c09f743fbef3a758637c9"
+        }
+      },
+      {
+        "shot": "girders",
+        "start": 660,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.64,
+          "largestFrameMeanLumaError": 0.739,
+          "swapControl": 9.946,
+          "sourceSHA256": "fd5bfced0d27e3e8f8f6923c5bc83c7b9777ad5a811de821c45932327d71f4c6"
+        },
+        "traffic": {
+          "meanLumaError": 0.908,
+          "largestFrameMeanLumaError": 1.083,
+          "swapControl": 9.936,
+          "sourceSHA256": "b17a3d4325fcc263d029f3c842dc351a7b3e6b215fecefafa325e064340fe702"
+        }
+      },
+      {
+        "shot": "abutment",
+        "start": 750,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.78,
+          "largestFrameMeanLumaError": 0.988,
+          "swapControl": 6.468,
+          "sourceSHA256": "ff55defe728111863ed24a72242f1ef888d6a186a1b0406833b6efa3483bd31c"
+        },
+        "traffic": {
+          "meanLumaError": 0.866,
+          "largestFrameMeanLumaError": 1.107,
+          "swapControl": 6.494,
+          "sourceSHA256": "a963adb9164529cbcb5e16c80bfa05f95356fd5562e79608358241b594848b7b"
+        }
+      },
+      {
+        "shot": "paddle",
+        "start": 840,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 0.367,
+          "largestFrameMeanLumaError": 0.489,
+          "swapControl": 42.904,
+          "sourceSHA256": "1e703a3476bc68e7104bbdb069b903376a943dda02cba9d0027f4d6907894dc0"
+        },
+        "traffic": {
+          "meanLumaError": 0.952,
+          "largestFrameMeanLumaError": 1.13,
+          "swapControl": 42.929,
+          "sourceSHA256": "01cfca6441b2ffcb044f1aff489a4db4a1277f46ed045a1df1e44e987b8adb0d"
+        }
+      },
+      {
+        "shot": "stern",
+        "start": 930,
+        "frames": 90,
+        "shores": {
+          "meanLumaError": 1.731,
+          "largestFrameMeanLumaError": 2.375,
+          "swapControl": 7.297,
+          "sourceSHA256": "e5d932c9b96adbc5fea0b9ff84a736603c41a22fdbb53871e07fc16744ddcc3e"
+        },
+        "traffic": {
+          "meanLumaError": 1.759,
+          "largestFrameMeanLumaError": 2.44,
+          "swapControl": 7.302,
+          "sourceSHA256": "db731748cb956bd84b8ba43e3d7a8d6d4821810f3609759ec9ed1919a62e005d"
+        }
+      },
+      {
+        "shot": "bend-fast",
+        "start": 1020,
+        "frames": 120,
+        "shores": {
+          "meanLumaError": 2.078,
+          "largestFrameMeanLumaError": 2.949,
+          "swapControl": 15.639,
+          "sourceSHA256": "056e46992d431a72a5606dc89753734920b5edddd5b333b297b8fefaea358975"
+        },
+        "traffic": {
+          "meanLumaError": 2.109,
+          "largestFrameMeanLumaError": 2.869,
+          "swapControl": 15.698,
+          "sourceSHA256": "8057c6ecff752b11d2b89f8f7a69394e94e0807bbaadb5db8f5822ae8420bfef"
+        }
+      }
+    ]
+  }
+}

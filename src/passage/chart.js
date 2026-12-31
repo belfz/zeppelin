@@ -194,6 +194,9 @@ function routeLine(p, path, colour) {
     const at = path.legs.length === 1 ? 0.42 : 0.5
     p.translate(x + (tip.x - x) * at, y + (tip.y - y) * at)
     p.rotate(rotation(leg.course))
+    // A cached course must have the same arrow corners on its first
+    // printing as after any station labels have been painted.
+    p.lineJoin = 'round'
     p.beginPath()
     p.moveTo(15, 0)
     p.lineTo(-9, -12)

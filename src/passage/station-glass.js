@@ -1,4 +1,5 @@
 import { Color, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three'
+import { sunlit } from './highlands.js'
 import { offices } from './office-atlas.js'
 
 const sheet = new PlaneGeometry(1, 1)
@@ -115,6 +116,7 @@ export function stationGlass({ diffuse }) {
   const mat = new MeshStandardMaterial({ color: 0x27404c, metalness: 0.1, roughness: 0.155 })
   mat.map = offices()
   mat.onBeforeCompile = (shader) => {
+    sunlit(shader)
     shader.uniforms.sunFill = diffuse
     shader.vertexShader =
       room +

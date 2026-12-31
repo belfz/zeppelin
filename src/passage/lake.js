@@ -1,3 +1,4 @@
+import { footing } from './bridge.js'
 import { wakePlan } from './wayside.js'
 
 // Shared by the dry beach and the submerged bed. Each texel records
@@ -46,10 +47,11 @@ export const lakes = /* glsl */ `
     float mixdown=churn*smoothstep(39.,47.,x)*(1.-smoothstep(65.,197.,x));
     float trail=(1.-smoothstep(.2,7.+stern*.072,y))*smoothstep(73.,80.,x)*(1.-smoothstep(112.,251.,x));
     float lobes=.53+.47*sin(stern*1.52-6.21*sailing+froth.b*6.283);
+    float crest=foam*.8+mixdown*(.61+lobes*.47)+trail*.55;
+    if(crest<=.0)return .0;
     vec3 grainy=noiseAt(drift+froth.rg,.34).rgb;
     float bubbles=noiseAt(drift+grainy.bg*.16,.112).b;
     float flecks=smoothstep(.22,.91,bubbles*.38+grainy.r*.35+froth.g*.27);
-    float crest=foam*.8+mixdown*(.61+lobes*.47)+trail*.55;
     float veil=smoothstep(.35,2.4,x)*(1.-smoothstep(68.,${wakePlan.length}.,x))*(1.-smoothstep(51.,${wakePlan.width / 2}.,abs(q.y)));
     return clamp(crest*(.23+1.23*flecks)*veil*(.3+.7*keelTurn.y),0.,1.);
   }
@@ -77,12 +79,25 @@ export const lakes = /* glsl */ `
     if(abs(q.x)>52.)return vec3(0.);
     mat2 bearing=mat2(k,1.,1.,-k)*inversesqrt(1.+k*k);
     vec2 along=bearing*q;
-    vec2 extent=vec2(4.5,k<.0?6.:5.);
-    vec2 edge = abs(along)-extent;
-    float face = max(edge.x,edge.y);
-    float echo = reflection(along,bearing*ray.xz,extent,24./max(.26,ray.y));
+    float halfPier = k<.0?${footing.steel}:${footing.stone};
+    vec2 extent=vec2(${footing.width / 2},halfPier);
+    vec2 edge=abs(along)-extent;
+    vec2 cutwater = vec2(along.x,abs(along.y)-halfPier);
+    float point=(abs(cutwater.x)+abs(cutwater.y))*.707107-${footing.nose / 2};
+    float face = min(point,max(edge.x,edge.y));
+    vec2 localRay=bearing*ray.xz;
+    float echo=reflection(along,localRay,extent,24./max(.26,ray.y));
+    // Both noses end just above the water, under their own coping.
+    mat2 bias=mat2(.707107,-.707107,.707107,.707107);
+    localRay.y*=sign(along.y);
+    float low=reflection(bias*cutwater,bias*localRay,vec2(${footing.nose / 2}),5.81/max(.26,ray.y));
+    echo=max(echo,low);
     float flow = bridge.x<155000.?-1.:1.;
     float downstream = q.x*flow;
+    // The last roller reaches 39 m astern. Elsewhere only the
+    // immediate edge of the stonework can support foam or contact.
+    if((downstream< -2. || downstream>=39.) && face>4.7+pixelM)
+      return vec3(.0,.0,echo);
     vec2 shift = q-vec2(flow*time*1.8,0.);
     vec3 wake = noiseAt(shift,2.4).rgb;
     float curl=sin(1.34*downstream+wake.r*5.-3.2*time);
@@ -97,7 +112,8 @@ export const lakes = /* glsl */ `
     eddy += (1.-smoothstep(.17,1.58,face))*bubbles*(.2+.63*pressure);
     // Small diverging rollers and a slower ribbon downstream. Break
     // them up into bright flecks near water level and lose them at range.
-    float split = abs(q.y)-5.9-.099*downstream+1.6*(wake.g-.37)+.24*curl;
+    float shoulder=(extent.x+abs(k)*extent.y)*inversesqrt(1.+k*k);
+    float split = abs(q.y)-shoulder-.099*downstream+1.6*(wake.g-.37)+.24*curl;
     float width = .18+.031*max(downstream,0.);
     float wash=stroke(split,width,.37+.94*width+pixelM);
     wash += stroke(split-.9,.066,.213+pixelM)*.43;
@@ -186,7 +202,7 @@ export const lakes = /* glsl */ `
       lake+=gold*glint*solar*vShadow*(.65+.98*fade);
     }
     if(lunar>.0) lake+=vec3(.51,.68,.84)*pow(max(0.,dot(above,moonbeam)),sharp)*lunar*.87;
-    vec3 spill=millrace(p,above,pixelM);
+    vec3 spill=millrace(p,above,pixelM)*landmarks.x;
     lake=mix(lake,vec3(.409,.321,.268)*light,spill.z*(.25+.41*skim));
     lake*=1.-.49*spill.y;
     float foam=.81*spill.x;
@@ -194,15 +210,23 @@ export const lakes = /* glsl */ `
     if(max(abs(dist.x),abs(dist.y))<285.) {
       vec2 side=vec2(-packet.w,packet.z);
       vec2 boat=vec2(dot(dist,packet.zw),dot(dist,side));
-      vec2 dir=vec2(dot(lamp.xz,packet.zw),dot(lamp.xz,side));
-      vec2 reflected=vec2(dot(above.xz,packet.zw),dot(above.xz,side));
-      float sideLight=reflection(boat,reflected,vec2(34.,6.15),6.2/max(.17,above.y));
-      lake=mix(lake,light*vec3(.29,.251,.18),sideLight*(.3+.3*skim));
-      float shadeDistance = length((boat + dir*5./max(.24,lamp.y))*vec2(.188,1.));
-      float keel = length(boat*vec2(.183,1.));
-      lake *= 1.-.47*solar*vShadow*(1.-smoothstep(5.,11.,shadeDistance));
-      lake *= 1.-.46*(1.-smoothstep(5.,9.,keel));
-      foam+=paddleWash(boat,pixelM);
+      // Bound the shadow at the lowest sun and the longest reflection
+      // at a grazing angle. The wash travels much farther than either.
+      if(abs(boat.x)<81. && abs(boat.y)<53.) {
+        vec3 openWater=lake;
+        vec2 dir=vec2(dot(lamp.xz,packet.zw),dot(lamp.xz,side));
+        vec2 reflected=vec2(dot(above.xz,packet.zw),dot(above.xz,side));
+        float sideLight=reflection(boat,reflected,vec2(34.,6.15),6.2/max(.17,above.y));
+        // The paddle boxes project well beyond the hull amidships.
+        float paddle=reflection(boat+vec2(4.,0.),reflected,vec2(5.78,8.85),7.8/max(.19,above.y));
+        lake=mix(lake,light*vec3(.41,.354,.267),max(sideLight,paddle)*(.3+.3*skim));
+        float shadeDistance = length((boat + dir*5./max(.24,lamp.y))*vec2(.188,1.));
+        float keel = length(boat*vec2(.183,1.));
+        lake *= 1.-.47*solar*vShadow*(1.-smoothstep(5.,11.,shadeDistance));
+        lake *= 1.-.46*(1.-smoothstep(5.,9.,keel));
+        lake=mix(openWater,lake,landmarks.y);
+      }
+      foam+=paddleWash(boat,pixelM)*landmarks.y;
     }
     return mix(lake,vec3(.875,.941,.907)*light,clamp(foam,0.,1.));
   }
