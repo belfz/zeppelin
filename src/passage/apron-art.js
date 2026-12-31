@@ -1,4 +1,5 @@
 import { LatheGeometry, Quaternion, Vector2, Vector3 } from 'three'
+import lines from '../../model/lines.json' with { type: 'json' }
 import { apron } from './apron.js'
 import { railBrass as brass } from './rail-light.js'
 import { berthHeight } from './mooring.js'
@@ -27,7 +28,7 @@ const crown = new LatheGeometry(
 // The pilot car wheel and the tail wheel are at different heights on
 // the Blender rig. The two screw jacks meet the tread of each tyre.
 function cradle({ box, rod }, x, axle) {
-  const top = berthHeight + axle - 0.61
+  const top = berthHeight + axle - lines.tyre
   for (const s of [-1, 1]) {
     const z = s * 0.43
     box(x, floor + 0.125, z, 1.99, 0.17, 0.19, iron)
@@ -236,6 +237,5 @@ export function boardingRamp(kit) {
   }
   cordon(kit, apron.skid, true)
   cordon(kit, apron.rudder, true)
-  cradle(kit, 43, -21.55)
-  cradle(kit, 217, -23)
+  for (const [station, axle] of lines.wheels) cradle(kit, station, axle)
 }

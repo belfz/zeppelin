@@ -68,3 +68,35 @@ for i in range(-20, 21):
 for part in moving:
     part.rotation_quaternion = Quaternion()
 print("Wheels, needles, levers and compass cleared the car and one another at 41 poses.")
+
+# The revolving parts must never enter a fork, fixed shell or fin. The
+# bearing and the four riveted mountings are the intended load path.
+for label, skin in (("forward", "Wheelhouse fairing"), ("aft", "Lower rudder")):
+    wheel = bpy.data.objects["Landing wheel " + label]
+    mount = tree(bpy.data.objects["Landing fork " + label])
+    cover = tree(bpy.data.objects[skin])
+    circle = tree(wheel)
+    assert not circle.overlap(cover), (label, "wheel crosses skin")
+    assert mount.overlap(cover), (label, "detached fork")
+    contact = circle.overlap(mount)
+    assert contact, (label, "missing axle")
+    for i, _ in contact:
+        polygon = wheel.data.polygons[i]
+        assert wheel.data.materials[polygon.material_index].name != "Vulcanised tread"
+        assert polygon.center.x**2 + polygon.center.z**2 < 0.13**2
+    print(label, "wheel clears the recess and fork, with contact at the bearing")
+
+# Check the actual exported pivots. A stationary rain lip can miss the glass
+# in both end poses but intersect the rubber part-way through a swing.
+cover = tree(bpy.data.objects["Wheelhouse fairing"])
+leaves = [o for o in bpy.data.objects if "casementAxis" in o]
+assert len(leaves) == 4
+for i in range(41):
+    for leaf in leaves:
+        leaf.rotation_mode = "QUATERNION"
+        leaf.rotation_quaternion = Quaternion(Vector(leaf["casementAxis"]), leaf["casementTravel"] * i / 40)
+    bpy.context.view_layer.update()
+    for leaf in leaves:
+        overlap = cover.overlap(tree(leaf))
+        assert not overlap, (leaf.name, i, overlap[0])
+print("All four sashes cleared the outer frames at 41 poses each.")

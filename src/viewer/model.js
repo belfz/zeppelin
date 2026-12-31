@@ -108,6 +108,7 @@ export async function viewingModel(part, progress, signal) {
 export function openPanels(ship, interior, side) {
   if (interior) interior.visible = !!side
   else side = null
+  ship.userData.cutaway = !!side
   for (const pane of ship.userData.glass) pane.opacity = side ? 0.14 : 0.89
   for (const root of [ship, interior]) {
     if (!root) continue

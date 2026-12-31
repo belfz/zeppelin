@@ -11,7 +11,7 @@ sys.path.insert(0, str(root / "scripts"))
 from freight import build_freight
 from empennage import build_tail
 from control_car import Workshop, X, Y, Z
-import car_lining
+import car_lining, coachwork, undercarriage
 from work_lamps import services
 from inspection import gallery, restraints
 from keel import fit_keel
@@ -451,12 +451,12 @@ def fin_face(points, mat, uv=None, smooth=False):
         M.face(clipped, mat, coords or None, smooth)
 
 
-build_tail(M, fin_face, tube, tail, wing, metal, iron, lines["hinge"])
+build_tail(M, fin_face, tube, tail, wing, metal, iron, lines["hinge"], lines["wheels"][1])
 
 group("03   •   Flight station")
 
 
-# Faceted glazed control car follows the rising keel.
+# The fixed panes and working casements share the 24 flat window bays.
 def car(z, length, width, drift=0):
     return [(44 + drift + length * cos(t * tau / 24), width * sin(t * tau / 24), z) for t in range(24)]
 
@@ -483,21 +483,11 @@ parchment = car_tools.paint
 instrument = material("Bakelite", "1e2529", 0.18, 0.34)
 dial = material("Gauge markings", "f6edce", emit=0.28)
 sole = car(bridge_floor, bridge["lengthRadius"], bridge["widthRadius"])
-loft(
-    [car(*section) for section in lines["gondola"]],
-    white,
-    caps=False,
-)
-M.face(car(-21, 3.8, 0.72, 0.3)[::-1], white)
 sill = car(-19.88, 5.61, 1.73)
 aa = car(-19.86, 5.74, 1.8)
 bb = car(-18.52, 6, 1.95)
 loft([sole, sill], parchment, caps=False)
-loft([car(-20, 5.69, 1.8), aa], red, caps=False)
-loft([bb, car(-18.36, 6.12, 2.01), car(-17, 5.8, 1.88)], metal, caps=False)
-loft([car(-18.55, 6.08, 2), car(-18.39, 6.12, 2.03)], iron, caps=False)
 for i, (a, b) in enumerate(zip(aa, bb)):
-    tube(a,b,.037,iron,8)
     tube(bb[i - 1], b, 0.056, iron)
     M.face([sill[i-1],sill[i],aa[i],aa[i-1]], parchment)
     if i not in car_lining.opening_windows:
@@ -563,26 +553,11 @@ bridge["walls"] = [
     [44.06, 45.94, 0.88, 1.57],
     [47.81, 48, -0.44, 0.44],
 ]
-for s in [-1, 1]:
-    tube((43, 0, -21.65), (44.8, s * 0.72, -20.71), 0.086, iron)
-    tube((43, 0, -21.65), (41.7, s * 0.72, -20.71), 0.086, iron)
-    tube((40, s * 1.25, -18.45), (37, s * 2, -16), 0.063, metal)
-    tube((48, s * 1.6, -18.45), (51, s * 2.7, -17.5), 0.063, metal)
-
-
-def wheel(x, z):
-    tube((x, -0.21, z), (x, 0.21, z), lines["tyre"], dark, 28)
-    tube((x, -0.22, z), (x, 0.22, z), 0.32, metal, 24)
-    tube((x, -0.26, z), (x, 0.26, z), 0.13, iron, 14)
-
-
-for station, height in lines["wheels"]:
-    wheel(station, height)
-for s in [-1, 1]:
-    tube((217, 0, -23), (216 + s * 1.45, 0, -21), 0.12, iron)
+coachwork.build(car_tools, lines, radius, aa, bb)
+undercarriage.build(car_tools, lines, surface)
 for x in [32, 34, 53, 56]:
     tube((x, 0, -radius(x) + 0.3), (x, 0, -radius(x) - 1.2), 0.045, iron)
-M.finish("Navigation gondola and landing gear", weld=True)
+M.finish("Forward keel aerials", weld=True)
 group("04   •   Power cars")
 for x, y, z in lines["engines"]:
     for s in [-1, 1]:

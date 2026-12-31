@@ -59,6 +59,7 @@ def deck(k, sole, elevator_x, elevator_y):
 
 
 opening_windows = {7: "starboard", 18: "port"}
+hinge_offset = 0.094
 
 
 def casements(k, rail, cornice, glass):
@@ -76,11 +77,11 @@ def casements(k, rail, cornice, glass):
             axis = (edge[1] - edge[0]).normalized()
             inside = Z.cross(axis)
             sign = -1 if upper else 1
-            hinge = edge[0].lerp(edge[1], 0.5) - 0.028 * inside
+            hinge = edge[0].lerp(edge[1], 0.5) - hinge_offset * inside
             # Keep the weather strip inside the fixed rubber channels.
-            fixed = [p.lerp(edge[1 - j], 0.034) + sign * 0.045 * Z for j, p in enumerate(edge)]
+            fixed = [p.lerp(edge[1 - j], 0.04) + sign * 0.045 * Z for j, p in enumerate(edge)]
             # Compress the rubber slightly when the two seals meet.
-            moving = [p.lerp(middle[1 - j], 0.034) - sign * 0.014 * Z for j, p in enumerate(middle)]
+            moving = [p.lerp(middle[1 - j], 0.04) - sign * 0.014 * Z for j, p in enumerate(middle)]
             bottom, top = (moving, fixed) if upper else (fixed, moving)
             k.m.face([bottom[0], bottom[1], top[1], top[0]], glass)
             for a, b in (fixed, moving, *zip(fixed, moving)):
@@ -88,13 +89,16 @@ def casements(k, rail, cornice, glass):
                 k.pin(a + 0.011 * inside, b + 0.011 * inside, 0.011, k.green)
             # Offset friction hinges, turned shoulders and retaining bolts.
             for t in (0.13, 0.87):
-                p = edge[0].lerp(edge[1], t) - 0.028 * inside
+                p = edge[0].lerp(edge[1], t) - hinge_offset * inside
                 k.turn(p, axis, [(-0.078, 0.019), (-0.074, 0.025), (0.074, 0.025), (0.078, 0.019)], k.brass)
-                k.plate(p + 0.04 * sign * Z, axis, Z, 0.064, 0.082, 0.022, k.green)
+                # The crank clears the raised rain lip and returns onto the sash.
+                k.plate(p + 0.022 * sign * Z, axis, Z, 0.064, 0.054, 0.022, k.green)
+                k.plate(p + 0.044 * sign * Z + 0.5 * hinge_offset * inside, axis, inside,
+                        0.064, hinge_offset + 0.014, 0.015, k.green, 0.005, 0.002, 1)
                 for offset in (-0.061, 0.061):
                     q = p + offset * axis
                     k.pin(q - 0.004 * axis, q + 0.004 * axis, 0.026, k.seal, 12)
-                k.fastener(p + 0.055 * sign * Z + 0.012 * inside, inside, 0.008, k.brass)
+                k.fastener(p + 0.034 * sign * Z - 0.011 * inside, -inside, 0.008, k.brass)
             # Stagger the folding grips so they can be reached independently.
             p = moving[0].lerp(moving[1], 0.34 if upper else 0.66)
             for s in (-1, 1):

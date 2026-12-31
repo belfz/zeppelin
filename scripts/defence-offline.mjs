@@ -78,7 +78,18 @@ async function patrol(page, prefix) {
     track()
   })
   for (const [i, side] of ['Starboard', 'Port', 'Starboard', 'Port'].entries()) {
-    if (i) await press('e')
+    if (i) {
+      await press('e')
+      // The rifle follows the passing aircraft. Turn square to the window
+      // again using the captain's arrow, or backing up hits the elevator.
+      await page.waitForFunction((sign) => {
+        const { a, b } = document.querySelector('.captain-dot').transform.baseVal.getItem(1).matrix
+        const turn = Math.atan2(-sign * b, sign * a)
+        if (Math.abs(turn) < 0.02) return true
+        const movementX = Math.max(-32, Math.min(32, Math.round(250 * turn)))
+        document.querySelector('#view').dispatchEvent(new MouseEvent('mousemove', { movementX }))
+      }, side === 'Port' ? 1 : -1, { timeout: 2200 })
+    }
     const key = i ? 's' : 'd'
     await page.keyboard.down(key)
     try {
@@ -185,9 +196,12 @@ async function run(offline, full = false) {
     await page.click('.pirate-alarm button')
     await wait('#integrity')
     await key('e')
+    // Walk diagonally round the port elevator stand to the open window.
+    await page.keyboard.down('s')
     await page.keyboard.down('a')
     await page.locator('#ladder').filter({ hasText: 'Raise rifle · Port' }).waitFor()
     await page.keyboard.up('a')
+    await page.keyboard.up('s')
     await key('e')
     await wait('#bead')
     // Both scripted Help patrols cross the sights around 135 m. Use

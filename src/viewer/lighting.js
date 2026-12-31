@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { inspectCabin } from '../airframe-view.js'
 import { skyAt } from '../astronomy.js'
 import { origin, departure } from '../voyage-clock.js'
 import { naturalLight } from '../natural-light.js'
@@ -48,8 +49,9 @@ export function previewSky(scene, renderer, sky, ship, aircraft) {
       }
     }
     sky.backdrop.position.copy(camera.position)
+    if (!ship.userData.cutaway) inspectCabin(camera, ship.userData.glass)
     for (const pane of ship.userData.glass) {
-      pane.emissiveIntensity = (1 - light.diffuse) * (pane.opacity > 0.5 ? 0.68 : 0.025)
+      pane.emissiveIntensity = (1 - light.diffuse) * (ship.userData.cutaway ? 0.025 : 0.68)
     }
     signals(camera, 'exterior', sample.sun.geometric)
   }
