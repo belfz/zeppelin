@@ -23,7 +23,7 @@ export function cabinMix({ x, y, yaw, onBridge }, hubs) {
     engine: (0.36 + 0.55 * near) * (cabins ? 0.56 : 1),
     pan: weight ? (0.46 * lateral) / weight : 0,
     cutoff: cabins ? 320 : onBridge ? 700 : passenger ? 950 : 1400 + 1700 * near,
-    wind: onBridge ? 0.65 : passenger ? 0.09 + 0.42 * window : 0.19,
+    wind: onBridge ? 0.08 : passenger ? 0.09 + 0.42 * window : 0.19,
     frame: cabins ? 0.17 : onBridge || passenger ? 0.29 : 0.49,
   }
 }
@@ -202,7 +202,7 @@ export class Ambience {
     if (now < this.nextUpdate) return
     this.nextUpdate = now + 0.05
     const mix = exterior
-      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .62, frame: 0 }
+      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .5, frame: 0 }
       : cabinMix(listener, this.hubs)
     const load = moored ? 0 : (ship?.rpm ?? 1)
     this.revs.setTargetAtTime(ship ? 0.51 + load * 0.56 : 1, now, 0.23)
