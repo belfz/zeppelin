@@ -268,14 +268,14 @@ function batch() {
   let count = 0,
     extent = 0
   const bounds = new T.Box3()
+  const position = new T.Vector3()
   return {
     get length() {
       return count
     },
-    add(node, hex) {
-      const { position, scale, matrix } = node
-      bounds.expandByPoint(position)
-      extent = Math.max(extent, scale.x, scale.y, scale.z)
+    add(x, y, z, w, h, d, angle, hex) {
+      bounds.expandByPoint(position.set(x, y, z))
+      extent = Math.max(extent, w, h, d)
       if (16 * count === data.length) {
         const large = new Float32Array(data.length * 2)
         large.set(data)
@@ -284,7 +284,19 @@ function batch() {
         palette.set(colours)
         colours = palette
       }
-      matrix.toArray(data, 16 * count)
+      // Every placement is translation × yaw × scale. Write its eight
+      // variable entries and the constant 1. The zeroes survive reuse.
+      const offset = count * 16
+      const cos = Math.cos(angle), sin = Math.sin(angle)
+      data[offset] = w * cos
+      data[offset + 2] = -w * sin
+      data[offset + 5] = h
+      data[offset + 8] = d * sin
+      data[offset + 10] = d * cos
+      data[offset + 12] = x
+      data[offset + 13] = y
+      data[offset + 14] = z
+      data[offset + 15] = 1
       // The village shader applies its display conversion after lighting.
       colours[count * 3] = (hex >> 16) / 255
       colours[count * 3 + 1] = ((hex >> 8) & 255) / 255
@@ -341,7 +353,7 @@ export function villages(root, relief, uniforms) {
     function plant(kind, s, t, w, h, d, angle, hex) {
       // Leave space for the crown or eaves on either side of both lines.
       const bank = waterline(s, t)
-      if (bank < 34 || Math.hypot(s, t) < 390 || Math.hypot(s - 300000, t) < 390) return
+      if (bank < 34 || s * s + t * t < 390 ** 2 || (s - 300000) ** 2 + t * t < 390 ** 2) return
       if (bank < towpath + 64) {
         const margin = Math.hypot(w, d)
         if (Math.abs(bank - railway) < margin + 6 || Math.abs(bank - towpath) < margin + 15) return
@@ -350,7 +362,7 @@ export function villages(root, relief, uniforms) {
       if (Math.abs(t) < 124 && Math.min(Math.abs(s), Math.abs(s - 300000)) < 900) return
       if (kind === 2) {
         for (const site of reserves) {
-          if (Math.hypot(s - site.s, t - site.t) < site.radius + 24) return
+          if ((s - site.s) ** 2 + (t - site.t) ** 2 < (site.radius + 24) ** 2) return
         }
         for (const [x, z, k, , left, right] of rails) {
           const q = t - z
@@ -359,10 +371,7 @@ export function villages(root, relief, uniforms) {
       }
       const y = elevation(s, t)
       if (y > 1930 || Math.abs(y - elevation(s + 12, t + 12)) > 6) return
-      temp.position.set(origin - s, y, -t)
-      temp.scale.set(w, h, d)
-      temp.matrix.makeRotationY(angle).scale(temp.scale).setPosition(temp.position)
-      list[kind].add(temp, hex)
+      list[kind].add(origin - s, y, -t, w, h, d, angle, hex)
     }
     function village(s, t, big) {
       const yaw = rand() * 2 - 1
@@ -428,13 +437,13 @@ export function villages(root, relief, uniforms) {
         co = Math.cos(turn),
         si = Math.sin(turn)
       const dry = elevation(s, t) > 1320
+      const breadth = 46 + Math.abs(co) * 33
       for (let j = 0; j < 68; j++) {
         const vigour = rand(),
           a = rand() * 6.28318,
           r = rand(),
           angle = rand() * Math.PI,
           family = rand()
-        const breadth = 46 + Math.abs(Math.cos(turn)) * 33
         const u = (j % 4 === 0 ? 66 : -19) + Math.cos(a) * r * (breadth + 24 * Math.cos(3 * a))
         const v = Math.sin(a) * r * breadth * 0.86 + u * 0.185 + 13 * Math.cos(u * 0.028)
         const form = family < 0.37 ? 0 : family < 0.69 ? 1 : dry || family < 0.82 ? 2 : 3

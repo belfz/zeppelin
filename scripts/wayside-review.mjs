@@ -1,3 +1,4 @@
+import { linkageTest } from './linkage-test.mjs'
 import { review } from './review.mjs'
 import { sailings, crossings } from '../src/passage/wayside.js'
 import { observerAt } from '../src/passage/route.js'
@@ -10,6 +11,7 @@ await review(
         .find((el) => el.textContent.includes('body > :not(canvas)'))
         .remove(),
     )
+    await linkageTest(page)
     await page.keyboard.press('1')
     await page.click('#sail')
     await page.click('[data-action=start]')

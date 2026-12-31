@@ -37,6 +37,7 @@ import { otherPort, ports, voyageRates } from './route.js'
 import { Crossing } from './crossing.js'
 import ChartPrinter from './print-chart.js?worker&inline'
 import { fetchRelief } from './relief.js'
+import { loadModel } from '../model-loader.js'
 import { landscapeMaps } from './highlands.js'
 import { countryside } from './terrain.js'
 import { winds } from './airship.js'
@@ -757,22 +758,27 @@ export function passageControl({
   function printBackground(survey) {
     return new Promise((resolve) => {
       let worker
-      function finish(pixels) {
+      function fallback() {
         worker?.terminate()
-        resolve(pixels)
+        resolve()
       }
       try {
         worker = new ChartPrinter()
-        worker.onmessage = (e) => finish(e.data)
+        worker.onmessage = ({ data }) => {
+          if (data.pixels) resolve(data.pixels)
+          // A direct resume may have already drawn the first view. If so,
+          // its synchronous copy is resident and this one isn't needed.
+          if (data.surface && terrain && !trip) terrain.stage(data.surface)
+        }
         worker.onerror = (e) => {
           e.preventDefault()
-          finish()
+          fallback()
         }
-        worker.onmessageerror = () => finish()
+        worker.onmessageerror = fallback
         survey.printWith(worker)
       } catch {
         // Some file viewers disallow workers. regionalChart can draw it.
-        finish()
+        fallback()
       }
     })
   }
@@ -787,9 +793,13 @@ export function passageControl({
           paper = printBackground(survey)
           return survey
         })
-        const [survey, maps] = await Promise.all([data, landscapeMaps()])
+        const [survey, maps, stock] = await Promise.all([
+          data,
+          landscapeMaps(),
+          loadModel('/traffic.bin', 'traffic-gzip'),
+        ])
         relief = survey
-        terrain = countryside(scene, relief, renderer, maps, (surface) => {
+        terrain = countryside(scene, relief, renderer, maps, stock.scene, (surface) => {
           world.prepareSurface(surface, camera)
         })
         terrain.root.visible = false

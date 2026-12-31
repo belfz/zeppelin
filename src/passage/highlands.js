@@ -49,6 +49,33 @@ export const alpineAir = /* glsl */ `
   }
 `
 
+// A passing train and its bridge need the same haze as the surrounding
+// trees. These materials use linear radiance and reserve 'diffuse' for paint.
+export function railwayAir(shader, sky) {
+  Object.assign(shader.uniforms, {
+    sunlight: sky.raySun,
+    diffuseSky: sky.diffuse,
+    lunar: sky.lunar,
+    sunset: sky.sunset,
+  })
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <common>',
+    /* glsl */ `
+    #include <common>
+    uniform float diffuseSky,lunar,sunset;
+    uniform vec3 sunlight;
+    ${alpineAir.replaceAll('diffuse', 'diffuseSky')}
+    vec3 railwayLight(vec3 surface,float height) {
+      vec3 eye=normalize(vViewPosition);
+      float sunAngle=max(0.,dot(-inverseTransformDirection(eye,viewMatrix),sunlight));
+      vec3 veil=horizonColour(sunAngle*sunAngle*sunAngle);
+      float mist=valleyHaze(length(vViewPosition),height,.58);
+      return mix(surface,sRGBTransferEOTF(vec4(veil,1.)).rgb,mist);
+    }
+  `,
+  )
+}
+
 // A pair of spruce stands, larch and deciduous trees share a single batch.
 // Three stationary sprays pass through a tapered bole. The sloping top
 // carries the overhead projection for the view from the passenger windows.

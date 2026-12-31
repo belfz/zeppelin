@@ -40,8 +40,11 @@ function pillar(n) {
 const rodGeo = pillar(10)
 const tubeGeo = new T.CylinderGeometry(1, 1, 1, 10, 1, true)
 
-export function yardKit(parent, yard) {
-  const metal = new T.MeshStandardMaterial({ roughness: 0.72, metalness: 0.16 })
+export function yardKit(
+  parent,
+  yard,
+  metal = new T.MeshStandardMaterial({ roughness: 0.72, metalness: 0.16 }),
+) {
   if (yard) weathering(metal, yard)
   const bulbs = new T.MeshBasicMaterial()
   // Lay out each instance directly into packed arrays. A station can
@@ -186,7 +189,7 @@ function depotSign(root, port, x, y, z) {
   root.add(s)
 }
 
-function portScene(site, uniforms, windows) {
+function portScene(site, uniforms, windows, fleet) {
   const root = new T.Group()
   const frame = new T.Group()
   const kit = yardKit(root, uniforms)
@@ -197,6 +200,17 @@ function portScene(site, uniforms, windows) {
   const side = alpine ? -1 : 1
   const wall = masonry(kit, uniforms, side)
   kit.wall = wall
+  const barrows = [],
+    lorries = []
+  kit.trolley = (x, z, j) => {
+    const tint = x * 0.617 - Math.floor(x * 0.617)
+    if (j === 1) {
+      // A few of the workshops use a second livery. Leave a small
+      // variation in how drivers have parked along the loading dock.
+      const red = (x === -71 || x === 89) === alpine
+      lorries.push([x, -0.502, z, Math.PI + side * (0.015 + 0.086 * tint), red ? 0.961 : 0.04])
+    } else barrows.push([x, -0.5, z, j === 2 ? Math.PI : 0, tint])
+  }
   root.name = site.id + ' · mast and customs apron'
   root.add(frame)
   rampTower(frame, paint)
@@ -339,8 +353,8 @@ function portScene(site, uniforms, windows) {
   for (let i = 0; i <= 6; i++)
     rod([-86, 18 + i * 1.3, -68 * side], [-86, 18.19 + i * 1.3, -68 * side], 7.2, ivory)
   lamp(-86, 26.8, -68 * side, 0.43, 0xff5523)
-  goodsTrain(kit, side)
   const animate = customs(root, kit, side, paint, site.id)
+  goodsTrain(kit, side, root, fleet, barrows, lorries)
   wall.finish()
   finish()
   function boarding(open) {
@@ -350,10 +364,10 @@ function portScene(site, uniforms, windows) {
   return { root, frame, rampGroup, animate, boarding, margins }
 }
 
-export function portArt(parent, uniforms, renderer) {
+export function portArt(parent, uniforms, renderer, fleet) {
   const windows = stationGlass(uniforms)
   const fields = Object.values(masts).map((m) => {
-    const { root, frame, rampGroup, animate, boarding, margins } = portScene(m, uniforms, windows)
+    const { root, frame, rampGroup, animate, boarding, margins } = portScene(m, uniforms, windows, fleet)
     parent.add(root)
     root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
     return { m, root, frame, rampGroup, animate, boarding, margins }

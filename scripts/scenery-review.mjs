@@ -56,7 +56,7 @@ function install(optics) {
       trip.clock.setObserver(pose.observer)
       trip.clock.utcMs = pose.utcMs
       trip.elapsed = pose.elapsed
-      trip.steps = Math.round(pose.elapsed * 60)
+      trip.steps = Math.round((pose.realSeconds ?? pose.elapsed) * 60)
       if (pose.walk) Object.assign(walk, pose.walk)
       else Object.assign(walk, { x: 93, y: -23.5, pitch: 0.14, yaw: 0, level: 'apron' })
     }

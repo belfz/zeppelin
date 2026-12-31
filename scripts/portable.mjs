@@ -16,8 +16,9 @@ if (output.filter((file) => file.type === 'chunk').length !== 1)
   throw new Error('The offline game must have exactly one script')
 const load = (path) => files.get(path) ?? readFileSync('dist' + path)
 const embedded = (path, type) => 'data:' + type + ';base64,' + load(path).toString('base64')
-// Keep both models out of the JS parser and the data URL loader.
+// Keep the models out of the JS parser and the data URL loader.
 const model = gzipSync(load('/aurelia.glb')).toString('base64')
+const traffic = load('/traffic.bin').toString('base64')
 const rifle = gzipSync(load('/rifle.glb')).toString('base64')
 const page = load('/index.html')
   .toString()
@@ -45,6 +46,7 @@ const page = load('/index.html')
       .replace(/\/audio\/(lookout|rifle|siren|engine|wind|frame|relay-on|relay-off|rail|yard|impact-ground|impact-ridge|impact-water|release|canopy|crate)\.mp3/g, (file) => embedded(file, 'audio/mpeg'))
       .replace(/<\/script/gi, '<\\/script')
     return '<script id="model-gzip" type="application/octet-stream">' + model +
+      '</script><script id="traffic-gzip" type="application/octet-stream">' + traffic +
       '</script><script id="rifle-gzip" type="application/octet-stream">' + rifle +
       '</script><script type="module">' + js + '</script>'
   })

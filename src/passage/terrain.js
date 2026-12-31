@@ -16,6 +16,7 @@ import { margins } from './margins.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
 import { lakes } from './lake.js'
+import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
 import { grid, groundStep, railway, towpath } from './relief.js'
 
@@ -111,6 +112,7 @@ const fragmentShader = /* glsl */ `
   uniform sampler2D pasture;
   ${alpineAir}
   uniform vec4 bridge, packet;
+  uniform vec2 landmarks;
   uniform vec3 outpost;
   uniform vec4 span;
   vec4 noiseAt(vec2 st, float metres) {
@@ -296,7 +298,14 @@ const fragmentShader = /* glsl */ `
       float under = abs(d.x - d.y*bridge.z);
       float edge = min(d.y-span.x,span.y-d.y);
       float contact = smoothstep(-8.,12.,edge)*(1.-smoothstep(4.,11.,under));
-      colour *= 1. - .54*solar*contact*vShadow;
+      colour *= 1. - .54*solar*contact*vShadow*landmarks.x;
+      // The angled masonry returns reach back into each hillside.
+      // Ground them even when the sun is behind the ridge.
+      vec2 local=p-bridge.xy;
+      float shoulder=abs(local.x-local.y*bridge.z);
+      float portal=min(local.y-span.x,span.y-local.y);
+      float apron=(1.-smoothstep(6.7,10.,height-bridge.w))*(1.-smoothstep(-13.,-9.,portal));
+      colour*=1.-.42*apron*(1.-smoothstep(8.7,14.4,shoulder))*smoothstep(-126.,-95.,portal)*landmarks.x;
     }
     // Aurelia's moving shadow stretches downslope at first light.
     vec2 shadow = p - here.xz + lamp.xz*(here.y-height)/max(.11,lamp.y);
@@ -322,7 +331,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export function countryside(scene, relief, renderer, maps, prepare) {
+export function countryside(scene, relief, renderer, maps, models, prepare) {
   const { width, height, s, t, step } = grid
   // Keep the compact survey as the sole CPU copy. The renderer reads
   // image.data on upload (also after context restoration). Release the
@@ -361,6 +370,7 @@ export function countryside(scene, relief, renderer, maps, prepare) {
     lamp: { value: new T.Vector3() },
     raySun: { value: new T.Vector3() },
     bridge: { value: new T.Vector4() },
+    landmarks: { value: new T.Vector2(1, 1) },
     span: { value: new T.Vector4() },
     moonbeam: { value: new T.Vector3() },
     sailing: { value: 0 },
@@ -381,8 +391,8 @@ export function countryside(scene, relief, renderer, maps, prepare) {
   surface.renderOrder = 20
   root.add(surface)
   prepare(surface)
-  // Queue the small material maps ahead of the first frame. Keep the
-  // larger survey lazy until a flight is actually selected.
+  // Upload the small maps now. Keep the large survey off the GPU
+  // until the first frame of an actual flight.
   for (const layer of Object.values(maps)) renderer.initTexture(layer.value)
   cloudbank(root, uniforms, relief)
   const station = new T.Group()
@@ -392,8 +402,9 @@ export function countryside(scene, relief, renderer, maps, prepare) {
   const settlements = villages(root, relief, uniforms)
   const detail = margins(root, uniforms, relief)
   const skyline = falkenau(root, relief, uniforms)
-  const fields = portArt(root, uniforms, renderer)
-  const traffic = wayside(root, uniforms)
+  const fleet = rollingStock(models, uniforms)
+  const fields = portArt(root, uniforms, renderer, fleet)
+  const traffic = wayside(root, uniforms, fleet)
   root.traverse((node) => node.layers.set(countrysideLayer))
   // A single, continuous grid for the six sides of each reflection probe.
   // It shares the live relief, water and lighting with the full-detail view.
@@ -457,5 +468,10 @@ export function countryside(scene, relief, renderer, maps, prepare) {
     fill.intensity = 0.18 + 2.9 * uniforms.diffuse.value
     renderer.render(station, camera)
   }
-  return { root, update, renderField, grain: uniforms.grain.value }
+  // The printer can prepare the first copy while the player picks a
+  // port. A missing or late worker uses the same packer in the getter.
+  function stage(posts) {
+    staging = posts
+  }
+  return { root, update, renderField, stage, grain: uniforms.grain.value }
 }

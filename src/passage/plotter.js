@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { chartPosition, width, height } from './chart.js'
 import { yardKit } from './port-art.js'
-import { airway, voyagePath } from './airway.js'
-import { ports } from './route.js'
+import { voyagePath } from './airway.js'
 import { printProfile, profileCursor } from './profile.js'
 import { masts } from './mooring.js'
 
@@ -85,8 +84,9 @@ export function plotter(ship, nav, relief, chart) {
   material.defines = { ...base.defines }
   material.onBeforeCompile = base.onBeforeCompile
   material.customProgramCacheKey = base.customProgramCacheKey
-  let path = airway(ports.seeburg, ports.valdora)
-  material.map = material.emissiveMap = print(chart, relief, path)
+  // The chosen voyage supplies the first sheet. Until then the copy
+  // still references the ship's own atlas, which must never be disposed.
+  let path
   const frame = new T.Group(),
     slide = new T.Group()
   frame.name = 'Helm_route_plotter'
@@ -138,13 +138,13 @@ export function plotter(ship, nav, relief, chart) {
     const { from, to, ship: a } = run,
       site = run.job?.site,
       returning = run.delivery?.direct
-    if (lastSite !== site || from !== lastFrom || to !== lastTo || returning !== lastReturn) {
+    if (!path || lastSite !== site || from !== lastFrom || to !== lastTo || returning !== lastReturn) {
       lastSite = site
       lastFrom = from
       lastTo = to
       lastReturn = returning
+      if (path) material.map.dispose()
       path = voyagePath(run)
-      material.map.dispose()
       material.map = material.emissiveMap = print(chart, relief, path, site, returning)
     }
     material.emissiveIntensity = base.emissiveIntensity
