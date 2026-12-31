@@ -44,10 +44,37 @@ async function exercise(offline) {
   const plate = (id) => page.locator('.plate[data-item="' + id + '"]')
   const slot = (id = 'port') => page.evaluate((k) => localStorage.getItem(k), storageKey(id))
   const funds = async (label) => assert.equal(await page.textContent('.purse strong'), label + ' ℳ')
+  const shelf = page.locator('.market [role=tabpanel]:visible')
+  let cardWidth
+  async function checkRows(expected, visibleItem) {
+    const cards = await shelf.locator('.plate').evaluateAll((els) =>
+      els.map((el) => ({ width: el.offsetWidth, x: el.offsetLeft, y: el.offsetTop })),
+    )
+    cardWidth ??= cards[0].width
+    const rows = Object.values(Object.groupBy(cards, (card) => card.y))
+    assert.deepEqual(
+      rows.map((row) => row.length),
+      expected,
+    )
+    for (const row of rows) {
+      for (const [i, card] of row.entries()) {
+        assert.equal(card.width, cardWidth, 'Card width changed with inventory or window size')
+        assert.equal(card.x, rows[0][i].x, 'Partial row no longer lines up')
+      }
+    }
+    if (visibleItem) {
+      const panel = await shelf.boundingBox()
+      const card = await plate(visibleItem).boundingBox()
+      assert.ok(
+        card.y >= panel.y && card.y + card.height <= panel.y + panel.height + 1,
+        visibleItem + ' is clipped by the item panel',
+      )
+    }
+  }
   async function checkTab(tab, market, equipped) {
     await wait('#' + tab + '-tab[aria-selected=true]')
     await wait('#' + tab + '-panel')
-    assert.equal(await page.locator('.market [role=tabpanel]:visible').count(), 1)
+    assert.equal(await shelf.count(), 1)
     assert.equal(await page.locator('.market [role=tab][tabindex="0"]').count(), 1)
     for (const [name, ids] of Object.entries({ market, equipped })) {
       assert.equal(await page.textContent('#' + name + '-tab span'), String(ids.length))
@@ -55,8 +82,10 @@ async function exercise(offline) {
       assert.deepEqual(await cards.evaluateAll((els) => els.map((el) => el.dataset.item)), ids)
     }
     assert.equal(await buy.isVisible(), tab === 'market' && market.length > 0)
+    const count = tab === 'market' ? market.length : equipped.length
+    if (count) await checkRows([count])
   }
-  async function capture(label) {
+  async function capture(label, overflow = false) {
     await page.evaluate(async () => {
       await document.fonts.ready
       await Promise.all(
@@ -69,13 +98,15 @@ async function exercise(offline) {
     await page.screenshot({ path: out + label + '.jpg', quality: 96 })
     assert.deepEqual(errors, [])
     if (await page.isVisible('.market')) {
-      for (const selector of ['#logbook', '.market [role=tabpanel]:visible']) {
-        assert.ok(
-          await page
-            .locator(selector)
-            .evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
-          label + ' overflows ' + selector,
-        )
+      for (const [region, scrolls] of [
+        [page.locator('#logbook'), false],
+        [shelf, overflow],
+      ]) {
+        const scroll = await region.evaluate((el) => ({
+          x: el.scrollWidth > el.clientWidth,
+          y: el.scrollHeight > el.clientHeight,
+        }))
+        assert.deepEqual(scroll, { x: false, y: scrolls }, label + ' ' + region)
       }
     }
   }
@@ -159,9 +190,23 @@ async function exercise(offline) {
     assert.ok(await buy.isDisabled())
     assert.equal(await result(), 'Requires Mk I')
     await capture('requires')
-    await press('ArrowLeft')
     await page.setViewportSize({ width: 1024, height: 640 })
-    await capture('window')
+    await press('ArrowRight')
+    await wait('[value=sight]:focus:checked')
+    await checkRows([3, 1], 'sight')
+    await capture('window', true)
+    // Scroll away from the selection, then return to it using Tab.
+    await press('Shift+Tab')
+    await wait('#market-tab:focus')
+    await shelf.hover()
+    await page.mouse.wheel(0, -800)
+    await page.waitForFunction(() => document.querySelector('#market-panel').scrollTop === 0)
+    await press('Tab')
+    await wait('[value=sight]:focus:checked')
+    await checkRows([3, 1], 'sight')
+    await press('ArrowRight')
+    await wait('[value=trim]:focus:checked')
+    await checkRows([3, 1], 'trim')
     await page.setViewportSize({ width: 1280, height: 720 })
     await plate('boreas-1').click()
     await capture('before')
@@ -258,10 +303,19 @@ async function exercise(offline) {
     await press('o')
     await shop()
     await checkTab('market', ['sight'], fitted)
+    await page.setViewportSize({ width: 900, height: 720 })
     await buy.click()
     const balance = String(crew.balance - 240)
     await funds(balance)
     const installed = [...fitted, 'sight']
+    await checkRows([2, 1], 'sight')
+    await capture('fitted-last-row', true)
+    await press('Tab')
+    await wait('#equipped-panel:focus')
+    await press('Home')
+    await page.waitForFunction(() => document.querySelector('#equipped-panel').scrollTop === 0)
+    await checkRows([2, 1], 'trim')
+    await page.setViewportSize({ width: 1280, height: 720 })
     await checkTab('equipped', [], installed)
     await page.click('#market-tab')
     await checkTab('market', [], installed)
