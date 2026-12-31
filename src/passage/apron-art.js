@@ -1,11 +1,11 @@
-import { Quaternion, Vector3 } from 'three'
+import { LatheGeometry, Quaternion, Vector2, Vector3 } from 'three'
 import { apron } from './apron.js'
+import { railBrass as brass } from './depot.js'
 import { berthHeight } from './mooring.js'
 
 // All the fittings share the yard's instanced ironwork and glass. Local
 // +z points out from the passenger stair, toward the port edge of the pad.
-const brass = 0xc98e39,
-  amber = 0xe7a735,
+const amber = 0xe7a735,
   ivory = 0xf6e8c3,
   green = 0x226960,
   iron = 0x2a4145,
@@ -13,6 +13,16 @@ const brass = 0xc98e39,
   red = 0xb24e32
 const floor = apron.surface
 const across = new Vector3(1, 0, 0)
+const crown = new LatheGeometry(
+  [
+    [0.052, 0],
+    [0.054, 0.007],
+    [0.041, 0.016],
+    [0.018, 0.022],
+    [0, 0.022],
+  ].map(([r, h]) => new Vector2(r, h)),
+  12,
+)
 
 // The pilot car wheel and the tail wheel are at different heights on
 // the Blender rig. The two screw jacks meet the tread of each tyre.
@@ -42,8 +52,10 @@ function cradle({ box, rod }, x, axle) {
 // Bronze bezels and a guard just clear of the glass.
 export function edgeLamp({ box, rod, lamp }, x, z, amberSide) {
   const span = 2 * apron.lamps.radius
-  box(x, -0.17, z, span, 0.26, span, iron)
-  box(x, -0.04, z, span - 0.08, 0.062, span - 0.08, green)
+  box(x, -0.247, z, span, 0.055, span, iron)
+  box(x, -0.137, z, span - 0.092, 0.18, span - 0.092, green)
+  box(x, -0.045, z, span - 0.03, 0.03, span - 0.03, iron)
+  box(x, -0.021, z, span - 0.08, 0.02, span - 0.08, green)
   rod([x, -0.02, z], [x, 0.073, z], 0.52, iron)
   rod([x, 0.073, z], [x, 0.117, z], 0.45, brass)
   lamp(x, 0.142, z, 0.36, amberSide ? 0xffc674 : 0x9bffdf)
@@ -54,13 +66,14 @@ export function edgeLamp({ box, rod, lamp }, x, z, amberSide) {
     const post = (r, y) => [x + u * r, y, z + v * r]
     rod(post(0.39, 0.12), post(0.39, 0.34), 0.019, iron)
     rod(post(0.39, 0.34), post(0.15, 0.52), 0.019, iron)
-    rod(post(0.77, -0.02), post(0.77, 0.025), 0.051, brass)
+    rod(post(0.77, -0.012), post(0.77, 0.011), 0.072, iron)
+    rod(post(0.77, 0.011), post(0.77, 0.036), 0.051, brass)
   }
   rod([x, 0.48, z], [x, 0.534, z], 0.18, iron)
   rod([x, 0.522, z], [x, 0.56, z], 0.096, brass)
 }
 
-function cordon({ box, rod, lamp }, zone, warning = false) {
+function cordon({ box, rod, tube, lamp }, zone, warning = false) {
   const [a, b, near, far] = zone
   const ends = [
     [a, -near],
@@ -96,7 +109,7 @@ function cordon({ box, rod, lamp }, zone, warning = false) {
       rod([x, h - 0.044, z], [x, h + 0.044, z], 0.081, brass)
       if (!warning && j % 3 === 0) lamp(x, h + 0.13, z, 0.077, 0xffcf82)
       const point = (t) => [x + t * dx, h - 4 * t * (1 - t) * (warning ? 0.095 : 0.23), z + t * dz]
-      for (let k = 0; k < 4; k++) rod(point(k / 4), point((k + 1) / 4), 0.019, wire)
+      for (let k = 0; k < 4; k++) tube(point(k / 4), point((k + 1) / 4), 0.019, wire)
       if (warning) {
         for (let k = -1; k <= 1; k++) {
           const t = 0.5 + 0.14 * k
@@ -123,7 +136,7 @@ export function fieldBoundary(kit) {
 }
 
 export function boardingRamp(kit) {
-  const { box, rod, lamp } = kit
+  const { box, rod, tube, lamp, place } = kit
   const [a, b, foot, head] = apron.ramp
   const [left, right] = apron.platform
   const centre = (a + b) / 2
@@ -136,6 +149,18 @@ export function boardingRamp(kit) {
   box(centre, floor / 2 - 0.064, -head + run / 2, width, 0.124, length, iron, angle)
   for (let i = 0; i < 16; i++) {
     const t = (i + 0.5) / 16
+    for (const dz of [-0.048, 0.048]) {
+      box(
+        centre,
+        floor * (t + dz / run) + 0.009,
+        -head + t * run + dz,
+        width - 0.27,
+        0.007,
+        0.018,
+        i === 0 || i === 15 ? brass : 0x9ba5a0,
+        angle,
+      )
+    }
     box(
       centre,
       floor * t,
@@ -147,24 +172,31 @@ export function boardingRamp(kit) {
       angle,
     )
   }
-  function rail(x0, z0, h0, x1, z1, h1, n) {
-    for (let i = 0; i <= n; i++) {
+  function rail(x0, z0, h0, x1, z1, h1, n, start = 1) {
+    // Neighbouring runs share their corner posts.
+    for (let i = start; i <= n; i++) {
       const t = i / n,
         x = x0 + t * (x1 - x0),
         z = z0 + t * (z1 - z0),
         h = h0 + t * (h1 - h0)
       rod([x, h - 0.04, z], [x, h + 0.98, z], 0.034, green)
-      for (const k of [0, 0.88]) rod([x, h + k, z], [x, h + k + 0.064, z], 0.054, brass)
+      rod([x, h, z], [x, h + 0.026, z], 0.092, iron)
+      rod([x, h + 0.026, z], [x, h + 0.046, z], 0.078, brass)
+      for (const k of [0.046, 0.89]) rod([x, h + k, z], [x, h + k + 0.064, z], 0.054, brass)
+      for (const k of [0.26, 0.56]) rod([x, h + k - 0.034, z], [x, h + k + 0.034, z], 0.043, green)
+      rod([x, h + 0.928, z], [x, h + 1.03, z], 0.052, brass)
+      place(crown, x, h + 1.03, z, 1, 1, 1, brass)
+      rod([x, h + 0.938, z], [x, h + 0.948, z], 0.055, iron)
     }
     for (const k of [0.26, 0.56, 0.98])
-      rod([x0, h0 + k, z0], [x1, h1 + k, z1], k > 0.8 ? 0.047 : 0.018, k > 0.8 ? brass : ivory)
+      tube([x0, h0 + k, z0], [x1, h1 + k, z1], k > 0.8 ? 0.047 : 0.018, k > 0.8 ? brass : ivory)
   }
   for (const s of [-1, 1]) {
     const x = centre + s * width * 0.5
     const edge = (s < 0 ? left : right) - s * 0.05
     const gate = centre + s * 0.93
     box(x, floor / 2, -head + run / 2, 0.135, 0.077, length + 0.07, amber, angle)
-    rail(gate, 8.79, 0, edge, 8.79, 0, 2)
+    rail(gate, 8.79, 0, edge, 8.79, 0, 2, 0)
     rail(edge, 8.79, 0, edge, -head, 0, 4)
     rail(edge, -head, 0, x, -head, 0, 2)
     rail(x, -head, 0, x, -foot, floor, 2)
@@ -180,7 +212,16 @@ export function boardingRamp(kit) {
       rod([u, 1.79, v], [u, 2.08, v], 0.011, brass)
     }
     lamp(px, 1.941, z, 0.137, 0x88ffdb)
-    rod([px, 2.12, z], [px, 2.17, z], 0.086, brass)
+    rod([px, 1.818, z], [px, 1.833, z], 0.154, brass)
+    rod([px, 2.042, z], [px, 2.059, z], 0.154, brass)
+    rod([px, 2.109, z], [px, 2.123, z], 0.194, green)
+    place(crown, px, 2.12, z, 3.42, 3.8, 3.42, green)
+    rod([px, 2.187, z], [px, 2.223, z], 0.067, brass)
+    place(crown, px, 2.223, z, 1.25, 1.2, 1.25, brass)
+    for (const h of [0.18, 1.05]) {
+      rod([px, h, z], [px, h + 0.08, z], 0.079, green)
+      rod([px, h + 0.08, z], [px, h + 0.095, z], 0.081, brass)
+    }
     // Clip a hooded pilot light to every second stanchion on the
     // three ten-tread flights. Keep the clear width between the rails.
     for (let i = 2; i < 30; i += 4) {
@@ -192,8 +233,6 @@ export function boardingRamp(kit) {
       rod([u, h + 0.039, v], [u, h + 0.066, v], 0.092, brass)
       rod([u, h + 0.066, v], [u, h + 0.103, v], 0.064, iron)
     }
-    // Lines of the pedestrian lane lead back to the lit ramp.
-    for (let i = 0; i < 10; i++) box(x, floor + 0.008, -foot + 1.6 + i * 3.1, 0.084, 0.014, 1.82, ivory)
   }
   cordon(kit, apron.skid, true)
   cordon(kit, apron.rudder, true)

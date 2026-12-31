@@ -756,6 +756,11 @@ export function passageControl({
       if (!terrain) {
         terrain = countryside(scene, relief, renderer)
         terrain.root.visible = false
+        // Start linking the landscape programs while the captain chooses
+        // a port. Use the actual light rig and sky, without drawing a frame
+        // or delaying the office until the GPU has finished linking.
+        if (renderer.extensions.has('KHR_parallel_shader_compile'))
+          renderer.compile(terrain.root, camera, scene)
         chart = regionalChart(relief)
         table = plotter(world.ship, nav, relief, chart)
       }

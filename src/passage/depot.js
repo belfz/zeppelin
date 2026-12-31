@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { railLight } from './rail-light.js'
 
 const steel = 0x3e5557,
   cream = 0xffebbe,
@@ -9,6 +10,7 @@ const steel = 0x3e5557,
   walnut = 0x7d452a
 
 export const windowBlue = 0x396270
+export const railBrass = 0xc98e39
 
 // Customs yards. Local +x points toward the approach. Mirror the service
 // tracks and warehouses between ports, leaving the two stages unobstructed.
@@ -257,18 +259,21 @@ export function weathering(material, { grain, diffuse }) {
     shader.uniforms.soot = grain
     shader.uniforms.skylight = diffuse
     shader.uniforms.jamb = { value: new T.Color(windowBlue) }
+    shader.uniforms.burnished = { value: new T.Color(railBrass) }
+    const surfaces = 'varying vec3 yardPost; varying float roofSheet, pane, polished;\n'
     shader.vertexShader =
-      'varying vec3 yardPost; varying float roofSheet, pane; uniform vec3 jamb;\n' +
+      surfaces + 'uniform vec3 jamb, burnished;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
         yardPost=(instanceMatrix*vec4(transformed,1.)).xyz;
         pane=1.-step(.002,distance(instanceColor,jamb));
+        polished=1.-step(.002,distance(instanceColor,burnished));
         roofSheet = step(180.,length(instanceMatrix[0].xyz))*step(7.,yardPost.y);
         #include <project_vertex>`,
       )
     shader.fragmentShader =
-      'varying vec3 yardPost; varying float roofSheet, pane; uniform float skylight; uniform sampler2D soot;\n' +
+      surfaces + 'uniform float skylight; uniform sampler2D soot;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -281,9 +286,22 @@ export function weathering(material, { grain, diffuse }) {
         diffuseColor.rgb *= 1.+(run.r-.5)*.24+fleck*.21-.26*dirt+.17*roofSheet*seam;
       `,
       )
+    // The varnished and bare surfaces sample the same sky cube as the hull.
+    // Split the finishes at the vertex instead of adding a draw per metal.
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `
+        #include <roughnessmap_fragment>
+        roughnessFactor=mix(roughnessFactor, .156+.051*fleck+.036*run.g, polished);
+      `)
+      .replace('#include <metalnessmap_fragment>', `
+        #include <metalnessmap_fragment>
+        metalnessFactor=mix(metalnessFactor,.915,polished);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.582,.182)*(1.+fleck*.12),polished);
+      `)
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
+        if(polished > .5){ ${railLight} }
         if(pane > .5){
           vec2 coords = vec2((yardPost.x+yardPost.z)*.49,yardPost.y*.84);
           vec2 rim=abs(fract(coords)-.5);

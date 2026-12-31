@@ -64,11 +64,13 @@ export function yardShade(renderer, uniforms, fields) {
   for (const field of fields) {
     const base = new T.Group()
     const tower = new T.Group()
+    const gear = new T.Group()
     scene.add(base)
-    base.add(tower)
+    base.add(tower, gear)
     for (const [source, group] of [
       [field.root, base],
       [field.frame, tower],
+      [field.rampGroup, gear],
     ]) {
       for (const node of source.children) {
         if (!node.isInstancedMesh || node.material.isMeshBasicMaterial) continue
@@ -78,7 +80,7 @@ export function yardShade(renderer, uniforms, fields) {
         group.add(proxy)
       }
     }
-    field.shadow = { base, tower }
+    field.shadow = { base, tower, gear }
   }
   const lamp = uniforms.lamp.value
   let previous
@@ -91,17 +93,19 @@ export function yardShade(renderer, uniforms, fields) {
     const {
       m,
       frame,
-      shadow: { tower },
+      shadow: { tower, gear },
     } = field
     const { s, t } = m.axis
     uniforms.fieldSite.value.set(m.s, m.t, s, t)
     next.set(lamp.x * s + lamp.z * t, lamp.z * s - lamp.x * t).divideScalar(Math.max(0.15, lamp.y))
     if (
       field === previous &&
+      gear.visible === field.rampGroup.visible &&
       Math.abs(tower.position.y - frame.position.y) < 0.075 &&
       next.distanceToSquared(slope) < 0.000003
     )
       return
+    gear.visible = field.rampGroup.visible
     slope.copy(next)
     tower.position.y = frame.position.y
     for (const yard of fields) yard.shadow.base.visible = yard === field

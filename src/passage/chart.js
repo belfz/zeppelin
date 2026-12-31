@@ -21,28 +21,42 @@ export function chartPosition(ship) {
 // Cover a paper pixel either side of the same zero crossing as the flight
 // surface. A fine dark bank keeps narrow river mouths readable in print.
 export function reliefInk(elevation, waterline, s, t, i, j, scale = metresPerPixel) {
+  const pixel = [0, 0, 0]
+  paintRelief(pixel, 0, elevation, waterline, s, t, i, j, scale)
+  return pixel
+}
+
+// Printing the flight map runs on the critical path to the first yard view.
+// Reuse the palette and write directly to the image instead of allocating
+// several short-lived arrays for each of the 816,480 pixels.
+const snow = [247, 235, 214],
+  stone = [204, 171, 135],
+  heath = [213, 194, 152],
+  grass = [204, 204, 163],
+  lowland = [182, 198, 160]
+function paintRelief(rgb, k, elevation, waterline, s, t, i, j, scale) {
   const d = waterline(s, t) / scale
-  let lake
-  if (d < 0.5) {
-    const bed = clamp(-d - 0.18, 0, 1)
-    lake = [25 + 9 * bed, 89 + 45 * bed, 108 + 47 * bed]
-    if (d <= -0.5) return lake
+  const bed = clamp(-d - 0.18, 0, 1)
+  if (d <= -0.5) {
+    rgb[k] = 25 + 9 * bed
+    rgb[k + 1] = 89 + 45 * bed
+    rgb[k + 2] = 108 + 47 * bed
+    return
   }
   const h = elevation(s, t)
   const slope = elevation(s + 260, t + 260) - elevation(s - 260, t - 260)
   const noise = ((i * 539 + j * 3137) % 11) - 5
   const shade = clamp(slope * 0.119, -54, 41) + noise - (h % 350 < 22 ? 18 : 0)
-  const land =
-    h > 2360
-      ? [247, 235, 214]
-      : h > 1760
-        ? [204, 171, 135]
-        : h > 1280
-          ? [213, 194, 152]
-          : h > 810
-            ? [204, 204, 163]
-            : [182, 198, 160]
-  return land.map((n, k) => (lake ? lake[k] * (0.5 - d) + (n + shade) * (0.5 + d) : n + shade))
+  const land = h > 2360 ? snow : h > 1760 ? stone : h > 1280 ? heath : h > 810 ? grass : lowland
+  if (d < 0.5) {
+    rgb[k] = (25 + 9 * bed) * (0.5 - d) + (land[0] + shade) * (0.5 + d)
+    rgb[k + 1] = (89 + 45 * bed) * (0.5 - d) + (land[1] + shade) * (0.5 + d)
+    rgb[k + 2] = (108 + 47 * bed) * (0.5 - d) + (land[2] + shade) * (0.5 + d)
+  } else {
+    rgb[k] = land[0] + shade
+    rgb[k + 1] = land[1] + shade
+    rgb[k + 2] = land[2] + shade
+  }
 }
 
 const ink = '#263b40',
@@ -91,10 +105,12 @@ function atlas({ elevation, waterline }) {
       )
       const edge = chartEdge(pos)
       if (edge > 0) {
-        im.data.set(reliefInk(elevation, waterline, pos.s, pos.t, i, j), k)
+        paintRelief(im.data, k, elevation, waterline, pos.s, pos.t, i, j, metresPerPixel)
       } else {
         const d = edge > -840 ? -109 : ((i + j) % 18 < 2 ? -15 : 0) + ((i * 97 + j * 23) % 7) - 3
-        im.data.set([235 + d, 219 + d, 184 + d], k)
+        im.data[k] = 235 + d
+        im.data[k + 1] = 219 + d
+        im.data[k + 2] = 184 + d
       }
       im.data[k + 3] = 255
     }

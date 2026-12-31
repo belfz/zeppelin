@@ -2,6 +2,8 @@
 
 from math import sin, cos, pi, sqrt
 
+from landing import stage
+
 B = -18.88
 GROUND = -24.28
 STAIR = (90.45, 91.65, -5.7, -1.6)
@@ -68,6 +70,7 @@ def flight(s, name, x, width, y, z, run, rise, count, outside):
     box, tube = s.box, s.tube
     metal = s.frame if outside else s.timber
     grip = s.caution if outside else s.brass
+    lacquer = s.material("Gangway green", "216357", 0.28, 0.32) if outside else grip
     pitch = run / count
     step = rise / count
     # Three independently hinged, ten-tread flights stow as a concertina.
@@ -89,31 +92,41 @@ def flight(s, name, x, width, y, z, run, rise, count, outside):
                 s.plate if outside else s.carpet,
             )
             box((x, v + pitch * 0.435, h + 0.005), (width - 0.012, 0.028, 0.018), grip)
+            for f in (0.1, 0.28):
+                box((x, v + pitch * f, h + 0.01), (width - 0.125, 0.011, 0.006), s.iron)
             for k in (-1, 1):
-                for f in (0.1, 0.28):
-                    box(
-                        (x, v + pitch * f, h + 0.01),
-                        (width - 0.125, 0.011, 0.006),
-                        s.iron,
-                    )
-                s.bulb(
-                    (x + k * (width / 2 - 0.056), v + pitch * 0.435, h + 0.014),
-                    (0.009, 0.009, 0.006),
-                    s.metal,
-                )
+                u, end = x + k * (width / 2 - 0.056), v + pitch * 0.435
+                if outside:
+                    tube((u, end, h + 0.014), (u, end, h + 0.019), 0.009, s.metal, 6)
+                else:
+                    s.bulb((u, end, h + 0.014), (0.009, 0.009, 0.006), s.metal)
+            if outside:
+                # The rolled leading edge and the ridges run the full width.
+                for f in (-0.31, -0.18, -0.05):
+                    box((x, v + pitch * f, h + 0.01), (width - 0.125, 0.013, 0.006), s.iron)
+                lead = v + pitch * 0.49
+                tube((x - 0.798, lead, h + 0.003), (x + 0.798, lead, h + 0.003),
+                     0.011, s.brass, 8)
             if not outside:
                 box((x, v + pitch * 0.44, h - step / 2), (width, 0.024, step), metal)
         for sign in (-1, 1):
             u = x + sign * (width / 2 - 0.04)
             for h, r, m in [
                 (-0.115, 0.087, metal),
-                (0.51, 0.019, grip),
-                (0.96, 0.042, metal),
+                (0.51, 0.019, lacquer),
+                (0.96, 0.042, s.brass if outside else metal),
             ]:
-                tube((u, at(a)[0], at(a)[1] + h), (u, at(b)[0], at(b)[1] + h), r, m, 12)
+                tube((u, at(a)[0], at(a)[1] + h), (u, at(b)[0], at(b)[1] + h),
+                     r, m, 20 if outside and h > 0.9 else 12)
+            if outside:
+                for i in (a + 0.18, b - 0.43):
+                    v0, h0 = at(i)
+                    v1, h1 = at(i + 0.25)
+                    tube((u, v0, h0 + 0.96), (u, v1, h1 + 0.96), 0.047, s.brass, 20)
+                    tube((u, v0, h0 + 0.96), (u, v0 - 0.009, h0 + 0.95325), 0.048, s.iron, 20)
             for i in range(a, b + 1, 2):
                 v, h = at(i)
-                tube((u, v, h - 0.128), (u, v, h + 0.96), 0.024, grip, 12)
+                tube((u, v, h - 0.128), (u, v, h + 0.96), 0.024, lacquer, 12)
                 for k in (0.036, 0.86):
                     tube((u, v, h + k), (u, v, h + k + 0.05), 0.038, s.brass, 12)
             v, h = at(a)
@@ -241,19 +254,6 @@ def landing(s):
             tube((u, -1.6, h), (u, -4.5, h), 0.078, s.iron, 10)
             tube((u - 0.08, -1.6, h), (u + 0.08, -1.6, h), 0.094, s.brass, 12)
     part(s, "Nested stairs", (93, d, B), "flight")
-
-
-def platform(s, x, y, w, l, label):
-    s.box((x, y, GROUND - 0.14), (w, l, 0.26), s.frame)
-    for j in range(int(l * 4)):
-        s.box(
-            (x, y - l / 2 + 0.125 + j * 0.25, GROUND - 0.029),
-            (w, 0.244, 0.058),
-            s.timber,
-        )
-    for u in (x - w / 2 + 0.12, x + w / 2 - 0.12):
-        s.box((u, y, GROUND + 0.004), (0.067, l, 0.008), s.caution)
-    part(s, label + " stage", (x, y, GROUND), "moored")
 
 
 def freight(s):
@@ -415,8 +415,13 @@ def build(s):
     doors(s)
     landing(s)
     freight(s)
-    platform(s, 93, -10.7, 7, 5, "Boarding")
-    platform(s, 126, 4.55, 5, 7, "Freight")
+    oak = s.surface("Oiled oak landing", "landing", (7, 5))
+    for label, x, y, w, length in [
+        ("Boarding", 93, -10.7, 7, 5),
+        ("Freight", 126, 4.55, 5, 7),
+    ]:
+        anchor = stage(s, x, y, w, length, GROUND, oak)
+        part(s, label + " stage", anchor, "moored")
     return dict(
         stair=STAIR,
         landing=[90.45, 93.85, -1.6, 1.54],

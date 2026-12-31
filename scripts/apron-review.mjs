@@ -6,7 +6,8 @@ import { storageKey } from '../src/passage/storage.js'
 import { apron, fieldName, rampName } from '../src/passage/apron.js'
 
 const touch = process.argv.includes('--touch')
-const from = process.argv.includes('--return') ? 'valdora' : 'seeburg'
+const north = process.argv.includes('--north')
+const from = north ? 'falkenau' : process.argv.includes('--return') ? 'valdora' : 'seeburg'
 const to = from === 'seeburg' ? 'valdora' : 'seeburg'
 const lap = process.argv.includes('--lap')
 const viewport = touch ? { width: 390, height: 844 } : { width: 1440, height: 900 }
@@ -115,7 +116,19 @@ await review(
       await at('apron', port)
       if (lap) await circle(port)
     }
+    async function gear(port, deployed) {
+      // The shore gear is a separate kit from the fold-out flight of steps.
+      await page.waitForFunction(
+        ([port, deployed]) => {
+          const field = lounge.ship.parent.getObjectByName(port + ' · mast and customs apron')
+          const apron = field?.getObjectByName('Passenger ramp and wheel guards')
+          return field?.visible && apron?.visible === deployed && lounge.walk.nav.access.field === deployed
+        },
+        [port, deployed],
+      )
+    }
     async function descend(port) {
+      await gear(port, true)
       await at('boarding', port)
       const pos = await state()
       assert.equal(pos.x, 93)
@@ -206,10 +219,16 @@ await review(
       await click('#to-helm')
       await click('#quay')
       assert.ok(await page.evaluate(() => lounge.passage.trip.sealed && !lounge.walk.nav.access.field))
+      await gear(from, false)
       await click('#location')
       assert.ok(await page.locator('#list button').getByText(fieldName, { exact: true }).isHidden())
       await click('#location')
       await click('#quay')
+      if (north) {
+        await gear(from, false)
+        console.log('Verified the northern stair, shore kit, walking bounds, saved poses and casting off.')
+        return
+      }
       await climb(page)
       await receive()
       await action('apron')
