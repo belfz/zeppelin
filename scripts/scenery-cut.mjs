@@ -99,10 +99,11 @@ const verify = (file, n, width, height) => {
   ])
   const [video] = JSON.parse(data).streams
   assert.deepEqual(
-    [video.width, video.height, video.r_frame_rate, Number(video.nb_frames)],
-    [width, height, '30/1', n],
+    [video.width, video.height, video.r_frame_rate, video.avg_frame_rate, Number(video.nb_frames)],
+    [width, height, '30/1', '30/1', n],
     file,
   )
+  assert.ok(Math.abs(Number(video.duration) - n / 30) < 0.00001, file)
 }
 
 function render(shots) {
@@ -178,7 +179,11 @@ function render(shots) {
   )
   args.push('-filter_complex', graph.join(';'), '-map', '[reel]', '-an')
   if (frames)
+    // concat uses a variable time base. Give the last frame its full
+    // duration too, including when seeking in a browser.
     args.push(
+      '-r',
+      '30',
       '-c:v',
       'libx264',
       '-preset',

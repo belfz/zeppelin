@@ -1,0 +1,858 @@
+{
+  "original": {
+    "game": "945199e74858099b92f214e506e6b1bac0f3b35d",
+    "portableSHA256": "e097d01d3be177e7b85a89735d42f310e3df7bcafa4f9d1e3f0dd791bec7028b",
+    "browser": "159.0.8154.113",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "started": "2026-12-31T15:24:46.901Z",
+    "completed": "2026-12-31T15:48:15.185Z",
+    "samples": 83959,
+    "sizes": {
+      "2160 × 1350": 83959
+    },
+    "over25": 4,
+    "over50": 0,
+    "legs": [
+      {
+        "origin": "seeburg",
+        "destination": "valdora",
+        "title": "Survey optics",
+        "metres": 300752.4009251859,
+        "seconds": 692.0166666666667,
+        "id": "AL-0001",
+        "mass": 420,
+        "passes": 0,
+        "parts": 0,
+        "fuse": "healthy",
+        "scenario": "calm",
+        "wallSeconds": 693.613
+      },
+      {
+        "origin": "valdora",
+        "destination": "seeburg",
+        "title": "Turbine bearings",
+        "metres": 300841.1373852387,
+        "seconds": 704.1666666666666,
+        "id": "AL-0002",
+        "mass": 2600,
+        "passes": 0,
+        "parts": 18,
+        "fuse": "powered",
+        "scenario": "crosswind",
+        "wallSeconds": 708.321
+      }
+    ],
+    "frames": [
+      {
+        "name": "Morning glass",
+        "n": 561,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 561
+        },
+        "over25": 0
+      },
+      {
+        "name": "Departure",
+        "n": 600,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 600
+        },
+        "over25": 0
+      },
+      {
+        "name": "Handover",
+        "n": 5637,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 5637
+        },
+        "over25": 0
+      },
+      {
+        "name": "Established in cruise",
+        "n": 131,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 131
+        },
+        "over25": 0
+      },
+      {
+        "name": "Ladder to cabins",
+        "n": 669,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 669
+        },
+        "over25": 0
+      },
+      {
+        "name": "Passenger deck",
+        "n": 6128,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 6128
+        },
+        "over25": 0
+      },
+      {
+        "name": "Orbit",
+        "n": 3600,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3600
+        },
+        "over25": 0
+      },
+      {
+        "name": "Cutaway",
+        "n": 1525,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1525
+        },
+        "over25": 0
+      },
+      {
+        "name": "Pass windows",
+        "n": 2176,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2176
+        },
+        "over25": 0
+      },
+      {
+        "name": "Through the Alps",
+        "n": 11761,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 11761
+        },
+        "over25": 0
+      },
+      {
+        "name": "Radio approach",
+        "n": 3148,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 33.3,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3148
+        },
+        "over25": 1
+      },
+      {
+        "name": "Sheltered field",
+        "n": 2531,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2531
+        },
+        "over25": 0
+      },
+      {
+        "name": "Short final",
+        "n": 2037,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2037
+        },
+        "over25": 0
+      },
+      {
+        "name": "Taking line",
+        "n": 1110,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1110
+        },
+        "over25": 0
+      },
+      {
+        "name": "Payment",
+        "n": 59,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 33.4,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 59
+        },
+        "over25": 1
+      },
+      {
+        "name": "Return current",
+        "n": 1198,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1198
+        },
+        "over25": 0
+      },
+      {
+        "name": "Departure",
+        "n": 600,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 600
+        },
+        "over25": 0
+      },
+      {
+        "name": "Handover",
+        "n": 5547,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 5547
+        },
+        "over25": 0
+      },
+      {
+        "name": "Established in cruise",
+        "n": 6928,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 6928
+        },
+        "over25": 0
+      },
+      {
+        "name": "Lounge watch",
+        "n": 3002,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3002
+        },
+        "over25": 0
+      },
+      {
+        "name": "Bell in lounge",
+        "n": 71,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 71
+        },
+        "over25": 0
+      },
+      {
+        "name": "Recommission",
+        "n": 179,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 33.3,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 179
+        },
+        "over25": 1
+      },
+      {
+        "name": "Through the Alps",
+        "n": 16053,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 16053
+        },
+        "over25": 0
+      },
+      {
+        "name": "Radio approach",
+        "n": 3157,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 33.3,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3157
+        },
+        "over25": 1
+      },
+      {
+        "name": "Sheltered field",
+        "n": 2437,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2437
+        },
+        "over25": 0
+      },
+      {
+        "name": "Short final",
+        "n": 2003,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2003
+        },
+        "over25": 0
+      },
+      {
+        "name": "Taking line",
+        "n": 1111,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1111
+        },
+        "over25": 0
+      }
+    ]
+  },
+  "traffic": {
+    "game": "5a63cd91d0677be40644f538ab8e5fe82f4ec61c",
+    "portableSHA256": "2be9ea14384d81362728785aacd1fab2c0b1bb92be544a2606d2c32860a2ee98",
+    "browser": "159.0.8154.113",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 2,
+    "started": "2026-12-31T15:48:16.677Z",
+    "completed": "2026-12-31T16:11:44.530Z",
+    "samples": 83962,
+    "sizes": {
+      "2160 × 1350": 83962
+    },
+    "over25": 2,
+    "over50": 0,
+    "legs": [
+      {
+        "origin": "seeburg",
+        "destination": "valdora",
+        "title": "Survey optics",
+        "metres": 300752.4009251859,
+        "seconds": 692.0333333333333,
+        "id": "AL-0001",
+        "mass": 420,
+        "passes": 0,
+        "parts": 0,
+        "fuse": "healthy",
+        "scenario": "calm",
+        "wallSeconds": 693.55
+      },
+      {
+        "origin": "valdora",
+        "destination": "seeburg",
+        "title": "Turbine bearings",
+        "metres": 300841.13740700524,
+        "seconds": 704.1166666666667,
+        "id": "AL-0002",
+        "mass": 2600,
+        "passes": 0,
+        "parts": 18,
+        "fuse": "powered",
+        "scenario": "crosswind",
+        "wallSeconds": 708.145
+      }
+    ],
+    "frames": [
+      {
+        "name": "Morning glass",
+        "n": 561,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 561
+        },
+        "over25": 0
+      },
+      {
+        "name": "Departure",
+        "n": 600,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 600
+        },
+        "over25": 0
+      },
+      {
+        "name": "Handover",
+        "n": 5638,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 5638
+        },
+        "over25": 0
+      },
+      {
+        "name": "Established in cruise",
+        "n": 129,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 129
+        },
+        "over25": 0
+      },
+      {
+        "name": "Ladder to cabins",
+        "n": 668,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 668
+        },
+        "over25": 0
+      },
+      {
+        "name": "Passenger deck",
+        "n": 6128,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 6128
+        },
+        "over25": 0
+      },
+      {
+        "name": "Orbit",
+        "n": 3600,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3600
+        },
+        "over25": 0
+      },
+      {
+        "name": "Cutaway",
+        "n": 1524,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1524
+        },
+        "over25": 0
+      },
+      {
+        "name": "Pass windows",
+        "n": 2176,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2176
+        },
+        "over25": 0
+      },
+      {
+        "name": "Through the Alps",
+        "n": 11762,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 11762
+        },
+        "over25": 0
+      },
+      {
+        "name": "Radio approach",
+        "n": 3149,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3149
+        },
+        "over25": 0
+      },
+      {
+        "name": "Sheltered field",
+        "n": 2531,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2531
+        },
+        "over25": 0
+      },
+      {
+        "name": "Short final",
+        "n": 2036,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2036
+        },
+        "over25": 0
+      },
+      {
+        "name": "Taking line",
+        "n": 1111,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1111
+        },
+        "over25": 0
+      },
+      {
+        "name": "Payment",
+        "n": 58,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 33.4,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 58
+        },
+        "over25": 1
+      },
+      {
+        "name": "Return current",
+        "n": 1195,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1195
+        },
+        "over25": 0
+      },
+      {
+        "name": "Departure",
+        "n": 600,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 600
+        },
+        "over25": 0
+      },
+      {
+        "name": "Handover",
+        "n": 5546,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 5546
+        },
+        "over25": 0
+      },
+      {
+        "name": "Established in cruise",
+        "n": 6924,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 6924
+        },
+        "over25": 0
+      },
+      {
+        "name": "Lounge watch",
+        "n": 3006,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3006
+        },
+        "over25": 0
+      },
+      {
+        "name": "Bell in lounge",
+        "n": 70,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 70
+        },
+        "over25": 0
+      },
+      {
+        "name": "Recommission",
+        "n": 177,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 177
+        },
+        "over25": 0
+      },
+      {
+        "name": "Through the Alps",
+        "n": 16064,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 16064
+        },
+        "over25": 0
+      },
+      {
+        "name": "Radio approach",
+        "n": 3158,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 3158
+        },
+        "over25": 0
+      },
+      {
+        "name": "Sheltered field",
+        "n": 2438,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2438
+        },
+        "over25": 0
+      },
+      {
+        "name": "Short final",
+        "n": 2003,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 2003
+        },
+        "over25": 0
+      },
+      {
+        "name": "Taking line",
+        "n": 1110,
+        "median": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 33.3,
+        "over50": 0,
+        "slow": [],
+        "buffers": {
+          "2160 × 1350": 1110
+        },
+        "over25": 1
+      }
+    ]
+  }
+}

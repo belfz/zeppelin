@@ -1,0 +1,93 @@
+{
+  "source": "cb6200918e332ee732e358174606035b8a300b4e",
+  "before": "945199e74858099b92f214e506e6b1bac0f3b35d",
+  "after": "5a63cd91d0677be40644f538ab8e5fe82f4ec61c",
+  "skySeed": 221,
+  "width": 1600,
+  "height": 900,
+  "rate": 30,
+  "frames": 1065,
+  "shots": [
+    {
+      "id": "stairs",
+      "firstFrame": 0,
+      "frames": 165,
+      "utc": "1936-06-01T04:30:00.000Z",
+      "fov": 69,
+      "pathSHA256": "86579dad36d269ed79ac6b63468eb263dc83e4ea44b0cdb169aebac795a97600",
+      "original": "67ac97b1d869e143ca4895c9ff8bc11e11ecdb8b88c584084690cead9a787f81",
+      "traffic": "fb673e21401d9317379950b023f3f74dca2578b59e828abf06738b4dcb12d059"
+    },
+    {
+      "id": "yard",
+      "firstFrame": 165,
+      "frames": 120,
+      "utc": "1936-06-01T07:30:00.000Z",
+      "fov": 53,
+      "pathSHA256": "87bb2f0ba08c31e914cb62b27c63e195f7d42e2a51325b1b828d59d793c60dd1",
+      "original": "78aced78414a2bf212bb8920a6303127c09edd4d52076c0bb8ba8d26211b68fa",
+      "traffic": "efe1f705e18c925fe8e7c035b2677d48263f1a1b5032d95f61c477755be6a153"
+    },
+    {
+      "id": "customs",
+      "firstFrame": 285,
+      "frames": 120,
+      "utc": "1936-06-01T19:10:00.000Z",
+      "fov": 42,
+      "pathSHA256": "9108f58fe1779c75fd1d9e76630cfc15582c1d8eda886a029305b8a14d9db89f",
+      "original": "21a2a9fef601787fe9c971cb9fda35556e75d5b1c7a48d73f1d8a4f6681a2f9b",
+      "traffic": "fc1187ad7567ac0a7fbfb9b52de8155cc005eb06324b9bcf8ab2041f54f2a660"
+    },
+    {
+      "id": "meadows",
+      "firstFrame": 405,
+      "frames": 150,
+      "utc": "1936-06-01T09:50:00.000Z",
+      "fov": 50,
+      "pathSHA256": "3e2658145854b70108eb1eb7563b42a1cd3fae3ff6470c7964cc68356a048e53",
+      "original": "5a81f87571999d7e84878e359c46aaeb6fce7e524185a69e06709cb88142620f",
+      "traffic": "583ff08c64e612e4d925a33a67f24b9ac890fae9ac3183584752dedcde206084"
+    },
+    {
+      "id": "trees",
+      "firstFrame": 555,
+      "frames": 90,
+      "utc": "1936-06-01T12:45:00.000Z",
+      "fov": 48,
+      "pathSHA256": "7b8b62bc58bd1b37b13e7811bc77511bd75c4a2a821d22cc04e9d233375d61ae",
+      "original": "9721fc47587991e18667cfa939c11811a662bcab469d8c0caf0cb0d612018506",
+      "traffic": "9bd495ce2429b97bf422b70f6905932db250957bc07bae40d6632d59bc615ce7"
+    },
+    {
+      "id": "bank",
+      "firstFrame": 645,
+      "frames": 120,
+      "utc": "1936-06-01T07:30:00.000Z",
+      "fov": 51,
+      "pathSHA256": "108a8647d00645d2ccc27632e4b1f4673cf6d8c3e6e8def649f2e3b6ed62628f",
+      "original": "36027ce3d3762b7cb499cd28bb1b8502abba4c6de196ff2813a8dcc2b1bf627a",
+      "traffic": "e9bbf63f8423fef5c5fc763ce4683394d945dad4cc5dabce28171ea3aa0bdeb2"
+    },
+    {
+      "id": "packet",
+      "firstFrame": 765,
+      "frames": 150,
+      "utc": "1936-06-01T07:30:00.000Z",
+      "fov": 39,
+      "pathSHA256": "3d84db39402511899103f8a91f445cf4119e94744067cf96fbaf3331e1b0e7ff",
+      "original": "31bdf67e5d17421dcce9ce65b37a8ae7460566b1e0b626c076f10c88cdf36736",
+      "traffic": "d0169db6fd26cbcde33682978ded3af8d0c7d4d6529be574e35d9a2310422035"
+    },
+    {
+      "id": "viaduct",
+      "firstFrame": 915,
+      "frames": 150,
+      "utc": "1936-06-01T07:30:00.000Z",
+      "fov": 41,
+      "pathSHA256": "60b2c8dbd5e6272b2effb18887b59b0f95b6c7e122b4ca46f19e3dd2fd081abe",
+      "original": "e4a91934af30f6acd78abf4a80983847399a9b285c2bf40d2f33b5c40a870fde",
+      "traffic": "ea086a048b2d03b8ba8d33de0ff0285f2d505b84c48cc70b309553582b5b4e51"
+    }
+  ],
+  "filmSHA256": "0d00f52974e4d28214314dda6140be913659aa0d2711095235278d3e58d5c214"
+}

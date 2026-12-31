@@ -9,6 +9,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 kit = parser.add_mutually_exclusive_group()
 kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
 kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
+kit.add_argument("--scenery", action="store_true", help="Six sightseeing stops and five flights through the valley.")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
@@ -97,6 +98,55 @@ Homeward
     for name in ("bloom.mp4", "ridge.mp4", "hatch.mp4"):
         files["Films/" + name] = (air / name).read_bytes()
     files["Observer.html"] = observer(air / "watch.html")
+elif args.scenery:
+    target = output / "Aurelia-Scenery.zip"
+    intro += """A captain's tour · 1 June 1936
+
+Choose Load Game → Import JSON and pick a file from Stops or Flights.
+Each opens directly in the game. P pauses it. Reopen Aurelia.html to
+start a different stop. Export your own saves before a long trip. A new
+delivery or equipment purchase can replace the port checkpoint.
+
+Stops · On foot
+  Boarding    Hold W to walk down to the concrete. Look back at the
+              rail and lamps, then walk back aboard.
+  Lorry       Press B. Pan across the cab and the loaded trolley.
+  Customs     Press B and step sideways. Look for the green desk lamp
+              and the map behind the window.
+
+Stops · At the bridge
+  Press B as soon as the cabin appears. Keep the clock at 1×.
+  Arches      Follow the engine across the stone viaduct. Watch its
+              wheels, the moving shadow and the smoke above the portal.
+  Packet      Follow the steamer round the bend. Watch the blades below
+              the saloon and the water curling beyond the stern.
+  Trusses     Follow the green coaches over the iron bearings.
+
+  B lowers the binoculars. Use 1 for an outside view, 3 to return and H
+  for the helm. These saves start with Aurelia stopped off route.
+  Check clearance and climb before flying on.
+
+Flights · In motion
+  Silver Pass   Look out the starboard windows. Press 1 to orbit.
+  Seeburg       Compare the headland and channels to the chart with T.
+  Valdora       Look left for a small bay below the ridge.
+  Beacons       Fly the last few kilometres to Falkenau. Use G when
+                the 1,090 m order appears.
+  Night basin   Press C to correct for wind. Press G at 1.55 km.
+"""
+    files["Flight card.pdf"] = (docs / "flight-card.pdf").read_bytes()
+    for name in ("boarding", "lorry", "customs", "arches", "packet", "trusses"):
+        sample = docs / "scenery/traffic/lookouts" / (name + ".json")
+        files["Stops/" + sample.name] = sample.read_bytes()
+    for path in (
+        "bookmarks/02-silver-pass.json",
+        "shores/seeburg.json",
+        "shores/valdora.json",
+        "falkenau/beacons.json",
+        "falkenau/night-basin.json",
+    ):
+        sample = docs / path
+        files["Flights/" + sample.name] = sample.read_bytes()
 elif args.captain:
     target = output / "Aurelia-Captain.zip"
     intro += """Choose New Game → Seeburg → Freight office. Accept Survey optics for

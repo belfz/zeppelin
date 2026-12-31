@@ -55,6 +55,8 @@ The default **No crash** mode gives you reserve lift over rising ground. Choose 
 
 After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card, seven practice passages, two night flights and five terrain exercises into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
 
+For a [tour of the valley](docs/passage/scenery/traffic/README.md#six-playable-stops), run `python3 scripts/playtest-pack.py --scenery` after building. Open `artifacts/lounge/playtest/Aurelia-Scenery.zip` for the offline game, six stops at the apron and bridge, five flights and the flight card.
+
 ## Explore
 
 Choose **Sandbox Mode** for inspection, Lark flights and independent pirate raids. Use the home button to return to the main menu. Sandbox time and position stay separate from saved passages.

@@ -1,0 +1,125 @@
+[
+  {
+    "tag": "original",
+    "commit": "945199e74858099b92f214e506e6b1bac0f3b35d",
+    "runs": [
+      {
+        "name": "shores/seeburg",
+        "before": 1,
+        "route": "Valdora  →  Seeburg",
+        "total": 2,
+        "sha": "da9fec92a931ef5e811ebf4c2629c7214a91c52cba444ddaf99c41d2e5527734"
+      },
+      {
+        "name": "shores/valdora",
+        "before": 1,
+        "route": "Seeburg  →  Valdora",
+        "total": 2,
+        "sha": "431b40616376868d71995a405a31025c9aad347a6293d3da6ca00216c7541b09"
+      },
+      {
+        "name": "falkenau/beacons",
+        "before": 1,
+        "route": "Seeburg  →  Falkenau",
+        "total": 2,
+        "sha": "f5b7e2a172cd83cc8e3e418a54f44c638e4a5454f6b0ac2677ef2e848919a610"
+      },
+      {
+        "name": "falkenau/office",
+        "before": 1,
+        "route": "Falkenau  →  Seeburg",
+        "total": 2,
+        "sha": "79547709a4df30d8c82af2cc610ab2403172281ede7657d6c3ea5318e92c6e4f"
+      },
+      {
+        "name": "repair/two-down",
+        "before": 1,
+        "route": "Seeburg  →  Auenhof",
+        "total": 2,
+        "sha": "0a9ec0bbef555b6182eba027269b7ab1cbad42bec61d619770621fa5ece085a6"
+      }
+    ]
+  },
+  {
+    "tag": "shores",
+    "commit": "cbd0b26e1c150603023147d2ef841941bee42d38",
+    "runs": [
+      {
+        "name": "shores/seeburg",
+        "before": 1,
+        "route": "Valdora  →  Seeburg",
+        "total": 2,
+        "sha": "da9fec92a931ef5e811ebf4c2629c7214a91c52cba444ddaf99c41d2e5527734"
+      },
+      {
+        "name": "shores/valdora",
+        "before": 1,
+        "route": "Seeburg  →  Valdora",
+        "total": 2,
+        "sha": "431b40616376868d71995a405a31025c9aad347a6293d3da6ca00216c7541b09"
+      },
+      {
+        "name": "falkenau/beacons",
+        "before": 1,
+        "route": "Seeburg  →  Falkenau",
+        "total": 2,
+        "sha": "f5b7e2a172cd83cc8e3e418a54f44c638e4a5454f6b0ac2677ef2e848919a610"
+      },
+      {
+        "name": "falkenau/office",
+        "before": 1,
+        "route": "Falkenau  →  Seeburg",
+        "total": 2,
+        "sha": "79547709a4df30d8c82af2cc610ab2403172281ede7657d6c3ea5318e92c6e4f"
+      },
+      {
+        "name": "repair/two-down",
+        "before": 1,
+        "route": "Seeburg  →  Auenhof",
+        "total": 2,
+        "sha": "0a9ec0bbef555b6182eba027269b7ab1cbad42bec61d619770621fa5ece085a6"
+      }
+    ]
+  },
+  {
+    "tag": "traffic",
+    "commit": "5a63cd91d0677be40644f538ab8e5fe82f4ec61c",
+    "runs": [
+      {
+        "name": "shores/seeburg",
+        "before": 0,
+        "route": "Valdora  →  Seeburg",
+        "total": 1,
+        "sha": "da9fec92a931ef5e811ebf4c2629c7214a91c52cba444ddaf99c41d2e5527734"
+      },
+      {
+        "name": "shores/valdora",
+        "before": 0,
+        "route": "Seeburg  →  Valdora",
+        "total": 1,
+        "sha": "9c407c46bfbd0dc115eb202d52ede7a297a5fa545cd45af7ee95d7950ba15324"
+      },
+      {
+        "name": "falkenau/beacons",
+        "before": 0,
+        "route": "Seeburg  →  Falkenau",
+        "total": 1,
+        "sha": "f5b7e2a172cd83cc8e3e418a54f44c638e4a5454f6b0ac2677ef2e848919a610"
+      },
+      {
+        "name": "falkenau/office",
+        "before": 0,
+        "route": "Falkenau  →  Seeburg",
+        "total": 1,
+        "sha": "79547709a4df30d8c82af2cc610ab2403172281ede7657d6c3ea5318e92c6e4f"
+      },
+      {
+        "name": "repair/two-down",
+        "before": 0,
+        "route": "Seeburg  →  Auenhof",
+        "total": 1,
+        "sha": "0a9ec0bbef555b6182eba027269b7ab1cbad42bec61d619770621fa5ece085a6"
+      }
+    ]
+  }
+]

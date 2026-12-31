@@ -1,0 +1,194 @@
+{
+  "commit": "5a63cd91d0677be40644f538ab8e5fe82f4ec61c",
+  "browser": "159.0.8154.113",
+  "trials": [
+    {
+      "name": "arches",
+      "timerAvailable": true,
+      "secondsAfterImport": 0.9666666666789759,
+      "first": {
+        "time": 4170.6,
+        "draws": 116,
+        "advance": 651.3581622559432,
+        "paddle": 0,
+        "age": 6.747772814580912
+      },
+      "paused": {
+        "time": 6437.2,
+        "draws": 315,
+        "advance": 681.0414955896558,
+        "paddle": 0,
+        "age": 8.964439481275804
+      },
+      "stillFrames": 38,
+      "checks": [
+        {
+          "phase": "normal",
+          "rate": 1,
+          "ratio": 1.0000300761052985,
+          "metres": 20.366666666923265,
+          "worst": 4.991479451987857e-12,
+          "hidden": 38,
+          "registration": 0,
+          "frames": 134
+        },
+        {
+          "phase": "resumed",
+          "rate": 1,
+          "ratio": 1.0000307701903257,
+          "metres": 13.86666666684323,
+          "worst": 4.991479451987857e-12,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        },
+        {
+          "phase": "fast",
+          "rate": 20,
+          "ratio": 20.00061540356001,
+          "metres": 277.33333333345945,
+          "worst": 6.831868404333363e-12,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        },
+        {
+          "phase": "settled",
+          "rate": 1,
+          "ratio": 1.0000307701903266,
+          "metres": 13.86666666684323,
+          "worst": 4.991479451987857e-12,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        }
+      ]
+    },
+    {
+      "name": "packet",
+      "timerAvailable": true,
+      "secondsAfterImport": 0.6833333333233903,
+      "first": {
+        "time": 3731,
+        "draws": 101,
+        "advance": 0,
+        "paddle": -0.1860602761335315,
+        "age": 9.0311061443972,
+        "orbit": 6.276779693314303
+      },
+      "paused": {
+        "time": 4864.3,
+        "draws": 241,
+        "advance": 0,
+        "paddle": -1.1278836503443301,
+        "age": 10.114439477714768,
+        "orbit": 6.278205853651837
+      },
+      "stillFrames": 38,
+      "checks": [
+        {
+          "phase": "normal",
+          "rate": 1,
+          "ratio": 1.00003077016304,
+          "metres": 3.3847683110106996,
+          "worst": 0.0000029514398381461082,
+          "hidden": 0,
+          "registration": 1.934941942652818e-12,
+          "frames": 66
+        },
+        {
+          "phase": "resumed",
+          "rate": 1,
+          "ratio": 1.0000307701630409,
+          "metres": 3.3847683110239783,
+          "worst": 0.0000060946113669829716,
+          "hidden": 0,
+          "registration": 1.934941942652818e-12,
+          "frames": 66
+        },
+        {
+          "phase": "fast",
+          "rate": 20,
+          "ratio": 20.000615403567128,
+          "metres": 67.75252392856602,
+          "worst": 0.0015908615730790832,
+          "hidden": 0,
+          "registration": 3.869883885305636e-12,
+          "frames": 66
+        },
+        {
+          "phase": "settled",
+          "rate": 1,
+          "ratio": 1.000030770163039,
+          "metres": 3.399628133995609,
+          "worst": 0.0000687109848021214,
+          "hidden": 0,
+          "registration": 3.869883885305636e-12,
+          "frames": 66
+        }
+      ]
+    },
+    {
+      "name": "trusses",
+      "timerAvailable": true,
+      "secondsAfterImport": 0.6666666666569662,
+      "first": {
+        "time": 3706.2,
+        "draws": 109,
+        "advance": 589.6069762725438,
+        "paddle": 0,
+        "age": 3.881106146028287
+      },
+      "paused": {
+        "time": 4889.5,
+        "draws": 389,
+        "advance": 605.3369762723214,
+        "paddle": 0,
+        "age": 4.964439479345856
+      },
+      "stillFrames": 38,
+      "checks": [
+        {
+          "phase": "normal",
+          "rate": 1,
+          "ratio": 1.00003077016304,
+          "metres": 15.487999999779277,
+          "worst": 1.2672141114222768e-11,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        },
+        {
+          "phase": "resumed",
+          "rate": 1,
+          "ratio": 1.0001230920583655,
+          "metres": 15.487999999764725,
+          "worst": 1.2672141114222768e-11,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        },
+        {
+          "phase": "fast",
+          "rate": 20,
+          "ratio": 20.000615403532706,
+          "metres": 309.7599999997183,
+          "worst": 1.3653966846050025e-11,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        },
+        {
+          "phase": "settled",
+          "rate": 1,
+          "ratio": 1.00003077016304,
+          "metres": 15.487999999764725,
+          "worst": 1.2672141114222768e-11,
+          "hidden": 0,
+          "registration": 0,
+          "frames": 66
+        }
+      ]
+    }
+  ]
+}
