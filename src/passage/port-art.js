@@ -5,7 +5,10 @@ import { boardingRamp, edgeLamp, fieldBoundary } from './apron-art.js'
 import { yardShade } from './yard-shade.js'
 import { pavement } from './pavement.js'
 import { apronVerge } from './verge.js'
-import { customs, goodsTrain, warehouse, weathering, windowBlue } from './depot.js'
+import { hangarDoors } from './facades.js'
+import { masonry } from './masonry.js'
+import { stationGlass } from './station-glass.js'
+import { customs, goodsTrain, warehouse, weathering } from './depot.js'
 import { ramp } from './route.js'
 
 // Local x goes aft from the socket. +z points to port of a captured ship.
@@ -16,6 +19,7 @@ const iron = 0x344c53,
   tile = 0x813e33,
   amber = 0xe6a24c
 const up = new T.Vector3(0, 1, 0)
+const vault = new T.CircleGeometry(1, 44, 0, Math.PI)
 
 // A single set of unit shapes for every batch. Keep both cap normals and
 // the round silhouette, but fan the flat caps from an existing perimeter
@@ -27,8 +31,7 @@ function pillar(n) {
   const indices = Array.from(shape.index.array.subarray(0, n * 6))
   for (let side = 0; side < 2; side++) {
     const rim = (n + 1) * 2 + n + side * (n * 2 + 1)
-    for (let i = 1; i < n - 1; i++)
-      indices.push(rim, rim + i + side, rim + i + 1 - side)
+    for (let i = 1; i < n - 1; i++) indices.push(rim, rim + i + side, rim + i + 1 - side)
   }
   shape.clearGroups()
   shape.setIndex(indices)
@@ -41,47 +44,49 @@ export function yardKit(parent, yard) {
   const metal = new T.MeshStandardMaterial({ roughness: 0.72, metalness: 0.16 })
   if (yard) weathering(metal, yard)
   const bulbs = new T.MeshBasicMaterial()
-  const batches = new Map()
+  // Lay out each instance directly into packed arrays. A station can
+  // have thousands of identical sashes. Keep just a few scratch objects
+  // alive while assembling them and share each finish in the palette.
+  const batches = new Map(),
+    palette = new Map()
+  const where = new T.Vector3(),
+    span = new T.Vector3(),
+    axis = new T.Vector3()
+  const facing = new T.Quaternion(),
+    transform = new T.Matrix4()
   function place(geo, x, y, z, w, h, d, paint, q, material = metal) {
-    if (!batches.has(geo)) batches.set(geo, { geo, material, list: [] })
-    const rotation =
-      typeof q === 'number' ? new T.Quaternion().setFromAxisAngle(up, q) : q || new T.Quaternion()
-    const m = new T.Matrix4().compose(new T.Vector3(x, y, z), rotation, new T.Vector3(w, h, d))
-    batches.get(geo).list.push([m, paint])
+    if (!batches.has(geo)) batches.set(geo, { geo, material, transforms: [], colours: [] })
+    const { transforms, colours } = batches.get(geo)
+    const rotation = typeof q === 'number' ? facing.setFromAxisAngle(up, q) : q || facing.identity()
+    transform
+      .compose(where.set(x, y, z), rotation, span.set(w, h, d))
+      .toArray(transforms, transforms.length)
+    if (!palette.has(paint)) palette.set(paint, new T.Color(paint))
+    palette.get(paint).toArray(colours, colours.length)
   }
   function box(x, y, z, w, h, d, color, angle) {
     place(boxGeo, x, y, z, w, h, d, color, angle)
   }
   function rod(a, b, r, color, shape = rodGeo) {
-    const start = new T.Vector3(...a),
-      end = new T.Vector3(...b)
-    const mid = start.clone().lerp(end, 0.5),
-      v = end.sub(start)
-    place(
-      shape,
-      mid.x,
-      mid.y,
-      mid.z,
-      r,
-      v.length(),
-      r,
-      color,
-      new T.Quaternion().setFromUnitVectors(up, v.normalize()),
-    )
+    axis.fromArray(b).sub(where.fromArray(a))
+    const length = axis.length()
+    where.addScaledVector(axis, 0.5)
+    facing.setFromUnitVectors(up, axis.normalize())
+    place(shape, where.x, where.y, where.z, r, length, r, color, facing)
   }
   function lamp(x, y, z, r, color) {
     place(ball, x, y, z, r, r, r, color, null, bulbs)
   }
   function finish() {
-    for (const { geo, material, list } of batches.values()) {
-      const mesh = new T.InstancedMesh(geo, material, list.length)
-      list.forEach(([matrix, paint], i) => {
-        mesh.setMatrixAt(i, matrix)
-        mesh.setColorAt(i, new T.Color(paint))
-      })
+    for (const { geo, material, transforms, colours } of batches.values()) {
+      const mesh = new T.InstancedMesh(geo, material, transforms.length / 16)
+      mesh.instanceMatrix.array.set(transforms)
+      mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(colours), 3)
       mesh.computeBoundingSphere()
       parent.add(mesh)
     }
+    batches.clear()
+    palette.clear()
   }
   // Only for stays let into adjoining beams or sockets at both ends.
   const tube = (a, b, r, color) => rod(a, b, r, color, tubeGeo)
@@ -181,14 +186,17 @@ function depotSign(root, port, x, y, z) {
   root.add(s)
 }
 
-function portScene(site, uniforms) {
+function portScene(site, uniforms, windows) {
   const root = new T.Group()
   const frame = new T.Group()
   const kit = yardKit(root, uniforms)
+  kit.glass = windows(kit.place)
   const { box, rod, lamp, tube, finish } = kit
   const alpine = site.id === 'valdora'
   const paint = alpine ? tile : site.id === 'falkenau' ? 0x217062 : 0x1d5265
   const side = alpine ? -1 : 1
+  const wall = masonry(kit, uniforms, side)
+  kit.wall = wall
   root.name = site.id + ' · mast and customs apron'
   root.add(frame)
   rampTower(frame, paint)
@@ -264,7 +272,7 @@ function portScene(site, uniforms) {
       b = at(i + 1)
     const mid = ((i + 0.5) * Math.PI) / 22
     const rot = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -mid)
-    box(
+    wall.zinc(
       -96,
       (a[1] + b[1]) * 0.5,
       (a[2] + b[2]) * 0.5,
@@ -274,42 +282,49 @@ function portScene(site, uniforms) {
       i % 4 === 1 ? 0x607a80 : 0x7d8c8a,
       rot,
     )
-    box(
-      15.85,
-      (a[1] + 8) * 0.5,
-      (a[2] + b[2]) * 0.5,
-      0.31,
-      Math.max(a[1], b[1]) - 7.8,
-      Math.abs(a[2] - b[2]) + 0.06,
-      iron,
-    )
     rod(at(i, 16.2), at(i + 1, 16.2), 0.34, ivory)
     rod(at(i, 16.2, 29), at(i + 1, 16.2, 29), 0.16, paint)
     rod(at(i, 16.2), at(i + 1, 16.2, 29), 0.16, paint)
-    for (let j = -13; j <= 0; j++) rod(at(i, 16 * j, 34.34), at(i + 1, 16 * j, 34.34), 0.16, truss)
+    for (let j = -13; j <= 0; j++) tube(at(i, 16 * j, 34.34), at(i + 1, 16 * j, 34.34), 0.16, truss)
+  }
+  // Fill the two half-round gables without saw-tooth panel ends or a
+  // sightline through the back of the shed. Both sit inside the rim.
+  kit.place(vault, 15.92, 8, hangarZ, 33.997, 33.997, 1, iron, Math.PI / 2)
+  kit.place(vault, -207.89, 8, hangarZ, 33.997, 33.997, 1, iron, -Math.PI / 2)
+  for (let i = 7; i <= 15; i++) {
+    const u = (11 - i) * 1.45
+    tube([16.148, 27.56, hangarZ + u], at(i, 16.148, 28.96), 0.105, truss)
+  }
+  for (let i = -1; i <= 1; i++) {
+    const u = hangarZ + i * 7.42
+    box(16.019, 31.12, u, 0.12, 3.54, 5.6, truss)
+    for (let j = 0; j < 7; j++) box(16.16, 29.56 + j * 0.493, u, 0.28, 0.186, 5.49, paint)
   }
   box(-96, 3.7, hangarZ, 224, 9, 68, paint)
   for (const dz of [-34, 34]) {
-    box(-96, 7.6, hangarZ + dz, 224, 2.2, 0.64, windowBlue)
     for (let x = -206; x <= 16; x += 7) box(x, 7.6, hangarZ + dz, 0.26, 2.35, 0.8, ivory)
   }
-  for (let i = -6; i <= 6; i++) {
-    box(16.22, 10, hangarZ + 4 * i, 0.38, 21, 3.88, i % 2 ? paint : truss)
-    box(16.46, 15, hangarZ + 4 * i, 0.14, 3.8, 3.66, windowBlue)
-  }
+  hangarDoors(kit, hangarZ, paint, site.id === 'falkenau')
   depotSign(root, site, 16.54, 24, hangarZ)
   for (const z of [-1, 1])
     for (let i = 0; i < (z === side ? 3 : 6); i++) {
       const sx = z === side ? -122 + i * 51 : 42 + i * 47,
         sz = z === side ? -116 * side : -side * 89
       const h = 7 + (i % 3) * 1.8
-      box(sx, h * 0.5 - 0.4, sz, 40, h + 1, 17, alpine ? 0xc0ad85 : 0xb8b8ac)
+      wall.render(
+        sx,
+        h * 0.5 - 0.4,
+        sz,
+        40,
+        h + 1,
+        17,
+        alpine ? 0xe1bb89 : site.id === 'falkenau' ? 0xe5d9bb : 0xc2bdb0,
+      )
       for (const sign of [-1, 1]) {
         const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), sign * 0.31)
-        box(sx, h + 1.6, sz + 4.55 * sign, 41, 0.52, 9.73, alpine ? tile : truss, q)
+        const cover = alpine ? wall.tile : wall.zinc
+        cover(sx, h + 1.6, sz + 4.55 * sign, 41, 0.52, 9.73, alpine ? tile : truss, q)
       }
-      box(sx, h * 0.54, sz + 8.59 * side, 37, 2, 0.24, windowBlue)
-      for (let j = -8; j < 9; j++) box(sx + j * 2.2, h * 0.54, sz + 8.75 * side, 0.23, 2.1, 0.12, ivory)
       warehouse(kit, sx, h, sz, side, alpine)
       box(sx + 13, h * 0.77, sz + 3, 1.3, h, 1.3, iron)
     }
@@ -324,7 +339,8 @@ function portScene(site, uniforms) {
     rod([-86, 18 + i * 1.3, -68 * side], [-86, 18.19 + i * 1.3, -68 * side], 7.2, ivory)
   lamp(-86, 26.8, -68 * side, 0.43, 0xff5523)
   goodsTrain(kit, side)
-  const animate = customs(root, kit, side, paint)
+  const animate = customs(root, kit, side, paint, site.id)
+  wall.finish()
   finish()
   function boarding(open) {
     rampGroup.visible = open
@@ -334,8 +350,9 @@ function portScene(site, uniforms) {
 }
 
 export function portArt(parent, uniforms, renderer) {
+  const windows = stationGlass(uniforms)
   const fields = Object.values(masts).map((m) => {
-    const { root, frame, rampGroup, animate, boarding } = portScene(m, uniforms)
+    const { root, frame, rampGroup, animate, boarding } = portScene(m, uniforms, windows)
     parent.add(root)
     root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
     return { m, root, frame, rampGroup, animate, boarding }
@@ -358,7 +375,10 @@ export function portArt(parent, uniforms, renderer) {
       const along = -x
       const proximity = (1 - ramp(100, 125, along)) * ramp(-185, -132, along)
       frame.position.y =
-        -30 * proximity * (1 - ramp(26, 64, a.altitude - m.ground)) * (1 - ramp(29, 48, Math.abs(z)))
+        -30 *
+        proximity *
+        (1 - ramp(26, 64, a.altitude - m.ground)) *
+        (1 - ramp(29, 48, Math.abs(z)))
     }
     shadow(nearest)
   }
