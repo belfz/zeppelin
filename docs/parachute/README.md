@@ -6,9 +6,9 @@ The village at Auenhof has no mast. Bring Aurelia to a standstill over the villa
 
 **Just try the crane** with [02 · Parked](bookmarks/02-parked.json). Use **Load Game → Import JSON**. Press **E** to leave the wheel. Use **Tab** to free the cursor, choose **Freight hatch** from the location list and press **E** at the stand. All three cases are on board.
 
-| [Opening a canopy by hand](bloom.mp4) | [Boreas at the stops on Ridge](ridge.mp4) |
+| [Opening a canopy by hand](bloom.mp4) | [Engage Boreas and take over by hand](governor.mp4) |
 | --- | --- |
-| [![Looking down on the opening silk above Auenhof](silk.jpg)](bloom.mp4) | [![Looking past the throttle and Boreas at the mountain ridge](brass.jpg)](ridge.mp4) |
+| [![Looking down on the opening silk above Auenhof](silk.jpg)](bloom.mp4) | [![Mk I holding position over Lindenpass, with the red grip down and the rotor lit](brass.jpg)](governor.mp4) |
 
 ## Pick a contract
 
@@ -65,9 +65,25 @@ Press **O** between orders to fit the [S04 Drop Sight](sight/README.md) for **24
 | --- | --- |
 | ![The Airship Equipment Market previews a 1,180 ℳ balance after fitting](catalogue.jpg) | ![Equipped shows the active Mk I and confirms the port checkpoint](fitted.jpg) |
 
-Once parked, click the brass instrument’s red grip to the right of the wheel or press **U**. The [needles show actual corrections](governor.mp4). The drive holds the position you chose. Leave room inside the circle. An off-centre mark can put you outside before the heading or thrust has time to respond.
+Look just to the **right of the compass** on the forward wheel stand. The red grip under the glass drum points up on standby. Both grades use the same mount. Mk II has a second brass band around the base.
 
-**At limit** means at least one control has reached its stop. Watch the track before committing. You can take over with the flight controls or **U** at any time. A breach disengages the drive. The wind, limits and scoring are the same for every ship.
+Once parked, click the grip or press **U**. The [lever drops and the rotor spins up](governor.mp4). Green means holding, amber means correcting and orange means at least one control is at its limit. Leave room inside the circle. An off-centre mark can put you outside before the heading or thrust has time to respond.
+
+Click the grip again or press **U** to release. Steering, adjusting power or changing altitude by hand also takes you out of the hold. Crossing a field boundary releases the drive automatically. The grip rises, the light fades and the rotor coasts to a stop. The wind, limits and scoring are the same for every ship.
+
+<details>
+<summary>Compare the old and new bridge</summary>
+
+Load [the Valdora workshop save](bookmarks/04-workshop.json). Close the freight office and press **H** to see the bare column. Press **O**, buy Mk I and close the market to [see the change](boreas/workshop.jpg). The grip stays up until you can hold a spot over a field.
+
+| Lindenpass · 1 June 1936 | From the helm | Beside the wheel |
+| --- | --- | --- |
+| 11:16 UTC | [Starboard view](boreas/helm-day.jpg) | [Column](boreas/side-day.jpg) |
+| 23:40 UTC | [Starboard view](boreas/helm-night.jpg) | [Column](boreas/side-night.jpg) |
+
+The [sill](boreas/sill-day.jpg) is clear for both grades. Run `node scripts/boreas-column-review.mjs` to capture these angles and check clearance, purchases, saves, control inputs and automatic release. Use the same script with `--before` on [the preceding build](https://github.com/belfz/zeppelin/commit/a60a8ab744a5ec83087a59a706ce662a4c979c77) for the old view.
+
+</details>
 
 ## Nine practice files
 
@@ -81,8 +97,8 @@ Download the raw JSON, then use **Load Game → Import JSON**. The passage runs 
 | [04 · Equipment Market](bookmarks/04-workshop.json) | Press **O** to fit Mk I. The 522 ℳ on the receipt leaves 222 ℳ after purchase. |
 | [05 · Alpine post](bookmarks/05-alpine.json) | Make the return delivery with Mk I engaged. |
 | [06 · Ridge by hand](bookmarks/06-ridge-hand.json) | Take on the narrow circle. Mk II is fitted and switched off. |
-| [07 · Ridge with a lock](bookmarks/07-ridge-held.json) | Same ship, weather, position and fuel. Watch the first gust on the dials. |
+| [07 · Ridge with a lock](bookmarks/07-ridge-held.json) | Same ship, weather, position and fuel. Watch the light and correction readout in the first gust. |
 | [08 · One more chance](bookmarks/08-recover.json) | A gust took case two. Press **V**, then **C**. Match with **Z** near 175 m and deliver case three. |
 | [09 · Paid in flight](bookmarks/09-collect.json) | Check the 440 ℳ already on account. Take the line with **L** as soon as offered. Verify the fee appears once, with fuel billed separately. |
 
-After building the game, run `python3 scripts/playtest-pack.py --airmail` to make `artifacts/lounge/playtest/Aurelia-Air-Post.zip`. It includes the game, all nine saves, the mast flight card, three short films and an [offline observer sheet](watch.html). See [flight trials and tuning data](trials/README.md) for reproduction steps and limits.
+After building the game, run `python3 scripts/playtest-pack.py --airmail` to make `artifacts/lounge/playtest/Aurelia-Air-Post.zip`. It includes the game, all nine saves, the mast flight card, four short films and an [offline observer sheet](watch.html). See [flight trials and tuning data](trials/README.md) for reproduction steps and limits.

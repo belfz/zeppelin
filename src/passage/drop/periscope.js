@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { bench, brass, ebony, enamel, ivory, steel } from '../hardware.js'
+import { bench, turning, brass, ebony, enamel, ivory, steel } from '../hardware.js'
 import { canStand } from '../../walk.js'
 
 const bronze = 0x88532c
@@ -7,15 +7,6 @@ const x = 40.37,
   y = 0.61,
   axle = 1.275
 const turn = Math.PI * 2
-
-// A lathe section is [height along the spindle, radius], in metres.
-// The foot, the eyecup and the two side knobs all use the same tool.
-function turning(profile, sides = 40) {
-  return new T.LatheGeometry(
-    profile.map(([h, r]) => new T.Vector2(r, h)),
-    sides,
-  )
-}
 
 function pedestal(b) {
   const part = (profile, finish, c) => b.paint(turning(profile), [0, 0, 0], c, finish)

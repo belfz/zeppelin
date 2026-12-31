@@ -65,7 +65,8 @@ To try one moment
                   Freight hatch on the location list. E to work.
 03  Ceiling       The second case can lift you out of the band.
 04  Equipment     Press O, choose Boreas Mk I, then Buy & fit.
-05  Alpine        Try the next delivery with Mk I already engaged.
+05  Alpine        Mk I is holding. Click the red grip beside the
+                  compass or press U. Watch Films/governor.mp4.
 06  Ridge         Hand flying, with Mk II available on U.
 07  Ridge         Same position and weather, Mk II engaged.
 08  Recover       Case two lost. V and C, then Z at about 175 m.
@@ -95,7 +96,7 @@ Homeward
         raise SystemExit("Expected the nine air post exercises.")
     for path in samples:
         files["Practice/" + path.name] = path.read_bytes()
-    for name in ("bloom.mp4", "ridge.mp4", "hatch.mp4"):
+    for name in ("bloom.mp4", "ridge.mp4", "hatch.mp4", "governor.mp4"):
         files["Films/" + name] = (air / name).read_bytes()
     files["Observer.html"] = observer(air / "watch.html")
 elif args.scenery:

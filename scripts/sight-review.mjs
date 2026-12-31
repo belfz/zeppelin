@@ -34,9 +34,9 @@ function observe() {
         log.turn = cam.quaternion.toArray()
         log.fitted = () => !!scene.getObjectByName('Helm_S04_drop_sight')
         log.clutch = () => {
-          const lever = scene.getObjectByName('Boreas lever')
-          const ball = lever.localToWorld(cam.position.clone().set(0, 0, 0.125)).project(cam)
-          return [(innerWidth * (1 + ball.x)) / 2, (innerHeight * (1 - ball.y)) / 2]
+          const grip = scene.getObjectByName('Boreas grip')
+          const tip = grip.getWorldPosition(cam.position.clone()).project(cam)
+          return [(innerWidth * (1 + tip.x)) / 2, (innerHeight * (1 - tip.y)) / 2]
         }
       }
       return result

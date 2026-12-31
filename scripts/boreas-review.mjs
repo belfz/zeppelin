@@ -70,9 +70,9 @@ await review(
     await shot('standby')
     const point = await page.evaluate(() => {
       const { ship, T, camera } = lounge
-      const lever = ship.getObjectByName('Boreas lever')
-      const ball = lever.localToWorld(new T.Vector3(0, 0, 0.125)).project(camera)
-      return [((1 + ball.x) * innerWidth) / 2, ((1 - ball.y) * innerHeight) / 2]
+      const grip = ship.getObjectByName('Boreas grip')
+      const tip = grip.getWorldPosition(new T.Vector3()).project(camera)
+      return [((1 + tip.x) * innerWidth) / 2, ((1 - tip.y) * innerHeight) / 2]
     })
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, point)
     assert.equal(hit, 'view', 'Lever must clear the controls')
