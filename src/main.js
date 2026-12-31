@@ -355,6 +355,7 @@ async function start() {
   }
   function updateTips() {
     if (!walk.looking) glasses.releaseCursor()
+    else if (buttons.includes(document.activeElement)) document.activeElement.blur()
     canvas.classList.toggle('walking', walk.active)
     let tips
     if (!walk.active) {
