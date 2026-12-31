@@ -16,6 +16,7 @@ import { margins } from './margins.js'
 import { villages } from './villages.js'
 import { cloudbank } from './cloudbank.js'
 import { gridPatch, groundPatches, tiledPosition } from './ground-patches.js'
+import { bridgeShade } from './bridge.js'
 import { lakes } from './lake.js'
 import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
@@ -102,12 +103,13 @@ const fragmentShader = /* glsl */ `
     return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
   }
   ${lakes}
+  ${bridgeShade}
   void main() {
     vec2 p = vPoint.xz;
     float distanceM = length(vView);
     vec3 v = normalize(vView);
-    float facing = pow(max(0.,dot(-v,lamp)),3.);
-    vec3 sky = horizonColour(facing);
+    float facing = max(0.,dot(-v,lamp));
+    vec3 sky = horizonColour(facing*facing*facing);
     vec4 post = texture2D(relief, texel(p));
     float height = post.r;
     float water = post.g;
@@ -115,7 +117,10 @@ const fragmentShader = /* glsl */ `
     vec4 fold = noiseAt(p + wide.xy * 270., 240.);
     vec4 tuft = noiseAt(p + fold.rg * 24., 37.);
     vec4 detail = noiseAt(p,5.6);
-    vec4 speck = noiseAt(p,1.05);
+    // The lightest possible lake bed becomes opaque below 288 m
+    // of signed shoreline distance. No pebble grain reaches that limit.
+    vec4 speck=vec4(.5);
+    if(water> -289.) speck=noiseAt(p,1.05);
     float mottle = dot(vec4(wide.r,fold.b,tuft.r,detail.r)-.5,vec4(.26,.26,.24,.24));
     float pixel = clamp(.62*fwidth(water),.7,44.);
     float pixelM = max(.013,.5*max(length(dFdx(p)),length(dFdy(p))));
@@ -280,11 +285,8 @@ const fragmentShader = /* glsl */ `
       colour = mix(lake,colour,dry);
     }
     if(abs(p.x-bridge.x)<1770.){
-      vec2 d = p - bridge.xy + lamp.xz*max(0.,bridge.w-height)/max(.2,lamp.y);
-      float under = abs(d.x - d.y*bridge.z);
-      float edge = min(d.y-span.x,span.y-d.y);
-      float contact = smoothstep(-8.,12.,edge)*(1.-smoothstep(4.,11.,under));
-      colour *= 1. - .54*solar*contact*vShadow*landmarks.x;
+      float shade=railwayShade(p-bridge.xy,bridge.w-height,pixelM);
+      colour*=mix(1.,shade,landmarks.x);
       // The angled masonry returns reach back into each hillside.
       // Ground them even when the sun is behind the ridge.
       vec2 local=p-bridge.xy;
@@ -371,6 +373,8 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     lunar: { value: 0 },
     sunset: { value: 0 },
   }
+  const fleet = rollingStock(models, uniforms)
+  uniforms.railCut = fleet.rig.tunnel
   const surface = groundPatches(new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }))
   surface.renderOrder = 20
   root.add(surface)
@@ -386,7 +390,6 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   const settlements = villages(root, relief, uniforms)
   const detail = margins(root, uniforms, relief)
   const skyline = falkenau(root, relief, uniforms)
-  const fleet = rollingStock(models, uniforms)
   const fields = portArt(root, uniforms, renderer, fleet)
   const traffic = wayside(root, uniforms, fleet)
   root.traverse((node) => node.layers.set(countrysideLayer))

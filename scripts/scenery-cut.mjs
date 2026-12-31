@@ -30,6 +30,8 @@ const chapters = {
   abutment: 'River piers',
   voussoirs: 'Ring stones',
   'outer-pier': 'Stonework · Upstream pier',
+  'arch-shadow': 'Morning light through stone arches',
+  'steel-shadow': 'First light across the trusses',
   girders: 'Steel lattice',
   'train-fast': 'Rail crossing · 20×',
   'bend-fast': 'Lake turn · 20×',

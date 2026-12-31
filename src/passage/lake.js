@@ -47,10 +47,11 @@ export const lakes = /* glsl */ `
     float mixdown=churn*smoothstep(39.,47.,x)*(1.-smoothstep(65.,197.,x));
     float trail=(1.-smoothstep(.2,7.+stern*.072,y))*smoothstep(73.,80.,x)*(1.-smoothstep(112.,251.,x));
     float lobes=.53+.47*sin(stern*1.52-6.21*sailing+froth.b*6.283);
+    float crest=foam*.8+mixdown*(.61+lobes*.47)+trail*.55;
+    if(crest<=.0)return .0;
     vec3 grainy=noiseAt(drift+froth.rg,.34).rgb;
     float bubbles=noiseAt(drift+grainy.bg*.16,.112).b;
     float flecks=smoothstep(.22,.91,bubbles*.38+grainy.r*.35+froth.g*.27);
-    float crest=foam*.8+mixdown*(.61+lobes*.47)+trail*.55;
     float veil=smoothstep(.35,2.4,x)*(1.-smoothstep(68.,${wakePlan.length}.,x))*(1.-smoothstep(51.,${wakePlan.width / 2}.,abs(q.y)));
     return clamp(crest*(.23+1.23*flecks)*veil*(.3+.7*keelTurn.y),0.,1.);
   }
@@ -79,20 +80,24 @@ export const lakes = /* glsl */ `
     mat2 bearing=mat2(k,1.,1.,-k)*inversesqrt(1.+k*k);
     vec2 along=bearing*q;
     float halfPier = k<.0?${footing.steel}:${footing.stone};
-    vec2 extent=vec2(${footing.width/2},halfPier);
+    vec2 extent=vec2(${footing.width / 2},halfPier);
     vec2 edge=abs(along)-extent;
     vec2 cutwater = vec2(along.x,abs(along.y)-halfPier);
-    float point=(abs(cutwater.x)+abs(cutwater.y))*.707107-${footing.nose/2};
+    float point=(abs(cutwater.x)+abs(cutwater.y))*.707107-${footing.nose / 2};
     float face = min(point,max(edge.x,edge.y));
     vec2 localRay=bearing*ray.xz;
     float echo=reflection(along,localRay,extent,24./max(.26,ray.y));
     // Both noses end just above the water, under their own coping.
     mat2 bias=mat2(.707107,-.707107,.707107,.707107);
     localRay.y*=sign(along.y);
-    float low=reflection(bias*cutwater,bias*localRay,vec2(${footing.nose/2}),5.81/max(.26,ray.y));
+    float low=reflection(bias*cutwater,bias*localRay,vec2(${footing.nose / 2}),5.81/max(.26,ray.y));
     echo=max(echo,low);
     float flow = bridge.x<155000.?-1.:1.;
     float downstream = q.x*flow;
+    // The last roller reaches 39 m astern. Elsewhere only the
+    // immediate edge of the stonework can support foam or contact.
+    if((downstream< -2. || downstream>=39.) && face>4.7+pixelM)
+      return vec3(.0,.0,echo);
     vec2 shift = q-vec2(flow*time*1.8,0.);
     vec3 wake = noiseAt(shift,2.4).rgb;
     float curl=sin(1.34*downstream+wake.r*5.-3.2*time);

@@ -38,13 +38,33 @@ async function inspect(name) {
     await page.waitForSelector('#to-helm', { timeout: 10000 })
     await wait(() => document.querySelector('#route-speed').textContent.startsWith('1×'))
     await page.waitForTimeout(380)
-    await shot('-wheel')
+    await shot(name === 'boarding' ? '-stairs' : '-wheel')
     await page.click('#view')
+    if (name === 'boarding') {
+      await page.keyboard.down('w')
+      await page.waitForFunction(() => pose.pos[2] > 10, null, { timeout: 6500 })
+      await shot('-landing')
+      await page.waitForFunction(() => pose.pos[2] > 17, null, { timeout: 6500 })
+      await page.keyboard.up('w')
+      await shot('-apron')
+      await page.keyboard.down('s')
+      await page.waitForFunction(() => pose.pos[2] < 5.7, null, { timeout: 9000 })
+      await page.keyboard.up('s')
+      await shot('-back')
+      assert.deepEqual(errors, [])
+      console.log(tag, name, 'walked from the ship to the apron and back')
+      return
+    }
     await page.keyboard.press('b')
     await wait(() => pose.zoom === 7)
     await page.waitForTimeout(700)
     await shot('')
-    await page.waitForTimeout(name === 'arches' ? 5840 : 3500)
+    const onFoot = name === 'lorry' || name === 'customs'
+    if (onFoot) {
+      await page.keyboard.down('a')
+      await page.waitForTimeout(364)
+      await page.keyboard.up('a')
+    } else await page.waitForTimeout(name === 'arches' ? 5840 : 3500)
     await shot('-crossing')
     await page.keyboard.press('b')
     await wait(() => pose.zoom === 1)
@@ -67,7 +87,10 @@ async function inspect(name) {
 }
 try {
   const names = process.argv.slice(3).filter((arg) => !arg.startsWith('--'))
-  for (const name of names.length ? names : ['arches', 'packet', 'trusses']) await inspect(name)
+  for (const name of names.length
+    ? names
+    : ['arches', 'packet', 'trusses', 'boarding', 'lorry', 'customs'])
+    await inspect(name)
 } finally {
   await browser.close()
 }

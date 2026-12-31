@@ -3,12 +3,17 @@
 // No changes to the ship position, route, schedule, or voyage clock.
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { advance, prepared, nav } from './dispatch-fixture.mjs'
+import { advance, prepared, nav, terrain } from './dispatch-fixture.mjs'
+import { boardingStep } from '../src/boarding.js'
+import { FreightRun } from '../src/passage/freight.js'
 import { canStand } from '../src/walk.js'
 import { flyDeparture } from './departure-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 import { angle, bearing } from '../src/passage/route.js'
 import { crossings, sailings } from '../src/passage/wayside.js'
+
+const base = process.env.LOOKOUTS || 'docs/passage/scenery/traffic/lookouts'
+mkdirSync(base, { recursive: true })
 
 function travel(hour, s, t, height, hdg) {
   const run = prepared({ scenario: 'quiet', skySeed: 1936, utcMs: Date.UTC(1936, 5, 1, hour) })
@@ -64,7 +69,6 @@ function travel(hour, s, t, height, hdg) {
 }
 
 function save(where, run, wait) {
-  const base = process.env.LOOKOUTS || 'docs/passage/scenery/traffic/lookouts'
   if (wait < 0) throw Error('Wait ' + wait)
   run.setCompression(20)
   advance(run, wait / 20)
@@ -88,7 +92,6 @@ function save(where, run, wait) {
   assert.ok(
     !flight.helm && a.holdHeading && a.holdAltitude && flight.rate === 1 && a.airspeed < 0.01,
   )
-  mkdirSync(base, { recursive: true })
   writeFileSync(base + '/' + where + '.json', raw + '\n')
   console.log(
     where,
@@ -117,4 +120,34 @@ for (const [i, title, hour, dir] of [
   const cycle = (Math.PI * 2 * a) / 10.4
   const wait = (cycle - (1.79 * a) / 10.4 - 5.3 - run.elapsed) % cycle
   save('packet', run, wait < 0 ? wait + cycle : wait)
+}
+
+// Places a captain can walk to without leaving the public apron.
+// Inspect the working office and the freight yard with the actual 7× view.
+const moored = { access: { ...nav.access, moored: true, field: true } }
+for (const [id, hour, minute, x, y, yaw, pitch] of [
+  ['boarding', 4, 30, 93, -5.2, Math.PI, -0.62],
+  ['lorry', 7, 30, 15, 41, Math.atan2(27, 33.14), -0.019],
+  ['customs', 19, 10, 6.9, 44, Math.atan2(-8.51, 28), 0.018],
+]) {
+  const keeper = new FreightRun(
+    { from: 'seeburg', scenario: 'quiet', utcMs: Date.UTC(1936, 5, 1, hour, minute), skySeed: 221 },
+    terrain,
+  )
+  const data = JSON.parse(record(keeper))
+  data.cabin.mode = 'interior'
+  data.cabin.walk = {
+    level: id === 'boarding' ? 'boarding' : 'apron',
+    x,
+    y,
+    yaw,
+    pitch,
+    onBridge: false,
+  }
+  assert.equal(boardingStep(moored, data.cabin.walk.level, x, y, canStand), data.cabin.walk.level)
+  const raw = JSON.stringify(data)
+  const restored = restore(raw)
+  assert.ok(restored.port === 'seeburg' && !restored.sealed && !restored.helm)
+  writeFileSync(base + '/' + id + '.json', raw + '\n')
+  console.log(id, restored.port, new Date(restored.clock.utcMs).toISOString())
 }

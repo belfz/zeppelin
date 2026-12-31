@@ -22,6 +22,8 @@ export const stops = {
   abutment: 3,
   voussoirs: 3,
   'outer-pier': 3,
+  'arch-shadow': 4,
+  'steel-shadow': 4,
   girders: 3,
   'train-fast': 4,
   'bend-fast': 4,
@@ -211,6 +213,25 @@ export function sample(id, u, port = 'seeburg') {
         camera,
         centre,
         id === 'boat-night' ? 1187 : 465,
+      )
+      break
+    }
+    case 'arch-shadow':
+    case 'steel-shadow': {
+      // Hold the embankment, pier feet and deck in frame at low Sun.
+      const steel = id === 'steel-shadow'
+      const i = Number(steel)
+      const [s, t, k, h, left] = crossings[i]
+      const speed = 13 + i * 1.52
+      elapsed = (-left * Math.hypot(k, 1) + 150 - 137 * i) / speed + sec
+      fly(
+        s,
+        t,
+        h + 180,
+        41,
+        [219, -94, (steel ? 1 : -1) * 189 + u * 24],
+        [0, -190, 0],
+        steel ? 330 : 450,
       )
       break
     }

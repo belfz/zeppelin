@@ -15,10 +15,91 @@ const girder = 0x8c3424,
   tread = 0x62625b,
   dark = 0x2d3030
 const gate = 75
+const archWall = { radius: 0.428, spring: -29, depth: 8 }
 
 // Footprint at water height, in metres. The two diamond cutwaters take
 // the current on their upstream shoulders. Reuse this outline in lake.js.
 export const footing = { stone: 4.578, steel: 6.112, width: 9.23, nose: 4.87 }
+
+// Use the same pier spacing and arch profile on the water and on land.
+// For a ray across the depth of the wall the opening of a round arch
+// is convex. Both endpoints must fit inside the same opening to see sky.
+export const bridgeShade = /* glsl */ `
+  uniform vec2 railCut;
+  // Positive when both ends of a segment lie on one side of zero.
+  // The negative case measures how far the ray has crossed the centre.
+  float bandEdge(float a, float b) {
+    return max(min(a,b), -max(a,b));
+  }
+  float railwayShade(vec2 site, float rise, float pixelM) {
+    float k=bridge.z;
+    float scale=sqrt(1.+k*k);
+    mat2 local=mat2(k,1.,1.,-k)/scale;
+    vec2 foot=local*site;
+    float lengthM=(span.x+span.y-2.*span.z)*scale;
+    foot.x-=span.z*scale;
+    if(rise<.0 || foot.x<.0 || foot.x>lengthM) return 1.;
+    // Limit shadow length at grazing incidence as the direct light fades.
+    vec2 atSun=(local*lamp.xz)/max(.093,lamp.y);
+    vec2 top=foot+atSun*rise;
+    float soft=.22+.006*rise/max(.26,lamp.y)+min(pixelM,4.);
+    float across=bandEdge(foot.y,top.y+atSun.y*5.46);
+    if(across>10.+soft)return 1.;
+    float pitch=span.w*scale;
+    float pier=abs(foot.x-pitch*round(foot.x/pitch));
+    float face=max(pier-${footing.width * 0.5},abs(foot.y)-(k>0.?${footing.stone}:${footing.steel}));
+    float shade=1.-.33*(1.-smoothstep(-.4,2.4,face));
+    float sun=solar*vShadow;
+    if(sun<.001)return mix(1.,shade,smoothstep(.0,1.2,rise));
+    float deck=bandEdge(top.y,top.y-atSun.y*min(3.4,rise))-5.1;
+    float inv=(atSun.y<.0?-1.:1.)/max(abs(atSun.y),1e-5);
+    float halfZ=k>0.?${(archWall.depth / 2).toFixed(2)}:5.24;
+    float bearing=k>0. ? 0. : 11.83;
+    float reach=max(.0,rise-bearing);
+    // The projected ray meets the two faces at these heights,
+    // bounded by the supporting ground below and the deck above.
+    vec2 ends=clamp((vec2(-halfZ,halfZ)-foot.y)*inv,.0,reach);
+    vec2 x=foot.x+atSun.x*ends;
+    float side=bandEdge(foot.y,foot.y+atSun.y*reach)-halfZ;
+    float edge;
+    if(k>0.){
+      x-=(floor((x.x+x.y)*.5/pitch)+.5)*pitch;
+      vec2 y=max(ends+(${(-archWall.spring).toFixed(2)}-rise),vec2(.0));
+      vec2 radial=x*x+y*y;
+      edge=sqrt(max(radial.x,radial.y))-pitch*${archWall.radius};
+    }else{
+      x-=pitch*round((x.x+x.y)*.5/pitch);
+      edge=4.26-bandEdge(x.x,x.y);
+    }
+    float mask=1.-smoothstep(-soft,soft,min(deck,max(side,-edge)));
+    // Beyond the deck, the wheels are hidden in the deck shadow.
+    // The coach roofs can still project clear of it at a low Sun.
+    float cab=${gate.toFixed(2)}-railCut.x;
+    if(abs(atSun.y)>.54 && abs(top.x-cab+110.)<116.+abs(atSun.x)*5.5){
+      float head=min(cab+2.25,lengthM-${gate.toFixed(2)});
+      float tail=max(cab-221.94,${gate.toFixed(2)});
+      vec2 roof=clamp((vec2(-1.96,1.96)-top.y)*inv,.0,5.46);
+      vec2 along=top.x+atSun.x*roof;
+      float roofEnd=max(min(along.x,along.y)-head,tail-max(along.x,along.y));
+      float roofSide=bandEdge(top.y,top.y+atSun.y*5.46)-1.96;
+      mask=max(mask,smoothstep(.0,2.,head-tail)*(1.-smoothstep(-soft,soft,max(roofSide,roofEnd))));
+    }
+    if(k<.0 && rise>10.){
+      // Project each of the two lower chords and the zig-zag braces.
+      vec2 z=vec2(-4.18,4.18);
+      vec2 at=clamp((z-foot.y)*inv,rise-10.,rise-3.39);
+      vec2 chord=abs((top.y-10.*atSun.y)-z);
+      vec2 phase=(foot.x+atSun.x*at)*(4./pitch);
+      vec2 web=10.-6.61*abs(fract(phase)*2.-1.);
+      vec2 gap=abs(rise-at-web)*abs(atSun.y);
+      gap=max(gap,abs(foot.y+at*atSun.y-z));
+      float rib=min(min(gap.x,gap.y),min(chord.x,chord.y));
+      mask=max(mask,.85*stroke(rib,.6,soft));
+    }
+    float within=smoothstep(.0,10.,min(top.x,lengthM-top.x));
+    return mix(1.,shade*(1.-.52*sun*mask*within),smoothstep(.0,1.2,rise));
+  }
+`
 
 // Use local metres even in the middle of the far end of the district.
 // The voussoirs follow the arch ring, the spandrels have horizontal beds.
@@ -28,7 +109,7 @@ export function stoneAndIron(shared, drive, lo, span, count, arch) {
   mat.customProgramCacheKey = () => 'Bridge stone'
   mat.onBeforeCompile = (shader) => {
     railwayAir(shader, shared)
-    shader.uniforms.course = { value: new T.Vector3(lo, span, arch ? span * 0.428 : 0) }
+    shader.uniforms.course = { value: new T.Vector3(lo, span, arch ? span * archWall.radius : 0) }
     shader.uniforms.portals = { value: new T.Vector2(lo + gate, lo + count * span - gate) }
     shader.uniforms.fleck = shared.grain
     shader.uniforms.entrance = drive.tunnel
@@ -324,7 +405,7 @@ export function crossingDeck(kit, material, lo, span, count, steel) {
   const tunnel = arch(16.22, 3.541, 4.16, 9.892, 125)
   portal(kit, tunnel, lo + gate, -1, material)
   portal(kit, tunnel, hi - gate, 1, material)
-  const arc = steel ? null : arch(span, span * 0.428, -29, -1, 8)
+  const arc = steel ? null : arch(span, span * archWall.radius, archWall.spring, -1, archWall.depth)
   for (const sign of [-1, 1]) {
     const z = sign * 4.649
     box(mid, -0.371, z, length, 1.312, 0.73, steel ? girder : limestone)
@@ -343,7 +424,7 @@ export function crossingDeck(kit, material, lo, span, count, steel) {
     const x = lo + span * n
     if (steel) truss(kit, x, span, n)
     else {
-      place(arc, x + span * 0.5, 0, -4, 1, 1, 1, limestone, 0, material)
+      place(arc, x + span * 0.5, 0, -archWall.depth / 2, 1, 1, 1, limestone, 0, material)
       foundation(kit, x, false)
       box(x, -30.51, 0, 9.327, 2.616, 9.61, sandstone)
       box(x, -29.159, 0, 9.55, 0.405, 10.21, coping)
