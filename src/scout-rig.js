@@ -24,6 +24,19 @@ export function scoutRig(world) {
   airframe.attach(propeller)
   airframe.attach(pilot)
   pilot.attach(helmet)
+  // The hatch, its frame and the outer skin belong to Aurelia. Detach the
+  // whole launch kit so the ship's obstruction rays also see an empty berth.
+  const kit = [airframe, trapeze]
+  for (const k of [-1, 1]) kit.push(parts['winch' + k], parts['falls' + k])
+  function setFitted(enabled) {
+    const fitted = Boolean(enabled)
+    world.nav.scout.fitted = fitted
+    if (fitted === (airframe.parent === world.ship)) return
+    if (fitted) world.ship.add(...kit)
+    else world.ship.remove(...kit)
+    world.deckLighting.setScoutLight(fitted)
+  }
+  setFitted(world.nav.scout.fitted !== false)
   // At flying RPM the tips trace a translucent sweep instead of strobing.
   const blur = new T.Mesh(
     new T.RingGeometry(0.18, 1.21, 64),
@@ -59,9 +72,12 @@ export function scoutRig(world) {
     direction = new V()
   const angles = new T.Euler(0, 0, 0, 'YZX')
   const targetTilt = new T.Quaternion()
-  const counterRoll = new T.Quaternion(), shaft = new V(1, 0, 0)
+  const counterRoll = new T.Quaternion(),
+    shaft = new V(1, 0, 0)
   let rotor = 0
-  let tracking = false, approach = 0, reach = 1
+  let tracking = false,
+    approach = 0,
+    reach = 1
   pilot.visible = false
   function pose(f, dt) {
     const outside = f.lift > 0.32
@@ -94,6 +110,7 @@ export function scoutRig(world) {
     if (f.phase !== 'flying' && f.phase !== 'crash') tracking = false
     if (!f.active) atmosphere(f, camera, 0)
     camera.up.copy(up)
+    camera.userData.scouting = !!(f.active && f.carrier)
     if (!f.active) return
     const p = f.position,
       t = f.time
@@ -104,7 +121,11 @@ export function scoutRig(world) {
     const cinema = recover || f.phase === 'launch'
     if (cinema && inside) {
       // A low dolly past the open deck, then a cut to the belly camera.
-      camera.position.set(136.95 - 125, -12.2 + 1.94 * f.open, (recover ? -1 : 1) * (4.1 + f.open * 0.19))
+      camera.position.set(
+        136.95 - 125,
+        -12.2 + 1.94 * f.open,
+        (recover ? -1 : 1) * (4.1 + f.open * 0.19),
+      )
       aim.set(17, lerp(-13.41, -16.67, smoothstep(f.lift, 0, 0.26)), 0)
       fov = 66
     } else if (cinema && (recover || t < 7.7)) {
@@ -143,10 +164,12 @@ export function scoutRig(world) {
       } else tilt.copy(targetTilt)
       const back = (12.7 + boost * 1.25 + approach * 2) * portrait
       offset.set(back, 3.55 - approach * 1.8, 0).applyQuaternion(tilt)
-      // Retract immediately before a hull obstruction, then ease back out.
+      // Retract immediately before a hull or hillside, then ease back out.
       // Refine the contact to avoid metre-sized camera jumps on a low pass.
       let clear = 1
+      const low = f.carrier && f.clearance < 4 * back
       const blocked = (u) => {
+        if (low && f.carrier.height(aim.copy(p).addScaledVector(offset, u), true) < 1.5) return true
         const station = p.x + offset.x * u + 125
         if (station < 0 || station >= 250) return false
         const i = Math.floor(station)
@@ -185,13 +208,21 @@ export function scoutRig(world) {
     camera.fov = Math.min(97, fov + Math.max(0, 1 - camera.aspect) * 48)
     // Give distant panels enough depth precision while keeping close shots intact.
     camera.near = cinema ? 0.12 : lerp(0.35, 2, smoothstep(f.distance, 100, 300))
-    camera.far = 7500
+    // Keep the full Freight horizon and all of the valley cloud banks.
+    // A close retracted chase camera still needs to see the tail.
+    if (f.carrier && reach < 1) camera.near = Math.min(camera.near, lerp(0.35, 2, reach))
+    camera.far = f.carrier ? 75000 : 7500
     camera.updateProjectionMatrix()
     camera.lookAt(aim)
     camera.updateMatrixWorld()
     atmosphere(f, camera, T.MathUtils.smoothstep(sun, -8, 18))
-    direction.copy(trapeze.position).project(camera)
+    direction.copy(trapeze.position).applyMatrix4(camera.matrixWorldInverse)
+    const ahead = direction.z < 0
+    direction.applyMatrix4(camera.projectionMatrix)
+    // The HUD uses z > 1 for a hook behind the pilot. Keep a forward
+    // bearing even when the carrier is beyond the landscape's far plane.
+    if (f.carrier && ahead) direction.z = Math.min(1, direction.z)
     return direction
   }
-  return { view, parts }
+  return { view, parts, setFitted }
 }

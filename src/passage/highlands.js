@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { horizonColour } from '../sky.js'
 
 // The samplers contain unlit values. Leave their samples in the same display
 // space as the survey colours until the final lighting/exposure operation.
@@ -34,13 +35,7 @@ export async function landscapeMaps() {
 // Keep the water, slopes, distant trees and the windows of towns in the
 // same air. Moisture settles below the ridge, especially against the Sun.
 export const alpineAir = /* glsl */ `
-  vec3 horizonColour(float facing) {
-    vec3 blue = mix(vec3(.038,.063,.109), vec3(.63,.746,.86), diffuse);
-    blue += vec3(.16,.18,.23)*lunar;
-    blue += vec3(.3,.26,.18)*facing*diffuse;
-    blue += vec3(.34,.094,.027) * sunset * (.4 + facing);
-    return blue;
-  }
+  ${horizonColour}
   float valleyHaze(float distanceM, float height, float moisture) {
     float basin = 1. - smoothstep(1170.,1970.,height);
     float veil = basin * (.000023+.000047*sunset)*(.22+moisture);

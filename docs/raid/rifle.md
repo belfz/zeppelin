@@ -8,6 +8,8 @@ The **Pirate attack** alert pauses the flight and lists your available defenses.
 
 To practise on your own voyage, wait for the departure lines to clear, then open **Help (?)**, select **1 plane** or **2 planes** and press **Pirate attack**. This uses the current flight and can cost you the ship. Save first if you want to keep a separate copy. A test replaces any attack scheduled for that job.
 
+If you own the [Lark scout](../scout/freight/README.md), you can also leave the bridge and launch. Lower the rifle with **E** first. Both weapons face the same attackers. If you land early, the windows stay open and the rifle is ready again.
+
 [Watch the iron sights in action](iron-sights.mp4) · [Watch a four-hit pass](rifle.mp4) · [Fly the Lark in Sandbox](README.md)
 
 ![Two attackers behind Aurelia on the overhead map](bridge-map.jpg)

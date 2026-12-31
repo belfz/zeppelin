@@ -239,6 +239,7 @@ export function pausePage(trip) {
   return `<div class="overline">LZ 131 &nbsp; / &nbsp; ${clockTime(trip.clock.utcMs)} UTC</div>
     <h2>${!end ? 'Passage paused' : trip.phase === 'arrived' ? 'Over ' + ports[trip.to].name : trip.phase === 'stranded' ? 'Fuel exhausted' : 'Beyond the chart'}</h2>
     <div class="map-spread pause-chart">${map}<div>
+    ${trip.phase === 'outside' ? '<p><b>' + (trip.exitedBy === 'lark' ? 'The Lark' : 'Aurelia') + ' left the charted area.</b></p>' : ''}
     <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
     ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
     ${trip.delivery && !trip.port && !trip.impact ? airbill(trip) : ''}

@@ -373,27 +373,27 @@ export function portArt(parent, uniforms, renderer, fleet) {
     return { m, root, frame, rampGroup, animate, boarding, margins }
   })
   const shadow = yardShade(renderer, uniforms, fields)
-  return (a, utc, seconds, openPort) => {
+  return (here, utc, seconds, openPort, ship) => {
     let nearest
     for (const field of fields) {
       const { m, root, frame } = field
-      const range = Math.hypot(a.s - m.s, a.t - m.t)
+      const range = Math.hypot(here.s - m.s, here.t - m.t)
       root.visible = range < 18000
       if (!root.visible) continue
       field.boarding(openPort === m.id)
       field.margins.visible = range < 3200
       if (range < 8000) nearest = field
       field.animate(utc, seconds)
-      root.position.set(a.s - m.s, m.ground - a.altitude, a.t - m.t)
+      root.position.set(here.s - m.s, m.ground - here.altitude, here.t - m.t)
       // Collapse the telescoping head into the pit on a low overrun. It
       // must never sweep through the occupied ship during an unsafe pass.
-      const { x, z } = yardPosition(m, a)
+      const { x, z } = yardPosition(m, ship)
       const along = -x
       const proximity = (1 - ramp(100, 125, along)) * ramp(-185, -132, along)
       frame.position.y =
         -30 *
         proximity *
-        (1 - ramp(26, 64, a.altitude - m.ground)) *
+        (1 - ramp(26, 64, ship.altitude - m.ground)) *
         (1 - ramp(29, 48, Math.abs(z)))
     }
     shadow(nearest)

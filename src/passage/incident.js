@@ -6,7 +6,13 @@ import { impactArt } from './impact-art.js'
 import { impactAudio } from './impact-audio.js'
 import './incident.css'
 
-const titles = { pirates: 'Aurelia lost', ridge: 'Mountain strike', water: 'Water impact', ground: 'Ground strike' }
+const titles = {
+  lark: 'Lark down',
+  pirates: 'Aurelia lost',
+  ridge: 'Mountain strike',
+  water: 'Water impact',
+  ground: 'Ground strike',
+}
 
 export function impactSheet(run, last) {
   const { kind, hit, ground } = run.impact

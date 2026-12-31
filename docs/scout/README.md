@@ -1,8 +1,10 @@
 # Lark · flight guide and fit study
 
-This branch prototypes [#44](https://github.com/belfz/zeppelin/issues/44). Keep the centreline installation for flight testing. Review the space, release timing and approach controls before adopting the layout on main.
+In **Freight**, [buy the Lark, fly over the map or fight a patrol](freight/README.md). There are three playable saves, including one just before an attack. Your carrier keeps moving, so match the speed shown on final approach.
 
-## First flight
+The guide below covers the [Sandbox aircraft](https://github.com/belfz/zeppelin/issues/44). It is always fitted, with practice rings, a fixed carrier speed and instant retries.
+
+## First flight in Sandbox
 
 1. Set the ship to **In flight** in Help if it is docked. Choose **Interior** or press **3**. If you were exploring elsewhere, select **Scout bay** from the location menu. Face the red scout and press **E** to board.
 2. Watch the floor panels retract, the outer leaves swing down and the trapeze lower. The engine runs up before the hook releases. Wait for the speed dial.

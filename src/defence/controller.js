@@ -1,6 +1,7 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { decode, encode } from '../passage/snapshot.js'
 import { print } from '../passage/readings.js'
+import { larkReason } from './lark.js'
 import { formation, inboundRaid, pirateReason } from './patrol.js'
 import { cycle, rifleRange } from './raid.js'
 import { aperture, atWindow, eye, normalYaw, sideName, stance, station, sweep } from './window.js'
@@ -22,7 +23,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
   root.innerHTML = `
     <div id="lookout"><strong></strong><span></span></div>
     <div id="rifle" hidden>
-      <div id="bead"></div><div id="contact" role="meter" aria-label="Pirate health"><i></i></div>
+      <div id="bead"></div><div id="contact" class="pirate-health" role="meter" aria-label="Pirate health"><i></i></div>
       <div id="strike" hidden></div>
       <div class="rifle-keys">
         <span></span><span class="aim-hint"></span><button><kbd>E</kbd> Lower rifle</button>
@@ -226,6 +227,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
 
   function instructions(r) {
     const won = r.raid.state === 'won'
+    const ready = !larkReason(r)
     call.parentNode.hidden = !won && (!!post || (walk.active && walk.onBridge && !!windowSide()))
     print(call, won ? 'All clear · Aurelia ' + Math.ceil(r.raid.health) + '%' : 'Pirate attack')
     print(
@@ -235,10 +237,14 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
           ? 'Raid repelled'
           : 'H · Return to helm'
         : r.helm
-          ? 'E · Leave the helm to defend Aurelia'
+          ? ready
+            ? 'E · Leave the helm for the rifle or scout bay'
+            : 'E · Leave the helm to defend Aurelia'
           : walk.active && walk.onBridge
             ? 'Step to either side window'
-            : 'H · Return to the pilots’ cabin',
+            : ready
+              ? 'Scout bay · E beside the Lark'
+              : 'H · Return to the pilots’ cabin',
     )
   }
 
@@ -309,7 +315,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     const raid = r.raid
     const attack = raid.state === 'attack'
     if (
-      (!attack && raid.ending >= 4 && raid.state === 'won') ||
+      (!r.sortie && !attack && raid.ending >= 4 && raid.state === 'won') ||
       (r.phase !== 'cruise' && r.impact?.kind !== 'pirates')
     )
       return clear()
@@ -329,7 +335,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     for (const e of raid.events) {
       if (e.type === 'hit' || e.type === 'kill') lastHit = raid.elapsed
     }
-    if (!root.hidden) instructions(r)
+    if (!root.hidden && !r.sortie) instructions(r)
     if (post) aim(raid, dt)
     else if (retreat) {
       // Blend back to the walk camera, even if the player has already

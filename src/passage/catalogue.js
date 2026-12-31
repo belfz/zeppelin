@@ -1,6 +1,6 @@
 // Prices also validate historical purchases. The drive settings stay
 // independent of the instructions shown in the market.
-export const equipment = Object.freeze({ trim: 280, sight: 240 })
+export const equipment = Object.freeze({ trim: 280, sight: 240, lark: 4200 })
 // Each differential limits changes to engine order (m/s), heading (°)
 // and climb (m/s). Neither drive overrides position or scoring.
 export const instruments = [
@@ -49,5 +49,13 @@ export const catalogue = [
     price: equipment.sight,
     benefit: 'Look down from the cargo hatch.',
     notes: 'At the helm, line up the field centre with the crosshair on approach.',
+  },
+  {
+    id: 'lark',
+    family: 'lark',
+    name: 'Lark scout',
+    price: equipment.lark,
+    benefit: 'Scout ahead. Defend Aurelia.',
+    notes: 'Press E in Scout bay. Guns work only in raids. R guides you to the hook. Launch gear included.',
   },
 ]

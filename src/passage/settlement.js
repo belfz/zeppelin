@@ -60,6 +60,7 @@ function validate(run, id) {
 }
 
 function unload(run, job) {
+  run.clearLark()
   run.freight = run.freight.filter((item) => !job.manifest.includes(item.id))
   run.job = null
   run.breakage = null

@@ -26,6 +26,15 @@
   margin: 4px -6px 0;
   border-top: 1px solid #fff2cc25;
 }
+.flying.under-attack #integrity {
+  left: 2%;
+  right: auto;
+  top: 16px;
+  width: clamp(150px, 22vh, 194px);
+}
+.flying:has(#sortie .flight-menu:not([hidden])) #raid {
+  display: none;
+}
 .under-attack #orders:not(.danger),
 .rifle-up :is(footer, #locations, #jump, #joystick) {
   display: none;
@@ -168,19 +177,22 @@
     var(--line-hit) left center / 9px 2px,
     var(--line-hit) right center / 9px 2px;
 }
-#contact {
+.pirate-health {
+  position: absolute;
+  top: 0;
+  left: 0;
   margin-top: -36px;
   box-shadow: 0 1px 4px #07172988;
   border-radius: 4px;
 }
-#contact i {
+.pirate-health i {
   display: block;
   background: #172335c9;
   width: 60px;
   padding: 2px;
   border-radius: 4px;
 }
-#contact i::after {
+.pirate-health i::after {
   content: '';
   height: 4px;
   display: block;

@@ -42,7 +42,9 @@ An incoming pirate attack pauses the flight and lists your available defenses. C
 
 From the helm, press **E** and step left or right to an open side window. Press **E** to raise the [captain’s rifle](docs/raid/rifle.md). Hold the **right mouse button** for 1.6× zoom and longer reach. **Left-click** once per shot. Press **E** to lower the rifle. While facing out, hold **S** to back across the cabin. [Try a save five seconds before a raid](docs/raid/starboard.json).
 
-The default **No crash** mode gives you reserve lift over rising ground. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
+Buy the [Lark scout](docs/scout/freight/README.md) for **4,200 ℳ** between orders. In cruise, leave the wheel with **E**, go to **Scout bay** and press **E** by the plane. [Explore the map](docs/scout/freight/02-free-flight.json) or [fight a patrol](docs/scout/freight/03-patrol.json). Guns work only during an attack. **T** pauses both aircraft and shows the chart. Aurelia keeps flying on your orders at 1×. Press **R** for the return circuit and hold **S** on the brake cue.
+
+The default **No crash** mode gives Aurelia reserve lift over rising ground. The Lark can always crash. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
@@ -157,6 +159,7 @@ In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Liste
 - `npm run test:viewer` checks the hosted defaults, phone controls, tour, transfer and cold request budget after a build. See the [release checklist and physical test protocol](docs/viewer/release/README.md).
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
 - `node scripts/defence-review.mjs` plays both [rifle encounters](docs/raid/rifle.md#verification) and exercises defeat, retry and recovery. After a build, `node scripts/defence-offline.mjs` checks live input and sound over HTTP and in the offline HTML.
+- `node scripts/lark-review.mjs`, `node scripts/lark-free-review.mjs` and `node scripts/lark-landscape-review.mjs` check Freight combat, both aircraft’s flight paths, purchases and scenery. After a build, `node scripts/lark-offline.mjs` flies both missions over HTTP and in the standalone file.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.
 - For a full rebuild on macOS, create a Python 3.13 environment in .venv and install requirements.txt. Run `npm run model`, then `npm run build`. Set BLENDER to override the Blender executable. Artwork generation uses the macOS Snell Roundhand, Georgia, DIN Alternate, DIN Condensed and Courier New fonts. Save manual Blender changes under another name first. Regeneration replaces the generated scenes, four regular GLBs, the compressed vehicle GLB and the navigation file. Run Blender with `--background --factory-startup --python-exit-code 1 --python scripts/traffic.py` from the repository root to regenerate the vehicles alone. Use `bash scripts/rifle.sh` for the rifle and gloves alone. Run `npm run test:models` to compare viewing assets against the full geometry.
 

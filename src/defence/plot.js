@@ -62,6 +62,9 @@ function dial(hull) {
     <path class="view-sector" fill="url(#rifle-sector)" stroke="none"/>
     <path class="view-heading" d="M2 -4.7L13 0L2 4.7Z" stroke-linejoin="round"/>
     <circle r="3.8"/>
+  </g>
+  <g class="lark-dot" fill="#80ffdd" stroke="#092633" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M0 -12Q2 -12 2 -6L12 -2V2L2 1L1 7L5 9V11L0 10L-5 11V9L-1 7L-2 1L-12 2V-2L-2 -6Q-2 -12 0 -12Z"/>
   </g>`
 }
 
@@ -113,13 +116,30 @@ export function tacticalPlot(panel, hull, camera) {
   const dot = svg.querySelector('.captain-dot'),
     sector = svg.querySelector('.view-sector')
   const heading = svg.querySelector('.view-heading')
-  return ({ raid, helm }, walk, post) => {
+  const scout = svg.querySelector('.lark-dot')
+  return ({ raid, helm, sortie }, walk, post) => {
+    tracks.forEach((update, i) => update(raid.planes[i], raid.elapsed))
+    dot.style.display = sortie ? 'none' : ''
+    scout.style.display = sortie ? '' : 'none'
+    if (sortie) {
+      const { position, track } = sortie
+      const angle = Math.atan2(-track.z, -track.x)
+      const point = plotPoint(position.x, position.z)
+      scout.setAttribute(
+        'transform',
+        translate(point) + ' rotate(' + round((angle * 180) / Math.PI) + ')',
+      )
+      return
+    }
     const walking = walk.active && !helm
     // The entire bridge is two pixels wide at this scale. Spread the
     // crossing over the two gold marks so the player can read their side.
     const across = walk.onBridge ? Math.max(-1, Math.min(1, walk.y / stance)) * 9.5 : walk.y * scale
     const point = { x: walking ? across : 0, y: ((walking ? walk.x : station) - 125) * scale }
-    dot.setAttribute('transform', translate(point) + ' rotate(' + round((walk.yaw * 180) / Math.PI) + ')')
+    dot.setAttribute(
+      'transform',
+      translate(point) + ' rotate(' + round((walk.yaw * 180) / Math.PI) + ')',
+    )
     heading.style.display = walk.active ? '' : 'none'
     sector.style.display = post ? '' : 'none'
     if (post) {
@@ -132,6 +152,5 @@ export function tacticalPlot(panel, hull, camera) {
       const end = tip(Math.min(half, sweep - yaw))
       sector.setAttribute('d', 'M0 0L' + start + 'A53 53 0 0 1 ' + end + 'Z')
     }
-    tracks.forEach((update, i) => update(raid.planes[i], raid.elapsed))
   }
 }

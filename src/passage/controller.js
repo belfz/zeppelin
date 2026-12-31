@@ -1,3 +1,5 @@
+import { boardPrompt } from '../sortie.js'
+import { larkReason } from '../defence/lark.js'
 import { defence as bridgeDefence } from '../defence/controller.js'
 import { raidSheet } from './alerts.js'
 import { acknowledgeCrash, breakCrate, breakReason, split } from './breakage.js'
@@ -43,6 +45,7 @@ import { countryside } from './terrain.js'
 import { winds } from './airship.js'
 import { legHint } from './pilotage.js'
 import { regionalChart } from './chart.js'
+import { drawScoutChart } from './scout-chart.js'
 import { activeProfile } from './profile.js'
 import { airway, voyagePath } from './airway.js'
 import { plotter } from './plotter.js'
@@ -78,6 +81,7 @@ export function passageControl({
   walk,
   ambience,
   flight,
+  scout,
   glasses,
   encounter,
   setMode,
@@ -427,6 +431,7 @@ export function passageControl({
     document.body.classList.toggle('on-passage', enabled)
     $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
     $('#crate-event').hidden = $('#pirate-event').hidden = trip?.kind !== 'freight'
+    scout.setFitted(trip?.kind !== 'freight' || !!trip.upgrades.lark)
     if (trip?.kind === 'freight') defence.prepare()
     $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
     valley.reset()
@@ -527,6 +532,7 @@ export function passageControl({
     home()
   }
   function clearIncident() {
+    if (trip?.sortie) finishSortie(false)
     defence.clear()
     shot.clear()
     lastSave = null
@@ -537,7 +543,9 @@ export function passageControl({
     trip.advance(trip.impact.duration)
   }
   function impactFrame() {
-    if (!shot.active) {
+    // The scout uses the same loss report without playing an airship
+    // breakup over a carrier that is still intact.
+    if (!shot.active && trip.impact.kind !== 'lark') {
       loadingBay.interrupt()
       // The chart can be open or the captain halfway up a ladder.
       fold()
@@ -666,6 +674,7 @@ export function passageControl({
       if (!choice || control.disabled) return
       const problem = fitEquipment(trip, choice.value)
       if (!problem) {
+        if (choice.value === 'lark') scout.setFitted(true)
         scope(trip, walk)
         files.checkpoint()
         audio.sound('lock', 0.59)
@@ -701,8 +710,8 @@ export function passageControl({
     if (action === 'pause' || action === 'abandon') return show(action)
     if (action === 'recover') {
       const paid = trip.delivery?.paidAt != null
+      const afterImpact = !!trip.impact
       if (!recover(trip)) return
-      const afterImpact = shot.active
       clearIncident()
       until = 0
       standDown()
@@ -954,7 +963,37 @@ export function passageControl({
       Math.hypot(walk.x - 124.74, walk.y - 3.65) < 2.05
     )
   }
+  function atScout() {
+    return trip?.upgrades?.lark && trip.phase === 'cruise' && boardPrompt(walk)
+  }
+
+  function finishSortie(aboard) {
+    // Restore the physical hatch and flying surfaces before another
+    // encounter, including a retry that loads a different cabin pose.
+    trip.clearLark()
+    camera.up.set(0, 1, 0)
+    scout.finish(aboard)
+  }
+
+  function sortieAction(action, sheet) {
+    if (!trip?.sortie) return
+    if (action === 'chart') return drawScoutChart(sheet, trip, chart)
+    if (action === 'exit') return exit()
+    if (action === 'pause' || action === 'resume') pauseClock(action === 'pause')
+  }
+
   function interact() {
+    if (atScout()) {
+      const reason = larkReason(trip)
+      if (reason) return report(reason)
+      if (scout.board(trip)) {
+        keys.clear()
+        until = 0
+        cameraRun.cancel()
+        watch.cancel()
+      }
+      return
+    }
     if (!defence.raised && table.aimed(walk)) return show('chart')
     if (defence.prompt()) return defence.raised ? defence.lower() : defence.raise()
     if (repairs.interact(trip) || panel.interact(trip)) return
@@ -968,6 +1007,7 @@ export function passageControl({
     return helm()
   }
   function prompt() {
+    if (atScout()) return larkReason(trip) || 'Launch the Lark'
     if (trip && !trip.helm && !defence.raised && table.aimed(walk))
       return trip.phase === 'berth' ? 'Freight office' : 'Read the chart'
     const rifle = defence.prompt()
@@ -996,7 +1036,20 @@ export function passageControl({
       const input = phase === 'casting' ? {} : keys.read()
       input.onDeck = walk.active && !walk.onBridge
       input.repair = repairs.hands(trip)
+      if (trip.sortie) input.lark = scout.input()
       trip.update(time, input)
+    }
+    if (trip.sortie) {
+      const result = trip.sortieOutcome
+      if (!result) return trip.clock
+      finishSortie(result === 'aboard')
+      if (result === 'aboard') {
+        if (trip.raid?.state !== 'attack')
+          report(trip.raid ? 'Lark aboard · Skies clear' : 'Lark aboard · H for helm')
+      } else if (!trip.impact || trip.impact.kind === 'lark') {
+        defence.clear()
+        setMode('exterior')
+      }
     }
     if (!document.hidden && !help.open && !loadingBay.active && !watch.target) defence.consider()
     if (trip.breakage?.stage === 'alert' && page !== 'spill') show('spill')
@@ -1063,7 +1116,7 @@ export function passageControl({
     watch.frame(trip, terrain.root, loads, view() === 'exterior')
     shrouds(trip)
     if (trip.impact) {
-      shot.update(trip, terrain.root, sky)
+      if (shot.active) shot.update(trip, terrain.root, sky)
       return
     }
     rope(trip, terrain.root.quaternion)
@@ -1234,8 +1287,12 @@ export function passageControl({
     beforeFrame,
     refresh,
     renderSight(usingGlasses) {
-      sight(usingGlasses || this.cameraBusy || watch.target || trip?.raid ? null : trip, terrain)
+      sight(
+        usingGlasses || this.cameraBusy || watch.target || trip?.raid || trip?.sortie ? null : trip,
+        terrain,
+      )
     },
     standDown,
+    sortieAction,
   }
 }

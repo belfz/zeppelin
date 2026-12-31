@@ -1,6 +1,17 @@
 import { mapDisplay } from './exposure.js'
 import * as T from 'three'
 
+// Shared by the survey's outer terrain rings and the high-altitude sky.
+export const horizonColour = /* glsl */ `
+  vec3 horizonColour(float facing) {
+    vec3 blue = mix(vec3(.038,.063,.109), vec3(.63,.746,.86), diffuse);
+    blue += vec3(.16,.18,.23)*lunar;
+    blue += vec3(.3,.26,.18)*facing*diffuse;
+    blue += vec3(.34,.094,.027) * sunset * (.4 + facing);
+    return blue;
+  }
+`
+
 // Reproject the existing alpine panorama in a fixed geographic frame. The
 // lower layer keeps the ridges and cloud deck. In the upper layer, isolate
 // veil and cloud detail by its contrast with blue sky and discard the old sun.
@@ -30,6 +41,8 @@ const layers = /* glsl */ `
 
 const skyFragment = (curtains) => /* glsl */ `
   ${layers}
+  ${horizonColour}
+  uniform bool scouting;
   uniform sampler2D ground;
   uniform sampler2D luna;
   uniform vec3 pole;
@@ -104,6 +117,12 @@ const skyFragment = (curtains) => /* glsl */ `
       clamp(diffuse+sunset*(.3+.38*forwardGlow),0.,1.));
     vec3 foreground = mix(terrain,veil,smoothstep(-.01,.16,el));
     vec3 colour = mix(foreground,air,mask);
+    // At the Lark's ceiling, continue the terrain's haze below the
+    // astronomical horizon instead of exposing the old painted valleys.
+    if (scouting && el < .11) {
+      float facing = max(0.,dot(d,toSun));
+      colour = mix(horizonColour(facing*facing*facing),colour,smoothstep(.012,.11,el));
+    }
     float visible = smoothstep(-.004,.003,el)*mask;
     float halo = .22*exp(-sd*6.)+.51*exp(-sd*31.)+.42*exp(-sd*120.);
     vec3 sunlight = mix(vec3(1.,.53,.21),vec3(1.,.98,.91),daylight);
@@ -193,6 +212,7 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     phase: { value: new T.Vector2() },
     eqToShip: { value: new T.Matrix3() },
     pixelRatio: { value: 1 },
+    scouting: { value: false },
   }
   for (const name of ['solar', 'lunar', 'daylight', 'sunset', 'twilight', 'civil', 'nautical', 'diffuse'])
     uniforms[name] = { value: 0 }
@@ -216,6 +236,9 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
   // Let opaque ship surfaces reject the costly sky shader before it runs.
   // Transparent stars and glazing are still composited after the dome.
   dome.renderOrder = 100
+  dome.onBeforeRender = (_renderer, _scene, camera) => {
+    uniforms.scouting.value = !!camera.userData.scouting
+  }
   const stars = starField(catalog, uniforms)
   const backdrop = new T.Group()
   backdrop.add(dome, stars)

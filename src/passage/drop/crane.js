@@ -24,6 +24,7 @@ export function fieldWork(r) {
     !r.port &&
     !r.impact &&
     !r.raid &&
+    !r.sortie &&
     r.rate === 1 &&
     r.station.range < stationLimits.local - 20 &&
     remaining(r).length > 0

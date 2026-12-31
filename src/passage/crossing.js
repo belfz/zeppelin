@@ -110,10 +110,13 @@ export class Crossing extends Passage {
       this.rate = 1
       return
     }
-    if (this.steps >= this.#nextWarning) {
-      this.warning = watch.forecast(this, v, controls, load)
-      this.#nextWarning = this.steps + 8
-    }
+    if (this.steps >= this.#nextWarning) this.refreshWarning(controls, load, v)
+  }
+
+  refreshWarning(controls, load, velocity = motion(this.ship, this.wind)) {
+    if (!this.crash || this.impact) return
+    this.warning = this.#contacts.forecast(this, velocity, controls, load)
+    this.#nextWarning = this.steps + 8
   }
 
   advance(seconds, step) {

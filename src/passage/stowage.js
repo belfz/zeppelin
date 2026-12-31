@@ -100,12 +100,12 @@ export function assignCargo(plan, id, destination, asset, mass, rig) {
 export function validatePlacement(plan, freight, candidate, player) {
   const { bay, rotation, id } = candidate
   if (bay === plan.transfer) return bay + ' is reserved for the freight hoist.'
-  if (/^[PS]0[78]$/.test(bay)) return 'The Lark needs these bays clear.'
+  if (/^[PS]0[78]$/.test(bay)) return 'Keep these bays clear for the scout hatch.'
   const spot = plan.stations[bay]
   if (!spot) return 'Select a marked bay.'
   if (rotation !== 0 && rotation !== 1) return 'Select a quarter-turn or a straight pallet.'
   const box = footprint(candidate)
-  if (overlaps(box, plan.scout)) return 'The Lark needs this hatch clear.'
+  if (overlaps(box, plan.scout)) return 'Keep the scout hatch clear.'
   if (overlaps(box, plan.well, 0.12)) return 'Keep the receiving well clear.'
   if (box[2] < aisleHalfWidth && box[3] > -aisleHalfWidth) return 'Keep the centre aisle clear.'
   if (

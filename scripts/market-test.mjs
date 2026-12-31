@@ -6,7 +6,8 @@ import { fitted } from '../src/passage/drop/boreas.js'
 import { ports } from '../src/passage/route.js'
 import { terrain, plan, prepared } from './dispatch-fixture.mjs'
 import { workshopLoad } from './boreas-fixture.mjs'
-import { record, restore } from './drop-fixture.mjs'
+import { larkAccount } from './lark-fixture.mjs'
+import { record, restore, tamper } from './drop-fixture.mjs'
 
 function stock(run, marketIds, fittedIds) {
   const { market, equipped } = marketStock(run)
@@ -36,7 +37,7 @@ for (const from of Object.keys(ports)) {
   assert.equal(quote(r, 'trim').after, 0)
   assert.equal(fitEquipment(r, 'trim'), '')
   assert.ok(quote(r, 'trim').installed)
-  stock(r, ['boreas-1', 'boreas-2', 'sight'], ['trim'])
+  stock(r, ['boreas-1', 'boreas-2', 'sight', 'lark'], ['trim'])
   assert.ok(fitEquipment(r, 'trim'))
   assert.equal(r.balance, 0)
   assert.equal(r.upgrades.trim.port, from)
@@ -49,7 +50,18 @@ for (const from of Object.keys(ports)) {
   assert.equal(optics.upgrades.sight.port, from)
   assert.equal(optics.balance, 0)
   assert.equal(fitted(optics), undefined)
-  stock(optics, ['trim', 'boreas-1', 'boreas-2'], ['sight'])
+  stock(optics, ['trim', 'boreas-1', 'boreas-2', 'lark'], ['sight'])
+
+  const hangar = new FreightRun({ from }, terrain)
+  hangar.balance = 4199
+  assert.equal(quote(hangar, 'lark').short, 1)
+  assert.ok(fitEquipment(hangar, 'lark'))
+  hangar.balance++
+  assert.equal(fitEquipment(hangar, 'lark'), '')
+  assert.ok(fitEquipment(hangar, 'lark'))
+  assert.equal(hangar.upgrades.lark.port, from)
+  stock(hangar, ['trim', 'boreas-1', 'boreas-2', 'sight'], ['lark'])
+  assert.equal(hangar.balance, 0)
 
   const busy = new FreightRun({ from }, terrain)
   busy.balance = 2000
@@ -80,8 +92,25 @@ for (const [id, after] of [
 }
 assert.equal(quote(yard, 'boreas-1').active, false)
 assert.equal(quote(yard, 'boreas-1').installed, true)
-stock(yard, ['sight'], ['trim', 'boreas-2'])
+stock(yard, ['sight', 'lark'], ['trim', 'boreas-2'])
 assert.equal(quote(yard, 'boreas-2').upgradedFrom, 'Mk I')
 assert.equal(fitted(yard).name, 'Mk II')
 assert.equal(yard.upgrades.boreas.length, 2)
+// The last two legs incur a replacement and a yard repair. A valid
+// checkpoint pays for the scout from the remaining cash exactly once.
+const captain = larkAccount()
+assert.equal(captain.receipts.length, 8)
+assert.deepEqual(captain.receipts.slice(-2).map((r) => r.parts + r.labour), [18, 30])
+assert.equal(captain.upgrades.lark, undefined)
+assert.equal(captain.balance, 4324)
+assert.equal(fitEquipment(captain, 'lark'), '')
+const bought = restore(record(captain, 'port'))
+assert.equal(bought.balance, 124)
+assert.equal(bought.upgrades.lark.price, 4200)
+assert.ok(fitEquipment(bought, 'lark'))
+tamper(bought, (r) => { r.upgrades.lark = true })
+tamper(bought, (r) => { r.upgrades.lark.after = r.receipts[0].id })
+tamper(bought, (r) => { r.upgrades.lark.price-- })
+tamper(bought, (r) => { r.upgrades.sight = r.upgrades.lark })
+tamper(bought, (r) => { delete r.upgrades.lark })
 console.log('Airship Equipment Market quotes, order locks, fittings and port checkpoints verified.')

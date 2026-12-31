@@ -1,5 +1,6 @@
 import { MathUtils as M } from 'three'
-import { carrierSpeed, topSpeed, wrap } from './sortie.js'
+import { topSpeed, wrap } from './sortie.js'
+import { chartEdge } from './passage/airway.js'
 import './flight.css'
 
 const cream = '#fff4da',
@@ -10,6 +11,20 @@ const pad = (n) => String(Math.round(n)).padStart(3, '0')
 function control(key, label) {
   return '<button data-flight="' + key + '">' + label + '</button>'
 }
+function scoutWarning(f) {
+  const { ship, warning } = f.campaign
+  if (f.clearance < 140)
+    return f.guide || f.linedUp
+      ? 'Low altitude · ' + Math.round(f.clearance) + ' m AGL'
+      : 'Low altitude · Pull up'
+  if (warning) return 'Aurelia · Terrain ahead'
+  const pilot = chartEdge(f.carrier.observer)
+  const carrier = chartEdge(ship)
+  if (Math.min(pilot, carrier) > 4000) return ''
+  const km = (Math.min(pilot, carrier) / 1000).toFixed(1)
+  return (pilot <= carrier ? 'Lark' : 'Aurelia') + ' · Chart edge in ' + km + ' km'
+}
+
 export function instruments(touch, action) {
   const root = document.createElement('section')
   root.id = 'sortie'
@@ -17,10 +32,15 @@ export function instruments(touch, action) {
   root.innerHTML = `
     <div class="flight-bands" aria-hidden="true"></div>
     <div class="flight-caption" role="status"></div>
+    <div class="flight-caution" role="status" hidden></div>
     <div class="flight-controls">${touch ? control('return', 'Return') + control('left', 'Yaw L') + control('right', 'Yaw R') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>↑</b> Dive · <b>↓</b> Climb</span><span><b>A D</b> Bank / roll</span><span><b>Q E</b> Yaw</span><span><b>W</b> Boost</span><span><b>S</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
     ${control('course', 'Practice')}
-    <div class="flight-tools">${control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
-    <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('raid', 'Random event · Pirate attack')}${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}</div></div>`
+    <div class="flight-tools">${control('chart', touch ? 'Chart' : 'T · Chart') + control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
+    <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('raid', 'Random event · Pirate attack')}${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}${control('leave', 'Main menu')}${control('discard', 'Leave without saving')}</div></div>
+    <dialog id="scout-map" aria-label="Flight chart">
+      <div class="chart-heading"><h2>Flight chart</h2>${control('close-chart', touch ? 'Resume' : 'T · Resume')}</div>
+      <div class="sheet"></div>
+    </dialog>`
   document.body.append(root)
   // Redrawing a transparent Retina-sized canvas every frame can cost more
   // than the 3D view. Paint only the small instrument surfaces that change.
@@ -40,6 +60,8 @@ export function instruments(touch, action) {
   const speed = tile(128, 128), altitude = tile(128, 128), horizon = tile(128, 128)
   horizon.canvas.dataset.instrument = 'horizon'
   const compass = tile(360, 56), marker = tile(100, 64), closure = tile(240, 32)
+  marker.canvas.dataset.instrument = 'hook'
+  closure.canvas.dataset.instrument = 'closure'
   function paint(entry, left, top, value) {
     const { canvas, context, width, height } = entry
     canvas.hidden = false
@@ -61,8 +83,15 @@ export function instruments(touch, action) {
     if (element.textContent !== value) element.textContent = value
   }
   const caption = root.querySelector('.flight-caption'),
+    caution = root.querySelector('.flight-caution'),
     menu = root.querySelector('.flight-menu'),
     controls = root.querySelector('.flight-controls')
+  const map = root.querySelector('#scout-map')
+  map.oncancel = (e) => {
+    e.preventDefault()
+    action('resume')
+  }
+  let leaving = false
   const button = (k) => root.querySelector('[data-flight="' + k + '"]')
   const held = new Set()
   for (const b of root.querySelectorAll('button')) {
@@ -200,39 +229,64 @@ export function instruments(touch, action) {
   function draw(f, point, heading, muted) {
     root.hidden = !f.active
     if (!f.active) {
+      map.close()
+      leaving = false
       held.clear()
       return
     }
     const flying = f.phase === 'flying',
       crash = f.phase === 'crash'
-    menu.hidden = !crash && !f.paused
+    if (!f.paused) leaving = false
+    menu.hidden = map.open || (!crash && !f.paused)
+    button('chart').hidden = !f.campaign || f.paused || crash
     button('pause').hidden = crash || f.paused
     label(button('mute'), muted ? 'Unmute' : 'Mute')
     if (!menu.hidden) {
       held.clear()
-      label(menu.querySelector('h2'), crash ? f.notice : 'Flight paused')
-      label(menu.querySelector('p'), crash
-        ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
-        : 'Tap to bank. Hold full left or right to roll. Release a little early. The nose and wings carry on moving before settling. Hold climb or dive to loop and add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.')
+      label(
+        menu.querySelector('h2'),
+        leaving ? 'Leave this flight?' : crash ? f.notice : 'Flight paused',
+      )
+      const advice = leaving
+        ? 'Changes since your last save will be lost. To save this voyage, fly back to Aurelia and catch the hook first.'
+        : f.campaign
+          ? (f.raid?.state === 'attack'
+              ? 'Hold X to track a pirate and Space to fire. Red means Aurelia is in your sights.'
+              : 'Guns are safe. Aurelia is following your last orders. If either aircraft crashes or leaves the chart, the flight ends.') +
+            ' Press T for the chart. Press R for return assist, then hold S to match the hook speed.'
+          : crash
+            ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
+            : 'Tap to bank. Hold full left or right to roll. Release a little early. The nose and wings carry on moving before settling. Hold climb or dive to loop and add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.'
+      label(menu.querySelector('p'), advice)
       button('raid').hidden = !f.encounter.available
+      button('end').hidden = !!f.campaign
       label(button('end'), f.raid ? 'Exit raid & land' : 'End sortie')
-      button('retry').hidden = !crash
+      button('leave').hidden = !f.campaign || leaving
+      button('discard').hidden = !leaving
+      button('retry').hidden = !crash || !!f.campaign
       button('resume').hidden = crash
     }
     const w = innerWidth,
       h = innerHeight,
       x = w / 2,
       compact = w < 710
-    label(caption, f.caption)
-    caption.hidden = !f.caption || crash
+    const returning = f.campaign && f.raid?.state === 'won'
+    const hint = f.caption || (returning && flying ? 'Skies clear · R to return to the hook' : '')
+    label(caption, hint)
+    caption.hidden = !hint || crash
     caption.classList.toggle('matched', f.matched && f.linedUp)
-    button('course').hidden = !flying || !!f.raid
+    // A low carrier can put a perfectly aligned final under 140 m.
+    // Always retain the brake cue and closure display in that case.
+    const warning = f.campaign && flying && scoutWarning(f)
+    caution.hidden = !warning || hint === warning
+    if (!caution.hidden) label(caution, warning)
+    button('course').hidden = !flying || !!f.raid || !!f.campaign
     label(button('course'), (touch ? '' : 'C · ') + (f.course ? 'Quit course' : '5 gates'))
     controls.hidden = !flying
     bands.hidden = flying
     if (!flying) {
       for (const tile of tiles) tile.canvas.hidden = true
-      label(bands, 'LARK  /  ' + (f.phase === 'recover' ? 'RECOVERY' : 'LAUNCH'))
+      label(bands, crash ? '' : 'LARK  /  ' + (f.phase === 'recover' ? 'RECOVERY' : 'LAUNCH'))
       return
     }
     const centred = w < 660
@@ -240,19 +294,30 @@ export function instruments(touch, action) {
     const radius = small ? Math.min(43, (w - 56) / 6) : 58
     const y = h - (small ? 112 : 99)
     const horizonX = centred ? x : 3 * radius + 30
-    attitude(horizonX, y, radius, f.pitch, f.bank)
-    dial(speed, radius + 18, y, radius, 'KM/H', Math.round(f.speed * 3.6), f.speed / topSpeed, f.matched ? mint : amber)
+    const dials = f.campaign ? f.indicators : f
+    attitude(horizonX, y, radius, dials.pitch, dials.bank)
+    dial(
+      speed,
+      radius + 18,
+      y,
+      radius,
+      'KM/H',
+      Math.round(f.speed * 3.6),
+      f.speed / topSpeed,
+      f.matched ? mint : amber,
+    )
+    const height = f.altitudeMSL
     dial(
       altitude,
       w - radius - 18,
       y,
       radius,
       'ALT M',
-      Math.round(f.altitude + f.position.y),
-      (f.altitude + f.position.y) / Math.max(3000, f.altitude + 500),
+      Math.round(height),
+      height / Math.max(3000, f.altitude + 500),
       cream,
     )
-    const az = heading + (f.yaw * 180) / Math.PI
+    const az = f.campaign ? dials.heading : heading + M.radToDeg(f.yaw)
     let c = paint(compass, x - 180, 0)
     const width = compact ? 56 : 164
     c.fillStyle = '#061c30a6'
@@ -267,11 +332,11 @@ export function instruments(touch, action) {
       if (i % 15 === 0) text(c, { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[dir] || dir, l, 41, 10)
     }
     text(c, pad((az + 360) % 360) + '°', x, 36, 15, amber)
-    if (f.course || (f.raid && !f.guide)) {
+    const close = f.linedUp && f.astern < 110
+    if (f.course || (f.raid && !f.guide && !returning && !(f.campaign && close && f.armed))) {
       marker.canvas.hidden = closure.canvas.hidden = true
       return
     }
-    const close = f.linedUp && f.astern < 110
     const color = close && f.matched ? mint : amber
     const behind = point.z > 1 || !Number.isFinite(point.x + point.y)
     let u = (point.x * w) / 2,
@@ -307,7 +372,8 @@ export function instruments(touch, action) {
     }
     c.restore()
     if (f.distance > 10) {
-      const range = f.distance > 1000 ? (f.distance / 1000).toFixed(1) + ' km' : Math.round(f.distance) + ' m'
+      const range =
+        f.distance > 1000 ? (f.distance / 1000).toFixed(1) + ' km' : Math.round(f.distance) + ' m'
       c.fillStyle = '#061728ac'
       c.beginPath()
       const tag = ty + (below ? 19 : -39)
@@ -327,10 +393,11 @@ export function instruments(touch, action) {
         dy = f.home.y - f.position.y
       const offset =
         Math.abs(dx) < 1.2 ? '' : (dx > 0 ? 'RIGHT ' : 'LEFT ') + Math.round(Math.abs(dx)) + ' m   '
-      const rise = Math.abs(dy) < 1.2 ? 'LEVEL' : (dy > 0 ? 'UP ' : 'DOWN ') + Math.round(Math.abs(dy)) + ' m'
+      const rise =
+        Math.abs(dy) < 1.2 ? 'LEVEL' : (dy > 0 ? 'UP ' : 'DOWN ') + Math.round(Math.abs(dy)) + ' m'
       text(
         c,
-        offset + rise + '    /    ' + Math.round((f.speed - carrierSpeed) * 3.6) + ' km/h closure',
+        offset + rise + '    /    ' + Math.round(f.closure * 3.6) + ' km/h closure',
         x,
         bar + 5,
         12,
@@ -338,5 +405,12 @@ export function instruments(touch, action) {
       )
     }
   }
-  return { draw, held }
+  return {
+    draw,
+    held,
+    map,
+    confirmExit(value) {
+      leaving = value
+    },
+  }
 }

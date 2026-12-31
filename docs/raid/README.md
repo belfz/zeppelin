@@ -1,6 +1,6 @@
 # Defending Aurelia
 
-In a **freight voyage**, [defend the pilots’ cabin with the starting rifle](rifle.md). The [example save](starboard.json) puts you at the wheel just before the alarm.
+In a **freight voyage**, [defend the pilots’ cabin with the starting rifle](rifle.md). The [example save](starboard.json) puts you at the wheel just before the alarm. With the [Lark fitted](../scout/freight/README.md), you can also launch from Scout bay. [Try a patrol with both weapons available](../scout/freight/03-patrol.json).
 
 ## Sandbox raids with the Lark
 

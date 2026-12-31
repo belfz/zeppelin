@@ -27,9 +27,9 @@ const run = {
 const propose = (bay, rotation = 0, id = 'C1') => preview(plan, run.freight, id, bay, rotation)
 for (const [invalid, why] of [
   ['S04', /hoist/],
-  ['P08', /Lark/],
+  ['P08', /scout hatch/],
   ['P01', /marked/],
-  ['S07', /Lark/],
+  ['S07', /scout hatch/],
 ]) {
   assert.match(propose(invalid).error, why)
 }
@@ -47,7 +47,7 @@ const p = propose('P03')
 const obstruct = (x, y) => validatePlacement(plan, cases, { ...p.candidate, x, y })
 assert.match(obstruct(120.5, 2.4), /centre aisle/)
 assert.match(obstruct(126, 4.55), /well/)
-assert.match(obstruct(142, 0), /Lark/)
+assert.match(obstruct(142, 0), /scout hatch/)
 assert.match(obstruct(118.2, -3.46), /cross passage/)
 const occupied = { ...plan, fixed: [{ bounds: footprint(p.candidate) }] }
 assert.match(preview(occupied, cases, 'C1', 'P03', 0).error, /stores/)

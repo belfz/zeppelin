@@ -728,9 +728,14 @@ def install(s):
 
                 rod(pivot(i), pivot(i + 1), 0.061, rim)
         part("shell" + str(k), s.skin(143, 66, k)[0])
+        # These runners and stays belong to the hatch even without a hoist.
+        # Seat the stays against the backing, clear of the outer fabric.
         box((143, 4.57 * k, -16.35), (8.44, 0.19, 0.4), s.frame)
         for u in [139, 147]:
-            rod((u, k * 4.57, -16.36), s.skin(u, 66, k)[0], 0.106, s.frame)
+            _, y, z = s.skin(u, 66, k)[0]
+            rod((u, k * 4.57, -16.36), (u, y * 0.993, z * 0.993), 0.106, s.frame)
+        part("frame" + str(k), (143, k * 4.57, -16.35))
+
         rod((138, k * 1.25, -9.54), (148, k * 1.25, -9.54), 0.12, navy)
         for xx in (138, 143, 148):
             rod((xx, k * 1.25, -9.54), (xx, k * 1.25, -9.19), 0.08, rim)

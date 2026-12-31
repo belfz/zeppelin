@@ -138,7 +138,7 @@ async function start() {
   const scout = flightDeck(world, walk, camera, ambience, voyage, touch, () => {
     camera.up.set(0, 1, 0)
     setMode('interior', null)
-  })
+  }, (action, sheet) => passage.sortieAction(action, sheet))
   const { flight } = scout
   function firstPerson() {
     return walk.active && !walk.climb && !flight.active && !encounter.lost && !passage.cameraBusy &&
@@ -173,7 +173,11 @@ async function start() {
       ambience.click(target.position, walk, !!circuits.level(target.id))
     } else {
       const door = doors.focus(camera, walk)
-      if (!door && passage.prompt()) return passage.interact()
+      if (!door && passage.prompt()) {
+        passage.interact()
+        if (flight.active) jumpButton.hidden = ladder.hidden = true
+        return
+      }
       if (!door) return walk.useLadder()
       door.use()
       ambience.click(door.position, walk, true)
@@ -438,7 +442,7 @@ async function start() {
   passage = passageControl({
     home: () => title?.home(),
     play: () => title?.leave(),
-    world, walk, ambience, flight, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
+    world, walk, ambience, flight, scout, glasses, encounter, setMode, setView, closeMenus, touch, camera, controls, doors, renderer, view: () => mode,
   })
   $('#reset').onclick = reset
   $('#help').onclick = () => {
@@ -503,7 +507,7 @@ async function start() {
     setMode('interior', 'Promenade')
     window.lounge = {
       walk, camera, renderer, voyage, aurora, controls, passage, lighting: world.deckLighting,
-      flight, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
+      flight, scout, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else {
     title = titleScreen({
@@ -549,8 +553,9 @@ async function start() {
     const clock = passage.beforeFrame(time)
     if (clock || document.hidden) voyage.disconnect()
     else voyage.tick(time)
-    const sky = sampleSky(clock || voyage)
-    aurora.update(clock || voyage, sky, passage.trip, dt)
+    const observer = flight.carrier?.skyClock(clock) ?? clock ?? voyage
+    const sky = sampleSky(observer)
+    aurora.update(observer, sky, passage.trip, dt)
     if (clock) passage.refresh(sky)
     else panel.refresh(sky)
     if (!passage.trip?.paused) {
@@ -563,7 +568,7 @@ async function start() {
     } else if (flight.active) {
       scout.update(dt, sky)
     } else if (passage.trip?.impact) {
-      ambience.update(walk, passage.trip.ship, passage.target().position)
+      ambience.update(walk, passage.trip.ship, (passage.target() ?? camera).position)
     } else if (walk.active) {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, passage.blocked ? 0 : dt)
