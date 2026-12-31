@@ -5,6 +5,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 // The origin is at the rotating reflector, in local ship coordinates.
 const mounts = [-1, 1].flatMap((side) => [-54, -39].map((x) => [x, -13.37, side * 9]))
 for (let i = 0; i < 5; i++) mounts.push([-17 + i * 10, -10.48, i % 2 ? 3 : -3])
+// The wheelhouse repeater sits between the forward starboard headlining
+// battens. Its short socket leaves 1.99 m clear beneath the bottom cap.
+const bridge = mounts.length
+const roof = -18.51
+mounts.push([40.36 - 125, roof - 0.099, -0.805])
 
 export function beacons(ship) {
   function drum(radius, y, h, color) {
@@ -58,11 +63,13 @@ export function beacons(ship) {
   const temp = new T.Object3D()
   const beacon = { value: mounts.map((v) => new T.Vector3(...v)) }
   const beamAxis = { value: mounts.map(() => new T.Vector3()) }
+  const size = (i) => (i === bridge ? 0.3 : 1)
   beacon.value.forEach((p, i) => {
-    base.setMatrixAt(i, new T.Matrix4().makeTranslation(p))
-    const ceiling = p.x < -29 ? -13 : -9.3575
-    const socket = p.y + 0.26
-    stems.setMatrixAt(i, new T.Matrix4().makeScale(1, ceiling - socket, 1).setPosition(p.x, socket, p.z))
+    const s = size(i)
+    base.setMatrixAt(i, new T.Matrix4().makeScale(s, s, s).setPosition(p))
+    const ceiling = i === bridge ? roof : p.x < -29 ? -13 : -9.3575
+    const socket = p.y + 0.26 * s
+    stems.setMatrixAt(i, new T.Matrix4().makeScale(s, ceiling - socket, s).setPosition(p.x, socket, p.z))
   })
   ship.add(base, stems, rotors)
   rotors.frustumCulled = false
@@ -77,6 +84,7 @@ export function beacons(ship) {
     if (!alarm.value) return
     beacon.value.forEach((p, i) => {
       temp.position.copy(p)
+      temp.scale.setScalar(size(i))
       temp.rotation.y = -(time * 6.3 + i * 1.6)
       beamAxis.value[i].copy(localAxis).applyQuaternion(temp.quaternion)
       temp.updateMatrix()
@@ -96,19 +104,35 @@ uniform vec3 beamAxis[${mounts.length}];
 `
 export const redSweep = `
 if(alarm){
-  bool saloon=shipPosition.x < -29.;
-  if((saloon && abs(shipPosition.z)>5.8 && shipPosition.y>-16.25) || !saloon){
-    for(int i=0;i<${mounts.length};i++){
+  #ifdef HELM
+    // The ladder continues through the roof to the service walkway.
+    bool lit=shipPosition.y<${roof}+.005 && shipPosition.y>-20.65 && abs(shipPosition.z)<1.96;
+    const int first=${bridge}, last=${bridge + 1};
+    const float power=4.5;
+    const vec2 fade=vec2(6.25,25.);
+  #else
+    bool saloon=shipPosition.x < -29.;
+    bool lit=(saloon && abs(shipPosition.z)>5.8 && shipPosition.y>-16.25) || !saloon;
+    const int first=0, last=${bridge};
+    float power=saloon?16.:46.;
+    const vec2 fade=vec2(64.,144.);
+  #endif
+  if(lit){
+    for(int i=first;i<last;i++){
       vec3 delta=shipPosition-beacon[i];
       float d2=dot(delta,delta);
-      if(d2>144.)continue;
+      if(d2>fade.y)continue;
       // A horizontal bearing is undefined directly above and below the lens.
       // Use the full light ray for both the soft cone and surface incidence.
       vec3 ray=delta*inversesqrt(max(d2,.0001));
       float cone=smoothstep(.62,.985,dot(beamAxis[i],ray));
-      vec3 red=vec3(1.,.026,.009)*(1.-smoothstep(64.,144.,d2))/(1.+d2);
+      vec3 red=vec3(1.,.026,.009)*(1.-smoothstep(fade.x,fade.y,d2))/(1.+d2);
       directLight.direction=mat3(viewMatrix)*mat3(shipWorld)*(-ray);
-      directLight.color=red*(saloon?16.:46.)*(.13+1.35*cone);
+      #ifdef HELM
+        // No red bounce on the outside of the double-sided roof and skin.
+        red*=.52*smoothstep(0.,.16,dot(directLight.direction,geometryNormal));
+      #endif
+      directLight.color=red*power*(.13+1.35*cone);
       RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
       reflectedLight.indirectDiffuse+=material.diffuseColor*red*(.70+cone*2.7);
     }
