@@ -165,9 +165,57 @@ async function fly(rate) {
     await page.close()
   }
 }
+// Match the pixels delivered to the bridge, with a working inline
+// printer and with a file viewer that rejects worker construction.
+async function printChart(blocked) {
+  const page = await browser.newPage({ offline: true })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (req) => {
+    if (/^https?:/.test(req.url())) errors.push(req.url())
+  })
+  await page.addInitScript((disabled) => {
+    window.finished = false
+    const RealWorker = Worker
+    window.Worker = class Printer extends RealWorker {
+      constructor(...args) {
+        if (disabled) throw Error('This viewer cannot use workers')
+        super(...args)
+        this.addEventListener('message', (e) => {
+          if (e.data?.length === 1080 * 756 * 4) window.finished = true
+        })
+      }
+    }
+    const original = CanvasRenderingContext2D.prototype.putImageData
+    CanvasRenderingContext2D.prototype.putImageData = function (image, ...rest) {
+      if (image.width === 1080 && image.height === 756) window.paper = image.data
+      return original.call(this, image, ...rest)
+    }
+  }, blocked)
+  try {
+    await page.goto(pathToFileURL(file).href)
+    await page.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
+    await page.click('[data-title=load]')
+    await page.waitForSelector('#trip-import', { state: 'attached' })
+    await page.waitForFunction(() => !!window.paper, null, { timeout: 10000 })
+    assert.equal(await page.evaluate(() => window.finished), !blocked)
+    const result = await page.evaluate(async () =>
+      Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', window.paper))),
+    )
+    assert.deepEqual(errors, [])
+    return result
+  } finally {
+    await page.close()
+  }
+}
+
 try {
-  for (const rate of [1, 20]) await fly(rate)
-  if (!picture)
+  if (process.env.PRINT_PROOF) {
+    const working = await printChart(false)
+    assert.deepEqual(working, await printChart(true))
+    console.log('Matched the complete offline chart with workers enabled and blocked.')
+  } else for (const rate of [1, 20]) await fly(rate)
+  if (!picture && !process.env.PRINT_PROOF)
     writeFileSync(
       out + 'voyage/' + (process.env.RUN || 'silver') + '.json',
       JSON.stringify({ commit, version: browser.version(), viewport, results }, null, 2) + '\n',

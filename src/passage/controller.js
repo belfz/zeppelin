@@ -35,6 +35,7 @@ import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-
 import { settle, surrender, recover } from './settlement.js'
 import { otherPort, ports, voyageRates } from './route.js'
 import { Crossing } from './crossing.js'
+import ChartPrinter from './print-chart.js?worker&inline'
 import { fetchRelief } from './relief.js'
 import { landscapeMaps } from './highlands.js'
 import { countryside } from './terrain.js'
@@ -751,19 +752,42 @@ export function passageControl({
     relief ??= await fetchRelief()
     return files.latest()
   }
+  // Paint the background concurrently with building the districts. Vite
+  // embeds the worker so the single-file game never needs another URL.
+  function printBackground(survey) {
+    return new Promise((resolve) => {
+      let worker
+      function finish(pixels) {
+        worker?.terminate()
+        resolve(pixels)
+      }
+      try {
+        worker = new ChartPrinter()
+        worker.onmessage = (e) => finish(e.data)
+        worker.onerror = (e) => {
+          e.preventDefault()
+          finish()
+        }
+        worker.onmessageerror = () => finish()
+        survey.printWith(worker)
+      } catch {
+        // Some file viewers disallow workers. regionalChart can draw it.
+        finish()
+      }
+    })
+  }
   async function enter(which, expected) {
     if (loading || flight.active || flight.raid || walk.climb) return false
     release()
     loading = true
     try {
       if (!terrain) {
-        // Draw the navigator's paper while the browser is decoding the
-        // pasture and crown bitmaps. The chart depends only on the survey.
-        const paper = Promise.resolve(relief ?? fetchRelief()).then((survey) => {
-          chart = regionalChart(survey)
+        let paper
+        const data = Promise.resolve(relief ?? fetchRelief()).then((survey) => {
+          paper = printBackground(survey)
           return survey
         })
-        const [survey, maps] = await Promise.all([paper, landscapeMaps()])
+        const [survey, maps] = await Promise.all([data, landscapeMaps()])
         relief = survey
         terrain = countryside(scene, relief, renderer, maps)
         terrain.root.visible = false
@@ -772,6 +796,7 @@ export function passageControl({
         // or delaying the office until the GPU has finished linking.
         if (renderer.extensions.has('KHR_parallel_shader_compile'))
           renderer.compile(terrain.root, camera, scene)
+        chart = regionalChart(relief, await paper)
         table = plotter(world.ship, nav, relief, chart)
       }
       if (flight.active || flight.raid || help.open) return false
