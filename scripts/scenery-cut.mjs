@@ -1,0 +1,162 @@
+// node scripts/scenery-cut.mjs <base> <candidate> <title> <film|stills> [scene ...]
+// Stitch two runs of scenery-review.mjs. ffmpeg needs libx264 and drawtext.
+// Keep both views intact, with all captions outside the image.
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { reel, stops } from './scenery-paths.mjs'
+
+const [, , before, after, cut, format, ...ids] = process.argv
+const frames = format === 'film'
+assert.ok(['film', 'stills'].includes(format))
+const scratch = (tag) => 'artifacts/lounge/scenery/' + tag
+const short = (tag) => readFileSync(scratch(tag) + '/commit.txt', 'utf8').slice(0, 7)
+const output = 'docs/passage/scenery/' + cut
+mkdirSync(output, { recursive: true })
+const chapters = {
+  stairs: 'Seeburg · Boarding stairs',
+  return: 'Back to the ship',
+  landing: 'Oak landing',
+  rail: 'Port rail · Sunrise',
+  night: 'Boarding lights',
+  concrete: 'Apron lights',
+  grass: 'Perimeter joints',
+  yard: 'Freight yard',
+  customs: 'Customs · Dusk',
+  office: 'Customs · Noon',
+  station: 'Station clock',
+  hangar: 'Assembly shed',
+  sheds: 'Loading bays',
+  meadows: 'Valley farms',
+  silver: 'Silver Pass',
+  trees: 'Forest margin',
+  verge: 'Grass strip',
+  bank: 'Lakeshore',
+  moon: 'Lake · Night',
+  glint: 'Sun on the water',
+  channel: 'River channel',
+  packet: 'Lake steamer',
+  viaduct: 'The viaduct',
+  steel: 'Steel crossing',
+  wheels: 'Driving wheels',
+}
+const font = 'node_modules/@fontsource/cinzel/files/cinzel-latin-600-normal.woff2'
+const sans = 'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'
+const verify = (file, n, width, height) => {
+  const data = execFileSync('ffprobe', [
+    '-loglevel',
+    'error',
+    '-select_streams',
+    'v:0',
+    '-show_streams',
+    '-of',
+    'json',
+    file,
+  ])
+  const [video] = JSON.parse(data).streams
+  assert.deepEqual(
+    [video.width, video.height, video.r_frame_rate, Number(video.nb_frames)],
+    [width, height, '30/1', n],
+    file,
+  )
+}
+
+function render(shots) {
+  const args = ['-loglevel', 'error', '-y', '-filter_complex_threads', '3']
+  const graph = []
+  const w = frames ? 800 : 1280,
+    h = (w * 9) / 16,
+    top = frames ? 62 : 82
+  const label = (typeface, text, size, colour, x) =>
+    'drawtext=fontfile=' +
+    typeface +
+    ":text='" +
+    text +
+    "':fontcolor=0x" +
+    colour +
+    ':fontsize=' +
+    size +
+    ':x=' +
+    x +
+    ':y=(' +
+    top +
+    '-text_h)/2'
+  let total = 0
+  for (const [i, id] of shots.entries()) {
+    const stop = id.replace(/^(valdora|falkenau)-/, '').replace(/-(mid|end)$/, '')
+    const station = id.startsWith('valdora-')
+      ? 'Valdora · '
+      : id.startsWith('falkenau-')
+        ? 'Falkenau · '
+        : ''
+    const chapter = station + (chapters[stop] || stop)
+    const n = Math.round(stops[stop] * 30)
+    total += n
+    const inputs = [before, after].map((tag, j) => {
+      const file = scratch(tag) + '/' + format + '/' + id + (frames ? '.mp4' : '.jpg')
+      if (frames) verify(file, n, 1600, 900)
+      args.push('-threads', '2', '-i', file)
+      const idx = i * 2 + j
+      graph.push(
+        '[' +
+          idx +
+          ':v]scale=' +
+          w +
+          ':' +
+          h +
+          ':flags=lanczos,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v' +
+          idx +
+          ']',
+      )
+      return '[v' + idx + ']'
+    })
+    graph.push(
+      inputs.join('') +
+        [
+          'hstack=inputs=2',
+          'pad=iw:ih+' + top + ':0:' + top + ':color=0x0d1d2b',
+          'drawbox=0:' + (top - 2) + ':iw:2:0xbda577:t=fill',
+          'drawbox=' + (w - 1) + ':' + top + ':2:ih:0x122336:t=fill',
+          label(font, 'Before', frames ? 20 : 28, 'efcea3', frames ? '31' : '42'),
+          label(sans, short(before), frames ? 20 : 27, 'cfdae5', frames ? '136' : '188'),
+          label(font, chapter, frames ? 24 : 32, 'fff4de', '(w-text_w)/2'),
+          label(font, 'After', frames ? 20 : 28, '8fe6d6', frames ? 'w-209' : 'w-286'),
+          label(sans, short(after), frames ? 20 : 27, 'cfdae5', frames ? 'w-110' : 'w-155'),
+        ].join(',') +
+        '[s' +
+        i +
+        ']',
+    )
+  }
+  const file = output + '/' + (frames ? 'comparison.mp4' : shots[0] + '.jpg')
+  graph.push(
+    shots.map((_, i) => '[s' + i + ']').join('') + 'concat=n=' + shots.length + ':v=1:a=0[reel]',
+  )
+  args.push('-filter_complex', graph.join(';'), '-map', '[reel]', '-an')
+  if (frames)
+    args.push(
+      '-c:v',
+      'libx264',
+      '-preset',
+      'slow',
+      '-crf',
+      '18',
+      '-maxrate',
+      '4000k',
+      '-bufsize',
+      '6000k',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
+    )
+  else args.push('-frames:v', '1', '-q:v', '2', '-pix_fmt', 'yuvj420p', '-update', '1')
+  execFileSync('ffmpeg', [...args, file])
+  if (frames) {
+    verify(file, total, w * 2, h + top)
+    execFileSync('ffmpeg', ['-v', 'error', '-xerror', '-i', file, '-f', 'null', '-'])
+  }
+  console.log(file, frames ? total + ' frames' : '')
+}
+if (frames) render(ids.length ? ids : reel)
+else for (const id of ids) render([id])
