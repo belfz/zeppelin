@@ -1,5 +1,6 @@
 import { indication, lockOf } from './boreas.js'
 import { underway } from './release.js'
+import { spindle } from './gyrostat.js'
 
 // A low rotor and its reduction gear. Integer revolutions keep the
 // bearing texture continuous around the loop. The load on the drive
@@ -38,8 +39,8 @@ export function gyroDrive(ambience, walk) {
   }
   return (r) => {
     const ctx = ambience.context
-    // At S04 a smaller repeater tracks the same correction as the
-    // lever by the starboard window. Neither follows the falling load.
+    // S04 keeps its own repeater. On the bridge, localise the same
+    // bearing sound at the column as the captain walks around it.
     const desk = !!r?.airCrane && !underway(r)
     const bridge = walk.active && walk.onBridge
     if (!lockOf(r) || r.paused || (!bridge && !desk) || !ambience.audible || ctx?.state !== 'running') {
@@ -53,9 +54,12 @@ export function gyroDrive(ambience, walk) {
     const { effort } = indication(r)
     const { source, gain, pan } = (voice ??= spin(ctx))
     const now = ctx.currentTime
-    const volume = desk ? 0.53 : 1 / (1 + 0.08 * Math.hypot(walk.x - 41, walk.y - 1.25) ** 2)
+    const dx = spindle.x - walk.x,
+      dy = spindle.y - walk.y
+    const volume = desk ? 0.53 : 1 / (1 + 0.08 * (dx * dx + dy * dy))
+    const side = Math.sin(Math.atan2(dx, dy) - walk.yaw)
     gain.gain.setTargetAtTime(volume * (0.27 + 1.5 * Math.sqrt(effort)), now, 0.11)
-    pan.pan.setTargetAtTime(desk ? -0.51 : 0.39, now, 0.14)
+    pan.pan.setTargetAtTime(desk ? -0.51 : side * 0.78, now, 0.14)
     source.playbackRate.setTargetAtTime(0.94 + 0.59 * effort, now, 0.18)
   }
 }

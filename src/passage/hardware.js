@@ -4,13 +4,32 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Small shop-built parts. Keep the rounded edges and the different surface
 // responses but submit one welded batch per finish. Local +Y is up, +Z
-// faces the operator. Coordinates fed to the helpers are in metres.
+// faces the operator. Keep one set of local units throughout each assembly.
 export const brass = 0xc18a46,
   steel = 0x78949b,
   ebony = 0x1d2121,
   enamel = 0x215256,
   ivory = 0xede3bf,
   red = 0x962d1a
+
+// Pairs of [height along the spindle, radius] in the part’s local units.
+export function turning(profile, sides = 40, repeat = 0) {
+  const shape = profile.map(([h, r]) => new T.Vector2(r, h))
+  const g = new T.LatheGeometry(shape, sides)
+  // Follow the grain around the rim, preserving the scale of the parent
+  // material even on a narrow lip. Same unwrap as Workshop.turn in Blender.
+  if (repeat) {
+    const around = (2 * Math.PI * Math.max(...shape.map((p) => p.x))) / repeat
+    let along = 0
+    for (let j = 0; j < shape.length; j++) {
+      if (j) along += shape[j].distanceTo(shape[j - 1]) / repeat
+      for (let i = 0; i <= sides; i++)
+        g.attributes.uv.setXY(i * shape.length + j, along, (i * around) / sides)
+    }
+  }
+  return g
+}
+
 export function bench(name, materials = {}) {
   const finishes = {
     paint: { roughness: 0.45, metalness: 0.24 },

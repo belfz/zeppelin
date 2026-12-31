@@ -1,8 +1,8 @@
 # S04 Drop Sight
 
-[Watch the last 29 seconds over Adlergrat with sound](final.mp4) or [download the same approach](ridge.json). In the film the captain corrects course, matches the wind and parks with the hatch **1 m from the centre**. The captain then presses **U** to engage Boreas.
+[Watch the last 29 seconds over Adlergrat with sound](final.mp4) or [download the same approach](ridge.json). In the film the captain corrects course, matches the wind and parks with the hatch **1 m from the centre**. The captain then presses **U** to engage Boreas. The film shows the earlier panel. In the current game, the [red grip](../governor.mp4) sits next to the compass.
 
-[![Adlergrat off the starboard side of the crosshair, viewed from the helm](ridge.jpg)](final.mp4)
+[![Adlergrat off the starboard side of the crosshair, with Mk II beside the compass](ridge.jpg)](final.mp4)
 
 ## Try a flight
 

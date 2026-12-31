@@ -179,6 +179,8 @@ export async function makeWorld(renderer, progress) {
       node.layers.set(cockpitLayer)
       if (node.material.metalness >= 0.15) helm.materials.add(node.material)
     })
+    // A retrofit can be fitted between two otherwise identical sky samples.
+    helm.dirty = true
   }
   function invalidate() {
     for (const room of rooms) room.dirty = true
