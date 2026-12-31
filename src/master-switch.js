@@ -1,10 +1,27 @@
 import * as T from 'three'
 import { bench, brass, ebony, enamel, ivory, steel, turning } from './passage/hardware.js'
+import { panel } from './passage/switchboard.js'
 
-// A porcelain-handled isolator on the port cheek of the rudder
-// binnacle. Its footprint fits inside the existing pedestal clearance.
-export function masterSwitch(ship, floor) {
-  const box = bench('Helm_master_plate', {
+// A separately fed isolator on the right of the gyropilot fuses. It stays
+// on the service rail when the freight switchboard is absent in inspection.
+export function masterSwitch(ship, nav) {
+  const x = panel.x + 0.84,
+    y = panel.y - 0.14
+  const box = bench('Keel_master_plate', {
+    // A trace of reflected work light on the brass lip and enamel. No
+    // extra light source or shadow pass when the supply is open.
+    alloy: new T.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.72,
+      roughness: 0.3,
+      emissive: 0x301f0e,
+    }),
+    paint: new T.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.24,
+      roughness: 0.45,
+      emissive: 0x0a1919,
+    }),
     inlay: new T.MeshStandardMaterial({
       color: ivory,
       emissive: 0xf6d994,
@@ -12,11 +29,30 @@ export function masterSwitch(ship, floor) {
       roughness: 0.54,
     }),
   })
-  // Cast brackets, a brass lip, enamel fascia and four slotted fasteners.
-  for (const y of [-0.091, 0.091]) {
-    box.box([0.093, y, -0.084], [0.105, 0.026, 0.08], enamel, 'paint', 0.005)
-    box.rod([0.14, y, -0.048], [0.08, y, -0.018], 0.01, brass)
+  // A steel standard with two saddle clamps gripping the service rail.
+  // The brass glands carry the conduit up to the overhead cable run.
+  box.rod([0, -panel.height, -0.164], [0, 0.23, -0.164], 0.033, enamel, 'paint', 18)
+  for (const h of [0.63, 1.09]) {
+    const at = h - panel.height
+    box.box([0, at, -0.238], [0.112, 0.107, 0.154], steel, 'alloy', 0.009)
+    box.rod([-0.065, at, -0.3], [0.065, at, -0.3], 0.059, brass, 'alloy', 18)
+    for (const dx of [-0.039, 0.039]) box.disc(dx, at, -0.156, 0.011, 0.015, brass, 'alloy', 6)
   }
+  for (const h of [-panel.height + 0.015, -0.208, 0.207])
+    box.rod(
+      [0, h - 0.015, -0.164],
+      [0, h + 0.015, -0.164],
+      h < -1 ? 0.078 : 0.046,
+      brass,
+      'alloy',
+      16,
+    )
+  box.rod([0, 0.22, -0.164], [0, 0.55, -0.164], 0.019, ebony, 'grip')
+  box.rod([0, 0.55, -0.164], [0, 0.8, -0.61], 0.019, ebony, 'grip')
+  box.cap([0, 0.55, -0.164], 0.023, brass, 'alloy')
+  for (const h of [-0.09, 0.09]) box.disc(0, h, -0.132, 0.034, 0.09, brass)
+  box.box([0, 0, -0.103], [0.223, 0.323, 0.054], enamel, 'paint', 0.014)
+  // A brass lip, enamel fascia and four slotted fasteners.
   box.box([0, 0, -0.063], [0.195, 0.282, 0.098], ebony, 'grip', 0.019)
   box.box([0, 0, -0.017], [0.194, 0.28, 0.019], brass, 'alloy', 0.012)
   box.box([0, 0, -0.006], [0.18, 0.266, 0.017], enamel, 'paint', 0.012)
@@ -39,12 +75,11 @@ export function masterSwitch(ship, floor) {
   box.disc(0, 0, 0.023, 0.037, 0.012, brass, 'alloy', 8)
   box.disc(0, 0, 0.03, 0.028, 0.01, ebony)
   const plate = box.finish()
-  plate.position.set(40.14 - 125, floor + 1.41, 0.673)
-  plate.rotation.y = Math.PI / 2
+  plate.position.set(x - 125, nav.floor + panel.height, -y)
 
   // Keep the pivot a single mesh so the obstruction ray can ignore
-  // just the moving handle, even while the wheel turns past the plate.
-  const arm = bench('Helm_master')
+  // just the moving handle.
+  const arm = bench('Switch_master')
   arm.cap([0, 0, 0], 0.023, steel, 'alloy')
   arm.rod([0, 0, 0], [0, 0, 0.087], 0.009, brass)
   arm.disc(0, 0, 0.07, 0.02, 0.013, ebony)
@@ -68,16 +103,25 @@ export function masterSwitch(ship, floor) {
   arm.ring([0, 0, 0.094], 0.025, 0.002, brass)
   const lever = arm.finish().children[0]
   lever.material.metalness = 0.32
-  lever.material.emissive.setHex(0x513e22)
+  lever.material.emissive.setHex(0x695236)
   lever.position.copy(plate.position)
-  lever.position.x += 0.052
+  lever.position.z += 0.052
   lever.userData = {
     switchCircuit: 'master',
     title: 'Master lights',
-    bridgeSwitch: true,
+    // Bound the generous switch aim at the face of the board. E on the
+    // adjacent fuse sockets must never throw the lighting isolator.
+    switchFace: new T.Box3().setFromCenterAndSize(lever.position, new T.Vector3(0.44, 0.52, 0.01)),
     throwDegrees: 36,
   }
-  lever.quaternion.copy(plate.quaternion)
   lever.rotateX(-T.MathUtils.degToRad(lever.userData.throwDegrees))
   ship.add(plate, lever)
+  nav.furniture.push({
+    name: 'Master lights',
+    x,
+    y: panel.y - 0.06,
+    width: 0.25,
+    depth: 0.52,
+    angle: 0,
+  })
 }

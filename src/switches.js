@@ -11,12 +11,8 @@ const axis = new T.Vector3(1, 0, 0)
 
 // Allow a little aiming error on small plates, especially at arm's length.
 // Check the actual line to the pivot so a partition or freight still blocks use.
-export function pickControl(camera, targets, blocked, cursor) {
-  if (cursor) {
-    camera.updateWorldMatrix(true, false)
-    ray.setFromCamera(cursor, camera)
-    facing.copy(ray.ray.direction)
-  } else camera.getWorldDirection(facing)
+export function pickControl(camera, targets, blocked) {
+  camera.getWorldDirection(facing)
   let selected,
     best = 0.88
   for (const target of targets) {
@@ -25,9 +21,8 @@ export function pickControl(camera, targets, blocked, cursor) {
     if (!distance || distance > reach) continue
     delta.divideScalar(distance)
     const aim = delta.dot(facing)
-    // At the wheel, looking straight ahead must still offer Walk / Take helm.
-    if (target.id === 'master' && aim < (cursor ? 0.995 : 0.98)) continue
     if (aim <= best || delta.dot(target.normal) > -0.22) continue
+    if (target.face && !ray.ray.set(camera.position, facing).intersectsBox(target.face)) continue
     ray.set(camera.position, delta)
     ray.far = distance - 0.008
     if (!blocked(ray, target.lever)) {
@@ -56,17 +51,17 @@ export function shipSwitches(ship, circuits) {
       angle: -arc,
       position: lever.position,
       normal: new T.Vector3(0, 0, 1).applyQuaternion(mount),
+      face: lever.userData.switchFace,
       title: lever.userData.title ?? circuits.groups.get(id).title,
     }
     targets.push(target)
     nearby.insert(target, x - reach, x + reach, z - reach, z + reach)
   }
-  const master = targets.filter((t) => t.id === 'master')
   function update(dt) {
     for (const target of targets) {
       const { id, lever, arc, mount } = target
-      const power = circuits.setting(id)
-      const end = id === 'instruments' && power === .24 ? 0 : power ? -arc : arc
+      const setting = circuits.setting(id)
+      const end = id === 'instruments' && setting === .24 ? 0 : setting ? -arc : arc
       if (target.angle === end) continue
       const step = (2 * arc * dt) / 0.12
       target.angle = T.MathUtils.clamp(end, target.angle - step, target.angle + step)
@@ -75,8 +70,7 @@ export function shipSwitches(ship, circuits) {
     }
   }
   function focus(camera) {
-    const controls = circuits.master ? nearby.at(camera.position.x, camera.position.z) : master
-    return pickControl(camera, controls, blocked)
+    return pickControl(camera, nearby.at(camera.position.x, camera.position.z), blocked)
   }
-  return { update, focus, atWheel: (camera, cursor) => pickControl(camera, master, blocked, cursor) }
+  return { update, focus }
 }
