@@ -154,13 +154,39 @@
   margin: -9px;
   padding: 9px;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 9px;
+}
+.market [role='tabpanel']:focus-visible {
+  outline: 2px solid #9af9ec;
+  outline-offset: 1px;
+}
+/* Keep the scrollbar visible even when the next row is entirely below the fold. */
+@supports selector(::-webkit-scrollbar) {
+  .market [role='tabpanel'] {
+    scrollbar-color: auto;
+  }
+  .market [role='tabpanel']::-webkit-scrollbar {
+    width: 10px;
+  }
+  .market [role='tabpanel']::-webkit-scrollbar-track {
+    background: #061d2766;
+    border-radius: 5px;
+  }
+  .market [role='tabpanel']::-webkit-scrollbar-thumb {
+    background: #d3b780;
+    border-radius: 5px;
+  }
 }
 .plates {
   display: grid;
   min-height: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
-  gap: clamp(15px, 1.7vw, 22px);
+  /* Keep empty columns so a purchase never stretches or recentres the remaining cards. */
+  grid-template-columns: repeat(auto-fill, min(100%, 268px));
+  justify-content: center;
+  gap: 20px;
 }
 .empty-shelf {
   height: 100%;
@@ -195,7 +221,7 @@
   flex-direction: column;
   text-align: center;
   user-select: none;
-  padding: 13px 17px 18px;
+  padding: 13px 14px 18px;
   color: var(--ink);
   border-radius: 7px;
   border: 1px solid #d5bc8b;
@@ -274,7 +300,7 @@ label.plate:hover {
 }
 .plate strong {
   font:
-    bold clamp(18px, 2vw, 23px)/1.2 Georgia,
+    bold 20px/1.2 Georgia,
     serif;
   font-variant-numeric: lining-nums;
   letter-spacing: -0.025em;
@@ -296,9 +322,10 @@ label.plate:hover {
 }
 .fitted-at {
   color: #5a492d;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
+  text-wrap: balance;
 }
 .stock {
   width: 100%;
@@ -323,35 +350,14 @@ label.plate:hover {
 .plate[data-state='locked'] .availability {
   color: #8b381f;
 }
-.plate:only-child {
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 5%;
-  padding: 28px 5%;
-}
-.plate:only-child .etching {
-  width: 45%;
-  max-height: 265px;
-  margin: 0;
-}
-.plate:only-child strong {
-  font-size: clamp(24px, 2.25vw, 30px);
-}
-.plate:only-child .instructions {
-  font-size: 19px;
-  margin: 7px auto 21px;
-}
-.plate:only-child .stock {
-  padding-top: 16px;
-}
-.plate[data-state='installed']:not(:only-child) .etching {
+.plate[data-state='installed'] .etching {
   max-height: clamp(125px, 94dvh - 547px, 182px);
 }
 .plate[data-state='installed'] .ticket {
-  font-size: 17px;
+  font-size: 16px;
 }
 .plate[data-state='installed'] .availability {
+  font-size: 13px;
   border: 1px solid currentColor;
   color: #155347;
   padding: 3px 6px;
@@ -426,7 +432,7 @@ label.plate:hover {
   .etching {
     max-height: clamp(104px, 94dvh - 471px, 169px);
   }
-  .plate[data-state='installed']:not(:only-child) .etching {
+  .plate[data-state='installed'] .etching {
     max-height: clamp(96px, 94dvh - 496px, 159px);
   }
   .plate .instructions {
@@ -458,7 +464,7 @@ label.plate:hover {
   .market [role='tabpanel'] {
     height: calc(94dvh - 190px);
   }
-  .plate:not(:only-child) {
+  .plate {
     padding-block: 10px 13px;
   }
   .plate .benefit {
@@ -476,38 +482,7 @@ label.plate:hover {
     padding-block: 8px;
   }
 }
-.plates:has(> :nth-child(4)) .plate {
-  container-type: inline-size;
-}
-.plates:has(> :nth-child(4)) strong {
-  font-size: clamp(16px, 8.6cqi, 21px);
-}
-@media (min-width: 940px) and (max-width: 1150px) {
-  .plates:has(> :nth-child(4)) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .plates:has(> :nth-child(4)) .plate {
-    padding-inline: 12px;
-  }
-  .plates:has(> :nth-child(4)) .etching {
-    max-height: clamp(95px, 94dvh - 490px, 160px);
-  }
-  .plates:has(> :nth-child(4)) .benefit {
-    font-size: 13px;
-  }
-  .plates:has(> :nth-child(4)) .instructions {
-    font-size: 16px;
-  }
-}
 @media (max-width: 1000px) {
-  .plate {
-    padding-inline: 12px;
-  }
-  .availability {
-    font-size: 13px;
-  }
-  .ticket,
   .quotation strong {
     font-size: 16px;
   }

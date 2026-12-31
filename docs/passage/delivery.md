@@ -128,6 +128,8 @@ While docked at any airport, press **O** or choose **Airship Equipment Market**.
 
 After a purchase, **Equipped** opens with the new fitting, the price paid and the airport where it was installed. When Mk II replaces Mk I, only Mk II stays in service. Select **Market** to keep shopping. With the keyboard, use **Tab** or **Shift + Tab** to focus the tabs, then **← / →** to switch.
 
+When the cards span several rows, the list scrolls to the selected item. To browse a longer **Equipped** list, focus its tab and press **Tab**, then use **Page Up** or **Page Down**.
+
 | Market after buying Mk I at Valdora | Equipped after fitting the sight at Valdora |
 | --- | --- |
 | ![The remaining instruments with costs and balance preview](market.jpg) | ![The active instruments and where they were installed](equipped.jpg) |

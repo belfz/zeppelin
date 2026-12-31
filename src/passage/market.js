@@ -58,7 +58,7 @@ export function marketPage(run) {
       <p class="save-warning" role="alert" hidden></p>
     </div>
     <div id="market-panel" role="tabpanel" aria-labelledby="market-tab" hidden></div>
-    <div id="equipped-panel" role="tabpanel" aria-labelledby="equipped-tab" hidden></div>
+    <div id="equipped-panel" role="tabpanel" aria-labelledby="equipped-tab" tabindex="0" hidden></div>
     <div class="counter">
       <button data-action="close">Back <kbd>Esc</kbd></button>
       <div class="quotation" role="status" aria-atomic="true"></div>
@@ -117,6 +117,10 @@ export function mountMarket(book, run, boughtId, warning = '') {
         : 'After fitting · ' + marks(offer.after)
       receipt.innerHTML = `<span>${item.name}</span><strong id="fit-result">${result}</strong>`
     } else receipt.replaceChildren()
+
+    // The radio is at the top of the card. Show its price and description too.
+    const card = shopping ? choice?.closest('.plate') : $('.just-fitted')
+    card?.scrollIntoView({ block: 'nearest' })
   }
 
   function showTab(next) {
@@ -152,10 +156,16 @@ function browse(panel, tabs, event) {
   if (event.code === 'Tab') {
     event.preventDefault()
     const stops = [
-      ...panel.querySelectorAll('input:checked, button:enabled:not([tabindex="-1"])'),
-    ].filter((el) => !el.closest('[hidden]'))
+      ...panel.querySelectorAll('input:checked, #equipped-panel, button:enabled:not([tabindex="-1"])'),
+    ].filter((el) => {
+      if (el.closest('[hidden]')) return false
+      // Equipped has no radio buttons. Let the player scroll it with the keyboard.
+      return el.id !== 'equipped-panel' || el.scrollHeight > el.clientHeight
+    })
     const i = stops.indexOf(document.activeElement)
-    stops[(i + (event.shiftKey ? -1 : 1) + stops.length) % stops.length].focus()
+    const next = stops[(i + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]
+    next.focus({ preventScroll: true })
+    next.closest('.plate')?.scrollIntoView({ block: 'nearest' })
     return
   }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.code]
@@ -173,6 +183,6 @@ function browse(panel, tabs, event) {
   const choices = [...panel.querySelectorAll('input[name=instrument]')]
   const index = choices.indexOf(event.target)
   const next = choices[(index + step + choices.length) % choices.length]
-  next.focus()
+  next.focus({ preventScroll: true })
   next.click()
 }
