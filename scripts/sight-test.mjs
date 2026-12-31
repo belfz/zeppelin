@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Group, OrthographicCamera, Vector3 } from 'three'
-import { canStand } from '../src/walk.js'
+import { canStand, helmPosition } from '../src/walk.js'
 import { attitude } from '../src/ship-shadows.js'
 import { deg, route } from '../src/passage/route.js'
 import { stationLimits } from '../src/passage/drop/station.js'
@@ -50,9 +50,10 @@ mount(fitted)
 assert.equal(ship.children.length, 1)
 const [scope] = ship.children
 assert.equal(scope.position.y, bridge.floor)
-assert.ok(-scope.position.z > 0.34)
+assert.ok(-scope.position.z > helmPosition.y)
 assert.ok(!canStand(cabin, scope.position.x + 125, -scope.position.z, true))
-for (let x = 42.12; x < bridge.ladder; x += 0.05) assert.ok(canStand(cabin, x, 0.34, true))
+for (let x = helmPosition.x; x < bridge.ladder; x += 0.05)
+  assert.ok(canStand(cabin, x, helmPosition.y, true))
 mount(old)
 assert.equal(ship.children.length, 0)
 assert.deepEqual(bridge.walls, nav.bridge.walls)

@@ -7,6 +7,7 @@ import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
 export const WALK_SPEED = 2.4
+export const helmPosition = { x: 41.37, y: 0.34 }
 export { pilots }
 export const stops = {
   Promenade: [67, -10.13, 1.65, -0.08],

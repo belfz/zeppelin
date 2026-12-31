@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { bench, turning, brass, ebony, enamel, ivory, steel } from '../hardware.js'
-import { canStand } from '../../walk.js'
+import { canStand, helmPosition } from '../../walk.js'
 
 const bronze = 0x88532c
 const x = 40.37,
@@ -79,7 +79,7 @@ function pedestal(b) {
 function eyepiece(b) {
   // The axis points at the captain's eye at the helm. The angled prism
   // has paired trunnions, slotted screws and a ribbed focus drum.
-  const tilt = Math.atan2(1.66 - axle, Math.hypot(42.12 - x, y - 0.34))
+  const tilt = Math.atan2(1.66 - axle, Math.hypot(helmPosition.x - x, y - helmPosition.y))
   const tiltQ = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -tilt)
   const head = [0, axle, 0]
   b.box([0, axle - 0.02, 0], [0.171, 0.184, 0.182], enamel, 'paint', 0.039)
@@ -194,7 +194,7 @@ function build(world) {
   eyepiece(b)
   const scope = b.finish()
   scope.position.set(x - 125, world.nav.bridge.floor, -y)
-  scope.rotation.y = Math.atan2(42.12 - x, y - 0.34)
+  scope.rotation.y = Math.atan2(helmPosition.x - x, y - helmPosition.y)
   world.prepareInstrument(scope)
   return scope
 }
