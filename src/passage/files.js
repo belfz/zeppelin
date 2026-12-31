@@ -86,9 +86,42 @@ export function saveDesk({
     // Opening the freight office for a look must not erase a career.
     if (!vault.entries().choices.some((e) => e.slot === 'port' && !e.invalid)) checkpoint()
   }
-  function error(r) {
+  function error(r, handling) {
     if (walk.climb || walk.air) return 'Finish the ladder or land before saving.'
-    return cannotSave(r)
+    return cannotSave(r, handling)
+  }
+  // Only the menu path should pause the ship or move focus.
+  function writeVoyage(handling) {
+    const r = run()
+    const reason = error(r, handling)
+    if (reason) return { state: 'error', message: reason }
+    try {
+      if (vault.keep(r, cabin.read(r)) === 'local')
+        return { state: 'saved', message: 'Voyage saved' }
+      return { state: 'session', message: 'Saved in this tab only. Export JSON before closing.' }
+    } catch (e) {
+      return { state: 'error', message: e.message + ' Existing saves unchanged.' }
+    }
+  }
+  const toast = document.createElement('div')
+  toast.id = 'save-toast'
+  toast.setAttribute('role', 'status')
+  toast.setAttribute('aria-atomic', 'true')
+  document.body.append(toast)
+  let dismiss
+  function quicksave(handling) {
+    const { state, message } = writeVoyage(handling)
+    // The crane sits in a modal dialog above the rest of the HUD.
+    const host = document.querySelector('#loading-desk[open]') || document.body
+    if (toast.parentNode !== host) host.append(toast)
+    const duration = state === 'saved' ? 2100 : 4000
+    const label = document.createElement('span')
+    label.textContent = message
+    label.style.animationDuration = duration + 'ms'
+    toast.dataset.state = state
+    toast.replaceChildren(label)
+    clearTimeout(dismiss)
+    dismiss = setTimeout(() => toast.replaceChildren(), duration)
   }
   // A stale manual save can predate a paid crossing. Show both slots
   // with their ship time and account, and let the captain choose.
@@ -249,46 +282,27 @@ export function saveDesk({
       show('files')
     } else if (name === 'open-record' && pending) open()
     else if (name === 'cancel-read') back()
-    else if (current() === 'leaving' && name === 'write-exit') {
-      const r = run()
-      const why = error(r)
-      if (why) {
-        show('leaving')
-        return true
-      }
-      try {
-        if (vault.keep(r, cabin.read(r)) === 'local') {
-          exit()
-          return true
-        }
-        // A tab-only copy would disappear if the captain closed the
-        // window. Stay aboard and offer an export after a failed write.
-        origin = 'leaving'
+    else if (
+      (current() === 'leaving' && name === 'write-exit') ||
+      (current() === 'files' && name === 'write')
+    ) {
+      const { state, message } = writeVoyage()
+      if (name === 'write-exit' && state === 'saved') exit()
+      else {
+        // A tab-only copy would be lost on close. Stay aboard to allow export.
+        if (name === 'write-exit') origin = 'leaving'
         show('files')
-        feedback('Kept in this tab only. Export JSON before closing the game.')
-      } catch (e) {
-        origin = 'leaving'
-        show('files')
-        feedback(e.message + ' Existing saves unchanged.')
+        feedback(state === 'saved' ? 'Voyage saved locally. Port checkpoint unchanged.' : message)
       }
     } else if (current() !== 'files') return false
     else if (name === 'import') book.querySelector('#trip-import').click()
-    else if (name === 'export' || name === 'write') {
+    else if (name === 'export') {
       const r = run(),
         why = error(r)
       if (why) feedback(why)
       else {
         try {
-          const state = cabin.read(r)
-          if (name === 'export') download(vault.prepare(r, state), r)
-          else {
-            const msg =
-              vault.keep(r, state) === 'local'
-                ? 'Voyage saved locally. Port checkpoint unchanged.'
-                : 'Kept in this tab. Export JSON to keep it after closing.'
-            show('files')
-            feedback(msg)
-          }
+          download(vault.prepare(r, cabin.read(r)), r)
         } catch (e) {
           feedback(e.message + ' Existing saves unchanged.')
         }
@@ -303,6 +317,7 @@ export function saveDesk({
   }
   return {
     checkpoint,
+    quicksave,
     hasSaves: vault.hasSaves,
     hasSession: vault.hasSession,
     latest,

@@ -1,6 +1,12 @@
 # Keeping a passage
 
-Press **Esc**, **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. **Save voyage** replaces the manual save. After a reload, press **Enter** on **Continue** to resume the most recent valid save. To choose another slot or import a file, use **Load Game**. The simulation starts from the saved instant, regardless of the time the browser was closed.
+Press **5** on the number row during Freight to quicksave. You can keep steering or walking, even in fullscreen. A green **Voyage saved** confirmation appears for two seconds. If the game can only keep a copy in this tab, export it before closing or reloading. If you have to finish an action first, the message tells you why and the previous save stays intact.
+
+Quicksave and **Save voyage** share one slot. Neither changes the automatic port checkpoint.
+
+![Voyage saved while steering in fullscreen](quicksave.jpg)
+
+Press **Esc**, **P** or the pause icon, then **Save / load**. In the freight office use **Save / load** directly. After a reload, press **Enter** on **Continue** to resume the most recent valid save. To choose another slot or import a file, use **Load Game**. The simulation starts from the saved instant, regardless of the time the browser was closed.
 
 **Load Game** shows the voyage and the last port separately. **Continue** picks the newest actual save, including a tab-only copy. A newer paid port wins over a voyage made before payment. Dated games come first. The voyage wins when the times are equal or both absent. A damaged slot never hides a usable one. **Saved** uses your local date and time. **UTC** is the ship’s clock in 1936. A manual save can predate a completed job. Older files without a timestamp say **Save time unavailable**. Exporting an existing slot preserves its date, even if you open it in a different time zone.
 
@@ -38,6 +44,7 @@ At an open berth you can also save on the stairs, on the ramp or anywhere inside
 
 The versioned format is plain JSON. The reader validates the forecast, chart, clock, motion, circuit state, signed terms, measured cargo positions, accounts and equipment before restoring the scene. The maximum file size is 4 MiB. This local game has no cloud sync or access to other players’ data.
 
+- After `npm run build`, `node scripts/quicksave-review.mjs` checks fullscreen steering, mouse look, key repeat, ladder safety, reload and tab-only recovery over HTTP and from the offline HTML.
 - `node scripts/save-test.mjs` compares identical trips with and without serialization, including the trigger, interrupted repairs, approach, settlement and purchase. It also tries corrupted records and storage failures.
 - `node scripts/ledger-test.mjs` repeats ten deliveries on one account past midnight. It releases one additional order, buys the indicator, flies with and without a working fuse and checks the balance after 63 restores.
 - `node scripts/save-review.mjs` reloads the rendered ship while partly loaded and during a repair, checks moving parts and collision footprints, reopens two checkpoints and tests broken imports.

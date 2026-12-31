@@ -36,6 +36,8 @@ The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** t
 
 While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading. The [altimeter](docs/passage/README.md#read-the-altimeter) shows height above ground in large type and altitude above sea level below. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
+Press **5** on the number row to [quicksave](docs/passage/saves.md) without pausing or leaving fullscreen. **Voyage saved** confirms the write. This replaces the voyage slot and leaves your port checkpoint intact.
+
 If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
 
 An incoming pirate attack pauses the flight and lists your available defenses. Choose **Resume flight** to start the encounter. Watch the **red skulls** on the overhead map. The bow points up.
