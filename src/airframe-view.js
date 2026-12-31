@@ -25,6 +25,8 @@ export function inspectCabin(camera, glazing) {
   return range < 65
 }
 
+export const orbitSpeed = { rotate: 0.64, zoom: 1.2 }
+
 export function shipOrbit(camera, canvas) {
   const controls = new OrbitControls(camera, canvas)
   controls.enableDamping = true
@@ -32,8 +34,8 @@ export function shipOrbit(camera, canvas) {
   controls.minDistance = 28
   controls.maxDistance = 650
   controls.zoomToCursor = true
-  controls.zoomSpeed = 1.2
-  controls.rotateSpeed = 0.64
+  controls.zoomSpeed = orbitSpeed.zoom
+  controls.rotateSpeed = orbitSpeed.rotate
   return controls
 }
 

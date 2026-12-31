@@ -1,5 +1,5 @@
 import { MathUtils as M } from 'three'
-import { topSpeed, wrap } from './sortie.js'
+import { topSpeed } from './sortie.js'
 import { chartEdge } from './passage/airway.js'
 import './flight.css'
 
@@ -29,11 +29,25 @@ export function instruments(touch, action) {
   const root = document.createElement('section')
   root.id = 'sortie'
   root.hidden = true
+  const piloting = touch
+    ? control('return', 'Return') +
+      control('left', 'Yaw L') +
+      control('right', 'Yaw R') +
+      control('boost', 'Boost') +
+      control('brake', 'Brake')
+    : `<span><b>↑</b> Dive · <b>↓</b> Climb</span>
+       <span><b>A D</b> Bank / roll</span>
+       <span><b>Q E</b> Yaw</span>
+       <span><b>W</b> Boost</span>
+       <span><b>S</b> Brake</span>
+       <span><b>R</b> Return assist</span>
+       <span class="flight-camera"><b>Drag</b> Orbit</span>
+       <span class="flight-camera" hidden><b>V</b> Chase</span>`
   root.innerHTML = `
     <div class="flight-bands" aria-hidden="true"></div>
     <div class="flight-caption" role="status"></div>
     <div class="flight-caution" role="status" hidden></div>
-    <div class="flight-controls">${touch ? control('return', 'Return') + control('left', 'Yaw L') + control('right', 'Yaw R') + control('boost', 'Boost') + control('brake', 'Brake') : '<span><b>↑</b> Dive · <b>↓</b> Climb</span><span><b>A D</b> Bank / roll</span><span><b>Q E</b> Yaw</span><span><b>W</b> Boost</span><span><b>S</b> Brake</span><span><b>R</b> Return assist</span>'}</div>
+    <div class="flight-controls">${piloting}</div>
     ${control('course', 'Practice')}
     <div class="flight-tools">${control('chart', touch ? 'Chart' : 'T · Chart') + control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
     <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('raid', 'Random event · Pirate attack')}${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}${control('leave', 'Main menu')}${control('discard', 'Leave without saving')}</div></div>
@@ -86,6 +100,7 @@ export function instruments(touch, action) {
     caution = root.querySelector('.flight-caution'),
     menu = root.querySelector('.flight-menu'),
     controls = root.querySelector('.flight-controls')
+  const [orbitHint, chaseHint] = controls.querySelectorAll('.flight-camera')
   const map = root.querySelector('#scout-map')
   map.oncancel = (e) => {
     e.preventDefault()
@@ -226,7 +241,7 @@ export function instruments(touch, action) {
     circle(2.5, amber)
     c.restore()
   }
-  function draw(f, point, heading, muted) {
+  function draw(f, point, heading, muted, displaced) {
     root.hidden = !f.active
     if (!f.active) {
       map.close()
@@ -257,7 +272,11 @@ export function instruments(touch, action) {
           : crash
             ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
             : 'Tap to bank. Hold full left or right to roll. Release a little early. The nose and wings carry on moving before settling. Hold climb or dive to loop and add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.'
-      label(menu.querySelector('p'), advice)
+      const cameraHelp =
+        leaving || crash || touch
+          ? ''
+          : ' Drag to orbit and scroll to zoom. Double-click or press V for chase view. Right-drag to steer.'
+      label(menu.querySelector('p'), advice + cameraHelp)
       button('raid').hidden = !f.encounter.available
       button('end').hidden = !!f.campaign
       label(button('end'), f.raid ? 'Exit raid & land' : 'End sortie')
@@ -283,6 +302,10 @@ export function instruments(touch, action) {
     button('course').hidden = !flying || !!f.raid || !!f.campaign
     label(button('course'), (touch ? '' : 'C · ') + (f.course ? 'Quit course' : '5 gates'))
     controls.hidden = !flying
+    if (orbitHint) {
+      orbitHint.hidden = displaced
+      chaseHint.hidden = !displaced
+    }
     bands.hidden = flying
     if (!flying) {
       for (const tile of tiles) tile.canvas.hidden = true
@@ -342,7 +365,7 @@ export function instruments(touch, action) {
     let u = (point.x * w) / 2,
       v = (-point.y * h) / 2
     if (behind) {
-      u = wrap(Math.atan2(f.position.z, f.astern) - f.yaw) > 0 ? w : -w
+      u = point.x >= 0 ? w : -w
       v = 0
     }
     // Keep an off-screen hook arrow clear of the instrument faces.

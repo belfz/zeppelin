@@ -2,7 +2,10 @@ body.flying :is(header, footer, #locations, #pins, #underway, #defence) {
   display: none;
 }
 body.flying #view {
-  cursor: default;
+  cursor: grab;
+}
+body.flying #view:active {
+  cursor: grabbing;
 }
 #sortie,
 .flight-bands,
@@ -92,6 +95,10 @@ body.flying #view {
   color: #ffda92;
   margin-right: 3px;
 }
+.flight-camera {
+  min-width: 70px;
+  text-align: center;
+}
 .flight-menu {
   pointer-events: auto;
   background: #05162791;
@@ -149,7 +156,7 @@ body.flying #view {
     font-size: 11px;
     gap: 6px;
   }
-  .flight-controls span:last-child {
+  .flight-controls .flight-camera {
     display: none;
   }
   #sortie .flight-tools button {

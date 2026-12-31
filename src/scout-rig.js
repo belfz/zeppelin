@@ -3,9 +3,11 @@ import { shaftHz } from './radial.js'
 import { practiceMarkers } from './practice.js'
 import * as T from 'three'
 import { slipstream } from './slipstream.js'
+import { scoutOrbit } from './scout-orbit.js'
 const { smoothstep, lerp, damp } = T.MathUtils
 const V = T.Vector3
 export function scoutRig(world) {
+  const orbit = scoutOrbit()
   const parts = Object.fromEntries(
     world.ship.children.filter((n) => n.userData.scoutPart).map((n) => [n.userData.scoutPart, n]),
   )
@@ -107,6 +109,7 @@ export function scoutRig(world) {
   function view(f, camera, dt, sun) {
     pose(f, dt)
     gates(f.course)
+    if (f.phase !== 'flying') orbit.reset(true)
     if (f.phase !== 'flying' && f.phase !== 'crash') tracking = false
     if (!f.active) atmosphere(f, camera, 0)
     camera.up.copy(up)
@@ -129,11 +132,11 @@ export function scoutRig(world) {
       aim.set(17, lerp(-13.41, -16.67, smoothstep(f.lift, 0, 0.26)), 0)
       fov = 66
     } else if (cinema && (recover || t < 7.7)) {
-      const orbit = recover ? t * 0.16 : (t - 3) * 0.255
+      const arc = recover ? t * 0.16 : (t - 3) * 0.255
       camera.position.set(
-        17 + (-10 + orbit * 11) * portrait,
+        17 + (-10 + arc * 11) * portrait,
         -34.9 - f.lift,
-        (recover ? -1 : 1) * (10.8 + 3 * Math.sin(orbit)) * portrait,
+        (recover ? -1 : 1) * (10.8 + 3 * Math.sin(arc)) * portrait,
       )
       aim.copy(p)
       aim.y += 1.38
@@ -163,11 +166,13 @@ export function scoutRig(world) {
         tilt.rotateTowards(targetTilt, Math.min(step, 2.4 * dt))
       } else tilt.copy(targetTilt)
       const back = (12.7 + boost * 1.25 + approach * 2) * portrait
-      offset.set(back, 3.55 - approach * 1.8, 0).applyQuaternion(tilt)
+      offset.set(back, 3.55 - approach * 1.8, 0)
+      const zoom = orbit.apply(offset, dt)
+      offset.applyQuaternion(tilt)
       // Retract immediately before a hull or hillside, then ease back out.
       // Refine the contact to avoid metre-sized camera jumps on a low pass.
       let clear = 1
-      const low = f.carrier && f.clearance < 4 * back
+      const low = f.carrier && f.clearance < 4 * back * zoom
       const blocked = (u) => {
         if (low && f.carrier.height(aim.copy(p).addScaledVector(offset, u), true) < 1.5) return true
         const station = p.x + offset.x * u + 125
@@ -192,7 +197,7 @@ export function scoutRig(world) {
       camera.position.copy(p).addScaledVector(offset, reach)
       aim.copy(p)
       camera.up.applyQuaternion(tilt)
-      aim.addScaledVector(camera.up, 1.26 + approach * 0.55)
+      aim.addScaledVector(camera.up, (1.26 + approach * 0.55) * Math.min(1, zoom * reach))
       fov = 54 + boost * 8
       if (f.phase === 'launch') {
         const blend = 1 - smoothstep(t, 7.7, 9.54)
@@ -217,12 +222,13 @@ export function scoutRig(world) {
     camera.updateMatrixWorld()
     atmosphere(f, camera, T.MathUtils.smoothstep(sun, -8, 18))
     direction.copy(trapeze.position).applyMatrix4(camera.matrixWorldInverse)
-    const ahead = direction.z < 0
+    // A hook behind the camera belongs on its actual side of the screen.
+    // The pilot's heading can differ from the view by a full half-turn.
+    if (direction.z >= 0) return direction.set(direction.x >= 0 ? 1 : -1, 0, 2)
     direction.applyMatrix4(camera.projectionMatrix)
-    // The HUD uses z > 1 for a hook behind the pilot. Keep a forward
-    // bearing even when the carrier is beyond the landscape's far plane.
-    if (f.carrier && ahead) direction.z = Math.min(1, direction.z)
+    // Keep a forward bearing even beyond the landscape's far plane.
+    if (f.carrier) direction.z = Math.min(1, direction.z)
     return direction
   }
-  return { view, parts, setFitted }
+  return { view, parts, setFitted, orbit }
 }
