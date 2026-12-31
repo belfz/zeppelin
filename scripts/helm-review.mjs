@@ -78,7 +78,7 @@ await review(
       if (inside)
         assert.ok(
           await page.evaluate(
-            () => lounge.walk.onBridge && lounge.walk.x === 42.12 && !lounge.walk.climb,
+            () => lounge.walk.onBridge && lounge.walk.x === 41.37 && !lounge.walk.climb,
           ),
         )
       return (await instruments()).readings

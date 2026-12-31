@@ -14,6 +14,7 @@ import { assignLayers, cockpitLayer, countrysideLayer, distantExterior, horizonL
 import { batchSeating } from './seating.js'
 import { naturalLight } from './natural-light.js'
 import { linen } from './linen.js'
+import { helmPosition } from './walk.js'
 
 export async function makeWorld(renderer, progress) {
   const scene = new T.Scene()
@@ -394,7 +395,9 @@ export async function makeWorld(renderer, progress) {
       // Only the main view is tiny. The probes use their own render targets.
       renderer.setViewport(0, 0, 8, 4)
       const aftRoom = Math.max(...nav.passengerRooms.map((room) => room.station))
-      const positions = passage ? [[42.12, nav.bridge.floor, -.34]] : [[103], [aftRoom + 1.5]]
+      const positions = passage
+        ? [[helmPosition.x, nav.bridge.floor, -helmPosition.y]]
+        : [[103], [aftRoom + 1.5]]
       if (passage) nextProbe = 0
       for (const [station, floor = nav.floor, z = 0] of positions) {
         camera.position.set(station - 125, floor + 1.66, z)

@@ -24,7 +24,7 @@ import { cargoSound } from './drop/audio.js'
 import { fallingLoads } from './drop/flight-art.js'
 import { fieldWork } from './drop/crane.js'
 import { cargoStation, loadingProblem } from './hoist-view.js'
-import { pilots } from '../walk.js'
+import { helmPosition, pilots } from '../walk.js'
 import { hawser } from './hawser.js'
 import { valleyAudio } from './valley-audio.js'
 import { signals } from './signals.js'
@@ -410,8 +410,8 @@ export function passageControl({
   }
   function centre() {
     walk.go(pilots)
-    walk.x = 42.12
-    walk.y = 0.34
+    walk.x = helmPosition.x
+    walk.y = helmPosition.y
     walk.pitch = -0.052
   }
   function helm() {
