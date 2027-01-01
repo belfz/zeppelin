@@ -17,9 +17,13 @@ export function fixtureGrid({ fixtures, rooms }) {
   const slots = new Uint16Array(width * height * 2 * 4)
   const distances = new Float32Array(slots.length).fill(Infinity)
   const zone = (x, z) => rooms.findIndex(([a, b, c, d]) => x + 125 >= a && x + 125 < b && z >= c && z < d)
+  // The cabin bulkheads stop short of both ends of A Deck. The overhead
+  // globes at either end reach across the open carpet and top stair.
+  const crossAisle = x => (x >= 64 && x < 68) || (x >= 90 && x < 94)
   fixtures.forEach(({ position: [x, y, z], reach }, i) => {
     const lower = y < -17 || (x + 125 >= 64 && x + 125 <= 94 && y < -16.24)
     const room = zone(x, z)
+    const open = y > -13.5 && crossAisle(x + 125)
     const col = Math.floor((x - left) * scale)
     const row = Math.floor((z + 18) * scale)
     const radius = Math.ceil(reach * scale)
@@ -31,7 +35,8 @@ export function fixtureGrid({ fixtures, rooms }) {
         // The enclosed B Deck kitchen shares an elevation with the landing.
         // Cut the light field at the partition rather than bleeding up to A Deck.
         if (lower && x + 125 >= 64 && (z < -1.6) !== (pz < -1.6)) continue
-        if (d2 > reach * reach || (!lower && zone(px, pz) !== room)) continue
+        if (d2 > reach * reach) continue
+        if (!lower && zone(px, pz) !== room && !(open && crossAisle(px + 125))) continue
         const offset = ((v + (lower ? height : 0)) * width + u) * 4
         let k = offset + 3
         if (d2 >= distances[k]) continue

@@ -8,6 +8,7 @@ export const bridgeDay = (diffuse) => M.smoothstep(diffuse, 0.02, 0.3)
 // A Deck has two independent lamp circuits beside the windows. The
 // serving pantry is just inboard of the starboard dining room.
 const cabins = Array.from({ length: 12 }, (_, i) => 'cabin-' + String(i + 1).padStart(2, '0'))
+const cabinIndex = (x, y) => 2 * Math.floor(((x - 68) * 6) / 22) + Number(y > 0)
 function localCircuit(walk) {
   if (walk.level === 'galley') return 'galley'
   if (walk.level === 'stair' || walk.level === 'landing' || walk.level === 'boarding') return 'aisle'
@@ -16,11 +17,41 @@ function localCircuit(walk) {
   if (walk.x >= 94) return walk.x < 100 ? 'keel' : 'cargo'
   if (Math.abs(walk.y) >= 5.7) return walk.y < 0 ? 'lounge' : 'dining'
   if (walk.x > 90.4 && walk.y >= 2) return 'dining'
-  if (walk.x >= 68 && walk.x < 90 && Math.abs(walk.y) > 1.58) {
-    const pair = Math.floor(((walk.x - 68) * 6) / 22)
-    return cabins[pair * 2 + Number(walk.y > 0)]
-  }
+  if (walk.x >= 68 && walk.x < 90 && Math.abs(walk.y) > 1.58) return cabins[cabinIndex(walk.x, walk.y)]
   return 'aisle'
+}
+
+// Begin recovering before stepping all the way into a lit aisle. Only
+// blend at an opening the walker can actually see through. The whole
+// corridor must not pulse as we pass a succession of dark cabins.
+function nearbyLight(walk, room, circuits) {
+  const { x, y } = walk
+  const side = Math.abs(y)
+  if (room === 'cargo')
+    return M.lerp(circuits.level('keel'), circuits.cargoLightAt(x), M.smoothstep(x, 100, 107))
+  const here = circuits.level(room)
+  if (walk.level) return here
+  if (side < 1.55 && x > 62 && x < 66)
+    return M.lerp(circuits.level('forward'), circuits.level('aisle'), M.smoothstep(x, 62, 66))
+  if (side < 1.55 && x > 92 && x < 96)
+    return M.lerp(circuits.level('aisle'), circuits.level('keel'), M.smoothstep(x, 92, 96))
+  if (x >= 68 && x < 90 && side > 0.65 && side < 2.45) {
+    const i = cabinIndex(x, y)
+    const door = walk.nav?.doors?.[i]
+    if (door?.open > 0) {
+      // The clear half-width is 64 cm. Beside the jamb the bright
+      // patch falling into a dark room is a local light, not the aisle.
+      const gap =
+        M.smoothstep(door.open, 0.08, 0.85) * (1 - M.smoothstep(Math.abs(x - door.station), 0.22, 0.64))
+      const between = M.lerp(
+        circuits.level('aisle'),
+        circuits.level(cabins[i]),
+        M.smoothstep(side, 0.65, 2.45),
+      )
+      return M.lerp(here, between, gap)
+    }
+  }
+  return here
 }
 
 // Estimate the broad field of view from the deck plan. A bulb, passing
@@ -95,12 +126,7 @@ export class Eyes {
     }
     const { diffuse, lunar } = naturalLight(sky)
     const dark = 1 - bridgeDay(diffuse)
-    const level =
-      room === 'cargo'
-        ? M.lerp(circuits.level('keel'), circuits.cargoLightAt(walk.x), M.smoothstep(walk.x, 100, 107))
-        : room
-          ? circuits.level(room)
-          : 0
+    const level = room ? nearbyLight(walk, room, circuits) : 0
     const available = walk.onBridge
       ? (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
       : 1 - level

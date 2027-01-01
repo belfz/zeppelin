@@ -8,6 +8,23 @@ export function verifyCircuits(plan, gltf, glb) {
   const grid = fixtureGrid(plan)
   const referenced = new Set(grid.image.data)
   assert.equal(referenced.size, fixtures.length + 1)
+  // Follow the carpet across both open ends of the cabin block. The
+  // neighbouring globes must stop at the solid partitions in between.
+  const at = (x, z) => {
+    const { width, data } = grid.image
+    const slot = 4 * (Math.floor((z + 18) * 8) * width + Math.floor((x - 35) * 8))
+    return new Set([...data.subarray(slot, slot + 4)].filter(Boolean).map(i => fixtures[i - 1].circuit))
+  }
+  for (const [sign, room] of [[1, 'lounge'], [-1, 'dining']]) {
+    for (const x of [65.5, 67, 91.05]) {
+      assert.ok(at(x, sign * 5.4).has(room))
+      assert.ok(at(x, sign * 5.98).has('aisle'))
+    }
+    for (const x of [69.5, 88.62]) {
+      assert.ok(!at(x, sign * 5.4).has(room))
+      assert.ok(!at(x, sign * 5.98).has('aisle'))
+    }
+  }
   grid.dispose()
   assert.throws(() => new Circuits({ ...plan, fixtures: [...fixtures, fixtures[0]] }))
   assert.throws(() => new Circuits({ ...plan, circuits: [...circuits, circuits[0]] }))
