@@ -37,13 +37,13 @@ async function trade(offline) {
     await page.evaluate(() => {
       const click = (selector) => document.querySelector(selector).click()
       function buy() {
-        click('[data-item=trim]')
+        click('[data-category=controls]')
+        click('#market-panel [data-item=trim]')
         const button = document.querySelector('[data-action=fit]')
         button.click()
         button.click()
       }
       buy()
-      click('[data-item=trim] summary')
       click('[data-action=sell]')
       buy()
     })

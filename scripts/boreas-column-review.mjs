@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { review } from './review.mjs'
 import { pilot } from './drop-browser.mjs'
+import { market } from './market-fixture.mjs'
 import { canStand } from '../src/walk.js'
 
 const nav = JSON.parse(readFileSync('public/deck.json'))
@@ -175,10 +176,8 @@ await review(
       assert.equal(empty.point, undefined)
       await shot('bare')
       await press('o')
-      await page.check('[name=instrument][value=boreas-1]')
-      await action('fit')
-      await page.waitForSelector('#equipped-panel [data-item=boreas-1]')
-      await press('Escape')
+      await market(page).buy('boreas-1')
+      await action('close')
       const installed = await check(false)
       await shot('purchased')
       await clearance()

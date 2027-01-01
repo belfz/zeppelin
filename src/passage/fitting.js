@@ -125,16 +125,3 @@ export function commitTrade(run, shown) {
 
 export const fitEquipment = (run, id) => commitTrade(run, quote(run, id)).error
 export const sellEquipment = (run, id) => commitTrade(run, quote(run, id, 'sell')).error
-
-// Keep the familiar shelves while the tree view is being fitted.
-export function marketStock(run) {
-  const market = [], equipped = []
-  for (const id of ['trim', 'boreas-1', 'boreas-2', 'sight', 'lark']) {
-    const item = itemById(id)
-    const offer = quote(run, id)
-    const entry = { item, offer, figure: market.length + equipped.length + 1 }
-    if (!offer.installed) market.push(entry)
-    else if (offer.active) equipped.push(entry)
-  }
-  return { market, equipped }
-}

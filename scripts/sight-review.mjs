@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { openGame, passageBrowser } from './passage-browser.mjs'
 import { crane } from './crane-fixture.mjs'
+import { market } from './market-fixture.mjs'
 import { approach, carrier, final, night } from './sight-fixture.mjs'
 import { consignment, record, restore } from './drop-fixture.mjs'
 import { sendCase } from './tally-fixture.mjs'
@@ -181,15 +182,14 @@ async function run(offline) {
     await shot('before')
     const pos = await page.evaluate(() => sight.pose)
     await press('o')
-    await page.check('[name=instrument][value=sight]')
-    assert.match(await page.textContent('#fit-result'), /1,240 ℳ/)
-    await page.waitForFunction(
-      () => !document.querySelector('.market').getAnimations({ subtree: true }).length,
-    )
-    await shot('market')
-    await action('fit')
-    await wait('#equipped-panel [data-item=sight]')
-    await press('Escape')
+    await market(page).buy('sight', async () => {
+      assert.equal(await page.textContent('#inspection .projected strong'), '1,240 ℳ')
+      await page.waitForFunction(
+        () => !document.querySelector('.market').getAnimations({ subtree: true }).length,
+      )
+      await shot('market')
+    })
+    await action('close')
     await check(false)
     assert.deepEqual(await page.evaluate(() => sight.pose), pos)
     await shot('after')

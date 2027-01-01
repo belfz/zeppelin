@@ -1,46 +1,20 @@
-// The workshop catalogue is drawn in plate coordinates. Shared inks and
-// mechanical parts keep the engravings sharp in the standalone file too.
-const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('')
-const brass = 'url(#works-brass)'
-const cast = 'url(#works-iron)'
-const line = 'url(#works-hatch)'
+// Catalogue plates are drawn on a cream 320 by 198 drafting sheet.
+import { propulsion } from './market-engine-art.js'
+import { bridge } from './market-bridge-art.js'
+import { missions } from './market-mission-art.js'
+import { service } from './market-service-art.js'
+import { artwork, brass, cast, line, opposed, printArt, repeat, ticks } from './market-workshop-art.js'
+export { pictogram } from './market-icons.js'
 
+const vane = '<path d="M1 15h34l-4 6H8zm10 9h19l-1 6H18zm10 9h8l1 6h-3z"/>'
 export const wings = `<svg class="works-seal" viewBox="0 0 116 68" aria-hidden="true" fill="currentColor">
-  <defs>
-    <linearGradient id="works-brass" x2="95%" y2="22%">
-      <stop stop-color="#aa6429"/><stop offset=".18" stop-color="#dfae5b"/>
-      <stop offset=".31" stop-color="#ffedb2"/><stop offset=".5" stop-color="#dda450"/>
-      <stop offset=".82" stop-color="#a76433"/><stop offset="1" stop-color="#f8d48c"/>
-    </linearGradient>
-    <linearGradient id="works-iron" x2="25%" y2="96%">
-      <stop stop-color="#54706c"/><stop offset=".26" stop-color="#315358"/>
-      <stop offset=".76" stop-color="#223c42"/><stop offset="1" stop-color="#122629"/>
-    </linearGradient>
-    <pattern id="works-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
-      <path d="M0 0v3" stroke="#1b2728" stroke-width="1.25"/>
-    </pattern>
-    <g id="works-screw">
-      <circle r="3.1" fill="#e1ae65"/><path d="M-1.6 1.6l3.2-3.2"/>
-    </g>
-    <path id="works-vanes" d="M1 15h34l-4 6H8zm10 9h19l-1 6H18zm10 9h8l1 6h-3z"/>
-  </defs>
-  <use href="#works-vanes"/><use href="#works-vanes" transform="translate(116 0) scale(-1 1)"/>
+  ${vane}<g transform="translate(116 0) scale(-1 1)">${vane}</g>
   <g transform="translate(58 31)" stroke="currentColor" fill="none">
     <circle r="25" stroke-width="1"/><circle r="21.5" stroke-width="2.5"/>
     <path d="M0 -30l4 26L21 0 4 4 0 33-4 4-21 0-4-4Z" fill="currentColor" stroke="none"/>
     <circle r="5" fill="#233d48"/>
   </g></svg>`
 
-function ticks(count, angle, radius, length) {
-  return repeat(
-    count,
-    (i) =>
-      `<path transform="rotate(${(i / (count - 1) - 0.5) * angle})" d="M0 -${radius}v${i % 4 ? length / 2 : length}" stroke-width="${i % 4 ? 1 : 1.65}"/>`,
-  )
-}
-function opposed(side) {
-  return `<g>${side}</g><g transform="scale(-1 1)">${side}</g>`
-}
 function indicator(x, name, angle) {
   return `<g transform="translate(${x} 3)">
     <circle cy="3" r="52" fill="#132628"/>
@@ -56,7 +30,7 @@ function indicator(x, name, angle) {
       <text x="-25" y="-7">10</text><text x="25" y="-7">10</text>
       <text y="-18">0</text><text y="26" font-size="9" font-weight="bold" letter-spacing="1.2">${name}</text>
     </g>
-    <g class="trim-arm" style="--bearing:${angle}deg">
+    <g class="trim-arm" transform="rotate(${angle})" style="--bearing:${angle}deg">
       <path d="M0-36L-2 0L-1 9L-3 14Q0 17 3 14L1 9L2 0Z" fill="#ae3726" stroke="#5d2b1f" stroke-width=".95"/>
       <circle r="4.3" fill="${brass}"/><circle r="1.4"/>
     </g>
@@ -309,9 +283,27 @@ function lark() {
   ${radial()}`
 }
 
-const drawings = { trim, 'boreas-1': standard, 'boreas-2': heavy, sight, lark }
+const drawings = {
+  ...propulsion,
+  ...bridge,
+  ...missions,
+  ...service,
+  trim,
+  'boreas-1': standard,
+  'boreas-2': heavy,
+  sight,
+  lark,
+}
+
 export function sketch(id) {
-  return `<svg class="etching" aria-hidden="true" viewBox="0 0 320 198">
+  const subject = artwork(drawings, id)
+  if (id == null || id === '?') {
+    return printArt('etching', '0 0 320 198', `<g transform="translate(160 99) scale(2)">${subject}</g>`)
+  }
+  return printArt(
+    'etching',
+    '0 0 320 198',
+    `
     <g stroke="#192e32" stroke-width="1.6" stroke-linejoin="round">
       <g opacity=".48" fill="none" stroke="#806241" stroke-width=".8">
         <path d="M10 89h300M160 4v186" stroke-dasharray="9 3 2 3"/>
@@ -319,6 +311,7 @@ export function sketch(id) {
         <circle cx="160" cy="91" r="80" stroke-dasharray="2 3"/>
       </g>
       <ellipse cx="160" cy="180" rx="125" ry="6" stroke="none" fill="${line}" opacity=".72"/>
-      ${drawings[id]()}
-    </g></svg>`
+      ${subject}
+    </g>`,
+  )
 }

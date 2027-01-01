@@ -1,4 +1,5 @@
 import { browseTo, freightOffice } from './mission-fixture.mjs'
+import { market } from './market-fixture.mjs'
 import { airmail } from './airmail-trial.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
@@ -535,8 +536,7 @@ try {
   } else {
     await leg(0)
     await action('market')
-    await page.check('[name=instrument][value=trim]')
-    await action('fit')
+    await market(page).buy('trim')
     assert.equal((await slot('port')).balance, result.legs[0].receipt.balance - 280)
     await action('close')
     await action('dispatch')

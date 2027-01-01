@@ -1,4 +1,5 @@
 import { browseTo } from './mission-fixture.mjs'
+import { market } from './market-fixture.mjs'
 import assert from 'node:assert/strict'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
@@ -267,8 +268,7 @@ export async function airmail({
   await shot('log')
   await action('dispatch')
   await action('market')
-  await page.check('[name=instrument][value=boreas-1]')
-  await action('fit')
+  await market(page).buy('boreas-1')
   await action('close')
   const paid = await slot('port')
   assert.equal(paid.balance, receipt.balance - 300)
