@@ -18,7 +18,7 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
   root.innerHTML = `
     <div id="integrity">
       <div><strong>Aurelia</strong><span></span></div>
-      <meter aria-label="Aurelia health" min="0" max="100"></meter>
+      <meter aria-label="Aurelia health" min="0"></meter>
       <div><b></b><small></small></div>
     </div>
     <div id="guns">
@@ -67,23 +67,22 @@ export function encounters(world, scout, walk, camera, ambience, setMode, touch)
     until = f.raid.elapsed + seconds
   }
   function integrity(r) {
-    const attack = r.state === 'attack'
-    bar.hidden = !attack
-    if (attack) {
-      const hp = Math.max(1, Math.round(r.health))
-      if (
-        meter.value !== hp ||
-        bar.dataset.count !== String(r.remaining) ||
-        bar.dataset.warning !== String(r.warning)
-      ) {
-        meter.value = hp
-        bar.dataset.count = r.remaining
-        bar.dataset.warning = r.warning
-        bar.querySelector('span').textContent = hp + '%'
-        bar.querySelector('b').textContent =
-          r.remaining + (r.remaining === 1 ? ' pirate' : ' pirates')
-        bar.querySelector('small').textContent = ['Raid', 'Damage', 'Critical'][r.warning]
-      }
+    bar.hidden = r.state !== 'attack'
+    if (
+      meter.max !== r.maxHealth ||
+      meter.value !== r.health ||
+      bar.dataset.count !== String(r.remaining) ||
+      bar.dataset.warning !== String(r.warning)
+    ) {
+      meter.max = r.maxHealth
+      meter.value = r.health
+      meter.setAttribute('aria-valuetext', r.healthPercent + '%')
+      bar.dataset.count = r.remaining
+      bar.dataset.warning = r.warning
+      bar.querySelector('span').textContent = r.healthPercent + '%'
+      bar.querySelector('b').textContent =
+        r.remaining + (r.remaining === 1 ? ' pirate' : ' pirates')
+      bar.querySelector('small').textContent = ['Raid', 'Damage', 'Critical'][r.warning]
     }
   }
   function messages(r) {

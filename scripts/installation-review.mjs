@@ -62,9 +62,9 @@ async function check(group, url, release) {
   page.on('pageerror', e => errors.push(e.message))
   page.on('request', r => {
     if (r.url().endsWith('/equipment.glb')) loads.push(r.url())
-    if (group === 'offline' && /^https?:/.test(r.url())) errors.push(r.url())
+    if (url.startsWith('file:') && /^https?:/.test(r.url())) errors.push(r.url())
   })
-  if (group === 'offline') await page.context().setOffline(true)
+  if (url.startsWith('file:')) await page.context().setOffline(true)
   await page.addInitScript(recordCamera)
   await page.addInitScript(observe)
   const click = selector => page.click(selector)
@@ -90,6 +90,10 @@ async function check(group, url, release) {
     else assert.ok(message.includes(itemById(id).name))
     await page.waitForFunction(n => shots.length > n, n)
     if (recordVideo && id === 'boreas-2' && skip === true) await page.waitForTimeout(1320)
+    if (group === 'systems' || group === 'frames') {
+      await page.waitForTimeout(1950)
+      await snap(id)
+    }
     if (skip === 'button') await click('#fitting-reveal button')
     else if (skip) {
       await page.waitForTimeout(630)
@@ -142,6 +146,48 @@ async function check(group, url, release) {
     await press('o')
     await show('#market-tab')
     assert.equal(await count(), 0)
+    if (group === 'systems') {
+      await market(page).buy('trim')
+      assert.equal(await count(), 0)
+      await purchase('gauge')
+      await purchase('boreas-1', 'button')
+      await purchase('boreas-2', 'button')
+      await purchase('auto-trim')
+      for (const id of ['gauge', 'boreas-2']) {
+        await inspect(id)
+        assert.match(await page.innerText('#inspection'), /Sell Automatic trim/)
+        assert.equal(await page.locator('#inspection [data-action=sell]').count(), 0)
+      }
+      await purchase('armour')
+      const n = await count()
+      await market(page).buy('helium')
+      assert.match(await page.innerText('.ship-specs'), /140 HP/)
+      await sell('helium')
+      assert.match(await page.innerText('.ship-specs'), /100 HP/)
+      assert.equal(await count(), n)
+      await purchase('lark', 'button')
+      for (const id of ['light-frame', 'armoured-frame']) {
+        await inspect(id)
+        assert.match(await page.innerText('#inspection'), /Out of stock/i)
+        assert.equal(await page.locator('#inspection [data-action=fit]').count(), 0)
+      }
+      await snap('trial-only')
+      for (const id of ['lark', 'armour', 'auto-trim', 'gauge']) await sell(id)
+      console.log(group, 'Installed the S04 pair and bridge plates. Gas, both blockers, prototype stock and removal verified.')
+      return
+    }
+    if (group === 'frames') {
+      await purchase('lark', 'button')
+      for (const id of ['light-frame', 'armoured-frame']) {
+        await purchase(id)
+        await inspect('lark')
+        assert.equal(await page.locator('#inspection [data-action=sell]').count(), 0)
+        await sell(id)
+      }
+      await sell('lark')
+      console.log('Both test frames fitted, filmed and removed.')
+      return
+    }
     if (release) {
       const old = restore(legacy().buffer.toString())
       assert.equal(await page.textContent('.purse strong'), marks(old.balance))
@@ -245,14 +291,20 @@ async function check(group, url, release) {
 }
 
 try {
-  if (!flags.includes('--fixtures')) {
+  const systems = flags.includes('--systems')
+  if (!flags.includes('--fixtures') && !systems) {
     if (!flags.includes('--offline')) {
       const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
       try { await check('served', server.resolvedUrls.local[0]) } finally { await server.close() }
     }
     if (!flags.includes('--served')) await check('offline', pathToFileURL('dist/Aurelia.html').href)
   }
-  if (!flags.includes('--served') && !flags.includes('--offline')) {
+  if (systems || !flags.some(flag => ['--offline', '--served', '--fixtures'].includes(flag))) {
+    await check('systems', pathToFileURL('dist/Aurelia.html').href, [])
+    const server = await testEdition({ flags: ['airframes'] })
+    try { await check('frames', server.resolvedUrls.local[0], ['airframes']) } finally { await server.close() }
+  }
+  if (!systems && !flags.includes('--served') && !flags.includes('--offline')) {
     for (const [name, flags] of Object.entries({
       stock: [], missing: ['photography'], rescue: ['rescue'], survey: ['photography'], both: ['rescue', 'photography'],
     })) {

@@ -59,6 +59,7 @@ export class Sortie {
   }
   stow() {
     this.course = null
+    this.turnRadius = 1
     this.tracking = false
     this.passSide = 0
     this.clearTo = 0
@@ -304,7 +305,9 @@ export class Sortie {
       steering *
       this.coordination *
       horizontal
-    const yaw = (bankTurn + this.rudderRate) * dt
+    // R = v / angular speed. At matched speed and bank, scale the
+    // coordinated turn and rudder together. Leave roll and pitch alone.
+    const yaw = ((bankTurn + this.rudderRate) / this.turnRadius) * dt
 
     // Integrate in body space. The elevator naturally turns the nose into
     // a bank and reverses its vertical effect when the plane is inverted.
@@ -501,7 +504,7 @@ export class Sortie {
     this.bankRate = M.damp(this.bankRate, rollRate, 13, dt)
     this.bank = wrap(this.bank + this.bankRate * dt)
     this.yaw = wrap(
-      this.yaw + (Math.sin(this.bank) * (0.75 + 19 / this.speed) + this.rudderRate) * dt,
+      this.yaw + ((Math.sin(this.bank) * (0.75 + 19 / this.speed) + this.rudderRate) / this.turnRadius) * dt,
     )
     const aileron = turn * 0.53 + (this.bankRate / maxBankRate) * 0.47
     this.deflect(dt, aileron, (this.pitch - previous) / (dt * pitchSpeed), turn * 0.32)

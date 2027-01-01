@@ -14,8 +14,29 @@
   width: clamp(178px, 26vh, 238px);
   padding: 11px 13px 6px;
 }
-#raid-plot {
+#raid-plot,
+#raid-fittings {
   display: none;
+}
+.under-attack #raid-fittings {
+  display: block;
+  font-size: 0.87em;
+  color: #bed3d9;
+}
+#raid-fittings > div:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+#raid-fittings b {
+  color: #99ebdb;
+}
+#raid-fittings .struck {
+  color: #ffcd78;
+}
+#raid-plot .bridge-sides .struck {
+  stroke: #ffad63;
+  stroke-width: 5;
 }
 .under-attack #raid-plot {
   display: block;
@@ -31,6 +52,24 @@
   right: auto;
   top: 16px;
   width: clamp(150px, 22vh, 194px);
+}
+@media (max-height: 520px), (max-width: 960px) {
+  .under-attack #integrity {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  .under-attack #integrity meter {
+    margin: 4px 0;
+  }
+  /* The airspeed dial starts 155 px above the bottom of the screen. */
+  .flying.under-attack #integrity {
+    top: 8px;
+    width: 138px;
+  }
+  .flying.under-attack #raid-plot {
+    width: clamp(56px, 100vh - 265px, 100%);
+    margin: 3px auto 0;
+  }
 }
 .flying:has(#sortie .flight-menu:not([hidden])) #raid {
   display: none;
@@ -70,6 +109,59 @@
 }
 .under-attack:has(#orders.danger) #lookout {
   top: 148px;
+}
+@media (max-height: 520px), (max-width: 960px) {
+  /* Leave the helm switches and the walk command below the plot. */
+  .under-attack:not(.flying) #integrity:not([hidden]) {
+    display: grid;
+    grid-template-columns: 113px clamp(64px, 100vh - 256px, 100px);
+    column-gap: 9px;
+    align-content: center;
+    right: 2%;
+    top: 71px;
+    width: max-content;
+  }
+  .under-attack:not(.flying) #raid-plot {
+    grid-area: 1 / 2 / 5 / 3;
+    align-self: center;
+    border: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .under-attack #lookout {
+    max-width: calc(96% - 255px);
+    white-space: normal;
+    left: calc(50% - 125px);
+    top: 77px;
+    font-size: 11px;
+  }
+  #lookout strong {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .under-attack:has(#to-helm:not([hidden])) #lookout {
+    top: 119px;
+  }
+}
+@media (min-width: 530px) and (max-width: 960px) {
+  .under-attack.on-passage #locations {
+    top: max(15px, env(safe-area-inset-top));
+  }
+}
+@media (max-width: 529px) {
+  .under-attack #lookout {
+    top: 119px;
+    left: 50%;
+    width: max-content;
+    max-width: 96%;
+    padding: 6px 10px;
+  }
+  .under-attack:not(.flying) #integrity:not([hidden]) {
+    top: 174px;
+  }
+  .flying.under-attack #integrity {
+    top: 56px;
+  }
 }
 .rifle-keys {
   left: 3%;

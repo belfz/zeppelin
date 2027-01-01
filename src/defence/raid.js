@@ -3,6 +3,8 @@ import { clearRange, Engagement } from '../raid.js'
 import { sample } from '../seed.js'
 import { tick } from '../passage/route.js'
 import { motion } from '../passage/airship.js'
+import { specification } from '../passage/fitting.js'
+import { beltPoint } from './belt.js'
 import { aperture, eye } from './window.js'
 
 export const cycle = 0.94
@@ -84,17 +86,29 @@ function fly(p, time, speed, centre) {
 }
 
 export class BridgeRaid extends Engagement {
-  constructor(nav, { seed, count, side }, speed) {
+  constructor(nav, { seed, count, side }, speed, upgrades) {
     if (![1, 2].includes(count) || Math.abs(side) !== 1) throw Error('Invalid patrol')
     const planes = [shrike(seed, 0, count === 2, side)]
     if (count === 2) planes.push(shrike(seed, 1, true, -side))
-    super(nav, seed, side, planes)
+    super(nav, seed, side, planes, specification(upgrades))
     this.incomingDamage = 1.25
     this.rifle = true
     this.airspeed = speed
     this.centre = eye(nav, side).x
     this.firedAt = -Infinity
     for (const p of planes) fly(p, 0, speed, this.centre)
+  }
+
+  // The middle burst sweeps the near face of the control car. The two
+  // flanking bursts still rake the envelope. Neither the fitted gear nor
+  // the captain's choice of weapon changes the patrol's aim or cadence.
+  aimAtShip(p) {
+    const along = (p.position.x - this.centre) / 18
+    if (Math.abs(along) > 1) return super.aimAtShip(p)
+    const side = Math.sign(p.position.z)
+    const angle = side * (Math.PI / 2 - 0.65 * along)
+    p.aim.fromArray(beltPoint(angle, 0.5 + 0.19 * Math.sin(this.elapsed * 11)))
+    return side
   }
 
   // A generous projected silhouette, with no tracking or bending rounds

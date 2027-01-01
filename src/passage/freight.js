@@ -2,6 +2,7 @@ import { missionTime } from '../voyage-clock.js'
 import { pirateWatch } from '../defence/patrol.js'
 import { BridgeRaid, shipFire } from '../defence/raid.js'
 import { larkReason, MovingCarrier } from '../defence/lark.js'
+import { specification } from './fitting.js'
 import { appointment, checkLoad, mend } from './breakage.js'
 import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
 import { payDrops } from './drop/tally.js'
@@ -137,7 +138,7 @@ export class FreightRun extends Crossing {
 
   beginRaid(nav, setup) {
     if (this.raid || this.sortie) return
-    this.raid = new BridgeRaid(nav, setup, this.ship.airspeed)
+    this.raid = new BridgeRaid(nav, setup, this.ship.airspeed, this.upgrades)
     this.pirateDue = null
     this.rate = this.effectiveRate()
     this.clock.disconnect()
@@ -159,6 +160,7 @@ export class FreightRun extends Crossing {
     this.helm = false
     this.sortie = flight
     flight.raid = this.raid
+    flight.turnRadius = specification(this.upgrades).turnRadius
     flight.altitude = this.ship.altitude
     flight.carrier = new MovingCarrier(this)
     if (this.raid) this.raid.rifle = false

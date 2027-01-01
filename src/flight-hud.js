@@ -290,7 +290,7 @@ export function instruments(touch, action) {
       x = w / 2,
       compact = w < 710
     const returning = f.campaign && f.raid?.state === 'won'
-    const hint = f.caption || (returning && flying ? 'Skies clear · R to return to the hook' : '')
+    const hint = f.caption || (returning && flying ? 'Skies clear · Aurelia ' + f.raid.healthPercent + '% · R to return' : '')
     label(caption, hint)
     caption.hidden = !hint || crash
     caption.classList.toggle('matched', f.matched && f.linedUp)

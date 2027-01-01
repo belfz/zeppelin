@@ -10,13 +10,14 @@ export function verifyScarf(deck, gltf) {
   const nav = structuredClone(deck)
   nav.access.moored = false
 
-  for (const fps of [20, 60]) {
+  for (const [fps, rail] of [[20, false], [60, false], [60, true]]) {
     const f = new Sortie(nav)
     const pilot = new Group(),
       plane = new Group()
     plane.add(pilot)
     pilot.userData.scarfKnot = knot
     const update = scoutScarf(pilot)
+    update(f, 0, rail)
     const cloth = pilot.getObjectByName('Lark • flying scarf')
     assert.deepEqual(cloth.position.toArray(), knot)
     const points = cloth.geometry.attributes.position
@@ -32,7 +33,7 @@ export function verifyScarf(deck, gltf) {
         const last = tip()
         f.update(1 / fps, input)
         plane.rotation.set(-f.bank, -f.yaw, -f.pitch, 'YZX')
-        update(f, 1 / fps)
+        update(f, 1 / fps, rail)
         assert.equal(p.fromBufferAttribute(points, mid[0]).length(), 0, 'Moving knot')
         const travel = tip().distanceTo(last)
         assert.ok(travel < 6 / fps, 'Discontinuity in the loose end')
@@ -48,6 +49,17 @@ export function verifyScarf(deck, gltf) {
             const gap = (Math.hypot((y - 0.03) / 0.412, z / 0.395) - 1) * 0.395
             assert.ok(Math.hypot(x - 0.91, gap) > 0.028, 'Silk intersects the cockpit rim')
           }
+          // Check the largest of the two new profiles. The plate edge
+          // stands 50 mm outboard and the bolt heads another 13 mm.
+          if (rail && x >= 0.93 && x <= 1.47) {
+            const t = (x - 0.91) / 0.29
+            const h = y - 0.03 - 0.01 * t
+            const angle = Math.atan2(h, z)
+            const r = 0.395 - 0.035 * t
+            const gap = (Math.hypot(h / (0.412 - 0.032 * t), z / r) - 1) * r
+            if (Math.abs(angle) < 0.8)
+              assert.ok(gap > 0.063, 'Silk intersects the raised side armour')
+          }
         }
       }
       return (2 * path) / seconds
@@ -60,7 +72,7 @@ export function verifyScarf(deck, gltf) {
     const boost = run(5, { boost: true })
     const frozen = points.array.slice()
     f.paused = true
-    update(f, 1)
+    update(f, 1, rail)
     assert.deepEqual(points.array, frozen)
     f.paused = false
     const brake = run(5, { brake: true })

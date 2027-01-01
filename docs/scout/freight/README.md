@@ -26,6 +26,8 @@ Open the **Airship Equipment Market** at any airport between jobs. Choose **Lark
 
 The two floor leaves, runners and skin doors always belong to Aurelia. Keep P07, P08, S07 and S08 clear for the hatch on every job. The plane takes no extra freight space. Loading a pre-purchase save restores the clear deck and full headroom. [Sandbox](../README.md) always has an aircraft.
 
+The [light and armoured frame trials](../frames/README.md) compare both prototypes with the standard Lark at the same airspeed. Both are out of stock.
+
 ### Leave the ship
 
 1. Wait for cruise. Keep **at least 100 m above terrain** and **29 km/h airspeed**. Clear any terrain warning, repair a failed gyro or split case, and finish any lift first. Allow room for the launch before the edge of the chart.

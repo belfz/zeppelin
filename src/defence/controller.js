@@ -229,7 +229,7 @@ export function defence({ world, walk, camera, renderer, glasses, encounter, run
     const won = r.raid.state === 'won'
     const ready = !larkReason(r)
     call.parentNode.hidden = !won && (!!post || (walk.active && walk.onBridge && !!windowSide()))
-    print(call, won ? 'All clear · Aurelia ' + Math.ceil(r.raid.health) + '%' : 'Pirate attack')
+    print(call, won ? 'All clear · Aurelia ' + r.raid.healthPercent + '%' : 'Pirate attack')
     print(
       hint,
       won

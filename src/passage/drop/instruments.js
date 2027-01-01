@@ -3,6 +3,7 @@ import { forecast, bulletin, rotation, pin, timeLeft } from './plot.js'
 import { printPlot } from './paper.js'
 import { print, distance } from '../readings.js'
 import { riskSeconds } from './release.js'
+import { gaugePanel } from './gauge-panel.js'
 import './instruments.css'
 
 const bearing = (deg) => String(Math.round(deg) % 360).padStart(3, '0') + '°'
@@ -38,12 +39,29 @@ export function instrumentsAtHatch(field) {
     state = $('section strong'),
     note = $('section span'),
     progress = $('section div')
+  const gauge = gaugePanel(field)
+  function layout() {
+    const area = field.getBoundingClientRect()
+    const left = card.getBoundingClientRect()
+    const right = gauge.card.getBoundingClientRect()
+    if (!right.width) return { area, inset: left.width }
+    if (Math.abs(left.top - area.top) < 1 && Math.abs(right.top - area.top) < 1) {
+      const top = Math.max(left.bottom, right.bottom)
+      return { area: { width: area.width, top, height: area.bottom - top }, inset: 0 }
+    }
+    // At P06 the case is well to the right of the hook camera's axis.
+    // Leave at least a 4:3 view between the two panels on tall screens.
+    const height = Math.min(area.height, Math.max(0, right.left - left.right) * 0.75)
+    const top = area.top + (area.height - height) / 2
+    return { area: { width: area.width, top, height }, inset: left.width - right.width }
+  }
   let lastRun, lastStep, prediction
   function update(r) {
     if (lastRun === r && lastStep === r.steps) return prediction
     lastRun = r
     lastStep = r.steps
     prediction = forecast(r)
+    gauge.update(r, prediction)
     const { fix, seconds, opening, distance: predicted } = prediction
     const { site, hatch, ground, altitude: level, climb, direction: from, wind: w } = fix
     const [code, glyph, title, hint] = bulletin(r, prediction)
@@ -90,5 +108,5 @@ export function instrumentsAtHatch(field) {
     plot(r, prediction)
     return prediction
   }
-  return { card, update }
+  return { card, gauge: gauge.card, layout, update }
 }

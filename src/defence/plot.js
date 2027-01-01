@@ -1,3 +1,4 @@
+import { print } from '../passage/readings.js'
 import { stance, station, sweep } from './window.js'
 
 // Ship coordinates, bow up. Preserve local distances and bearings around
@@ -56,8 +57,10 @@ function dial(hull) {
     <path d="M0 -59V58M-14 56H14" stroke="#46545299"/>
     <path d="M0 39L-1 59H1Z" fill="#324557"/>
   </g>
-  <path transform="translate(0 ${(station - 125) * scale})" d="M-9.5 -4v8M9.5 -4v8"
-    stroke="#ffe0a2" stroke-width="2.4" stroke-linecap="round"/>
+  <g class="bridge-sides" transform="translate(0 ${(station - 125) * scale})"
+    stroke="#ffe0a2" stroke-width="2.4" stroke-linecap="round">
+    <path d="M-9.5 -4v8"/><path d="M9.5 -4v8"/>
+  </g>
   <g class="captain-dot" fill="#80ffdd" stroke="#092633" stroke-width="1.45">
     <path class="view-sector" fill="url(#rifle-sector)" stroke="none"/>
     <path class="view-heading" d="M2 -4.7L13 0L2 4.7Z" stroke-linejoin="round"/>
@@ -111,13 +114,33 @@ export function tacticalPlot(panel, hull, camera) {
   svg.setAttribute('role', 'img')
   svg.setAttribute('aria-label', 'Aurelia from above, bow up. Red skulls mark pirates.')
   svg.innerHTML = dial(hull) + contact + contact
-  panel.append(svg)
+  const fittings = document.createElement('section')
+  fittings.id = 'raid-fittings'
+  fittings.innerHTML = '<div>Helium<b></b></div><div><span></span><b></b></div>'
+  panel.append(fittings, svg)
+  const gas = fittings.firstElementChild, armour = fittings.lastElementChild
+  const sides = svg.querySelector('.bridge-sides')
   const tracks = Array.from(svg.querySelectorAll('.raid-track'), track)
   const dot = svg.querySelector('.captain-dot'),
     sector = svg.querySelector('.view-sector')
   const heading = svg.querySelector('.view-heading')
   const scout = svg.querySelector('.lark-dot')
   return ({ raid, helm, sortie }, walk, post) => {
+    const helium = raid.gas === 'Helium'
+    const protectedBridge = raid.bridgeDamage < 1
+    if (gas.hidden === helium) gas.hidden = !helium
+    if (armour.hidden === protectedBridge) armour.hidden = !protectedBridge
+    const struck = raid.elapsed - raid.lastBridgeHit < 1.6
+    if (helium)
+      print(gas.lastElementChild, Math.max(1, Math.round(raid.health)) + '/' + raid.maxHealth + ' HP')
+    if (protectedBridge) {
+      const saved = Math.round(100 * (1 - raid.bridgeDamage)) + '%'
+      print(armour.firstElementChild, struck ? 'Bridge hit' : 'Bridge armour')
+      print(armour.lastElementChild, struck ? saved + ' blocked' : '−' + saved)
+      armour.classList.toggle('struck', struck)
+    }
+    sides.firstElementChild.classList.toggle('struck', struck && raid.bridgeSide === 1)
+    sides.lastElementChild.classList.toggle('struck', struck && raid.bridgeSide === -1)
     tracks.forEach((update, i) => update(raid.planes[i], raid.elapsed))
     dot.style.display = sortie ? 'none' : ''
     scout.style.display = sortie ? '' : 'none'
