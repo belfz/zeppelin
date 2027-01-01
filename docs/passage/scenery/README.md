@@ -1,6 +1,6 @@
 # The valley from Aurelia
 
-For the latest landscape, see [the Alpine survey](alps/README.md) and [the comparison film](alps/banks/comparison.mp4) from both aircraft.
+See [the Alpine settlements](settlements/README.md) and [the 40-second comparison](settlements/comparison.mp4) for the villages and Falkenau. [The Alpine survey](alps/README.md) and [its comparison film](alps/banks/comparison.mp4) cover the underlying landscape from both aircraft.
 
 ## The original voyage
 
@@ -12,7 +12,7 @@ A fixed voyage for [#221](https://github.com/belfz/zeppelin/issues/221). The sta
 4. [Lakes, rivers and wet banks](shores/README.md)
 5. [The railway, paddle steamers and service yard](traffic/README.md) · [All five changes on film](traffic/comparison.mp4) · [Six playable saves](traffic/README.md#six-playable-stops)
 
-To take these views offline, run `npm run build` and `python3 scripts/playtest-pack.py --scenery`. Extract `artifacts/lounge/playtest/Aurelia-Scenery.zip`. Open `Aurelia.html` and select **Load Game → Import JSON**. The `Stops` folder includes the express, lake packet, steel crossing and three places to stand at Seeburg. The `Flights` folder includes Silver Pass, both lake approaches, [the turn south of Bergtor](../bends/README.md) and two arrivals at Falkenau. Open `Lark` for [four short sorties](alps/launches/README.md).
+To take these views offline, run `npm run build` and `python3 scripts/playtest-pack.py --scenery`. Extract `artifacts/lounge/playtest/Aurelia-Scenery.zip`. Open `Aurelia.html` and select **Load Game → Import JSON**. The `Stops` folder includes the express, lake packet, steel crossing and three places to stand at Seeburg. The `Flights` folder includes Silver Pass, both lake approaches, [the turn south of Bergtor](../bends/README.md) and two arrivals at Falkenau. Open `Lark` for [four short sorties](alps/launches/README.md) and `Settlements` for [three binocular views and a low pass over Rosenfeld](settlements/README.md#try-a-short-pass).
 
 ## What is measured
 

@@ -1,0 +1,260 @@
+{
+  "builds": {
+    "oldtown": "d1c628da8ea30ffd3806789834230e509ac46230",
+    "towns": "f18cf08a551ae0c59722c8c2c319002ff0585c10"
+  },
+  "tracks": [
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "homesteads",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "lark-farms",
+      "count": 120,
+      "metres": 0,
+      "basis": 2.7755575615628914e-17,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "rosenfeld-plan",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "rosenfeld-7",
+      "count": 120,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "belfry-7",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "lark-church",
+      "count": 120,
+      "metres": 0,
+      "basis": 1.1102230246251565e-16,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "falkenau",
+      "count": 120,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "towers-7",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "lark-city",
+      "count": 150,
+      "metres": 0,
+      "basis": 1.1102230246251565e-16,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "hall-night",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "film",
+      "id": "cathedral-night",
+      "count": 120,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "belfry-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "cathedral-night",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "falkenau",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "florian-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "hall-night",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "hill-farms",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "homesteads-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "homesteads",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "hotel-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "lark-church",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "lark-city",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "lark-farms",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "rosenfeld-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "rosenfeld-plan",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "towers-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "west-bank-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "oldtown",
+      "mode": "stills",
+      "id": "west-bank",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    }
+  ]
+}

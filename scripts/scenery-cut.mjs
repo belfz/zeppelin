@@ -14,6 +14,17 @@ const short = (tag) => readFileSync(scratch(tag) + '/commit.txt', 'utf8').slice(
 const output = 'docs/passage/scenery/' + cut
 mkdirSync(output, { recursive: true })
 const chapters = {
+  homesteads: 'A valley hamlet',
+  'lark-farms': 'Lark · The last farm',
+  'rosenfeld-plan': 'Rosenfeld · From above',
+  'rosenfeld-7': 'Rosenfeld · Main street at 7×',
+  'belfry-7': 'The parish church · 7×',
+  'lark-church': 'Lark · Through Rosenfeld',
+  falkenau: 'Falkenau · The river basin',
+  'towers-7': 'Falkenau · Cathedral close at 7×',
+  'lark-city': 'Lark · Over the market',
+  'hall-night': 'The cathedral after dark · 7×',
+  'cathedral-night': 'Falkenau · Night streets',
   window: 'Silver Pass · Passenger window',
   'window-7': 'Silver Pass · Binoculars 7×',
   'village-7': 'Silver Pass · Hillside 7×',

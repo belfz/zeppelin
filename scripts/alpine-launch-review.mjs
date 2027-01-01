@@ -1,11 +1,14 @@
-// Test the four exported fixes in the standalone viewer with networking
+// Test the exported fixes in the standalone viewer with networking
 // disabled and no scriptable game interface. Only E and a mouse orbit.
 import assert from 'node:assert/strict'
 import { mkdirSync, readdirSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { passageBrowser, recordCamera } from './passage-browser.mjs'
 
-const source = process.argv[2] || 'docs/passage/scenery/alps/launches'
+const input = process.argv[2] || 'docs/passage/scenery/alps/launches'
+const single = input.endsWith('.json')
+const source = single ? dirname(input) : input
 const file = pathToFileURL(process.argv[3] || 'dist/Aurelia.html')
 const { browser, name } = await passageBrowser()
 const dir = 'artifacts/lounge/launches/' + name
@@ -46,6 +49,11 @@ async function fly(save) {
     assert.notDeepEqual(await page.evaluate(() => pose.angles), stamp)
     await page.keyboard.press('v')
     await page.waitForSelector('#sortie .flight-camera:has-text("Chase")', { state: 'hidden' })
+    if (single) {
+      await page.waitForTimeout(10200)
+      await page.waitForSelector('body.flying #sortie [data-instrument=horizon]')
+      await shot('village')
+    }
     assert.deepEqual(errors, [])
     console.log(save, 'offline launch, release, orbit and return to chase verified')
   } catch (error) {
@@ -57,11 +65,14 @@ async function fly(save) {
   }
 }
 try {
-  const saves = readdirSync(source)
-    .filter((name) => name.endsWith('.json'))
-    .sort()
-  assert.equal(saves.length, 4)
-  for (const name of saves) await fly(name)
+  if (single) await fly(basename(input))
+  else {
+    const saves = readdirSync(source)
+      .filter((name) => name.endsWith('.json'))
+      .sort()
+    assert.equal(saves.length, 4)
+    for (const name of saves) await fly(name)
+  }
 } finally {
   await browser.close()
 }

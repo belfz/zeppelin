@@ -92,19 +92,21 @@ for (const [n, { origin, data, mesh }] of batches.entries()) {
 }
 assert.ok(homes.length > 10000)
 
-// Independent of the selected camera. Locate the busiest comparison site
-// from the accepted roofs on a 25 m grid across the inhabited basin.
+// Count every 650 m square on the chart's 25 m grid, including those
+// straddling a sector boundary. Only allocate rows that have rooftops.
 if (process.argv.includes('--density')) {
-  const local = homes.filter(
-    ({ s, t }) => Math.abs(s - ports.falkenau.s) < 2400 && Math.abs(t - ports.falkenau.t) < 2100,
-  )
+  const rows = new Map()
+  const first = (position) => 25 * (Math.floor((position - 325) / 25) + 1)
   let peak = { count: 0 }
-  for (let s = 149000; s <= 153000; s += 25) {
-    const strip = local.filter((p) => Math.abs(p.s - s) < 325)
-    for (let t = -121750; t <= -118300; t += 25) {
-      let count = 0
-      for (const p of strip) if (Math.abs(p.t - t) < 325) count++
-      if (count > peak.count) peak = { count, s, t }
+  for (const p of homes) {
+    for (let s = first(p.s); s < p.s + 325; s += 25) {
+      if (!rows.has(s)) rows.set(s, new Map())
+      const row = rows.get(s)
+      for (let t = first(p.t); t < p.t + 325; t += 25) {
+        const count = (row.get(t) ?? 0) + 1
+        row.set(t, count)
+        if (count > peak.count) peak = { count, s, t }
+      }
     }
   }
   console.log('Peak roofs in a 650 m square', peak)

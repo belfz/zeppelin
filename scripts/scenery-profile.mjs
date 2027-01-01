@@ -29,7 +29,9 @@ function memory() {
     ...info.memory,
     programs: info.programs.length,
     meshMiB: mib([...arrays].reduce((n, a) => n + a.byteLength, 0)),
-    rgbaMipMiB: mib(([...sources].reduce((n, t) => n + t.width * t.height, 0) * 4 * 4) / 3),
+    rgbaMipMiB: mib(
+      ([...sources].reduce((n, t) => n + t.width * t.height * (t.depth || 1), 0) * 4 * 4) / 3,
+    ),
   }
 }
 
