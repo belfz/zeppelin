@@ -4,11 +4,15 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { stops } from './scenery-paths.mjs'
+import { settlementReel } from './settlement-paths.mjs'
 
 const source = 'artifacts/lounge/scenery/'
-const docs = 'docs/passage/scenery/alps/banks/'
+const villages = process.argv.includes('--settlements')
+const folder = villages ? 'settlements' : 'alps/banks'
+const docs = 'docs/passage/scenery/' + folder + '/'
+const tags = villages ? ['oldtown', 'towns'] : ['survey', 'corridors', 'banks']
 const commit = (tag) => readFileSync(source + tag + '/commit.txt', 'utf8').trim()
-const builds = Object.fromEntries(['survey', 'corridors', 'banks'].map((tag) => [tag, commit(tag)]))
+const builds = Object.fromEntries(tags.map((tag) => [tag, commit(tag)]))
 const tracks = []
 function compare(before, mode, id) {
   const count = mode === 'film' ? Math.round(stops[id] * 30) : 3
@@ -20,7 +24,7 @@ function compare(before, mode, id) {
     return rows
   }
   const a = load(before),
-    b = load('banks')
+    b = load(tags.at(-1))
   let metres = 0,
     basis = 0,
     projection = 0
@@ -34,11 +38,15 @@ function compare(before, mode, id) {
   tracks.push({ before, mode, id, count, metres, basis, projection })
 }
 
-for (const file of readdirSync(docs + 'clips').sort()) {
-  if (file.endsWith('.mp4')) compare('survey', 'film', file.slice(0, -4))
-}
+const films = villages
+  ? settlementReel
+  : readdirSync(docs + 'clips')
+      .filter((file) => file.endsWith('.mp4'))
+      .map((file) => file.slice(0, -4))
+      .sort()
+for (const id of films) compare(tags[0], 'film', id)
 for (const file of readdirSync(docs).sort()) {
-  const m = /^(survey|corridors)-(.+)\.webp$/.exec(file)
+  const m = /^(survey|corridors|oldtown)-(.+)\.webp$/.exec(file)
   if (m) compare(m[1], 'stills', m[2])
 }
 for (const mode of ['film', 'stills']) {

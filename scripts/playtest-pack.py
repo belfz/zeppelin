@@ -9,7 +9,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 kit = parser.add_mutually_exclusive_group()
 kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
 kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
-kit.add_argument("--scenery", action="store_true", help="Six stops, six airship views and four Lark launches.")
+kit.add_argument("--scenery", action="store_true", help="Six stops, six airship views, four Lark launches and four settlement saves.")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
@@ -103,10 +103,19 @@ elif args.scenery:
     target = output / "Aurelia-Scenery.zip"
     intro += """A captain's tour · June 1936
 
-Choose Load Game → Import JSON. Pick a file in Stops, Flights or Lark.
-Each one opens a separate flight. P pauses it. Reopen Aurelia.html to
+Choose Load Game → Import JSON. Pick a file from any folder.
+Each file opens a separate flight. P pauses it. Reopen Aurelia.html to
 try another view. Export your own saves first. A delivery or equipment
 purchase can replace the port checkpoint.
+
+Settlements · Villages and Falkenau
+  Press B at the bridge for the first three views. Press B again to
+  lower the binoculars. Use 1 for an outside view and 3 to return.
+
+  01 Homesteads   Look along the lane between the chalet gardens.
+  02 Rosenfeld    Compare the church clock with the time on the HUD.
+  03 Falkenau     Watch the cathedral and the lit windows at night.
+  04 Lark         Press E. Stay level for a low pass over Rosenfeld.
 
 Lark · Low passes
   You start by the plane in the cargo bay. Press E to launch.
@@ -154,6 +163,9 @@ Flights · In motion
   Night basin   Press C to correct for wind. Press G at 1.55 km.
 """
     files["Flight card.pdf"] = (docs / "flight-card.pdf").read_bytes()
+    for name in ("01-homesteads", "02-rosenfeld", "03-falkenau", "04-lark"):
+        sample = docs / "scenery/settlements/lookouts" / (name + ".json")
+        files["Settlements/" + sample.name] = sample.read_bytes()
     for name in ("boarding", "lorry", "customs", "arches", "packet", "trusses"):
         sample = docs / "scenery/traffic/lookouts" / (name + ".json")
         files["Stops/" + sample.name] = sample.read_bytes()

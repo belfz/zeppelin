@@ -4,8 +4,10 @@
 import seeburg from '../docs/passage/shores/seeburg.json' with { type: 'json' }
 import valdora from '../docs/passage/shores/valdora.json' with { type: 'json' }
 import { observerAt, ports } from '../src/passage/route.js'
+import { settlements, settlementPose } from './settlement-paths.mjs'
 
 export const alpine = {
+  ...settlements,
   window: 3,
   'window-7': 3,
   'village-7': 3,
@@ -108,6 +110,7 @@ function arrival(id, u) {
 }
 
 export function alpinePose(id, u) {
+  if (id in settlements) return settlementPose(id, u)
   if (id in approaches) return arrival(id, u)
   const scale = id === 'pass-20' ? 20 : 1
   const seconds = alpine[id] * u

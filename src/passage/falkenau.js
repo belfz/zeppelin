@@ -63,40 +63,204 @@ function dome(root, x, y, z, r, h) {
   root.add(cupola)
 }
 
+// Through binoculars the observer's 4 cm near plane leaves about a metre
+// per depth step at the clock faces. Keep thin applied details in front
+// of the masonry without enlarging their silhouettes or moving the camera.
+function landmarkKit(kit) {
+  const boxes = [],
+    rods = [],
+    hands = []
+  function layer(order, dx = 0, dz = 0) {
+    return {
+      box(...args) {
+        boxes.push(order, dx, dz)
+        kit.box(...args)
+      },
+      rod(...args) {
+        rods.push(order, dx, dz)
+        kit.rod(...args)
+      },
+    }
+  }
+  function face(dx, dz) {
+    return { ...layer(1, dx, dz), inset: layer(2, dx, dz), trim: layer(3, dx, dz) }
+  }
+  function hand(x, y, z, length, radius, minute) {
+    hands.push({ slot: rods.length / 3, x, y, z, length, radius, minute })
+    layer(3, 1, 0).rod([x, y, z], [x, y + length, z], radius, iron)
+  }
+  function finish(root) {
+    kit.finish()
+    // The bridge and approach lights follow the landmarks in these
+    // batches. Their entries stay at zero. Never edit the shared shapes.
+    const orders = { BoxGeometry: boxes, CylinderGeometry: rods }
+    let paint, cylinders
+    for (const mesh of root.children) {
+      const data = mesh.isInstancedMesh && orders[mesh.geometry.type]
+      if (!data) continue
+      if (data === rods) cylinders = mesh
+      const levels = new Int8Array(mesh.count * 3)
+      levels.set(data)
+      mesh.geometry = mesh.geometry.clone()
+      mesh.geometry.setAttribute('course', new T.InstancedBufferAttribute(levels, 3))
+      paint = mesh.material
+    }
+    const weather = paint.onBeforeCompile
+    paint.onBeforeCompile = (shader) => {
+      weather(shader)
+      shader.vertexShader =
+        'attribute vec3 course;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          /* glsl */ `
+            #include <project_vertex>
+            // Three 24-bit steps, capped at 4 m per layer. Keep the
+            // far wall's trim from showing through a corner in front.
+            vec3 outward = mat3(modelViewMatrix) * vec3(course.y, 0., course.z);
+            float layer = course.x * step(0., -dot(outward, mvPosition.xyz));
+            float w = gl_Position.w;
+            gl_Position.z -= layer * min(3. / 8388608. * w,
+                4. * abs(projectionMatrix[3][2]) / max(w, 1.));
+          `,
+        )
+    }
+    paint.customProgramCacheKey = () => 'Falkenau stonework'
+    return clockHands(cylinders, hands)
+  }
+  return { ...face(0, 0), wall: layer(0), face, lamp: kit.lamp, hand, finish }
+}
+
+// Both dials face +X, so the observer's right is -Z. Upload only the
+// four rod matrices when the minute changes, including on a save reload.
+function clockHands(mesh, hands) {
+  const pose = new T.Object3D()
+  const shown = new T.Vector4()
+  return (time) => {
+    if (shown.equals(time)) return
+    shown.copy(time)
+    mesh.instanceMatrix.clearUpdateRanges()
+    for (const { slot, x, y, z, length, radius, minute } of hands) {
+      const right = minute ? time.x : time.z,
+        up = minute ? time.y : time.w
+      pose.position.set(x, y + (up * length) / 2, z - (right * length) / 2)
+      pose.rotation.x = Math.atan2(-right, up)
+      pose.scale.set(radius, length, radius)
+      pose.updateMatrix()
+      mesh.setMatrixAt(slot, pose.matrix)
+      mesh.instanceMatrix.addUpdateRange(slot * 16, 16)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+}
+
+// Set the arch and its two lights into a side wall or an end wall.
+// Only the narrow central glass takes the yard's warm dusk lighting.
+function lancet(kit, x, z, dx, dz, sill, spring, r) {
+  const { box, rod, inset, trim } = kit.face(dx, dz)
+  const h = spring - sill
+  function panel(draw, y, offset, w, height, d, colour) {
+    draw(x + dx * offset, y, z + dz * offset, dx ? d : w, height, dx ? w : d, colour)
+  }
+  rod([x, spring, z], [x + dx * 0.61, spring, z + dz * 0.61], r, iron)
+  panel(box, sill + h / 2, 0.29, 2 * r, h, 0.8, 0x263e50)
+  panel(inset.box, sill + h / 2, 0.91, 0.77 * r, h - 0.9, 0.34, windowBlue)
+  panel(trim.box, sill + h / 2, 1.09, 0.48, h, 0.31, iron)
+  panel(trim.box, sill, 0.68, 2 * r + 1.5, 0.9, 1.45, 0xd3b78e)
+}
+
+function rose(kit, x, y, z, sign) {
+  const { rod, inset, trim } = kit.face(sign, 0)
+  rod([x, y, z], [x + sign * 1.3, y, z], 7.6, lead)
+  inset.rod([x + sign, y, z], [x + sign * 1.6, y, z], 6.3, windowBlue)
+  for (let i = 0; i < 5; i++) {
+    const spoke = new T.Quaternion().setFromAxisAngle(axis, (i * Math.PI) / 5)
+    trim.box(x + sign * 1.8, y, z, 0.66, 0.62, 13.3, limestone, spoke)
+  }
+  trim.rod([x + sign * 1.5, y, z], [x + sign * 2.4, y, z], 1.8, gold)
+}
+
 function cathedral(root, kit) {
-  const { box, rod, lamp } = kit
+  const { box, rod, lamp, wall, inset, trim } = kit
   const x = -458,
     z = 625
-  box(x, 0.65, z, 153, 1.8, 130, 0x897d6b)
-  box(x, 18, z, 115, 37, 42, limestone)
-  box(x - 15, 17, z, 42, 36, 82, limestone)
+  const stone = 0xc3aa88
+  wall.box(x, 0.65, z, 153, 1.8, 130, 0x897d6b)
+  wall.box(x, 18, z, 115, 37, 42, limestone)
+  wall.box(x - 15, 17, z, 42, 36, 82, limestone)
+  box(x, 3.2, z, 116.4, 3.6, 43.8, stone)
+  box(x - 15, 3.2, z, 43.6, 3.6, 83.8, stone)
+  box(x, 33.3, z, 115.5, 1.3, 43.5, stone)
+  box(x - 15, 33.5, z, 43, 1.2, 83, stone)
+  box(x - 15, 35.5, z, 44, 1.6, 84, lead)
+  inset.box(x - 15, 36.3, z, 1.4, 1.4, 83.4, 0x718189)
+  inset.box(x, 49.1, z, 119.4, 1.5, 2.6, lead)
   for (const sign of [-1, 1]) {
     const tilt = new T.Quaternion().setFromAxisAngle(axis, sign * 0.59)
-    box(x, 42, z + sign * 10, 120, 2, 26, lead, tilt)
-    for (let i = -4; i <= 4; i++) {
-      const u = x + i * 12
-      box(u, 19, z + sign * 21, 5, 21, 1, windowBlue)
-      box(u - 5, 16, z + sign * 23, 2, 31, 5, limestone)
+    // Two overlapping sloping solids close the gables under the sheets.
+    wall.box(x, 37.5, z + sign * 6.8, 114.5 - sign * 0.25, 10, 23, limestone, tilt)
+    box(x, 42, z + sign * 10, sign < 0 ? 120 : 119.7, 2, 26, lead, tilt)
+    box(x, 35.4, z + sign * 21, 118, 2.6, 1.9, lead)
+    for (const u of [-52, -42, 12, 22, 32]) lancet(kit, x + u, z + sign * 21, 0, sign, 8, 26, 3.1)
+    for (const u of [-56, -47, -38, 7, 17, 27, 37])
+      box(x + u, 16, z + sign * 23, 2.2, 31, 5, limestone)
+    // The transept has its own taller central light and projecting piers.
+    for (const u of [-12, 0, 12])
+      lancet(kit, x - 15 + u, z + sign * 41, 0, sign, 8, u ? 22 : 26, u ? 3.5 : 4.5)
+    for (const u of [-19, -6.5, 6.5, 19]) {
+      box(x - 15 + u, 16.8, z + sign * 42, 2.4, 31.4, 3.9, limestone)
+      box(x - 15 + u, 32, z + sign * 42, 3.2, 1.4, 4.5, stone)
     }
+    for (const u of [-36, 6]) lancet(kit, x + u, z + sign * 32, u < 0 ? -1 : 1, 0, 8, 25, 3.4)
+
     const a = x + 48,
       b = z + sign * 24
-    box(a, 33, b, 20, 66, 20, limestone)
+    wall.box(a, 33, b, 20, 66, 20, limestone)
     for (const dy of [6, 36, 52, 66]) box(a, dy, b, 22.3, 2, 22.3, lead)
+    for (const dy of [16, 50, 64.5]) box(a, dy, b, 21, 0.95, 21, stone)
     for (const u of [-4, 0, 4]) {
-      box(a + 10.1, 59, b + u, 1, 10, 2.4, iron)
-      box(a + u, 59, b - 10.1, 2.4, 10, 1, iron)
-      box(a + 10, 29, b + u, 1, 18, 2, windowBlue)
+      for (const k of [-1, 1]) {
+        kit.face(k, 0).box(a + k * 10.1, 59, b + u, 1, 10, 2.4, iron)
+        kit.face(0, k).box(a + u, 59, b + k * 10.1, 2.4, 10, 1, iron)
+      }
+      box(a + 10, 26, b + u, 1, 15, 2.2, u ? windowBlue : iron)
     }
+    lancet(kit, a, b + sign * 10, 0, sign, 10, 30, 3.6)
+    lancet(kit, a, b + sign * 10, 0, sign, 39, 46, 2.5)
+    box(a + 10, 10.6, b, 1.2, 6.4, 5.2, iron)
     rod([a + 9, 44, b], [a + 11.2, 44, b], 6.9, lead)
-    rod([a + 11.2, 44, b], [a + 11.5, 44, b], 5.4, limestone)
-    rod([a + 11.6, 44, b], [a + 11.6, 48, b + 2], 0.48, iron)
-    rod([a + 11.6, 44, b], [a + 11.6, 42, b - 2], 0.55, iron)
+    inset.rod([a + 11.2, 44, b], [a + 11.5, 44, b], 5.4, limestone)
+    kit.hand(a + 11.6, 44, b, 4.5, 0.48, true)
+    kit.hand(a + 11.6, 44, b, 3.1, 0.55, false)
     dome(root, a, 67, b, 11.8, 39)
-    rod([a, 105, b], [a, 115, b], 0.62, gold)
-    rod([a, 112, b - 3], [a, 112, b + 3], 0.53, gold)
+    wall.rod([a, 105, b], [a, 115, b], 0.62, gold)
+    wall.rod([a, 112, b - 3], [a, 112, b + 3], 0.53, gold)
     lamp(a, 108, b, 1.7, candle)
+
+    rose(kit, x + sign * 57.5, 27.1, z, sign)
+    lancet(kit, x - 57.5, z + sign * 13, -1, 0, 8, 25, 3.2)
+    box(x + 59.6, 10, z + sign * 9.6, 4.6, 15, 2.7, limestone)
+    box(x + 59.8, 16.9, z + sign * 9.6, 5.2, 1.5, 3.6, stone)
   }
-  rod([x - 15, 34, z], [x - 15, 60, z], 18, limestone)
+  // Double oak doors under a broad arch, approached across the close.
+  for (let i = 0; i < 4; i++)
+    box(x + 65 - 2 * i, 1.7 + i * 0.48, z, 18 - 4 * i, 0.53, 26 - i, stone)
+  wall.rod([x + 57, 11, z], [x + 60.2, 11, z], 8.3, stone)
+  rod([x + 60, 11, z], [x + 60.6, 11, z], 6.6, iron)
+  box(x + 59.3, 7, z, 2.9, 8.4, 13.2, iron)
+  inset.box(x + 60.8, 7.5, z, 0.55, 8, 10, 0x643826)
+  trim.box(x + 61.2, 7.5, z, 0.45, 8, 0.6, iron)
+  box(x + 57.9, 40, z, 1.7, 7, 1.2, gold)
+  box(x + 57.9, 41.5, z, 1.4, 1, 4.3, gold)
+  for (const u of [-5, 5]) lancet(kit, x - 57.5, z + u, -1, 0, 7, 14, 2.4)
+  wall.rod([x - 15, 34, z], [x - 15, 60, z], 18, limestone)
+  rod([x - 15, 46, z], [x - 15, 47.5, z], 18.6, lead)
+  for (let i = 0; i < 10; i++) {
+    const angle = ((i + 0.5) * Math.PI) / 5
+    const u = Math.sin(angle),
+      v = Math.cos(angle)
+    box(x - 15 + 17.1 * u, 52, z + 17.1 * v, 4.5, 7.6, 0.9, iron, angle)
+    inset.box(x - 15 + 17.6 * u, 52, z + 17.6 * v, 2, 6.6, 0.6, windowBlue, angle)
+  }
   rod([x - 15, 57, z], [x - 15, 61, z], 19, lead)
   dome(root, x - 15, 61, z, 22, 39)
   lamp(x - 15, 100, z, 1.65, candle)
@@ -104,31 +268,57 @@ function cathedral(root, kit) {
 
 // A stepped station hotel. Setbacks, tiled terraces, lit stairwells
 // and a copper radio lantern read as one silhouette through the windscreen.
-function hotel({ box, rod, lamp }) {
+function hotel({ box, rod, lamp, wall, inset, face }) {
   const x = 253,
     z = -476
-  box(x, 1, z, 144, 2.1, 113, 0x907c62)
+  wall.box(x, 1, z, 144, 2.1, 113, 0x907c62)
   for (const side of [-1, 1]) {
     const u = x + side * 40
-    box(u, 15, z, 38, 30, 62, limestone)
+    wall.box(u, 15, z, 38, 30, 62, limestone)
+    box(u, 3, z, 39.5, 2, 63.5, lead)
     box(u, 31, z, 40, 3, 65, verdigris)
-    for (let j = 0; j < 6; j++) {
-      box(u, 5 + 4 * j, z + 31, 34, 2, 1.3, windowBlue)
-      box(u + side * 19, 5 + 4 * j, z, 1.3, 2, 58, windowBlue)
+    inset.box(u, 32.5, z, 33, 0.7, 57, 0x7d8174)
+    inset.box(u, 33.25, z, 14, 1.3, 29, lead)
+    // Break the podium ribbons into bays on the square and station
+    // sides. The return walls catch the sun at the stairwell landings.
+    for (const k of [-1, 1]) {
+      const front = face(0, k)
+      for (let j = 0; j < 6; j++)
+        front.box(u, 5 + 4 * j, z + k * 31, 34, 2, 1.3, j === 4 && k < 0 ? iron : windowBlue)
+      for (let i = -2; i <= 2; i++)
+        front.inset.box(u + i * 7, 16, z + k * 31.7, 1.3, 25, 1.6, i ? limestone : brick)
+      face(-side, 0).box(u - side * 19, 16, z + k * 26, 1.2, 22, 3.2, windowBlue)
+      front.box(u, 28.5, z + k * 31, 39, 0.95, 2.5, lead)
     }
+    const end = face(side, 0)
+    for (let j = 0; j < 6; j++) end.box(u + side * 19, 5 + 4 * j, z, 1.3, 2, 58, windowBlue)
+    for (let i = -3; i <= 3; i++)
+      end.inset.box(u + side * 19.7, 16, z + i * 8, 1.6, 25, 1.4, i ? limestone : brick)
   }
   for (let i = 0; i < 4; i++) {
     const y = 22 * i,
       d = 44 - i * 8
-    box(x, y + 11, z, d, 22, d, limestone)
+    wall.box(x, y + 11, z, d, 22, d, limestone)
     box(x, y + 22, z, d + 2, 1.6, d + 2, verdigris)
-    for (let j = 0; j < 5; j++)
-      for (const side of [-1, 1]) {
-        box(x, y + j * 4 + 3, z + (side * d) / 2, d - 5, 2.2, 0.9, windowBlue)
-        box(x + (side * d) / 2, y + j * 4 + 3, z, 0.9, 2.2, d - 5, windowBlue)
+    for (const side of [-1, 1]) {
+      const front = face(0, side),
+        end = face(side, 0)
+      for (let j = 0; j < 5; j++) {
+        front.box(x, y + j * 4 + 3, z + (side * d) / 2, d - 5, 2.2, 0.9, windowBlue)
+        end.box(x + (side * d) / 2, y + j * 4 + 3, z, 0.9, 2.2, d - 5, windowBlue)
       }
-    for (const side of [-1, 1]) box(x + d * side * 0.29, y + 11, z + d / 2, 1.6, 21, 2.3, brick)
+      for (const k of [-1, 1]) {
+        front.inset.box(x + d * k * 0.29, y + 11, z + (side * d) / 2, 1.6, 21, 2.3, brick)
+        if (i) end.inset.box(x + (side * d) / 2, y + 11, z + d * k * 0.24, 1.8, 21, 1.1, limestone)
+      }
+    }
   }
+  // A glazed lobby and a broad copper canopy facing the flying field.
+  box(x, 4.5, z + 24, 31, 5, 5, iron)
+  for (let i = -2; i <= 2; i++) inset.box(x + i * 5.9, 4.5, z + 26.6, 4.8, 4, 0.65, windowBlue)
+  for (const u of [-15, -5, 5, 15]) box(x + u, 4.5, z + 36, 1.2, 5, 1.2, limestone)
+  box(x, 7.3, z + 30.5, 36, 1.35, 18, verdigris)
+  box(x, 6.7, z + 39.5, 36, 0.58, 0.6, gold)
   rod([x, 88, z], [x, 97, z], 7, verdigris)
   rod([x, 96, z], [x, 120, z], 0.68, lead)
   lamp(x, 121, z, 1.4, red)
@@ -253,16 +443,20 @@ export function falkenau(parent, relief, uniforms) {
   centre.name = 'Falkenau · old town, station hotel and Aue bridge'
   centre.rotation.y = Math.PI / 2
   const kit = yardKit(centre, uniforms)
-  cathedral(centre, kit)
-  hotel(kit)
+  const stonework = landmarkKit(kit)
+  cathedral(centre, stonework)
+  hotel(stonework)
   crossing(kit)
   pathLights(centre, kit, relief, uniforms)
-  kit.finish()
+  const clocks = stonework.finish(centre)
   parent.add(centre)
   const f = ports.falkenau
   return (a, seconds) => {
     pass(a, seconds)
     centre.visible = Math.hypot(a.s - f.s, a.t - f.t) < 18200
-    if (centre.visible) centre.position.set(a.s - f.s, f.elevation - a.altitude, a.t - f.t)
+    if (centre.visible) {
+      centre.position.set(a.s - f.s, f.elevation - a.altitude, a.t - f.t)
+      clocks(uniforms.parishClock.value)
+    }
   }
 }

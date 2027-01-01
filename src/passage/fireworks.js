@@ -10,18 +10,22 @@ import { railway, towpath } from './relief.js'
 // village can end up underwater, on a cliff or with only two houses left.
 export function launchSites(relief, squares, roofs) {
   const sites = []
-  function clear(s, t) {
+  function skyline(s, t) {
     const bank = relief.waterline(s, t)
     if (bank < 34 || Math.abs(bank - railway) < 10 || Math.abs(bank - towpath) < 12) return false
-    let nearby = 0
+    let nearby = 0,
+      highest = -Infinity
     for (const { origin, data } of roofs) {
       if (Math.abs(origin - s) > 7200) continue
       for (let i = 0; i < data.length; i += 16) {
         const ds = origin - data[i + 12] - s
         const dt = data[i + 14] + t
         const d2 = ds * ds + dt * dt
-        if (d2 > 130 ** 2) continue
-        nearby++
+        // Even a long willow reaches at most 141 m (spread, drift
+        // and cant). Include the entire eaves of a house on that rim.
+        if (d2 > 166 ** 2) continue
+        highest = Math.max(highest, data[i + 13] + 1.12 * data[i + 5])
+        if (d2 <= 130 ** 2) nearby++
         if (d2 > 40 ** 2) continue
         // Eaves extend to 0.56 of each horizontal scale. Leave a few
         // metres more for the slight cant of the rising shell.
@@ -29,23 +33,27 @@ export function launchSites(relief, squares, roofs) {
         if (d2 < (0.56 * diagonal + 5) ** 2) return false
       }
     }
-    return nearby >= 5
+    return nearby >= 5 ? highest : false
   }
   for (const square of squares) {
     const { city, big } = square
     const spacing = city ? 840 : 370
     if (sites.some((p) => Math.hypot(p.s - square.s, p.t - square.t) < spacing)) continue
     // Try the square, then the lanes around the church or city block.
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (square.green ? 10 : 9); i++) {
       const radius = i ? (city ? 28 : 23) : 0
-      const s = square.s + Math.cos((i * Math.PI) / 4) * radius
-      const t = square.t + Math.sin((i * Math.PI) / 4) * radius
-      if (!clear(s, t)) continue
+      const s = i === 9 ? square.green[0] : square.s + Math.cos((i * Math.PI) / 4) * radius
+      const t = i === 9 ? square.green[1] : square.t + Math.sin((i * Math.PI) / 4) * radius
+      const top = skyline(s, t)
+      if (top === false) continue
       const ground = relief.elevation(s, t)
       if (ground > 1930) continue
       const seed = Math.imul(Math.round(s), 257) ^ Math.round(t)
       const period = (city ? 16 : big ? 9 : 18) + sample(seed, 0, 0) * 4
-      sites.push({ s, t, ground, seed, period, large: !!(city || big) })
+      // Allow for both local relief and the lift of roofs on coarser
+      // triangles at the far end of the display's 6.5 km range.
+      const roofline = Math.max(0, top - ground) + 14
+      sites.push({ s, t, ground, seed, period, large: !!(city || big), roofline })
       break
     }
   }
@@ -90,11 +98,13 @@ export function newYear(root, relief, squares, roofs, terrain) {
 function show(sites, terrain) {
   const origins = Array.from({ length: capacity }, () => new T.Vector4())
   const shells = Array.from({ length: capacity }, () => new T.Vector4())
+  const roofs = new Float32Array(capacity)
   const paint = new T.ShaderMaterial({
     uniforms: {
       ...terrain,
       origins: { value: origins },
       shells: { value: shells },
+      roofs: { value: roofs },
       pixels: { value: 1 },
     },
     transparent: true,
@@ -130,7 +140,7 @@ function show(sites, terrain) {
     frustum.setFromProjectionMatrix(clip.premultiply(camera.projectionMatrix))
     paint.uniforms.pixels.value = renderer.getCurrentViewport(viewport).w / 2
     let used = 0
-    for (const { s, t, ground, seed, period, large } of sites) {
+    for (const { s, t, ground, seed, period, large, roofline } of sites) {
       const x = centre.x - s,
         z = centre.z - t,
         y = centre.y + ground
@@ -145,6 +155,7 @@ function show(sites, terrain) {
       const draw = sample(seed ^ year, turn, 2)
       const reach = (large ? 184 : 135) + draw * 59
       const power = (1 - ramp(1900, range, Math.sqrt(distance2))) * ramp(0, 25, duration - since)
+      roofs[used] = roofline
       origins[used].set(x, y + 2, z, age)
       shells[used].set(reach, sample(seed ^ year, turn, 3), sample(seed ^ year, turn, 4), power)
       if (++used === capacity) break
@@ -182,7 +193,7 @@ function sparks() {
 const vertexShader = /* glsl */ `
   ${localGround}
   uniform vec4 origins[${capacity}], shells[${capacity}];
-  uniform float pixels;
+  uniform float pixels, roofs[${capacity}];
   attribute vec2 fuse;
   varying vec4 glow;
   void main() {
@@ -236,6 +247,9 @@ const vertexShader = /* glsl */ `
       float twinkle = .81 + .19*sin(12.*age+99.*fuse.y);
       intensity = (.63+.28*fuse.y) * twinkle * smoothstep(0.,.14,t)
         * (1.-smoothstep(.32,1.,t/life)) * pow(1.-tail,1.65);
+      // Extinguish long descending trails before they reach a roof.
+      float roof = roofs[gl_InstanceID];
+      intensity *= smoothstep(roof, roof + 10., p.y - post.y);
       diameter = 1.6 - .94*tail;
     }
     // Anchor every spark of this shell to the same village square.

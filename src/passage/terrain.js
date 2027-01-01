@@ -7,6 +7,7 @@ import { countrysideLayer, horizonLayer, sightLayer } from '../visibility.js'
 import { deg, ports, route } from './route.js'
 import { serviceYard } from './depot.js'
 import { streets, townSurface } from './basin.js'
+import { lanes, laneSurface } from './lanes.js'
 import { yardSample } from './yard-shade.js'
 import { falkenau } from './falkenau.js'
 import { portArt } from './port-art.js'
@@ -138,6 +139,7 @@ const fragmentShader = /* glsl */ `
   ${common}
   ${yardSample}
   ${townSurface}
+  ${laneSurface}
   uniform float diffuse, solar, sunset, lunar, day, time;
   uniform sampler2D pasture;
   ${alpineAir}
@@ -394,6 +396,9 @@ const fragmentShader = /* glsl */ `
         ground=corridors(ground,p,px.xz,py.xz,water,grade,pixel,speck,detail,roughness);
       }
       ${streets}
+      #ifndef EARTHWORK
+        streetLight+=ruralPlots(ground,p,water,height,footprint,detail,speck);
+      #endif
       if(atField && abs(yard.x)<405. && abs(yard.y)<505.)
         ground=serviceRoads(ground,yard,detail,speck,distanceM,px.xz,py.xz);
       #ifdef EARTHWORK
@@ -514,8 +519,12 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   const root = new T.Group()
   root.name = 'Alpine districts'
   scene.add(root)
+  let lastMinute
+  const plots = lanes(relief.survey)
   const uniforms = {
     ...maps,
+    ...plots.uniforms,
+    parishClock: { value: new T.Vector4() },
     outpost: { value: new T.Vector3() },
     city: { value: new T.Vector2(ports.falkenau.s, ports.falkenau.t) },
     basin: { value: null },
@@ -573,7 +582,8 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   station.name = 'S04 · field and ground'
   surface.add(station)
   const field = outpostArt(station, relief, uniforms)
-  const settlements = villages(surface, survey, shipFrame, sites, renderer)
+  const settlements = villages(surface, relief, shipFrame, sites, renderer, plots)
+  const streetsAt = plots.finish(renderer)
   const detail = margins(surface, uniforms, relief, sites)
   const skyline = falkenau(surface, relief, uniforms)
   const fields = portArt(surface, uniforms, renderer, fleet)
@@ -599,9 +609,18 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     lines(here)
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
+    streetsAt(here)
     settlements(here, run)
     detail(here)
     cliffs(here)
+    // Match the airport clock, including after loading an overnight save.
+    const minutes = Math.floor(clock.utcMs / 60000) % 720
+    if (minutes !== lastMinute) {
+      const m = (minutes * Math.PI) / 30,
+        h = (minutes * Math.PI) / 360
+      uniforms.parishClock.value.set(Math.sin(m), Math.cos(m), Math.sin(h), Math.cos(h))
+      lastMinute = minutes
+    }
     skyline(here, seconds)
     const locomotive = traffic(here, voyage)
     const light = naturalLight(sky)

@@ -63,6 +63,8 @@ After building the game, `python3 scripts/playtest-pack.py --captain` packs the 
 
 For a [tour of the valley](docs/passage/scenery/traffic/README.md#six-playable-stops), run `python3 scripts/playtest-pack.py --scenery` after building. Open `artifacts/lounge/playtest/Aurelia-Scenery.zip` for the offline game, six stops at the apron and bridge, six airship flights and the flight card. The [four Lark launches](docs/passage/scenery/alps/launches/README.md) start beside the biplane. Import one from the `Lark` folder, press **E** and follow the river, railway, forest or snow line.
 
+Open `Settlements` for [three views from the bridge and a low pass over Rosenfeld](docs/passage/scenery/settlements/README.md#try-a-short-pass). Press **B** in the pilots’ cabin to see the village clocks and the lit windows in Falkenau. In the fourth save, press **E** and fly level to pass above the church.
+
 ## Explore
 
 Choose **Sandbox Mode** for inspection, Lark flights and independent pirate raids. Use the home button to return to the main menu. Sandbox time and position stay separate from saved passages.
