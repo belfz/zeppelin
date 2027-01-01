@@ -4,11 +4,14 @@ Bake in bands. Noise is indexed in world metres, independent of band size.
 The original valley is retained post for post away from the new tributaries.
 """
 import json
+from functools import cache
 from pathlib import Path
 import numpy as np
 from lakes import carve, BRUNNSEE, KRONSEE
 
-area = json.loads((Path(__file__).parents[1] / 'src/passage/region.json').read_text())
+survey = Path(__file__).parents[1] / 'src/passage'
+area = json.loads((survey / 'region.json').read_text())
+bends = json.loads((survey / 'valleys.json').read_text())
 grid = area['grid']
 f = area['falkenau']
 knots = np.random.default_rng(131).uniform(-1, 1, (1024, 1024))
@@ -38,7 +41,85 @@ def distance(x, y, dx, dy):
     return np.hypot(x - u * dx, y - u * dy)
 
 
-def band(s, t, core):
+@cache
+def centreline(name, dx, dy):
+    """Interpolate signed offsets in the branch's own along/across frame.
+
+    The helmsman steers the long chords between named fixes. Round the
+    valley between them with a Hermite curve so ridges never meet at kinks.
+    """
+    length = np.hypot(dx, dy)
+    a, b = dx / length, dy / length
+    along, across = [0.], [0.]
+    for point in bends[name]:
+        x = point['s'] - f['s']
+        y = point['t'] - f['t'] - area['bergtor']
+        along.append(x * a + y * b)
+        across.append(y * a - x * b)
+    along.append(length)
+    across.append(0.)
+    slopes = np.gradient(across, along)
+    samples = np.linspace(0, length, 256)
+    i = np.clip(np.searchsorted(along, samples) - 1, 0, len(along) - 2)
+    span = np.diff(along)[i]
+    u = (samples - np.asarray(along)[i]) / span
+    v = np.asarray(across)
+    offset = mix(v[i], v[i + 1], ramp(0, 1, u))
+    offset += u * (1 - u) * span * mix(slopes[i], -slopes[i + 1], u)
+    return samples, offset
+
+
+branches = [
+    ('Rosenfeld', area['rosenfeld']),
+    (None, 60000),
+    (None, 106000),
+    ('Lindenpass', 135000),
+    ('Bellacosta', area['bellacosta']),
+]
+
+
+def soft_min(a, b, width):
+    """C¹ valley joins. Only soften the crease where two slopes meet."""
+    return np.minimum(a, b) - .25 / width * np.maximum(0, width - np.abs(a - b)) ** 2
+
+
+def valleys(x, y, s, t, meander, folds, skirt, historical):
+    # Preserve the old station strip near the saddle and every drop final.
+    weight = ramp(-97500, -84200, t + 1670 * meander) * ramp(-8900, -19800 + 3200 * skirt, t)
+    if historical:
+        weight.fill(0)
+    g = area['bergtor']
+    original = curved = distance(x, y, 0, g)
+    adjust = weight.any()
+    if adjust:
+        drift = 1300 * noise(12300, s, t) + 740 * meander + 660 * skirt
+    for name, station in branches:
+        dx, dy = station - f['s'], -f['t'] - g
+        original = np.minimum(original, distance(x, y - g, dx, dy))
+        if not adjust:
+            continue
+        length = np.hypot(dx, dy)
+        along = (x * dx + (y - g) * dy) / length
+        across = ((y - g) * dx - x * dy) / length
+        if name:
+            offset = np.interp(along, *centreline(name, dx, dy))
+        else:
+            # Small hollows on the two straight runs, within sight of the course.
+            offset = 1470 * np.sin(.000094 * along + station * .000071)
+            offset += 625 * noise(19300, s + station, t)
+        radius = np.hypot(across - offset - drift, along - np.clip(along, 0, length))
+        curved = soft_min(curved, radius, 3600)
+    if not adjust:
+        return original, weight
+    # Break the two walls independently where the oblique ranges cross
+    # the valleys. Keep room on the floor for wind drift and fly-by turns.
+    spur = 2680 * noise(17110, s, t) + 2420 * (folds - .7)
+    spur += 1780 * noise(7400, s, t) + 1740 * noise(15300, s + .25 * t, t)
+    curved += ramp(2900, 7910, curved) * (3600 + spur)
+    return mix(original, curved, weight), weight
+
+
+def band(s, t, core, historical=False):
     x, y = s - f['s'], t - f['t']
     radius = np.hypot(x, y)
     rough = noise(980, s, t)
@@ -70,17 +151,16 @@ def band(s, t, core):
         ground = mix(original, ground, edge)
         water = mix((core[:, :, 1].astype(float) - 128) * 6, water, edge)
 
-    # Spurs of the main valley meet at Bergtor. Allow drift during the
-    # compressed turns and a fan of courses to/from the three drop fields.
-    g = area['bergtor']
-    d = distance(x, y, 0, g)
-    for station in [area['rosenfeld'], 60000, 106000, 135000, area['bellacosta']]:
-        d = np.minimum(d, distance(x, y - g, station - f['s'], -f['t'] - g))
+    # The same fixes guide the captain, the relief and these tributaries.
+    skirt = noise(24700, s + .7 * t, t - .5 * s)
+    d, weight = valleys(x, y, s, t, meander, folds, skirt, historical)
     cap = 1260 + 164 * meander + 87 * rough + .046 * d
     cap += 1630 * ramp(7300, 12100, d + 1260 * rough + 1120 * meander)
     cap += (folds - .79) * (129 + 251 * ramp(600, 6250, d))
+    cap += weight * (84 * skirt + 31 * rough + 90 * (folds - .79))
     opening = ramp(440, 2350, -t) * ramp(0, 650, water)
-    ground = mix(ground, np.minimum(ground, cap), opening)
+    floor = mix(np.minimum(ground, cap), soft_min(ground, cap, 680), weight)
+    ground = mix(ground, floor, opening)
 
     # Arena behind the saddle. The longer, shallower northern valley gives
     # a ship going around an escape straight ahead. No flat box around town.
@@ -118,6 +198,7 @@ def expand(strip):
     s = np.arange(grid['width'])[None, :] * step + float(grid['s'])
     t = np.arange(grid['height'])[:, None] * step + float(grid['t'])
     result = np.empty((len(t), grid['width'], 2), dtype='uint8')
+    delta = np.zeros(result.shape[:2], dtype='uint8')
     start = (-40960 - grid['t']) // step
     end = start + len(strip)
     for lo, hi in [(0, start), (start, end), (end, len(t))]:
@@ -125,4 +206,14 @@ def expand(strip):
             j = min(i + 112, hi)
             core = strip[i - start:j - start] if lo == start else None
             result[i:j] = band(s, t[i:j], core)
-    return result
+            # Keep the original survey only where the valley floors moved.
+            # A captain can load an old file below a newly extended spur.
+            if t[i, 0] < -8900 and t[j - 1, 0] > -100000:
+                old = band(s, t[i:j], core, historical=True)
+                delta[i:j] = old[:, :, 0] - result[i:j, :, 0]
+    rows, cols = np.nonzero(delta)
+    y, x = rows.min(), cols.min()
+    patch = delta[y:rows.max() + 1, x:cols.max() + 1]
+    h, w = patch.shape
+    header = np.array([x, y, w, h], dtype='<u2')
+    return result, header.tobytes() + patch.tobytes()

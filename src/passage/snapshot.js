@@ -11,6 +11,8 @@ import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap }
 import { limits, equip } from './airship.js'
 import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
+import { originalAirway } from './airway.js'
+import { contactWatch } from './contact.js'
 import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.js'
 import { agreement, invoice } from './accounts.js'
 import { equipment, instruments } from './catalogue.js'
@@ -79,6 +81,7 @@ export function cannotSave(run, handling) {
   }
 }
 
+const survey = 'bergtor'
 const sailing = [
   'from',
   'to',
@@ -126,7 +129,7 @@ export function encode(run, cabin, slot = 'voyage', savedAt) {
   if (!state.breakage) delete state.breakage
   if (state.pirateDue == null) delete state.pirateDue
   if (slot === 'port') state.helm = false
-  return JSON.stringify({ format, version, slot, savedAt, state, cabin })
+  return JSON.stringify({ format, version, survey, slot, savedAt, state, cabin })
 }
 
 function validatePart(run) {
@@ -334,6 +337,19 @@ function reconcileCases(lines, job, accepted) {
   })
 }
 
+// A previous survey ran straight from Bergtor to each junction or field.
+// Historical totals must still match a complete, independently recomputed
+// quote. Never infer the balance, rates or fuel from an imported estimate.
+function signedTerms(offer, run, expected, distance = offer.site?.distance) {
+  const terms = agreement(offer, run)
+  // Two surveys can round to the same fuel estimate. Active field orders
+  // also carry the exact distance. Validate it against the same survey.
+  if (same(terms.expected, expected) && distance === offer.site?.distance) return terms
+  if (offer.site && offer.origin === 'falkenau')
+    offer.site.distance = originalAirway(ports[offer.origin], offer.site).length
+  return agreement(offer, run, originalAirway)
+}
+
 // Rebuild every invoice and pay for equipment between the right orders.
 // Captains can fit several instruments at the same port and clock tick.
 // Their successive opening balances give the order of those transactions.
@@ -418,7 +434,7 @@ function validateBooks(r) {
         (d.fuse === 'healthy' || (delay && (d.captured ?? d.utc) - d.departed >= delay * 1000)),
       'receipt supplies',
     )
-    const terms = agreement(offer, { balance: cash, scenario: d.scenario })
+    const terms = signedTerms(offer, { balance: cash, scenario: d.scenario }, d.expected)
     const part = { state: d.fuse, used: Number(['powered', 'replaced'].includes(d.fuse)) }
     const totals = invoice(
       { job: { ...job, terms }, gyropilot: part, fuel: balance.fuel - d.kg },
@@ -613,9 +629,15 @@ function validateOrder(r, plan, { last, cash }) {
   )
   const offer = quotation(j.key, r.from, offers[j.key].site ? undefined : r.to)
   if (passages[r.scenario].incidents) check(r.scenario === forecastFor(offer), 'mission forecast')
+  const terms = signedTerms(
+    offer,
+    { balance: cash, scenario: r.scenario },
+    j.terms?.expected,
+    j.site?.distance,
+  )
   const expected = {
     ...offer,
-    terms: agreement(offer, { balance: cash, scenario: r.scenario }),
+    terms,
     id: j.id,
     manifest: manifest(j.id, offer),
     booked: j.booked,
@@ -763,6 +785,24 @@ function orientLegacy(r) {
   }
 }
 
+// Only a change of survey may move a saved ship. Validate the original
+// observer and altitude first. If a new ridge intersects the hull, keep
+// the horizontal fix and give the captain room to resume flight.
+function clearNewRidge(r, terrain, previous) {
+  const a = r.ship
+  if (r.phase !== 'cruise') return
+  const peak = terrain.ceiling(a.s - 150, a.t - 150, a.s + 150, a.t + 150)
+  if (a.altitude > peak + 65 || contactWatch(terrain).clearance(a) > 0) return
+  if (contactWatch({ elevation: previous }).clearance(a) <= 0) {
+    check(a.altitude >= terrain.elevation(a.s, a.t), 'altitude')
+    return
+  }
+  const safe = terrain.ceiling(a.s - 2000, a.t - 2000, a.s + 2000, a.t + 2000) + 128
+  a.altitude = safe
+  if (a.holdAltitude) a.setAltitude = Math.max(a.setAltitude, safe)
+  r.clock.observer = observerAt(a)
+}
+
 export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav }) {
   const packet = readPacket(raw)
   const { slot, state: r, cabin, savedAt } = packet
@@ -785,7 +825,9 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   )
   check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
   if (packet.version === 1) orientLegacy(r)
-  validateFlight(r, elevation)
+  check(packet.survey === undefined || packet.survey === survey, 'survey')
+  const previous = !packet.survey && terrain?.previousElevation
+  validateFlight(r, previous || elevation)
   const books = validateBooks(r)
   validateOrder(r, plan, books)
   validateBreakage(r)
@@ -795,6 +837,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)
   validateCabin(cabin, r, nav, slot === 'port')
+  if (previous) clearNewRidge(r, terrain, previous)
   // Recreate private terrain and clock bindings, leaving no animation,
   // audio or wall-clock handles in the file.
   const trip = Object.assign(

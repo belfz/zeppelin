@@ -107,8 +107,8 @@ for s, h in [(0, 416), (300000, 832)]:
 # A narrow channel uses the nearest cell even at quite shallow crossings.
 encoded = np.minimum(ground, 1024) / 8 + np.maximum(ground - 1024, 0) / 16
 data = np.stack([encoded, 128 + water / 6], axis=-1).round().clip(0, 255).astype('uint8')
-data = expand(data)
+data, previous = expand(data)
 H = data.shape[0]
 out = Path(__file__).resolve().parents[1] / 'public' / 'relief.bin'
-out.write_bytes(gzip.compress(data.tobytes(), compresslevel=9, mtime=0))
+out.write_bytes(gzip.compress(data.tobytes() + previous, compresslevel=9, mtime=0))
 print(f'{W} × {H} terrain posts · {out.stat().st_size:,} bytes')

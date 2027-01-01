@@ -38,10 +38,13 @@ function print(chart, relief, path, site, returning) {
   p.fillStyle = ink
   p.font = 'bold 35px Georgia, serif'
   p.fillText(path.points[0].name + '  →  ' + path.points.at(-1).name, 306, 81)
-  p.font = 'bold 23px monospace'
+  // Two extra valley bends must fit above the red approach note.
+  const extended = path.legs.length > 3
+  p.font = extended ? 'bold 21px monospace' : 'bold 23px monospace'
   for (const [i, leg] of path.legs.entries()) {
+    const row = extended ? 115 + i * 25 : 131 + i * 34
     p.textAlign = 'left'
-    p.fillText(leg.start.name + ' – ' + leg.end.name, 20, 131 + i * 34)
+    p.fillText(leg.start.name + ' – ' + leg.end.name, 20, row)
     p.textAlign = 'right'
     p.fillText(
       Math.round(leg.distance / 1000) +
@@ -49,10 +52,11 @@ function print(chart, relief, path, site, returning) {
         String(Math.round(leg.course)).padStart(3, '0') +
         '°',
       589,
-      131 + i * 34,
+      row,
     )
   }
   p.fillStyle = rust
+  p.font = 'bold 23px monospace'
   p.textAlign = 'center'
   const dest = path.points.at(-1)
   const note =

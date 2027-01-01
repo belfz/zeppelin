@@ -90,8 +90,7 @@ async function exercise(offline, label) {
       await wait('#route-card')
       if (label === 'inland') {
         await key('t')
-        await wait('#chart-watch')
-        assert.match(await read('#chart-watch'), /Bergtor/)
+        await wait('#chart-watch:has-text("Birchau")')
         await page.waitForTimeout(470)
         await shot('chart')
         await key('c')

@@ -17,7 +17,7 @@ export function flow(rpm, payload) {
 export function fuelCharge(kg, rates = tariff) {
   return Math.round((Math.round(kg) * rates.fuelPer100) / 100)
 }
-export function estimate(offer, scenario, rates = tariff) {
+export function estimate(offer, scenario, rates = tariff, plot = airway) {
   const passage = passages[scenario]
   const wind = winds[passage.weather]
   const from = ports[offer.origin],
@@ -26,8 +26,8 @@ export function estimate(offer, scenario, rates = tariff) {
   // sheets. From the basin, price the saddle and default return to port.
   const legs =
     offer.site && from.id === 'falkenau'
-      ? [...airway(from, offer.site).legs, ...airway(offer.site, to).legs]
-      : airway(from, to).legs
+      ? [...plot(from, offer.site).legs, ...plot(offer.site, to).legs]
+      : plot(from, to).legs
   const hours = legs.reduce((time, leg) => {
     const cross = leg.s * wind.t - leg.t * wind.s
     const speed = Math.sqrt(route.cruise ** 2 - cross ** 2) + leg.s * wind.s + leg.t * wind.t
@@ -40,13 +40,13 @@ export function estimate(offer, scenario, rates = tariff) {
   const bonus = offer.bonus
   return { kg, fuel, parts, bonus, net: offer.fee + bonus - fuel - parts }
 }
-export function agreement(offer, run) {
+export function agreement(offer, run, plot = airway) {
   return {
     rates: { ...tariff },
     opening: run.balance,
     fuel: tank,
     scenario: run.scenario,
-    expected: estimate(offer, run.scenario),
+    expected: estimate(offer, run.scenario, tariff, plot),
   }
 }
 export function consume(run, voyage) {

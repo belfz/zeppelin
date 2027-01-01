@@ -13,10 +13,38 @@ export const groundStep = 12
 const elevation = Array.from({ length: 256 }, (_, i) => i * 8 + Math.max(0, i - 128) * 8)
 export const maximumHeight = elevation.at(-1)
 
+// The optional tail stores only the region affected by the new Bergtor
+// valleys. Differences wrap in one byte. Look them up only on an old save,
+// without a second height field on the GPU or a second regional download.
+function previousHeights(bytes, patch) {
+  if (!patch.length) return
+  const head = new DataView(patch.buffer, patch.byteOffset, patch.byteLength)
+  const [left, top, w, h] = [0, 2, 4, 6].map((p) => head.getUint16(p, true))
+  if (patch.length !== 8 + w * h || left + w > grid.width || top + h > grid.height)
+    throw Error('Incomplete valley survey')
+  function post(i, j) {
+    const current = bytes[2 * (j * grid.width + i)]
+    const x = i - left, y = j - top
+    if (x < 0 || y < 0 || x >= w || y >= h) return elevation[current]
+    return elevation[(current + patch[8 + y * w + x]) & 255]
+  }
+  return (s, t) => {
+    const x = clamp((s - grid.s) / grid.step, 0, grid.width - 1.001)
+    const y = clamp((t - grid.t) / grid.step, 0, grid.height - 1.001)
+    const i = Math.floor(x), j = Math.floor(y)
+    return mix(
+      mix(post(i, j), post(i + 1, j), x - i),
+      mix(post(i, j + 1), post(i + 1, j + 1), x - i),
+      y - j,
+    )
+  }
+}
+
 // Two bytes per post from model/relief.py. Unpack to linear metres before
 // interpolation so the CPU, the chart and the GPU agree at the treeline.
-export function readRelief(bytes) {
+export function readRelief(data) {
   const { width, height, step } = grid
+  const bytes = data.subarray(0, width * height * 2)
   if (bytes.length !== width * height * 2) throw Error('Incomplete Alpine chart')
   const water = Array.from({ length: 256 }, (_, i) => 6 * (i - 128))
   function sample(s, t, table, offset) {
@@ -33,6 +61,7 @@ export function readRelief(bytes) {
   }
   return {
     airports: true,
+    previousElevation: previousHeights(bytes, data.subarray(bytes.length)),
     // Post a structured copy to the chart printer. The original survey
     // stays available to navigation and the terrain texture throughout.
     printWith: (worker) => worker.postMessage(bytes),

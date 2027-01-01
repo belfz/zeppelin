@@ -13,6 +13,7 @@ function open(name) {
   const expected = JSON.parse(raw)
   // These files predate the pause-menu switch, including the 1× finals.
   expected.version = 2
+  expected.survey = 'bergtor'
   const { ship, clock } = expected.state
   ship.heading = wrap(ship.heading - 32)
   ship.setHeading = wrap(ship.setHeading - 32)

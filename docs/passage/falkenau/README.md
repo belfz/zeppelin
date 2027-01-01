@@ -4,7 +4,7 @@ At the Seeburg or Valdora freight office, choose **Falkenau** above either mast-
 
 ![North-up chart on the way from Seeburg to Falkenau](chart.jpg)
 
-**Seeburg is west, Valdora east.** The two masts are 300 km apart along a true east–west line. Falkenau is 120 km north of Silver Pass. The northern airways run about 212 km via Bergtor. The office, bridge plotter and folded chart use the same north-up projection. The blue arrow shows which way the wind blows. On the live chart the ship points along its heading. The green line shows the next 15 voyage minutes at the current ground velocity.
+**Seeburg is west, Valdora east.** The two masts are 300 km apart along a true east–west line. Falkenau is 120 km north of Silver Pass. The valley routes via Bergtor cover 214 km from Seeburg and 212 km from Valdora. The office, bridge plotter and folded chart use the same north-up projection. The blue arrow shows which way the wind blows. On the live chart the ship points along its heading. The green line shows the next 15 voyage minutes at the current ground velocity.
 
 ## Jump into the crossing
 
@@ -12,14 +12,14 @@ Download one of these JSON files and use **Load Game → Import JSON**. Each is 
 
 | Save | First move |
 | --- | --- |
-| [First turn](inland.json) | Press **C** for Bergtor. Check the course again when the rudder settles. **T** opens the chart. |
+| [First turn](inland.json) | When the target changes from Rosenfeld to Birchau, press **C**. Check the course again when the rudder settles. **T** opens the chart. |
 | [Paired beacons](beacons.json) | The ship is already at 68 km/h. Watch the bow range. Press **G** when the 1,090 m order appears. |
 | [Night approach](night-basin.json) | Press **C** to correct for the fading crosswind. Set circuit height with **G** at 1.55 km. |
 | [Docked in Falkenau](office.json) | Read the slip, visit the market or walk outside. Both original masts are accepting freight. |
 
 ## Fly the saddle
 
-1. [Leave the mast](../delivery.md#undock). Climb to **2,050 m ASL**. From Seeburg the first turn is at Rosenfeld. From Valdora it is at Bellacosta. The next waypoint appears before the turn. When the target changes, press **C** and check **C** once more after the turn. The gyropilot holds one heading at a time.
+1. [Leave the mast](../delivery.md#undock). Climb to **2,050 m ASL**. From Seeburg follow Rosenfeld, Birchau and Mühlau. From Valdora follow Bellacosta, Cima Verde and Altenegg. Small rings on the chart mark the bends. The next waypoint appears before the turn. When the target changes, press **C** and check **C** once more after the turn. The gyropilot holds one heading at a time.
 2. At Bergtor turn north toward Falkenau. Use **G** for **1,940 m ASL** when the approach beacon comes in. The centre of the pass rises to **1,792 m**. The intended track is **000°**. Steer into the crosswind to keep that track.
 3. At **16 km** press **Z** for **68 km/h**. Check **C** as the ship slows. Pass between the two towers. Stay high until the ground falls away.
 4. At **6.7 km bow range**, press **G** to descend to **1,090 m**. Line up between the copper domes on the left and the hotel on the right. Check **C** near 2 km, **G** at 1.55 km for circuit height, then **C** at 1.2 km and 640 m as the wind dies.
@@ -30,7 +30,9 @@ Download one of these JSON files and use **Load Game → Import JSON**. Each is 
 
 [Watch the approach and catch](final.mp4) · [Bridge view](windows.jpg) · [Night lights](lanterns.jpg)
 
-On departure from Falkenau, turn south, climb promptly to 2,050 m and clear the saddle before turning again at Bergtor. On a parachute job, select any airport after the drop. When leaving the field, recheck **C** outside the local wind at 8.2 km. Payment stays on the account and only expenses are due at the mast.
+On departure from Falkenau, turn south, climb promptly to 2,050 m and clear the saddle before turning again at Bergtor. For [Lindenpass](../bends/README.md), follow Felsbogen and Ried onto the 190° final. The valley route is advisory. If you have enough height to clear a spur, you can cross it and pick up the route farther on.
+
+On a parachute job, select any airport after the drop. When leaving the field, recheck **C** outside the local wind at 8.2 km. Payment stays on the account and only expenses are due at the mast.
 
 ## Reproduce the checks
 
