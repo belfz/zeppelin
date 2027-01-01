@@ -32,7 +32,8 @@ export async function setupRooms(page) {
     }) => {
       if (!walk.active) document.querySelector('nav [data-mode="interior"]').click()
       const [x, y, yaw, pitch, level = null] = pose
-      Object.assign(walk, { x, y, yaw, pitch, level, onBridge: false, bob: 0 })
+      const onBridge = level === 'bridge'
+      Object.assign(walk, { x, y, yaw, pitch, level: onBridge ? null : level, onBridge, bob: 0 })
       trip.clock.setCalendar(Date.parse(clocks[time] ?? time))
       trip.ship.heading = trip.ship.setHeading = heading
       trip.clock.setObserver({ ...trip.clock.observer, heading })
@@ -66,7 +67,7 @@ export async function setupRooms(page) {
       }
       const { sun, moon } = lounge.sky
       return {
-        pose: [walk.x, walk.y, walk.yaw, walk.pitch, walk.level],
+        pose: [walk.x, walk.y, walk.yaw, walk.pitch, walk.onBridge ? 'bridge' : walk.level],
         utc: trip.clock.utcMs,
         observer: trip.clock.observer,
         sun: sun.elevation,

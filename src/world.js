@@ -384,17 +384,22 @@ export async function makeWorld(renderer, progress) {
   function prepareInterior(sample, { passage, preview } = {}) {
     configure('interior')
     const camera = new T.PerspectiveCamera(85, 2, 0.04, 1650)
-    camera.rotation.y = Math.PI / 2
     const viewport = renderer.getViewport(new T.Vector4())
     try {
       // Only the main view is tiny. The probes use their own render targets.
       renderer.setViewport(0, 0, 8, 4)
       const aftRoom = Math.max(...nav.passengerRooms.map((room) => room.station))
+      // One material on the washstand side of the WC is unique to the
+      // mirror pass. Looking down a corridor of closed doors never links it.
+      // Look from inside the room once, independently of saved door state.
+      const bath = nav.passengerRooms.find(r => r.type === 'bathroom' && r.side === 'port')
+      const glass = ship.children.find(n => n.userData.lookingGlass === bath.number)
       const positions = passage
         ? [[helmPosition.x, nav.bridge.floor, -helmPosition.y]]
-        : [[103], [aftRoom + 1.5]]
+        : [[103], [bath.station, nav.floor, glass.position.z, -1], [aftRoom + 1.5]]
       if (passage) nextProbe = 0
-      for (const [station, floor = nav.floor, z = 0] of positions) {
+      for (const [station, floor = nav.floor, z = 0, facing = 1] of positions) {
+        camera.rotation.y = facing * Math.PI / 2
         camera.position.set(station - 125, floor + 1.66, z)
         update('interior', camera, 0, sample, passage)
         // Add the extra finishes only after capturing the room reflections.

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+const blackout = process.argv.includes('--blackout')
 const touch = process.argv.includes('--touch')
 await review(
-  touch ? 'gyro-touch' : 'gyro',
+  blackout ? 'gyro-night' : touch ? 'gyro-touch' : 'gyro',
   async (page, out, errors) => {
     const { press, click, action, use, advance, shot, depart, stop } = await captain(
       page,
@@ -52,6 +53,16 @@ await review(
     await press('c')
     await shot('repeater')
     assert.match(await page.locator('#orders').textContent(), /offline/)
+    if (blackout) {
+      await page.evaluate(() => {
+        lounge.passage.trip.clock.setCalendar(Date.UTC(1936, 5, 19, 23, 15))
+        lounge.lighting.update({ automatic: true })
+        const input = document.getElementById('adaptation')
+        input.value = 'adaptive'
+        input.dispatchEvent(new Event('change'))
+        lounge.lighting.circuits.setMaster(false)
+      })
+    }
     await visit()
     await shot('blown')
     assert.equal((await part()).state, 'blown')
@@ -68,7 +79,7 @@ await review(
     await shot('open')
     await bridge()
     // Allow the balanced machinery load to drift with the holds released.
-    await advance(30)
+    await advance(60)
     await visit()
     assert.equal((await part()).state, 'isolated')
     await use()
@@ -80,6 +91,15 @@ await review(
     await use()
     await wait('powered')
     await shot('powered')
+    if (blackout) {
+      const feed = await page.evaluate(() => {
+        const { circuits, boardLamp } = lounge.lighting
+        const result = [boardLamp.value, circuits.master, circuits.level('forward'), circuits.supplied('instruments')]
+        circuits.setMaster(true)
+        return result
+      })
+      assert.deepEqual(feed, [true, false, 0, true])
+    }
     assert.equal((await part()).spares, 0)
     assert.ok(await page.locator('#gyro-alert').isHidden())
     const after = await page.evaluate(() => [
@@ -88,7 +108,8 @@ await review(
       lounge.passage.trip.ship.holdHeading,
     ])
     assert.equal(before[1], after[1])
-    assert.ok(Math.abs(after[0] - before[0]) > 100)
+    const drift = Math.abs(after[0] - before[0])
+    assert.ok(drift > 100, 'Off-heading drift ' + drift + ' m')
     assert.equal(after[2], false)
     if (!touch) {
       await yaw(Math.PI)
