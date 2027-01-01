@@ -172,9 +172,6 @@
   font-size: 12px;
   font-weight: 800;
 }
-#underway:has(#drop-paid:not([hidden])) :is(#to-helm, #watch-loads) {
-  margin-top: 20px;
-}
 @media (max-height: 825px) {
   #logbook:has(.port-options) {
     padding: 18px 24px;
