@@ -24,6 +24,13 @@ await review('passenger-service', async (page, out, errors) => {
   const faceSwitch = () => page.evaluate(() => {
     Object.assign(lounge.walk, { x: 89.4, y: -6.93, yaw: 0, pitch: -0.22 })
   })
+  const faceCabin = async () => {
+    await stop('Cabins')
+    await page.evaluate(() => {
+      const { walk } = lounge
+      Object.assign(walk, { x: walk.nav.doors[0].station, y: 0, yaw: Math.PI, pitch: 0 })
+    })
+  }
   await page.evaluate(() => {
     lounge.voyage.setTime(Date.UTC(1936, 5, 1, 12))
     lounge.lighting.update({ automatic: true })
@@ -148,11 +155,7 @@ await review('passenger-service', async (page, out, errors) => {
   await depart(['P03', 'S05'])
   await press('3')
   await use()
-  await stop('Cabins')
-  await page.evaluate(() => {
-    const { walk } = lounge
-    Object.assign(walk, { x: walk.nav.doors[0].station, y: 0, yaw: Math.PI, pitch: 0 })
-  })
+  await faceCabin()
   await prompt('Cabin 01 · Occupied', true)
   await press('5')
   await page.waitForSelector('#save-toast[data-state=saved]')
@@ -193,13 +196,60 @@ await review('passenger-service', async (page, out, errors) => {
   // restored contract alone must reserve the right rooms at each mast.
   for (const service of process.argv.slice(2)) {
     assert.ok(['lakes', 'express'].includes(service))
-    const calls = { loaded: true, exchange: service === 'lakes', receipt: false }
+    const calls = service === 'lakes'
+      ? { loaded: true, exchange: true, receipt: false }
+      : { loaded: true, 'one-down': true, dropped: true, line: true, exchange: false, inbound: false, receipt: false }
     for (const [stage, aboard] of Object.entries(calls)) {
       if (!(await page.locator('#logbook[open]').isVisible())) await press('p')
       await action('files')
       await page.setInputFiles('#trip-import', `artifacts/lounge/express-trial/${service}/${stage}.json`)
       await action('open-record')
       await party(aboard, 1)
+      if (stage === 'one-down') {
+        await use()
+        await faceCabin()
+        await prompt('Cabin 01 · Occupied', true)
+        await use()
+        await party(true, 1)
+        await shot('express-field')
+      } else if (stage === 'dropped') {
+        // Moving the calendar leaves the ticket clock intact. At noon
+        // with ordinary lights off, the lounge still owes guests light.
+        await use()
+        await stop('Lounge')
+        await page.evaluate(() => {
+          lounge.passage.trip.clock.setCalendar(Date.UTC(1936, 5, 1, 12))
+          lounge.lighting.circuits.setMaster(false)
+        })
+        await shot('express-noon')
+        await faceSwitch()
+        await prompt('Lounge lit for passengers', true)
+        await use()
+        await party(true, 1)
+      } else if (stage === 'line') {
+        // Take the actual Valdora line. Release must happen here even
+        // though the same job continues to Falkenau with fresh cargo.
+        assert.equal(await page.evaluate(() => lounge.passage.trip.order('line')), '')
+        await advance(21)
+        await page.waitForSelector('#logbook[open]')
+        await party(false, 1)
+        await shot('express-release')
+      } else if (stage === 'inbound') {
+        await use()
+        await faceCabin()
+        await prompt('Open · Cabin 01')
+        await use()
+        await prompt('Close · Cabin 01')
+        await shot('express-open')
+        await faceSwitch()
+        await prompt('Turn off · Lounge')
+        await use()
+        await prompt('Turn on · Lounge')
+        await party(false, 0)
+        await shot('express-switch')
+        await use()
+        await party(false, 1)
+      }
     }
     console.log('Verified passenger cabins from', service, 'departure, exchange and final exports.')
   }

@@ -1,6 +1,6 @@
 # Through Hochgrat to Falkenau
 
-At the Seeburg or Valdora freight office, choose **Falkenau** above either mast-to-mast order. Survey optics gives you calm air. Turbine bearings puts 2,600 kg in the hold and brings a 2.4 m/s Föhn across the saddle. The two routes pay the same fee for the same cargo.
+At the Seeburg or Valdora freight office, choose **Falkenau** above either mast-to-mast order. Survey optics gives you calm air. Turbine bearings puts 2,600 kg in the hold and brings a 2.4 m/s Föhn across the saddle. For the trip down, look for dairy churns, hotel luggage or **The Lakes Limited** via Seeburg.
 
 ![North-up chart on the way from Seeburg to Falkenau](chart.jpg)
 

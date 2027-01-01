@@ -53,7 +53,10 @@ export function homeFromField(r, options) {
   return arrive(restore(record(r)), options)
 }
 
-export function arrive(run, { visit = () => {}, retry = false, reload = false, reaction = 0 } = {}) {
+export function arrive(
+  run,
+  { visit = () => {}, retry = false, reload = false, reaction = 0, stopBeforeSettlement = false } = {},
+) {
   let r = run
   let last,
     correction,
@@ -67,6 +70,7 @@ export function arrive(run, { visit = () => {}, retry = false, reload = false, r
     let a = r.ship
     const input = {}
     if (r.phase === 'secured') {
+      if (stopBeforeSettlement) return r
       const { id } = r.job
       const { receipt, error } = settle(r, id)
       assert.ok(receipt && !error, error)
@@ -133,6 +137,7 @@ export function arrive(run, { visit = () => {}, retry = false, reload = false, r
         if ((!retry || goAround) && f.along <= 550 && f.vertical > 2) input.lift = -1
         if ((!retry || goAround) && f.along <= 55 && f.along > 0) {
           note('line')
+          if (reload) r = restore(record(r))
           const line = r.order('line')
           if (line) throw Error(line + ' ' + JSON.stringify(f))
           note('catch')

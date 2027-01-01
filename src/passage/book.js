@@ -120,14 +120,15 @@ export function craneChart(trip) {
 }
 
 export function chartPage(trip) {
+  const readings = '<div class="numbers" id="chart-fix"></div>'
   return `
     <div class="overline with-clock">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : trip.weather === 'foehn' ? 'Föhn' : 'Crosswind passage'}${dateButton}</div>
     <h2>${chartTitle(trip)}</h2>
     <div class="map-spread live-chart"><div>${map}
-    <div class="chart-line"></div>
+    <div class="chart-line"></div>${trip.job?.route ? readings : ''}
     </div><div>
     <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
-    <div class="numbers" id="chart-fix"></div>
+    ${trip.job?.route ? '' : readings}
     ${trip.delivery || trip.job?.route ? '' : '<canvas class="profile" aria-label="Elevation profile along the plotted route, in metres above sea level"></canvas>'}
     ${trip.job?.route ? serviceManifest(trip) : trip.delivery ? airbill(trip) : trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
     ${trip.delivery?.direct && trip.phase === 'cruise' ? portChoices(trip, 'action') : ''}

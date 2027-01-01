@@ -46,6 +46,14 @@
   position: relative;
   padding-left: 32px;
 }
+.service-sheet .service-stops:has(li:nth-child(4)) {
+  margin-top: 9px;
+  gap: 7px;
+  line-height: 1.3;
+}
+.service-sheet .service-stops:has(li:nth-child(4)) li:not(:last-child)::before {
+  height: calc(100% - 19px);
+}
 .service-stops li:not(:last-child)::before {
   position: absolute;
   content: '';
@@ -80,6 +88,37 @@
 .service-manifest {
   font-size: 14px;
   padding-block: 10px 0;
+}
+/* The route readings sit under the map, leaving the full right page
+   for the sailing note, the manifest and the next exchange. */
+#logbook .live-chart:has(.service-manifest) #chart-fix {
+  margin-bottom: 0;
+  padding-top: 12px;
+  border-top: 1px solid #fff3;
+}
+@media (max-height: 840px) {
+  #logbook:has(.service-receipt, .service-manifest) {
+    padding-block: 18px;
+  }
+  #logbook:has(.service-receipt, .service-manifest) .foot {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  #logbook .live-chart:has(.service-manifest) #chart-fix {
+    row-gap: 8px;
+    margin-top: 10px;
+    padding-top: 9px;
+  }
+  #logbook .live-chart:has(.service-manifest) .strip {
+    max-width: 53vh;
+  }
+  #logbook .waybill.slip.service-receipt {
+    padding: 18px 24px;
+    row-gap: 8px;
+  }
+  #logbook .service-receipt .invoice td {
+    padding-block: 2px;
+  }
 }
 .service-manifest table {
   width: 100%;

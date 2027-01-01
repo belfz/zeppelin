@@ -30,6 +30,10 @@ export function finalApproach({
   r.setCompression(compression)
   flyDeparture(r)
   onCruise?.(r)
+  return approachField(r)
+}
+
+export function approachField(r) {
   for (const x of [7800, 4200, 1200]) {
     for (let j = 0; r.fix.range > x && j < 110000; j++) advance(r, 0.1)
     assert.ok(r.fix.range <= x)
@@ -42,6 +46,10 @@ export function finalApproach({
 // The optional speed change varies arrival against the published gust cycle.
 export function inbound({ reaction = 1, change = 0, lead = 0, ...options } = {}) {
   const r = finalApproach(options)
+  return matchWind(r, { reaction, change, lead })
+}
+
+export function matchWind(r, { reaction = 1, change = 0, lead = 0 } = {}) {
   if (change) {
     advance(r, Math.abs(change) / 7, { throttle: Math.sign(change) })
     assert.equal(r.order('plot'), '')
@@ -58,26 +66,27 @@ export function inbound({ reaction = 1, change = 0, lead = 0, ...options } = {})
   return r
 }
 
-export function throughHatch(h, bay, step) {
-  function travel(id) {
-    const { x, y } = plan.stations[id] || h.quay
-    for (let i = 0; i < 120; i++) {
-      const dx = x - h.pose.x,
-        dy = y - h.pose.y
-      h.dx = Math.abs(dx) < 0.43 ? 0 : Math.sign(dx)
-      h.dy = Math.abs(dy) < 0.43 ? 0 : Math.sign(dy)
-      step(0.05)
-      if (!h.dx && !h.dy) break
-    }
-    h.dx = h.dy = 0
-    step(0.4)
-    assert.equal(h.atHatch ? 'S04' : h.bay, id)
+export function travelHook(h, id, step) {
+  const { x, y } = plan.stations[id] || h.quay
+  for (let i = 0; i < 120; i++) {
+    const dx = x - h.pose.x,
+      dy = y - h.pose.y
+    h.dx = Math.abs(dx) < 0.43 ? 0 : Math.sign(dx)
+    h.dy = Math.abs(dy) < 0.43 ? 0 : Math.sign(dy)
+    step(0.05)
+    if (!h.dx && !h.dy) break
   }
-  travel(bay)
+  h.dx = h.dy = 0
+  step(0.4)
+  assert.equal(h.atHatch ? 'S04' : h.bay, id)
+}
+
+export function throughHatch(h, bay, step) {
+  travelHook(h, bay, step)
   assert.equal(h.operate(), '')
   step(2.1)
   assert.equal(h.stage, 'raised')
-  travel('S04')
+  travelHook(h, 'S04', step)
   assert.equal(h.operate(), '')
   step(5.4)
   assert.equal(h.stage, 'staged')

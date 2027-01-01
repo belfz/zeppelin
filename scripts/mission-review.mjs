@@ -102,26 +102,33 @@ async function exercise(offline, from) {
     assert.equal(await page.locator('.mission-sheet').count(), 1)
     assert.equal(await page.locator('[data-action=accept]').count(), 1)
     assert.equal(await page.locator('#logbook select, #logbook [data-action^=scene-]').count(), 0)
+    const inks = await page.locator(
+      '.mission-kind strong, .mission-route, .service-kinds b, .service-stops b, .ticket-coupon strong'
+    ).evaluateAll(elements => elements.map(el => getComputedStyle(el).color))
+    // Generic logbook emphasis is pale gold. The light paper needs dark ink instead.
+    const luminance = (channels) => channels.reduce((sum, channel, i) => {
+      const value = Number(channel) / 255
+      const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+      return sum + linear * [0.2126, 0.7152, 0.0722][i]
+    }, 0)
+    const paper = luminance([0xef, 0xdc, 0xb6])
+    assert.ok(inks.length >= 2)
+    for (const colour of inks) {
+      const foreground = luminance(colour.match(/\d+/g).slice(0, 3))
+      assert.ok((paper + 0.05) / (foreground + 0.05) >= 4.5, 'Light ink on paper: ' + colour)
+    }
     if (q.route) {
       assert.deepEqual(await page.locator('.service-kinds b').allTextContents(), itineraryKinds(q.route))
       assert.deepEqual(await page.locator('.service-stops b').allTextContents(), q.route.stops.map(nameOf))
       assert.equal(await page.locator('.freight-bound button').count(), 0)
-      // Generic logbook emphasis is pale gold. The light paper needs dark ink instead.
-      const inks = await page.locator('.service-kinds b, .service-stops b').evaluateAll(elements =>
-        elements.map(el => getComputedStyle(el).color))
-      for (const colour of inks) {
-        const [r, g, b] = colour.match(/\d+/g).map(value => (Number(value) / 255 + 0.055) / 1.055)
-        const luminance = 0.2126 * r ** 2.4 + 0.7152 * g ** 2.4 + 0.0722 * b ** 2.4
-        // The darkest corner of the paper is #efdcb6.
-        assert.ok((0.73 + 0.05) / (luminance + 0.05) >= 4.5, 'Light ink on paper: ' + colour)
-      }
       assert.ok(desk.map !== routes.get(destination + '/' + wind))
       return
     }
     assert.equal(await read('.leaf-counter'), `${i + 1} of ${order.length} · ${q.title} · ${type} to ${destination}`)
     assert.equal(await read('.dispatch-title h2'), 'Freight for ' + destination)
     assert.equal(await read('.mission-kind strong'), type)
-    assert.equal(await read('.mission-danger strong'), 'Pirates ' + Math.round(100 * risk[key]) + '%')
+    const crossing = [q.origin, q.destination].includes('falkenau') ? 'High saddle · ' : ''
+    assert.equal(await read('.mission-danger strong'), crossing + 'Pirates ' + Math.round(100 * risk[key]) + '%')
     assert.equal(await read('#freight-title'), q.title)
     assert.equal(await read('.mission-gross'), marks(q.fee))
     assert.equal(await read('.mission-costs dd:last-child'), marks(estimate(q, wind).net))
@@ -253,7 +260,7 @@ async function exercise(offline, from) {
 }
 try {
   for (const offline of [false, true])
-    for (const from of ['seeburg', 'valdora']) await exercise(offline, from)
+    for (const from of Object.keys(ports)) await exercise(offline, from)
 } finally {
   await browser.close()
   await server.close()

@@ -2,7 +2,7 @@
 
 The village at Auenhof has no mast. Bring Aurelia to a standstill over the village, leave the wheel and walk back to the freight hatch. By the time the first crate is hanging under the keel the wind may have turned.
 
-**Start a run** in the [desktop game](../../README.md#fly-aurelia) with **New Game → Seeburg → Freight office**. Press **→** twice for **Valley supplies**. Choose **Accept mission** to start at S04. Allow about 16 minutes at the default 20× setting if you continue to Valdora. Flying back to Seeburg is shorter. The game returns to 1× at the field.
+**Start a run** in the [desktop game](../../README.md#fly-aurelia) with **New Game → Seeburg → Freight office**. Browse to **Valley supplies** for the standalone job. The [Alpine Express](../express/README.md) calls at the same field on its way to Valdora. Choose **Accept mission** to start at S04. Allow about 16 minutes at the default 20× setting if you continue to Valdora. Flying back to Seeburg is shorter. The game returns to 1× at the field.
 
 **Just try the crane** with [02 · Parked](bookmarks/02-parked.json). Use **Load Game → Import JSON**. Press **E** to leave the wheel. Use **Tab** to free the cursor, choose **Freight hatch** from the location list and press **E** at the stand. All three cases are on board.
 
