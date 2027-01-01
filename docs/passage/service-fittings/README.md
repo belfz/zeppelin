@@ -53,15 +53,13 @@ Under **Miscellaneous**, the unsellable repair kit unlocks both first purchases 
 | ID | Fitting | Trial price | Market description |
 | --- | --- | ---: | --- |
 | `spares` | Spare parts | 600 ℳ | Take a split-case kit at P04 instead of walking aft. One per job, restocked free at the mast. |
-| `meter` | Fault meter | 750 ℳ | Read voltage, isolator and spare fuse at the helm. See the next safe step. |
+| `meter` | Fault meter | 750 ℳ | Check voltage, isolator and spare fuse from the helm. See the next safe step. |
 | `bench` | Service bench | 1,900 ℳ | Press a patch at P04 in 0.6 s. Mend the case in 2.55 s instead of 5.1 s. |
 
 - The meter clamps to the port cheek at frame 40.03, opposite the Boreas drive. It stays within the rudder console’s existing walking barrier and clears the wheel’s full axial sweep by 39.8 mm. Its dial follows the instrument dimmer. The room master leaves it powered and a blackout cuts it.
 - The cabinet and press sit at stations 124.82 and 126.08, both 3.46 m to port. The P04-A inspection load is already warehoused in freight mode. Both assemblies face the 4.4 m centre aisle. The highest point of the press is 1.845 m above deck, 95 mm below the crane’s 1.94 m carrying height. The lamps follow the adjacent port cargo rows. The press is mechanical.
-- Create one [serviceFittings(world)](../../../src/passage/service-fittings.js) per ship. Pass the set of active catalogue IDs to `sync(ids)` after mounting freight and before restoring the cabin. For market changes use `sync(ids, walk)` so a buyer on the empty pad steps clear. Call `update(run)` on mount and on each freight refresh, including pauses. Use `get(id)` for camera readiness, `clear()` when leaving freight and `dispose()` on teardown.
-- Register `serviceShots` by catalogue ID. Each array has three ship-local frames with an eye, target and vertical field of view in degrees. X is station minus 125, Y is height and Z is negative transverse position.
-- Read `run.upgrades.spares`, `.meter` and `.bench` from the equipment ledger. Only a P04 issue adds `breakage.kit` with its source and step to the existing incident. Stock saves keep their original shape. No new receipt fields, tariff or save version are needed.
+- The [installation camera](../../../src/passage/installation.js) follows the [fitted hardware](../../../src/passage/service-fittings.js) for four seconds. If the captain is standing where the press or locker goes, the yard moves them into the aisle. Selling the fitting removes the hardware and its interaction.
 
 ## Reproduce the checks
 
-Run `node scripts/service-fittings-test.mjs` to check the two drills, settlement and recovery, valid and tampered saves, dependency blockers, walking routes, full moving clearances and power states. Run `node scripts/service-fittings-review.mjs` with the controller connected to exercise the game controls and capture the installation frames, withdrawals, alerts and removal in `artifacts/lounge/service-fittings/`. It starts with the [existing workshop checkpoint](../../scout/freight/01-workshop.json), imports validated flights and checks the combined warnings at eight viewport sizes.
+Run `node scripts/service-fittings-test.mjs` to check the two drills, settlement and recovery, valid and tampered saves, dependency blockers, walking routes, full moving clearances and power states. Run `node scripts/service-fittings-review.mjs` after building the game to exercise the game controls and capture the installation frames, withdrawals, alerts and removal in `artifacts/lounge/service-fittings/`. It starts with the [existing workshop checkpoint](../../scout/freight/01-workshop.json), imports validated flights and checks the combined warnings at eight viewport sizes.

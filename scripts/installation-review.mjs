@@ -173,7 +173,16 @@ async function check(group, url, release) {
       }
       await snap('trial-only')
       for (const id of ['lark', 'armour', 'auto-trim', 'gauge']) await sell(id)
-      console.log(group, 'Installed the S04 pair and bridge plates. Gas, both blockers, prototype stock and removal verified.')
+      const beforeService = restore(await slot()).balance
+      for (const id of ['meter', 'spares', 'bench']) await purchase(id)
+      for (const id of ['spares', 'meter']) {
+        await inspect(id)
+        assert.match(await page.innerText('#inspection'), /Sell Service bench/)
+        assert.equal(await page.locator('#inspection [data-action=sell]').count(), 0)
+      }
+      for (const id of ['bench', 'spares', 'meter']) await sell(id)
+      assert.equal(restore(await slot()).balance, beforeService - 975)
+      console.log(group, 'Installed S04, bridge plates and the workshop. Gas, blockers, prototype stock and removal verified.')
       return
     }
     if (group === 'frames') {

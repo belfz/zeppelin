@@ -5,7 +5,7 @@ import { missionFittings, missionShots } from './mission-fittings.js'
 import { propulsionFittings, propulsionShots } from './propulsion-fittings.js'
 import { trimInstruments, trimShots } from './drop/trim-instruments.js'
 import { defenceFittings, defenceShots } from './defence-fittings.js'
-import './installation.css'
+import { serviceFittings, serviceShots } from './service-fittings.js'
 
 // In ship coordinates, eye, point of interest, and vertical field of view.
 // The captain's orbit, walk state and input camera are never repurposed.
@@ -33,7 +33,7 @@ const originalShots = {
 }
 
 export const installations = {
-  ...originalShots, ...missionShots, ...propulsionShots, ...trimShots, ...defenceShots,
+  ...originalShots, ...missionShots, ...propulsionShots, ...trimShots, ...defenceShots, ...serviceShots,
 }
 
 function nacelle(id) {
@@ -42,6 +42,8 @@ function nacelle(id) {
 
 function location(id) {
   if (id === 'lark') return 'Your Lark is ready in the cargo bay.'
+  if (id === 'meter') return 'Fault meter fitted beside the helm.'
+  if (id === 'spares' || id === 'bench') return itemById(id).name + ' fitted at P04 in the cargo hold.'
   if (id === 'armour') return 'Bridge armour fitted to the pilots’ cabin.'
   if (id === 'auto-trim' || id === 'gauge') return itemById(id).name + ' fitted at the S04 controls.'
   if (itemById(id).release === 'airframes') return itemById(id).name + ' fitted to the Lark in the cargo bay.'
@@ -55,7 +57,8 @@ function location(id) {
 // assembly owns its own loading, reuse and clean removal on a later sale.
 export function shipFittings(world, scout, scope, regulator) {
   const modules = [
-    missionFittings(world), propulsionFittings(world), trimInstruments(world), defenceFittings(world, scout),
+    missionFittings(world), propulsionFittings(world), trimInstruments(world),
+    defenceFittings(world, scout), serviceFittings(world),
   ]
   function sync(run, buyer) {
     if (run?.kind !== 'freight') {
@@ -166,15 +169,19 @@ export function installationTour(book, hardware, pauseClock) {
       if (time - visit.requested > 3500) finish(true)
       return
     }
-    if (visit.started == null) {
+    // Draw the opening pose once behind the receipt. The first draw can
+    // upload textures and compile a new material. Give the captain four
+    // full seconds of motion after that frame has actually been submitted.
+    if (visit.framed && visit.started == null) {
       visit.started = time
       document.body.classList.add('installing')
       visit.notice.classList.add('playing')
     }
-    const t = (time - visit.started) / (1000 * orbitSeconds)
+    const t = visit.started == null ? 0 : (time - visit.started) / (1000 * orbitSeconds)
     if (t >= 1) return finish()
     try {
       visit.pose(camera, reduced.matches ? 0.72 : t)
+      visit.framed = true
       observer.x = camera.position.x + 125
       observer.y = -camera.position.z
       observer.onBridge = camera.position.y < -18
@@ -186,6 +193,6 @@ export function installationTour(book, hardware, pauseClock) {
   return {
     play, update, skip: () => finish(), camera, observer,
     get active() { return !!visit },
-    get mode() { return visit?.started == null ? null : visit.mode },
+    get mode() { return visit?.framed ? visit.mode : null },
   }
 }
