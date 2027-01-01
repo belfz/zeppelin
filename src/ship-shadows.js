@@ -1,3 +1,4 @@
+import { holdOcclusion } from './hold-occlusion.js'
 import { depthBatches } from './depth-batches.js'
 import * as T from 'three'
 
@@ -14,6 +15,7 @@ export function attitude({ pitch, roll }) {
 export function shipShadows(renderer, ship) {
   const opaque = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
   const blockers = new T.Scene()
+  const hold = holdOcclusion(ship, blockers, opaque)
   const stats = { projections: 0 }
   const projections = {}
   // Keep the four leaves out of the fixed joins. Combine their material
@@ -51,6 +53,7 @@ export function shipShadows(renderer, ship) {
     const projection = new T.Matrix4()
     const last = new T.Vector3()
     let lastManual,
+      shutters = -1,
       revision = -1
     const uniforms = {
       lightProjection: { value: projection },
@@ -67,11 +70,13 @@ export function shipShadows(renderer, ship) {
       const deflected = name === 'hull' && steer()
       if (
         !deflected &&
+        (name !== 'hull' || shutters === hold.revision) &&
         revision === generation &&
         manual === lastManual &&
         last.distanceToSquared(direction) < (near ? tolerance : 0.0027)
       )
         return
+      shutters = hold.revision
       lastManual = manual
       last.copy(direction)
       revision = generation
@@ -132,5 +137,5 @@ export function shipShadows(renderer, ship) {
     generation++
     depthBatches(ship, moving, opaque, (root) => !structure.has(root))
   }
-  return { projections, rebuild, stats }
+  return { projections, rebuild, stats, hold }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { cabinSurface } from './cabin-spill.js'
+import { holdFixture, holdBounce } from './hold-light.js'
 import { serviceFixture, serviceBounce } from './service-light.js'
 import { saloonFixture, saloonBounce } from './saloon-light.js'
 import { bridgeFixture, bridgeBounce } from './bridge-light.js'
@@ -150,7 +151,7 @@ export const electric = /* glsl */ `
       #ifdef ENCLOSED
         if (powerSlot.y > .5) {
           float visible = workShadow(powerSlot.y,bulb.xyz-surface,surface);
-          bounce += warm * .064 * exp(-2.8*radial*radial);
+          bounce += warm * .064 * exp(-2.8*radial*radial)*mix(1.,.44+.56*visible,holdNight);
           warm *= visible;
           pool = exp(-4.9*radial*radial);
         }
@@ -159,6 +160,7 @@ export const electric = /* glsl */ `
       ${bridgeFixture}
       ${saloonFixture}
       ${serviceFixture}
+      ${holdFixture}
       directLight.direction = shipView*ray;
       directLight.color = warm * (intensity*cone*pool);
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
@@ -174,7 +176,8 @@ export const electric = /* glsl */ `
         if (d2 < 38. && delta.y > 0.) {
           vec3 ray = delta*inversesqrt(max(d2,.0001));
           float cone = smoothstep(.72,.975,ray.y);
-          float shade = loadSize.x>0. ? loadVisibility(surface,delta) : 1.;
+          float shade = holdWorkShadow(surface,delta);
+          if (loadSize.x>0.) shade *= loadVisibility(surface,delta);
           float power = craneLamp.w*cone*(1.-smoothstep(27.,38.,d2))/(3.+d2);
           directLight.direction=shipView*ray;
           directLight.color=vec3(1.,.79,.52)*power*shade;
@@ -186,6 +189,7 @@ export const electric = /* glsl */ `
     ${bridgeBounce}
     ${saloonBounce}
     ${serviceBounce}
+    ${holdBounce}
     reflectedLight.indirectDiffuse += material.diffuseColor*bounce;
     #ifdef DIFFUSER
       float power = texelFetch(lampTable,ivec2(2,int(fixtureIndex+.5)),0).a;

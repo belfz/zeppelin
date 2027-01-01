@@ -213,7 +213,8 @@ export function gantry({ ship, deckLighting }) {
       braid.rod([x, -i / 16, 0], [x, -i / 16 - 0.013, 0], 0.022, brass, 'alloy', 10)
   }
   const sleeves = braid.finish()
-  sleeves.children[0].material.emissive.setHex(0x95836e)
+  deckLighting.prepare(sleeves)
+  const wire = sleeves.children[0].material.emissive
   const falls = ship.getObjectByName('S04_falls')
   const lift = pendantRig(ship, deckLighting)
   function draw(p) {
@@ -232,6 +233,9 @@ export function gantry({ ship, deckLighting }) {
   function power(on) {
     const lit = on && deckLighting.circuits.powered
     lamp.w = lit ? 18 : 0
+    // Pick out the braid under the work light only. A parked crane
+    // should never leave a luminous stripe across a dark hold.
+    wire.setHex(lit ? 0x95836e : 0)
     glass.material.color.setHex(lit ? 0xffe6af : 0x544e41)
   }
   power(false)

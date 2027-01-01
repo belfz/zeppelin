@@ -146,7 +146,10 @@ const fore = { x: 56, y: 0 }
 const aft = { x: 99, y: 0 }
 const stairs = { x: 91, y: -3, level: 'stair' }
 for (const place of [fore, aft, stairs, landing, galley]) {
-  assert.equal(meter('interior', { ...place, yaw: 0, pitch: 0 }, dark, switches), meter('exterior', null, dark))
+  assert.equal(
+    meter('interior', { ...place, yaw: 0, pitch: 0 }, dark, switches),
+    meter('exterior', null, dark),
+  )
   assert.ok(room(place, 24) > 3.8)
 }
 switches.setMaster(true)
@@ -166,3 +169,39 @@ for (const up of [true, false]) {
   assert.ok(up ? gain > 1.3 : gain < 1.1)
 }
 console.log('Verified both ladder directions, master cutoff and independent stair and galley lighting.')
+
+// Walk along the moving boundary between the last two live beams. The
+// order of the lever is not a cue for the meter or the gallery glass.
+switches.setMaster(true)
+switches.setLevel('keel', 1)
+switches.setLevel('cargo', 1)
+const hold = { x: 118, y: 0.1, yaw: 1.55, pitch: 0.1 }
+const gallery = { ...hold, x: 172 }
+switches.toggle('cargo')
+assert.equal(switches.cargoLightAt(172), 1)
+switches.advance(0.09)
+assert.equal(switches.cargoLightAt(172), 0)
+assert.equal(switches.cargoLightAt(170), 0.5)
+assert.equal(switches.cargoLightAt(168), 1)
+assert.ok(room(gallery, 20) > 3.8)
+assert.ok(room(hold, 1) < 1.1)
+switches.toggle('cargo')
+assert.equal(switches.cargoLightAt(172), 0)
+switches.advance(0.1)
+assert.equal(switches.cargoLightAt(172), 1)
+switches.setLevel('cargo', 0)
+assert.ok(room({ ...hold, x: 104.48 }, 10) > 1.9)
+assert.ok(room(hold, 24, full) > 3.8)
+const daylight = meter('exterior', null, dark)
+assert.equal(meter('interior', hold, dark, switches), daylight)
+const darkGallery = room(gallery, 5, full)
+assert.ok(darkGallery < 2.4 && darkGallery > 2)
+switches.setLevel('cargo', 1)
+switches.blackout(true)
+assert.equal(switches.cargoLightAt(118), 0)
+switches.blackout(false)
+assert.equal(switches.cargoLightAt(118), 1)
+assert.ok(room(hold, 1) < 1.1)
+console.log(
+  'Verified local eye response along the cargo sequence, mid-stroke reversal and alarm recovery.',
+)

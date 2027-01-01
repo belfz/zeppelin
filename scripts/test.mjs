@@ -2,6 +2,7 @@ import './experience-test.mjs'
 import './night-eyes-test.mjs'
 import './cabin-spill-test.mjs'
 import './propeller-test.mjs'
+import { verifyHoldOcclusion } from './hold-occlusion-test.mjs'
 import { verifyOpenPanes } from './casement-test.mjs'
 import { verifyWheels } from './undercarriage-test.mjs'
 import { verifyTail } from './tail-test.mjs'
@@ -264,6 +265,7 @@ function verifyClearances() {
   verifyElevator(data)
   verifyWheels(gltf, data)
   verifyOpenPanes(nav, gltf, data)
+  verifyHoldOcclusion(nav, gltf, data)
   for (const mesh of gltf.meshes) {
     const ring = /^Ring \d+$/.test(mesh.name)
     if (!ring && !/^(Cabins saloon|Galley lining|Galley dumbwaiter)/.test(mesh.name)) continue

@@ -98,14 +98,28 @@ export class Circuits {
     return this.supplied(id) ? this.setting(id) : 0
   }
 
+  // During reversal the switch request and the last live contactor can be
+  // several beams apart. Interpolate only the light seen between beams.
+  get cargoOutput() {
+    return this.powered && this.litRows ? this.levels.get('cargo') : 0
+  }
+
+  cargoLightAt(station) {
+    if (!this.cargoOutput || this.litRows === this.cargoRows.length) return this.cargoOutput
+    const here = this.cargoRows[this.litRows - 1]
+    const next = this.cargoRows[this.litRows]
+    const t = Math.max(0, Math.min(1, (station - 125 - here) / (next - here)))
+    return this.cargoOutput * (1 - t * t * (3 - 2 * t))
+  }
+
   power(id) {
     const f = this.fixtures.get(id)
     if (!f) throw new Error('Unknown lamp ' + id)
     if (f.circuit !== 'cargo') return this.level(f.circuit)
     // The lever shows the command immediately. The lit section always
     // extends from the entrance to the last row that still has power.
-    if (!this.powered || !this.litRows) return 0
-    return f.position[0] <= this.cargoRows[this.litRows - 1] ? this.levels.get('cargo') : 0
+    if (!this.litRows) return 0
+    return f.position[0] <= this.cargoRows[this.litRows - 1] ? this.cargoOutput : 0
   }
 
   setLevel(id, value, sequence = false) {

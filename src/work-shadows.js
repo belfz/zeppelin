@@ -1,3 +1,4 @@
+import { movingHoldPart, holdVisibility } from './hold-occlusion.js'
 import * as T from 'three'
 
 // Downward work lamps share a single depth atlas in ship coordinates. A change
@@ -26,6 +27,7 @@ export function workShadows(renderer, ship, lamps, stats) {
     ship.updateWorldMatrix(true, true)
     inverse.copy(ship.matrixWorld).invert()
     for (const root of ship.children) {
+      if (movingHoldPart(root)) continue
       // Only local casters. Exclude the diffusers, reflectors and guards.
       if (
         !root.userData.consignment &&
@@ -89,6 +91,7 @@ export function workShadows(renderer, ship, lamps, stats) {
 
 export const workVisibility = /* glsl */ `
 #ifdef ENCLOSED
+  ${holdVisibility}
   uniform highp sampler2DShadow workDepth;
   uniform float workCount;
   uniform vec3 loadCentre, loadSize;
@@ -116,11 +119,17 @@ export const workVisibility = /* glsl */ `
     vec2 sampleUV = (cell+uv)/workCount;
     float reference = ${far / (far - near)} * (1.-${near}/(ray.y-.012));
     float pixel = 0.9/float(textureSize(workDepth,0).x);
-    float v = 0.;
-    for(int i=-1;i<=1;i+=2)
-      for(int j=-1;j<=1;j+=2)
-        v += texture(workDepth,vec3(sampleUV+vec2(float(i),float(j))*pixel,reference));
-    return loadSize.x>0. ? v*.25*loadVisibility(p,ray) : v*.25;
+    // Four bilinear depth comparisons per work lamp. Spell out the same
+    // kernel so Metal can schedule the reads together inside the lamp loop.
+    // The nested sampler loops cost ~6 ms looking down the full hold.
+    vec2 a = vec2(pixel), b = vec2(pixel,-pixel);
+    float v = texture(workDepth,vec3(sampleUV-a,reference))
+            + texture(workDepth,vec3(sampleUV-b,reference))
+            + texture(workDepth,vec3(sampleUV+b,reference))
+            + texture(workDepth,vec3(sampleUV+a,reference));
+    float moving = holdWorkShadow(p,ray);
+    if (loadSize.x>0.) moving *= loadVisibility(p,ray);
+    return v*.25*moving;
   }
 #endif
 `

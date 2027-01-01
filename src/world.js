@@ -102,7 +102,7 @@ export async function makeWorld(renderer, progress) {
     if (m.name === 'Panorama glass' && !m.defines.PORT_GLOW) {
       // A single pane material spans both sides of the hull.
       m.defines.PORT_GLOW = 1
-      m.onBeforeCompile = panorama(glow, deckLighting.watchLight, { value: ship.matrixWorld })
+      m.onBeforeCompile = panorama(glow, deckLighting.holdFeed, deckLighting.watchLight, { value: ship.matrixWorld })
     }
     if (m.name === 'Doped linen') {
       linenMaterials.add(m)
@@ -197,6 +197,10 @@ export async function makeWorld(renderer, progress) {
         /^(S04_|Helm_|Cargo_crane|Cargo_gyro)/.test(root.name)
       ) root.traverse(include)
     }
+    // Local consignments use a different finish from the inspection load.
+    // Even an empty hold may take one on the first order. Link its main and
+    // reflection variants here, before the first view down the open aisle.
+    for (const load of freightArt.finishes()) include(load)
     renderer.compile(jobs, camera, scene)
     landscape.traverse((node) => {
       if (node.layers.isEnabled(horizonLayer)) include(node)
@@ -342,6 +346,7 @@ export async function makeWorld(renderer, progress) {
     // During the yard turn the near interior projections would otherwise
     // redraw almost every frame even with those rooms outside the view.
     const distant = shipState && mode === 'exterior' && distantExterior(camera.position, distance)
+    deckLighting.updateHold()
     deckLighting.setView(
       !distant && (mode !== 'interior' || onDeck),
       inspection || (!distant && (mode !== 'interior' || atHelm)),
@@ -394,11 +399,15 @@ export async function makeWorld(renderer, progress) {
       // Look from inside the room once, independently of saved door state.
       const bath = nav.passengerRooms.find(r => r.type === 'bathroom' && r.side === 'port')
       const glass = ship.children.find(n => n.userData.lookingGlass === bath.number)
+      // Opening the aisle reveals local cargo and the boarding stair.
+      // From the gallery the aft glazing and bracing also overlap. Draw
+      // both views once here. Metal can defer native pipeline creation
+      // until the first draw even after a successful compile().
       const positions = passage
-        ? [[helmPosition.x, nav.bridge.floor, -helmPosition.y]]
+        ? [[171], [67, nav.floor, 0, -1], [helmPosition.x, nav.bridge.floor, -helmPosition.y]]
         : [[103], [bath.station, nav.floor, glass.position.z, -1], [aftRoom + 1.5]]
-      if (passage) nextProbe = 0
       for (const [station, floor = nav.floor, z = 0, facing = 1] of positions) {
+        if (passage) nextProbe = 0
         camera.rotation.y = facing * Math.PI / 2
         camera.position.set(station - 125, floor + 1.66, z)
         update('interior', camera, 0, sample, passage)
