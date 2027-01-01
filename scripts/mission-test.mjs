@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { FreightRun } from '../src/passage/freight.js'
 import { estimate } from '../src/passage/accounts.js'
-import { missionWinds, offers, quotation } from '../src/passage/logistics.js'
+import { missionWinds, offers, officeKeys, quotation } from '../src/passage/logistics.js'
+import { wooden } from '../src/passage/breakage.js'
+import { dock } from './fuel-fixture.mjs'
 import { fuseDelay, watch, service } from '../src/passage/gyropilot.js'
 import { settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
@@ -13,14 +15,19 @@ import { flyToMast, sendCase } from './tally-fixture.mjs'
 const forecasts = {
   optics: 'calm',
   machinery: 'crosswind',
+  post: 'crosswind',
+  cable: 'calm',
+  dairy: 'calm',
+  trunks: 'crosswind',
   valley: 'calm',
   alpine: 'crosswind',
   ridge: 'crosswind',
 }
 assert.deepEqual(Object.keys(offers), Object.keys(forecasts))
 assert.deepEqual(missionWinds, forecasts)
-for (const from of ['seeburg', 'valdora']) {
+for (const from of ['seeburg', 'valdora', 'falkenau']) {
   for (const [key, forecast] of Object.entries(forecasts)) {
+    if (!officeKeys(from).includes(key)) continue
     const q = quotation(key, from)
     const prior = forecast === 'calm' ? 'crosswind' : 'calm'
     for (const skySeed of [1, 40078]) {
@@ -49,6 +56,40 @@ for (const from of ['seeburg', 'valdora']) {
         state.job.terms.expected = estimate(q, prior)
       })
     }
+  }
+}
+
+// Each office offers different exports. Sign, reload, stow, undock,
+// take the line, then compare the receipt and the next office's inventory.
+for (const [from, to, keys] of [
+  ['seeburg', 'valdora', ['optics', 'post']],
+  ['valdora', 'falkenau', ['cable', 'machinery']],
+  ['falkenau', 'seeburg', ['dairy', 'trunks']],
+]) {
+  assert.deepEqual(officeKeys(from), [...keys, 'valley', 'alpine', 'ridge'])
+  for (const key of keys) {
+    const r = new FreightRun({ from, skySeed: 1 }, terrain)
+    const q = quotation(key, from, to)
+    assert.equal(r.book(key, plan, to), '')
+    assert.ok(r.book(keys[0], plan))
+    assert.equal(r.job.client, q.client)
+    assert.equal(r.job.destination, to)
+    assert.ok(r.freight.every((item) => wooden(item) === ['optics', 'machinery'].includes(key)))
+    tamper(r, ({ freight }) => (freight[0].form = 'wrong'))
+    const signed = restore(record(r))
+    signed.job.manifest.forEach((id, i) =>
+      assert.equal(commitPlacement(plan, signed, id, i ? 'S05' : 'P03', 0), ''),
+    )
+    signed.helm = signed.sealed = true
+    assert.equal(signed.leave(checks), '')
+    advance(signed, 11)
+    const receipt = dock(signed)
+    assert.equal(receipt.fee, q.fee)
+    assert.equal(receipt.title, q.title)
+    assert.equal(receipt.mass, q.mass)
+    const next = restore(record(signed, 'port'))
+    assert.deepEqual(next.receipts.at(-1), receipt)
+    assert.ok(!officeKeys(next.port).includes(key))
   }
 }
 
@@ -142,5 +183,5 @@ assert.equal(slip.labour, 12)
 assert.equal(restore(record(arriving, 'port')).balance, 660 - slip.bunker - slip.parts - slip.labour)
 
 console.log(
-  'Verified five forecasts at both ports, independent fuse timing, safe deferral, saves and invoices.',
+  'Verified local exports, mast payments, forecasts, independent fuse timing, deferral and saves.',
 )

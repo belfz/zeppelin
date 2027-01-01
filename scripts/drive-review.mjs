@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { currentFlow, estimate, fuelPlan } from '../src/passage/accounts.js'
 import { equip } from '../src/passage/airship.js'
 import { driveFor } from '../src/passage/drive.js'
-import { forecastFor, offers, quotation } from '../src/passage/logistics.js'
+import { forecastFor, officeKeys, quotation } from '../src/passage/logistics.js'
 import { alongside, fromYard, masts, pin } from '../src/passage/mooring.js'
 import { tick } from '../src/passage/route.js'
 import { storageKey } from '../src/save-file.js'
@@ -55,7 +55,7 @@ try {
   for (const [width, height] of [[1280, 720], [1440, 900], [1024, 768]]) {
     await page.setViewportSize({ width, height })
     let top
-    for (const key of Object.keys(offers)) {
+    for (const key of officeKeys(governor.port)) {
       await browseTo(page, action, key)
       const q = quotation(key, governor.port)
       const cost = (s) => estimate(q, forecastFor(q), undefined, undefined, governor.upgrades, s)

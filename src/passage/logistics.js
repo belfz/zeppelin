@@ -8,7 +8,8 @@ import { otherPort, ports } from './route.js'
 import { station, safeSite } from './drop/station.js'
 import { outposts, approachSite } from './drop/outposts.js'
 
-// The office deals these in display order, starting with the lightest load.
+// The original two waybills were issued at every mast. Keep their IDs and
+// quotes available for signed orders, even where the office has new stock.
 export const offers = {
   optics: {
     key: 'optics',
@@ -31,14 +32,68 @@ export const offers = {
     ],
     instructions: 'Heavy. Two lifts. Balance across both sides and fore and aft.',
   },
+  post: {
+    key: 'post',
+    from: 'seeburg',
+    title: 'Lake mail',
+    client: 'Seeburg Packet Post',
+    fee: 660,
+    bonus: 0,
+    lots: [
+      { asset: 'P03-A', mass: 580, form: 'post' },
+      { asset: 'S02-A', mass: 460, form: 'post' },
+    ],
+    instructions: 'Two racks of canvas bags. Balance them across the aisle.',
+  },
+  cable: {
+    key: 'cable',
+    from: 'valdora',
+    title: 'Copper cable drum',
+    client: 'Valdora Wire Works',
+    fee: 550,
+    bonus: 0,
+    lots: [{ asset: 'P03-A', mass: 810, form: 'cable' }],
+    instructions: 'One heavy reel. Place it near the centre of the hold.',
+  },
+  dairy: {
+    key: 'dairy',
+    from: 'falkenau',
+    title: 'Dairy churns',
+    client: 'Hochgrat Dairy Cooperative',
+    fee: 435,
+    bonus: 0,
+    lots: [{ asset: 'P03-A', mass: 510, form: 'dairy' }],
+    instructions: 'One rack of fresh cream from the mountain farms.',
+  },
+  trunks: {
+    key: 'trunks',
+    from: 'falkenau',
+    title: 'Hotel luggage',
+    client: 'Falkenau Grand Hotel',
+    fee: 560,
+    bonus: 0,
+    lots: [{ asset: 'P01-A', mass: 750, form: 'trunks' }],
+    instructions: 'One rack of steamer trunks. Keep it near the centre of the hold.',
+  },
   ...outposts,
 }
+
+const exportsByPort = {
+  seeburg: ['optics', 'post'],
+  valdora: ['cable', 'machinery'],
+  falkenau: ['dairy', 'trunks'],
+}
+export const officeKeys = (port) => [...exportsByPort[port], ...Object.keys(outposts)]
 
 // Cruise winds belong to the route. A drop site's own winds and gusts
 // take over on approach. Keep the forecast outside the signed cargo data.
 export const missionWinds = {
   optics: 'calm',
   machinery: 'crosswind',
+  post: 'crosswind',
+  cable: 'calm',
+  dairy: 'calm',
+  trunks: 'crosswind',
   valley: 'calm',
   alpine: 'crosswind',
   ridge: 'crosswind',
@@ -51,29 +106,42 @@ export function forecastFor(offer) {
 
 export function quotation(key, origin, destination = otherPort(origin)) {
   const offer = offers[key]
-  if (!offer || !ports[origin] || !Object.hasOwn(ports, destination) || origin === destination)
+  if (
+    !offer ||
+    (offer.from && offer.from !== origin) ||
+    !Object.hasOwn(ports, origin) ||
+    !Object.hasOwn(ports, destination) ||
+    origin === destination
+  )
     throw Error('Order unavailable')
   const lots = structuredClone(offer.lots)
   const mass = lots.reduce((m, l) => m + l.mass, 0)
   const quote = { ...offer, lots, mass, origin, destination }
   if (!offer.site && [origin, destination].includes('falkenau')) {
-    quote.fee = key === 'optics' ? 415 : 740
+    quote.fee = { optics: 415, machinery: 740, post: 565, cable: 475 }[key] ?? quote.fee
   }
   if (offer.site) quote.site = approachSite(offer.site, origin)
   return quote
 }
 
+export function cargoItem(plan, id, destination, lot) {
+  const item = assignCargo(plan, id, destination, lot.asset, lot.mass, lot.rig)
+  if (lot.form) item.form = lot.form
+  return item
+}
+
 export function reserve(run, key, plan, destination) {
   if (run.job) return 'One consignment is already booked.'
   if (run.phase !== 'berth' || !run.port) return 'Contracts are issued at the mast.'
-  if (!Object.hasOwn(offers, key)) return 'Order unavailable.'
+  if (!Object.hasOwn(offers, key) || (offers[key].from && offers[key].from !== run.port))
+    return 'Order unavailable.'
   if (destination !== undefined && (!Object.hasOwn(ports, destination) || destination === run.port))
     return 'Choose a different receiving mast.'
   const offer = quotation(key, run.port, offers[key].site ? undefined : destination)
   if (offer.site && !safeSite(offer.site, run.terrain)) return 'Field unavailable. No safe clearance.'
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
-  const freight = offer.lots.map(({ asset, mass, rig }, i) =>
-    assignCargo(plan, id + '-' + (i + 1), offer.destination, asset, mass, rig),
+  const freight = offer.lots.map((lot, i) =>
+    cargoItem(plan, id + '-' + (i + 1), offer.destination, lot),
   )
   if (!changePassage(run, forecastFor(offer))) return 'Forecast unavailable.'
   // The receiving yard stocks the return flight on account. Settle
@@ -107,6 +175,7 @@ export function matchesLot(job, item, index) {
     item.id === job.manifest[index] &&
     item.destination === job.destination &&
     item.asset === lot.asset &&
+    item.form === lot.form &&
     item.mass === lot.mass &&
     item.rig?.mass === lot.rig?.mass &&
     item.rig?.height === lot.rig?.height &&

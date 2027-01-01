@@ -19,8 +19,8 @@ import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.
 import { agreement, invoice } from './accounts.js'
 import { equipmentLedger, legacyTrades } from './equipment-ledger.js'
 import { specification } from './fitting.js'
-import { quotation, offers, matches, forecastFor } from './logistics.js'
-import { assignCargo, preview, marks } from './stowage.js'
+import { cargoItem, quotation, offers, matches, forecastFor } from './logistics.js'
+import { preview, marks } from './stowage.js'
 import { weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
 import { validTimes } from './journey.js'
@@ -645,7 +645,7 @@ function validateOrder(r, plan, { last, cash }) {
     const item = r.freight[i],
       lot = offer.lots[i]
     check(isObject(item) && item.id === id, 'cargo ID')
-    const original = assignCargo(plan, id, offer.destination, lot.asset, lot.mass, lot.rig)
+    const original = cargoItem(plan, id, offer.destination, lot)
     if (item.drop) {
       validateDrop(r, item, original)
     } else if (item.bay === null) {

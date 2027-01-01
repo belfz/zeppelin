@@ -5,7 +5,7 @@ import { rigMass } from './drop/outposts.js'
 import { driveFor } from './drive.js'
 import { winds } from './airship.js'
 import { passages } from './gyropilot.js'
-import { forecastFor, offers, quotation } from './logistics.js'
+import { forecastFor, offers, officeKeys, quotation } from './logistics.js'
 import { missionArt } from './mission-art.js'
 import { masts } from './mooring.js'
 import { kmh, marks } from './readings.js'
@@ -13,7 +13,6 @@ import { airway } from './airway.js'
 import { otherPort, ports, route } from './route.js'
 import './missions.css'
 
-const keys = Object.keys(offers)
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 const kind = (q) => (q.site ? 'Airdrop' : 'Mast-to-mast cargo')
 
@@ -67,7 +66,7 @@ function briefing(q, upgrades) {
         <dt>Mast approach</dt><dd>${String(mast.heading).padStart(3, '0')}° · ${Math.round(mast.altitude)} m ASL</dd>
         <dt>${q.lots.length > 1 ? 'Two lifts' : 'One lift'}</dt><dd>${q.lots.map((lot) => kg(lot.mass)).join(' + ')}</dd>
       </dl>
-      <p>${q.lots.length > 1 ? 'Use opposite sides of the hold and balance the weight fore and aft.' : 'Use any marked bed. Turn the case to match its outline.'}</p>
+      <p>${q.instructions}</p>
        <p>${advice}</p>`
     }
     <div class="mission-fuel">
@@ -135,8 +134,10 @@ function sheet(q, scenario, trip) {
 // DOM on a turn so focus, scroll and the open disclosure survive browsing.
 export function missionStack(book, audio) {
   let index = 0,
+    keys,
     selected
   function display(trip, chart, turn = 0) {
+    keys = officeKeys(trip.port)
     const mast = !offers[keys[index]].site
     const to = selected && selected !== trip.port ? selected : otherPort(trip.port)
     const q = quotation(keys[index], trip.port, mast ? to : undefined)
@@ -212,7 +213,9 @@ export function missionStack(book, audio) {
     browse,
     keydown,
     load(trip) {
-      return trip.job?.mass ?? quotation(keys[index], trip.port, this.destination).mass
+      if (trip.job) return trip.job.mass
+      keys = officeKeys(trip.port)
+      return quotation(keys[index], trip.port, this.destination).mass
     },
     get destination() {
       return offers[keys[index]].site ? undefined : selected

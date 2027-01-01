@@ -50,7 +50,8 @@ for (const [grade, capacity] of capacities.entries()) {
     assert.equal(yard.port, from)
     assert.equal(yard.fuel, capacity)
     tamper(yard, (s) => s.fuel--)
-    for (const { key, site } of Object.values(offers)) {
+    for (const { key, site, from: sender } of Object.values(offers)) {
+      if (sender && sender !== from) continue
       for (const to of site ? [undefined] : Object.keys(ports).filter((p) => p !== from)) {
         const r = restore(checkpoint)
         const q = quotation(key, from, to)
