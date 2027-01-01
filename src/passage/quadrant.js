@@ -1,7 +1,7 @@
 import { reserveKg } from './accounts.js'
 import { helmInput } from './helm.js'
 import { angle, clamp, wrap } from './route.js'
-import { aglReading, altitudeASL, degrees, kmh, print, side } from './readings.js'
+import { aglReading, airKmh, altitudeASL, degrees, print, side } from './readings.js'
 import './quadrant.css'
 
 function lever(name, glyph, key, title) {
@@ -123,8 +123,8 @@ export function quadrant(panel, command) {
       fields.tank.classList.toggle('low', trip.fuel < reserveKg)
       print(fields.tank, Math.round(trip.fuel) + ' kg fuel')
     }
-    print(fields.airspeed, kmh(a.airspeed))
-    print(fields.order, kmh(a.order) + ' km/h')
+    print(fields.airspeed, airKmh(a.airspeed))
+    print(fields.order, airKmh(a.order) + ' km/h')
     print(fields.agl, aglReading(trip.heightAGL))
     print(fields.altitude, Math.round(a.altitude))
     print(

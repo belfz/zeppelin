@@ -331,7 +331,7 @@ export async function makeWorld(renderer, progress) {
     }
     deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
-  function update(mode, camera, dt, sample, shipState, openAir = 0, aurora) {
+  function update(mode, camera, dt, sample, shipState, openAir = 0, aurora, tune) {
     // Refresh the static reflection probes once at the end of a fade.
     const arc = aurora?.visibility > (capturedArc ? 0.01 : 0.96)
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)
@@ -363,7 +363,7 @@ export async function makeWorld(renderer, progress) {
     } else display.update(aurora)
     // The room reflections must see the same airscrew state as the main
     // view, including the first warm-up capture before the title sky changes.
-    spin(dt, shipState, nav.access.moored)
+    spin(dt, shipState, nav.access.moored, tune)
     const now = performance.now()
     if (mode !== 'exterior' && now >= nextProbe) {
       const near = station < 55 ? helm : lounge

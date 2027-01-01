@@ -8,6 +8,7 @@ import {
   ridgeBrake,
   ridgeSpeed,
   ridgeTurn,
+  slowAt,
 } from './approach.js'
 import { legHint } from './pilotage.js'
 import { masts } from './mooring.js'
@@ -17,7 +18,7 @@ import './approach-display.css'
 
 export const landingKeys = { KeyG: 'pattern', KeyZ: 'slow', KeyL: 'line', KeyY: 'wave' }
 
-function instruction(r, nav, f, touch) {
+function instruction(r, nav, f, touch, brakeAt) {
   const a = r.ship
   const level = approachHeight(r, f.range)
   const slow = a.order <= limits.closing
@@ -41,7 +42,7 @@ function instruction(r, nav, f, touch) {
     if (a.order <= ridgeSpeed + 0.5) return 'Pass between the beacons · Ridge 1,792 m · Hold 1,940 m'
     return '000° approach · Ridge 1,792 m · Brake by 16 km'
   }
-  if (f.along < 420 && !slow) return 'Brake now · Order slow ahead'
+  if (f.along < brakeAt + 20 && !slow) return 'Brake now · Order slow ahead'
   if (
     (r.crash || basinApproach(r)) &&
     f.along > 550 &&
@@ -59,12 +60,12 @@ function instruction(r, nav, f, touch) {
     return steer + ' to align the bow'
   }
   if (f.along < 550 && f.vertical > limits.height)
-    return slow ? 'Lower the bow with ↓' : 'Lower the bow with ↓ · Brake at 400 m'
+    return slow ? 'Lower the bow with ↓' : 'Lower the bow with ↓ · Brake at ' + brakeAt + ' m'
   if ((r.crash || basinApproach(r)) && f.along < 1500 && f.along >= 550 && f.vertical > limits.height)
     return 'At 550 m out · Lower by hand to High 0 m'
   if (f.along < 1500 && f.vertical > limits.height)
     return 'Descend with ↓ · Aim for the chequered boards'
-  if (f.along < 2100 && !slow) return 'Keep straight · Slow ahead at 400 m'
+  if (f.along < 2100 && !slow) return 'Keep straight · Slow ahead at ' + brakeAt + ' m'
   if (f.along < 500 && f.closing < 0.18) return 'Order slow ahead to reach the mast'
   if (f.along < 1500 && slow) return 'Hold steady · Take the line inside 62 m'
   if (a.altitude > level + 40 && !(a.holdAltitude && Math.abs(a.setAltitude - level) < 10))
@@ -171,10 +172,12 @@ export function approachDisplay(parent, command, touch) {
     // A previous order confirmation must never cover the braking,
     // alignment, capture or missed-approach prompts on short final.
     const ridge = ridgeBrake(r, f.range)
+    const brakeAt = slowAt(r.ship)
+    const showSlow = f.along <= brakeAt + 150
     const urgent =
-      f.along < 550 || r.miss || auto || (basinApproach(r) && f.range < 17000 && f.range > 1550)
+      showSlow || r.miss || auto || (basinApproach(r) && f.range < 17000 && f.range > 1550)
     panel.classList.toggle('danger', !!alert)
-    print(status, alert || (!urgent && override ? override : instruction(r, nav, f, touch)))
+    print(status, alert || (!urgent && override ? override : instruction(r, nav, f, touch, brakeAt)))
     buttons.pattern.hidden =
       auto ||
       (r.crash || basinApproach(r) ? f.along < 550 || (!ridge && r.ship.altitude <= high + 1) : close) ||
@@ -185,7 +188,7 @@ export function approachDisplay(parent, command, touch) {
     print(buttons.slow, (brake ? '68 km/h' : 'Slow ahead') + (touch ? '' : ' · Z'))
     buttons.slow.hidden =
       auto ||
-      (brake ? r.ship.order <= ridgeSpeed : !close || f.along > 550 || f.along < 0 || r.ship.order === 5)
+      (brake ? r.ship.order <= ridgeSpeed : !close || !showSlow || f.along < 0 || r.ship.order === 5)
     buttons.wave.hidden = auto || (!r.miss && (!line || valid))
     buttons.line.hidden = auto || !line || f.along < 0
     buttons.line.disabled = !valid

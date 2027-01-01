@@ -1,15 +1,16 @@
 import { risk } from '../defence/patrol.js'
-import { estimate } from './accounts.js'
+import { estimate, fuelPlan, reserveKg, tariff } from './accounts.js'
 import { map } from './book.js'
 import { rigMass } from './drop/outposts.js'
+import { driveFor } from './drive.js'
 import { winds } from './airship.js'
 import { passages } from './gyropilot.js'
 import { forecastFor, offers, quotation } from './logistics.js'
 import { missionArt } from './mission-art.js'
 import { masts } from './mooring.js'
-import { marks } from './readings.js'
+import { kmh, marks } from './readings.js'
 import { airway } from './airway.js'
-import { otherPort, ports } from './route.js'
+import { otherPort, ports, route } from './route.js'
 import './missions.css'
 
 const keys = Object.keys(offers)
@@ -33,14 +34,15 @@ export const missionDesk = `
   </div>
   <div class="mission-stack"></div>`
 
-function briefing(q) {
+function briefing(q, upgrades) {
+  const { fuel, capacity, headroom, rangeKm } = fuelPlan(q, upgrades)
   const s = q.site
   const destination = ports[q.destination].name
   const mast = masts[q.destination]
   const path = airway(ports[q.origin], s || ports[q.destination])
   const distance = Math.round(path.length / 1000)
   const regional = path.legs.length > 1
-  const route = s
+  const itinerary = s
     ? `${distance} km · ${s.grade}`
     : `${distance} km via ${regional ? 'Bergtor' : 'Silver Pass'}`
   const advice =
@@ -52,7 +54,7 @@ function briefing(q) {
   return `<section class="mission-brief">
     <small>${q.client}</small>
     <h3 id="freight-title">${q.title}</h3>
-    <div class="mission-route">${s?.name || destination} &nbsp;·&nbsp; ${route}</div>
+    <div class="mission-route">${s?.name || destination} &nbsp;·&nbsp; ${itinerary}</div>
     ${
       s
         ? `<dl class="approach-brief">
@@ -68,11 +70,22 @@ function briefing(q) {
       <p>${q.lots.length > 1 ? 'Use opposite sides of the hold and balance the weight fore and aft.' : 'Use any marked bed. Turn the case to match its outline.'}</p>
        <p>${advice}</p>`
     }
+    <div class="mission-fuel">
+      <dl>
+        <dt>Planned fuel</dt><dd>${kg(fuel)} of ${kg(capacity)}</dd>
+        <dt>Load headroom</dt><dd>${kg(headroom)}</dd>
+        <dt>Usable range</dt><dd>≈ ${Math.round(rangeKm).toLocaleString('en-GB')} km</dd>
+      </dl>
+      <p>Still air · ${kmh(route.cruise)} km/h cruise · ${kg(reserveKg)} reserve</p>
+    </div>
   </section>`
 }
 
-function ledger(q, scenario) {
-  const cost = estimate(q, scenario)
+function ledger(q, scenario, trip) {
+  const { upgrades } = trip
+  const drive = driveFor(trip)
+  const cost = estimate(q, scenario, tariff, airway, upgrades)
+  const full = drive.grade && estimate(q, scenario, tariff, airway, upgrades, drive.ahead)
   const n = q.lots.length
   const row = (title, value) => `<dt>${title}</dt><dd>${value}</dd>`
   const cases = q.site
@@ -90,20 +103,21 @@ function ledger(q, scenario) {
     <dl class="mission-costs">
       ${q.site ? cases + row('Guaranteed', marks(0)) : ''}
       ${q.bonus ? row('Matched pair', '+' + marks(q.bonus)) : ''}
-      ${row('Fuel · ' + kg(cost.kg), marks(-cost.fuel))}
+      ${row((full ? 'Cruise fuel · ' : 'Est. burn · ') + kg(cost.kg), marks(-cost.fuel))}
       ${row('Est. net', marks(cost.net))}
     </dl>
+    ${full ? `<p class="mission-power">Fuel at ${drive.speed} km/h ≈ ${marks(full.fuel)}</p>` : ''}
     <p>${
       q.site
         ? `${kg(rigMass)} of rigging per case. Return to any airport. Net assumes all ${n} drops succeed and you dock at ${ports[q.destination].name}.`
-        : `${q.bonus ? 'The bonus applies if both cases arrive together. ' : ''}Estimate based on cruise at 108 km/h.`
+        : `${q.bonus ? 'The bonus applies if both cases arrive together. ' : ''}You pay only for fuel burned.`
     }</p>
     <button class="take-mission" data-action="accept" data-mission="${q.key}" aria-describedby="freight-title">Accept mission <span aria-hidden="true">→</span></button>
     <div class="load-point">Load at S04 · No deposit or deadline</div>
   </section>`
 }
 
-function sheet(q, scenario) {
+function sheet(q, scenario, trip) {
   const saddle = [q.origin, q.destination].includes('falkenau') ? 'High saddle · ' : ''
   const risks = saddle + 'Pirates ' + Math.round(100 * risk[q.key]) + '%'
   return `<article class="mission-sheet" aria-labelledby="freight-title">
@@ -111,9 +125,9 @@ function sheet(q, scenario) {
       <section class="mission-kind"><small>Kind</small>${missionArt(!!q.site)}<strong>${kind(q)}</strong></section>
       <section class="mission-danger"><small>Dangers</small><strong>${risks}</strong></section>
     </div>
-    ${briefing(q)}
+    ${briefing(q, trip.upgrades)}
     ${map}
-    ${ledger(q, scenario)}
+    ${ledger(q, scenario, trip)}
   </article>`
 }
 
@@ -155,7 +169,7 @@ export function missionStack(book, audio) {
           (_, i) =>
             `<div class="back-sheet" style="--depth:${keys.length - 1 - i}" aria-hidden="true"></div>`,
         )
-        .join('') + sheet(q, forecast)
+        .join('') + sheet(q, forecast, trip)
     const canvas = pile.querySelector('.strip')
     canvas.setAttribute('aria-label', `Route from ${ports[q.origin].name} to ${destination}`)
     chart(canvas, airway(ports[q.origin], q.site || ports[q.destination]), {
@@ -197,6 +211,9 @@ export function missionStack(book, audio) {
     display,
     browse,
     keydown,
+    load(trip) {
+      return trip.job?.mass ?? quotation(keys[index], trip.port, this.destination).mass
+    },
     get destination() {
       return offers[keys[index]].site ? undefined : selected
     },

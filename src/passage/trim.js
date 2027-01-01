@@ -1,7 +1,7 @@
 import { clamp } from './route.js'
 
 // Kilograms, metres and kg·m. Static stores and the moored ballast are in
-// the tare. Full fuel balances its small aft and port moments. These values
+// the tare. The full stock tank balances its aft and port moments. These values
 // are game tuning for Aurelia, not operating limits for a real aircraft.
 export const balance = Object.freeze({
   station: 125.5,
@@ -17,8 +17,11 @@ export const balance = Object.freeze({
 export function weigh(freight, fuel = balance.fuel, water = [], tuning = balance) {
   const { station, tare, fuelStation, fuelSide, maxMass, foreAft, athwart } = tuning
   let mass = tare + fuel
-  let longitudinal = (fuel - tuning.fuel) * (fuelStation - station)
-  let lateral = (fuel - tuning.fuel) * fuelSide
+  // Draw from the centred auxiliary tanks first. They add weight at the
+  // reference station, leaving the stock tank's trim unchanged until empty.
+  const stockChange = Math.min(fuel, tuning.fuel) - tuning.fuel
+  let longitudinal = stockChange * (fuelStation - station)
+  let lateral = stockChange * fuelSide
   let payload = 0
   function include(item) {
     mass += item.mass

@@ -58,7 +58,7 @@ const resize = new ResizeObserver((entries, observer) => {
   }
 })
 
-export function mountMarket(book, run, trade, warning = '') {
+export function mountMarket(book, run, payload, trade, warning = '') {
   const panel = book.querySelector('.market')
   const $ = (selector) => panel.querySelector(selector)
   const all = (selector) => [...panel.querySelectorAll(selector)]
@@ -133,7 +133,7 @@ export function mountMarket(book, run, trade, warning = '') {
     tile.setAttribute('aria-pressed', String(pin))
     tile.setAttribute('aria-describedby', 'inspection')
     sheet.hidden = true
-    card.innerHTML = inspection(offer, pin, equipped)
+    card.innerHTML = inspection(offer, pin, equipped, payload)
     card.hidden = false
     card.scrollTop = 0
     card.classList.toggle('pinned', pin)

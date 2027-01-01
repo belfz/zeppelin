@@ -1,11 +1,10 @@
 import { Passage, route, observerAt } from './route.js'
-import { equip, fly, hold, limits, motion, winds } from './airship.js'
+import { equip, fly, hold, motion, winds } from './airship.js'
+import { driveFor } from './drive.js'
 import { chartEdge, clearance, fix } from './navigation.js'
 import { atContact, contactWatch } from './contact.js'
 import { groundSurface } from './surface.js'
 import { Impact } from './impact.js'
-
-const freeFlight = { ...limits, floor: -Infinity }
 
 // All state here is in metres, seconds and true degrees. Nothing depends
 // on which camera is active, on audible sound or on the rendering loop.
@@ -91,7 +90,7 @@ export class Crossing extends Passage {
     const a = this.ship
     if (this.crash) Object.assign(this.#previous, a)
     const controls = this.helm ? input : {}
-    fly(a, controls, this.wind, dt, voyage, this.crash ? freeFlight : limits, load)
+    fly(a, controls, this.wind, dt, voyage, driveFor(this), load, this.crash ? -Infinity : 0)
     const v = motion(a, this.wind)
     if (!this.crash) {
       this.assisting = protect(a, v, this.terrain.elevation, voyage)

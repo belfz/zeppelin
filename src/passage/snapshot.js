@@ -9,6 +9,7 @@ import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap } from './route.js'
 import { limits, equip } from './airship.js'
+import { driveFor } from './drive.js'
 import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
 import { originalAirway } from './airway.js'
@@ -17,9 +18,10 @@ import { groundSurface } from './surface.js'
 import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.js'
 import { agreement, invoice } from './accounts.js'
 import { equipmentLedger, legacyTrades } from './equipment-ledger.js'
+import { specification } from './fitting.js'
 import { quotation, offers, matches, forecastFor } from './logistics.js'
 import { assignCargo, preview, marks } from './stowage.js'
-import { balance, weigh } from './trim.js'
+import { weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
 import { validTimes } from './journey.js'
 import { format, version, readPacket } from '../save-file.js'
@@ -246,13 +248,8 @@ function validateFlight(r, elevation) {
   )
   check(number(r.distance) && whole(r.passes) && whole(r.serial, 0, 1e9) && whole(r.balance), 'logbook')
   check(typeof r.miss === 'string' && r.miss.length < 128 && !/[<>]/.test(r.miss), 'approach warning')
-  check(
-    number(r.fuel, 0, balance.fuel) &&
-      r.fuel > 0 &&
-      (!docked || r.fuel === balance.fuel) &&
-      same(r.ballast, []),
-    'stores',
-  )
+  // The upper bound follows from the audited equipment and signed order.
+  check(number(r.fuel) && r.fuel > 0 && same(r.ballast, []), 'stores')
   const expected = equip(alongside(awaiting ? r.to : r.from), 0)
   if (awaiting) expected.gyro = a.gyro
   if (r.job?.site && !docked && Object.hasOwn(a, 'slip')) {
@@ -273,8 +270,8 @@ function validateFlight(r, elevation) {
     'position',
   )
   check(
-    number(a.airspeed, limits.astern, limits.ahead) &&
-      number(a.order, limits.astern, limits.ahead) &&
+    number(a.airspeed, limits.astern) &&
+      number(a.order, limits.astern) &&
       number(a.rpm, 0, 1) &&
       number(a.turn, -11, 11) &&
       number(a.climb, -30, 30) &&
@@ -406,17 +403,21 @@ function validateBooks(r) {
       'receipt times',
     )
     const delay = fuseDelay(d.scenario, r.skySeed, n)
+    const terms = signedTerms(
+      offer,
+      { balance: cash, scenario: d.scenario, upgrades: ledger.upgrades },
+      d.expected,
+    )
     check(
-      whole(d.kg, 0, balance.fuel) &&
+      whole(d.kg, 0, terms.fuel) &&
         ['healthy', 'blown', 'isolated', 'replaced', 'powered'].includes(d.fuse) &&
         (!passages[d.scenario].incidents || d.scenario === forecastFor(offer)) &&
         (d.fuse === 'healthy' || (delay && (d.captured ?? d.utc) - d.departed >= delay * 1000)),
       'receipt supplies',
     )
-    const terms = signedTerms(offer, { balance: cash, scenario: d.scenario }, d.expected)
     const part = { state: d.fuse, used: Number(['powered', 'replaced'].includes(d.fuse)) }
     const totals = invoice(
-      { job: { ...job, terms }, gyropilot: part, fuel: balance.fuel - d.kg },
+      { job: { ...job, terms }, gyropilot: part, fuel: terms.fuel - d.kg },
       d.manifest,
     )
     const valid = {
@@ -575,7 +576,10 @@ function validateOrder(r, plan, { last, cash }) {
       : r.delivery === null,
     'delivery route',
   )
-  if (!j) return check(j === null && r.port && !r.sealed && same(r.freight, []), 'idle berth')
+  if (!j) {
+    check(j === null && r.port && !r.sealed && same(r.freight, []), 'idle berth')
+    return check(r.fuel === specification(r.upgrades).capacity, 'berth fuel')
+  }
   check(
     isObject(j) &&
       key(offers, j.key) &&
@@ -591,7 +595,7 @@ function validateOrder(r, plan, { last, cash }) {
   if (passages[r.scenario].incidents) check(r.scenario === forecastFor(offer), 'mission forecast')
   const terms = signedTerms(
     offer,
-    { balance: cash, scenario: r.scenario },
+    { balance: cash, scenario: r.scenario, upgrades: r.upgrades },
     j.terms?.expected,
     j.site?.distance,
   )
@@ -617,6 +621,7 @@ function validateOrder(r, plan, { last, cash }) {
     expected.departed = j.departed
   }
   check(same(j, expected), 'signed terms')
+  check(r.phase === 'berth' ? r.fuel === terms.fuel : r.fuel <= terms.fuel, 'departure fuel')
   check(Array.isArray(r.freight) && r.freight.length === j.manifest.length, 'manifest')
   const checked = []
   for (const [i, id] of j.manifest.entries()) {
@@ -652,8 +657,10 @@ function validateOrder(r, plan, { last, cash }) {
       )
     } else check(!Object.hasOwn(r.delivery, 'paidAt'), 'premature field payment')
   }
+  // S04 can restow or release cases in flight. Only the original beds
+  // can be checked against the departure trim and signed fill.
   if (r.sealed && (!j.site || r.port))
-    check(weigh(checked, balance.fuel, r.ballast).safe, 'departure trim')
+    check(weigh(checked, terms.fuel, r.ballast).safe, 'departure trim')
 }
 
 function validateCabin(data, r, nav, checkpoint) {
@@ -808,6 +815,9 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
         : packet.survey === undefined && terrain?.previousElevation
   validateFlight(r, previous || elevation)
   const books = validateBooks(r)
+  // Only the receipts remaining after the last sale can authorise speed.
+  const { ahead } = driveFor(r)
+  check(r.ship.airspeed <= ahead && r.ship.order <= ahead, 'motion')
   validateOrder(r, plan, books)
   validateBreakage(r)
   if (r.pirateDue !== null)

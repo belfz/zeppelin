@@ -1,4 +1,4 @@
-import { equip, motion } from './airship.js'
+import { equip, limits, motion } from './airship.js'
 import { angle, clamp, mix, ramp, vector, ports, rangeToPort, wrap } from './route.js'
 import { alongside, masts, nearestMast, berthHeight } from './mooring.js'
 import { clearance } from './navigation.js'
@@ -23,6 +23,14 @@ export const ridgeTurn = 6700
 export const basinApproach = (r) => r.to === 'falkenau' && !r.dropTarget
 export const ridgeBrake = (r, range = r.approach.range) =>
   basinApproach(r) && range <= radioRange && range > ridgeTurn
+
+// Constant braking needs distance proportional to speed squared. Keep
+// the familiar 400 m call through stock full ahead and round an earlier
+// call to a mark the captain can read on the approach gauge.
+export function slowAt(ship) {
+  const speed = Math.max(ship.order, ship.airspeed, limits.ahead)
+  return Math.round((400 * (speed / limits.ahead) ** 2) / 50) * 50
+}
 
 // With reserve lift off a direct descent to circuit height at the outer
 // beacon would go through the foothills. Publish three levels along each

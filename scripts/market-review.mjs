@@ -10,6 +10,7 @@ import { record, restore } from './drop-fixture.mjs'
 import { marketAccount } from './market-career-fixture.mjs'
 import { expansion, testEdition } from './market-edition.mjs'
 import { market } from './market-fixture.mjs'
+import { browseTo } from './mission-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
 import { releases } from '../src/passage/catalogue.js'
 import { marks } from '../src/passage/readings.js'
@@ -125,6 +126,7 @@ async function exercise(format, url) {
     await inspect('kestrel')
     assert.match(await details(), /20 km\/h · 192.4 km\/h top speed/)
     assert.match(await details(), /25% more fuel\/km/)
+    assert.match(await details(), /1,173 → 938 km/)
     await capture('fork')
     await buy('tank-2')
     await funds(start - 16200)
@@ -190,6 +192,20 @@ async function exercise(format, url) {
     }
     await action('close')
     await page.setViewportSize({ width: 1440, height: 900 })
+    if (!extended) {
+      // The full two-reservoir ship has no spare lift on the bearings run.
+      // Pricing a downgrade must allow for the actual manifest and preserve
+      // the selected job when the captain comes back to the freight office.
+      await browseTo(page, action, 'machinery')
+      await press('o')
+      await inspect('tank-2')
+      const range = await page.innerText('.range-note')
+      assert.match(range, /2,600 kg cargo/)
+      assert.match(range, /([0-9,]+) → \1 km/)
+      await capture('limited-fill')
+      await action('close')
+      assert.equal(await page.getAttribute('[data-action=accept]', 'data-mission'), 'machinery')
+    }
     console.log(format, 'Stable layout, exact engine prices, blocked sales, fork reversal, new choice and reload.')
   }
   try {

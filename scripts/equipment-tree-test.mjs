@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { FreightRun } from '../src/passage/freight.js'
 import { categories, catalogue, itemById, receipt, releases, setReceipt, validateCatalogue } from '../src/passage/catalogue.js'
-import { recordTrade } from '../src/passage/equipment-ledger.js'
 import { commitTrade, fitEquipment, inventory, quotation, quote, sellEquipment, specification } from '../src/passage/fitting.js'
 import { terrain } from './dispatch-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
@@ -25,15 +24,11 @@ validateCatalogue(expanded)
 for (const parents of [['engine-1','tank-1'], ['tank-1','engine-1']]) {
   const r = new FreightRun({}, terrain)
   r.balance = 16200
-  // Exercise the new desks as their effects become available. Before a
-  // release, the same state and archived receipt checks run in isolation.
-  const enabled = { ...releases, propulsion: true }
-  const state = (id, list = catalogue) => inventory(r.upgrades, list, enabled).get(id)
+  const state = (id, list = catalogue) => inventory(r.upgrades, list).get(id)
   function trade(id, action = 'buy') {
     const offer = quotation(r, state(id), action)
     assert.equal(offer.error, '')
-    if (releases.propulsion) assert.equal(commitTrade(r, offer).error, '')
-    else recordTrade(r, id, action, offer.price, offer.refund)
+    assert.equal(commitTrade(r, offer).error, '')
     assert.equal(r.balance, offer.after)
     return offer
   }
