@@ -15,14 +15,13 @@ export function status(offer) {
   if (offer.installed) return 'fitted'
   if (offer.blockedBy) return 'excluded'
   if (!offer.stocked) return 'unavailable'
-  if (offer.busy) return 'busy'
   return offer.short ? 'short' : 'available'
 }
 
 export const condition = {
   earlier: 'Earlier grade', fitted: 'Fitted', available: 'Available', short: 'Short of funds',
   standard: 'Standard', unavailable: 'Out of stock', excluded: 'Excluded',
-  busy: 'Order active', unknown: 'Undiscovered',
+  unknown: 'Undiscovered',
 }
 
 // Price, stock and technical comparisons all come from the same quote as

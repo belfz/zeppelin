@@ -48,7 +48,7 @@ An incoming pirate attack pauses the flight and lists your available defenses. C
 
 From the helm, press **E** and step left or right to an open side window. Press **E** to raise the [captain’s rifle](docs/raid/rifle.md). Hold the **right mouse button** for 1.6× zoom and longer reach. **Left-click** once per shot. Press **E** to lower the rifle. While facing out, hold **S** to back across the cabin. [Try a save five seconds before a raid](docs/raid/starboard.json).
 
-Buy the [Lark scout](docs/scout/freight/README.md) for **4,200 ℳ** between orders. In cruise, leave the wheel with **E**, go to **Scout bay** and press **E** by the plane. [Explore the map](docs/scout/freight/02-free-flight.json) or [fight a patrol](docs/scout/freight/03-patrol.json). Guns work only during an attack.
+Buy the [Lark scout](docs/scout/freight/README.md) for **4,200 ℳ** while docked. In cruise, leave the wheel with **E**, go to **Scout bay** and press **E** by the plane. [Explore the map](docs/scout/freight/02-free-flight.json) or [fight a patrol](docs/scout/freight/03-patrol.json). Guns work only during an attack.
 
 [Left-drag to orbit the Lark](docs/scout/README.md#look-around-in-flight), scroll to zoom and press **V** or double-click to return to chase view. Right-drag to steer. **M** pauses both aircraft and shows the chart. Press **M** again to resume. Aurelia keeps flying on your orders at 1×. Press **R** for the return circuit and hold **S** on the brake cue.
 

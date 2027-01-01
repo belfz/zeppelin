@@ -1,6 +1,6 @@
 # Protecting Aurelia
 
-The [bridge rifle](../rifle.md) and hydrogen come with every ship. At a mast between orders, the captain can fit either defence independently of the Lark.
+The [bridge rifle](../rifle.md) and hydrogen come with every ship. While docked, the captain can fit either defence independently of the Lark.
 
 - **Bridge armour · 1,800 ℳ** under Defence. A belt of 24 plates follows the lower control car. The two opening windows have backing plates below the sill. The purchase camera shows the belt.
 - **Helium conversion · 12,000 ℳ** under Miscellaneous. The cells raise maximum raid health from 100 to 140 HP. Lift and payload stay the same in this trial. The conversion has a receipt and no external hardware.

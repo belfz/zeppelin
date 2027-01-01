@@ -55,7 +55,7 @@ The dotted trail shows recent drift. The arrow estimates where S04 will be at fu
 
 ## Using the S04 Drop Sight
 
-Press **O** between orders to fit the [S04 Drop Sight](sight/README.md) for **240 ℳ**. The glass opens at the helm within 970 m of the field. The bow is up. Follow the gold pointer, then bring the painted cross under the centre of the glass. Watch for drift before you leave the wheel. The sight works with or without Boreas.
+Press **O** while docked to fit the [S04 Drop Sight](sight/README.md) for **240 ℳ**. The glass opens at the helm within 970 m of the field. The bow is up. Follow the gold pointer, then bring the painted cross under the centre of the glass. Watch for drift before you leave the wheel. The sight works with or without Boreas.
 
 [![Adlergrat on the right of the crosshair with the ship inside the 35 m boundary](sight/ridge.jpg)](sight/README.md)
 

@@ -81,7 +81,7 @@ export function shipSheet(stats) {
 }
 
 const badges = {
-  standard: '✓', fitted: '✓', earlier: '↑', short: 'ℳ', unavailable: '−', busy: 'Ⅱ',
+  standard: '✓', fitted: '✓', earlier: '↑', short: 'ℳ', unavailable: '−',
   excluded: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 9V6a5 5 0 0 1 10 0v3M3 9H17V18H3Z"/></svg>',
 }
 

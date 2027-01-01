@@ -54,6 +54,22 @@ function sail(r) {
   flyDeparture(r)
 }
 
+// Resume a loaded Valdora exchange with its actual equipment and account.
+// Keep the last approach for repeating the settlement in the browser.
+export function deliverDrums(docked) {
+  const ship = restore(record(docked, 'port'))
+  sail(ship)
+  let line
+  const run = arrive(ship, {
+    reload: true,
+    visit(event, live) {
+      if (event === 'line') line = record(live)
+    },
+  })
+  assert.ok(line)
+  return { run, line }
+}
+
 // Take the passengers south over Brunnsee. Follow the compass, coast
 // through the last few degrees, then ask for the usual course to Valdora.
 function sightseeing(r, visit) {

@@ -1,5 +1,5 @@
 import { limits } from './airship.js'
-import { specification } from './fitting.js'
+import { specification } from './catalogue.js'
 
 function tuning(upgrades) {
   const stats = specification(upgrades)

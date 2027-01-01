@@ -68,8 +68,11 @@ for (const from of Object.keys(ports)) {
   assert.equal(busy.book('optics', plan), '')
   assert.ok(atMarket(busy))
   stock(busy, ids, [])
-  for (const id of ids) assert.match(fitEquipment(busy, id), /active order/)
-  assert.equal(busy.balance, 2000)
+  assert.equal(quote(busy, 'boreas-2').requires, 'Mk I')
+  assert.equal(fitEquipment(busy, 'boreas-1'), '')
+  assert.equal(busy.balance, 1700)
+  assert.equal(busy.job.terms.opening, 1700)
+  assert.equal(quote(busy, 'lark').short, 2500)
 }
 
 // Real accounts, including an installation between the two grades. Each
@@ -112,4 +115,4 @@ tamper(bought, (r) => { r.upgrades.lark.after = r.receipts[0].id })
 tamper(bought, (r) => { r.upgrades.lark.price-- })
 tamper(bought, (r) => { r.upgrades.sight = r.upgrades.lark })
 tamper(bought, (r) => { delete r.upgrades.lark })
-console.log('Airship Equipment Market quotes, order locks, fittings and port checkpoints verified.')
+console.log('Airship Equipment Market quotes, docked fittings and port checkpoints verified.')

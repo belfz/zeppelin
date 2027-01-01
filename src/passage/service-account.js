@@ -43,12 +43,17 @@ export function serviceReceipt(
   route,
   calls,
   { id, booked, utc, seconds, away, metres, passes, timings, scenario },
+  balance = calls.at(-1).balance,
 ) {
   const first = calls[0]
   const last = calls.at(-1)
   const sum = (field) => calls.reduce((n, row) => n + row[field], 0)
   const complete = last.captured != null && last.end === route.stops.length - 1
   const manifest = calls.flatMap((call) => call.manifest)
+  // The account at the next cast-off can be smaller than the arrival
+  // balance. Show fittings separately from operating earnings, including
+  // when the captain closes the service at the market's own mast.
+  const equipment = first.opening + sum('net') + sum('relief') - balance
   return {
     key: route.key,
     title: route.title,
@@ -80,6 +85,7 @@ export function serviceReceipt(
     labour: sum('labour'),
     relief: sum('relief'),
     net: sum('net'),
-    balance: last.balance,
+    ...(equipment ? { equipment } : {}),
+    balance,
   }
 }
