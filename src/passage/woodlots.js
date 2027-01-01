@@ -21,17 +21,19 @@ export function settlementSites() {
   const yards = new Map(),
     woods = new Map()
   const stems = []
-  function reserve(s, t, c, k, w, d, lanes = false) {
-    // At most a 12 m crown radius or a smaller cluster of ground cover.
-    const x = Math.abs(c) * w + Math.abs(k) * d + 13
-    const z = Math.abs(c) * d + Math.abs(k) * w + 13
-    cover(yards, s, t, x, z, { s, t, c, k, w, d, lanes })
+  // A 32 m halo covers the half diagonal of the largest eaves plus
+  // their gap. Testing the centre bin also works across district lines.
+  function reserve(s, t, c, k, w, d, gap, round = false) {
+    const x = Math.abs(c) * w + Math.abs(k) * d + 32
+    const z = Math.abs(c) * d + Math.abs(k) * w + 32
+    cover(yards, s, t, x, z, { s, t, c, k, w, d, gap, round })
   }
   function house(s, t, w, d, yaw) {
-    reserve(s, t, Math.cos(yaw), Math.sin(yaw), w * 0.56, d * 0.56)
+    reserve(s, t, Math.cos(yaw), Math.sin(yaw), w * 0.56, d * 0.56, 1)
   }
   function street(s, t, x, z, span) {
     const length = Math.hypot(x - s, z - t)
+    if (!length) return square(s, t, span / 2)
     reserve(
       (x + s) / 2,
       (t + z) / 2,
@@ -39,10 +41,44 @@ export function settlementSites() {
       (t - z) / length,
       (length + span) / 2,
       span / 2,
+      0.6,
     )
   }
-  function village(s, t, n, yaw) {
-    reserve(s, t, Math.cos(yaw), Math.sin(yaw), 36 * (n + 4.9), 31 * (n + 4.9), true)
+  function square(s, t, radius) {
+    reserve(s, t, 1, 0, radius, radius, 0.6, true)
+  }
+  function plaza(s, t, halfWidth, halfDepth) {
+    reserve(s, t, 1, 0, halfWidth, halfDepth, 1)
+  }
+  function available(s, t, w, d, yaw) {
+    const neighbours = yards.get(key(bin(s), bin(t)))
+    if (!neighbours) return true
+    const c = Math.cos(yaw),
+      k = Math.sin(yaw)
+    w *= 0.56
+    d *= 0.56
+    for (const p of neighbours) {
+      // Project both footprints onto both pairs of axes. A circle or
+      // world-aligned rectangle loses too many corner lots on a bend.
+      const x = s - p.s,
+        y = t - p.t
+      const u = Math.abs(x * c - y * k),
+        v = Math.abs(x * k + y * c)
+      if (p.round) {
+        if (Math.max(0, u - w) ** 2 + Math.max(0, v - d) ** 2 < (p.w + p.gap) ** 2) return false
+        continue
+      }
+      const a = Math.abs(c * p.c + k * p.k),
+        b = Math.abs(k * p.c - c * p.k)
+      if (
+        u < w + p.w * a + p.d * b + p.gap &&
+        v < d + p.d * a + p.w * b + p.gap &&
+        Math.abs(x * p.c - y * p.k) < p.w + w * a + d * b + p.gap &&
+        Math.abs(x * p.k + y * p.c) < p.d + d * a + w * b + p.gap
+      )
+        return false
+    }
+    return true
   }
   function clear(s, t, r, tree = false) {
     if (!tree && Math.abs(s - ports.falkenau.s) < 2050 && Math.abs(t - ports.falkenau.t) < 1740)
@@ -50,23 +86,9 @@ export function settlementSites() {
     const buildings = yards.get(key(bin(s), bin(t)))
     if (!buildings) return true
     for (const p of buildings) {
-      let u = (s - p.s) * p.c - (t - p.t) * p.k
-      let v = (s - p.s) * p.k + (t - p.t) * p.c
-      if (Math.abs(u) > p.w + r || Math.abs(v) > p.d + r) continue
-      if (!tree || !p.lanes) return false
-      // Undo the lane warp in lanes.js. Keep the village square bare and
-      // leave room for every crown beside the central avenues.
-      u -= 9 * Math.sin(v * 0.019)
-      v -= 6.5 * Math.sin(u * 0.024)
-      const a = u - 3.5,
-        b = v - 3
-      if (u * u + (v + 6) ** 2 < (25 + r) ** 2) return false
-      if (Math.min(Math.abs(a - 18), Math.abs(b + 15.5)) < 4.2 + r * 1.23) return false
-      if (
-        Math.abs(a - 36 * Math.floor(a / 36) - 18) < 2.35 + r * 1.23 ||
-        Math.abs(b - 31 * Math.floor(b / 31) - 15.5) < 2.35 + r * 1.23
-      )
-        return false
+      const u = (s - p.s) * p.c - (t - p.t) * p.k
+      const v = (s - p.s) * p.k + (t - p.t) * p.c
+      if (Math.abs(u) <= p.w + r && Math.abs(v) <= p.d + r) return false
     }
     return true
   }
@@ -94,14 +116,14 @@ export function settlementSites() {
     stems.push(s, t, 1 / (r * r))
     return true
   }
-  return { house, street, village, clear, claim, wood }
+  return { house, street, square, plaza, available, clear, claim, wood }
 }
 
 const palette = [0x34553d, 0x405e39, 0x697b39, 0x607238]
 const spread = [0.393, 0.492, 0.566, 0.818]
 
 // Keep the five original random draws per tree, even above the treeline
-// or on an empty slope. Village roofs in later districts must stay put.
+// or on an empty slope. Each stand retains its original neighbours.
 export function stand(s, t, { elevation }, rand, plant) {
   const turn = s * 0.018 + t * 0.04,
     co = Math.cos(turn),

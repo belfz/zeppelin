@@ -71,7 +71,12 @@ function keepClear(s, t) {
 // of each patch, including any survey rows or columns inside the square.
 // Only shoreline rock can request a shallow negative wet-side bound.
 export function clearMargin(relief, s, t, r = 6, minimum = 0) {
-  if (!keepClear(s, t)) return false
+  return keepClear(s, t) && clearBank(relief, s, t, r, minimum)
+}
+
+// Buildings can be closer to a town's mast than the wild bank cover.
+// Both use the same wet edge and protected railway and towpath widths.
+export function clearBank(relief, s, t, r, minimum) {
   const x = s - r,
     y = t - r
   const u = grid.s + Math.ceil((x - grid.s) / grid.step) * grid.step

@@ -41,7 +41,7 @@ export function locate(bytes, x, y) {
   return { s, t }
 }
 
-export function fruitTrees(origin, across, bytes, plots, relief, plant) {
+export function fruitTrees(origin, across, bytes, relief, plant) {
   const u = Math.floor((origin * 0.96 + across * 0.28) / 4096)
   const v = Math.floor((across * 0.96 - origin * 0.28) / 4096)
   for (let x = u - 2; x <= u + 2; x++) {
@@ -68,12 +68,7 @@ export function fruitTrees(origin, across, bytes, plots, relief, plant) {
             relief.waterline(s, t) < 168
           )
             continue
-          if (
-            plots.some(
-              ({ elements: p }) => Math.abs(p[12] - origin + s) < 292 && Math.abs(t + p[14]) < 292,
-            )
-          )
-            continue
+          // The shared canopy pass tests the actual lanes and eaves.
           const k = Math.cos(seed * 13 + i * 19.86)
           const h = 7.8 + 3.1 * k
           plant(2, s, t, h * 0.846, h, h * 0.796, k * 2.7, k > 0.2 ? 0x6a8030 : 0x507427)

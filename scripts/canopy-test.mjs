@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { terrain } from './dispatch-fixture.mjs'
-import { settlementSites } from '../src/passage/woodlots.js'
-import { villages } from '../src/passage/villages.js'
+import { bytes, landscape } from './settlement-fixture.mjs'
 import { ports } from '../src/passage/route.js'
 import { gate, gateCentre, gateEnd } from '../src/passage/roadbed.js'
 import { crossings } from '../src/passage/crossings.js'
@@ -12,15 +11,6 @@ import { fieldEdge } from '../src/passage/field-edges.js'
 import { locate, grain } from '../src/passage/hedgerows.js'
 
 const survey = terrain.survey ?? terrain
-const bytes = new Uint8Array(512 * 512 * 4)
-let seed = 375967
-for (let i = 0; i < bytes.length; i++) {
-  seed ^= seed << 13
-  seed ^= seed >>> 17
-  seed ^= seed << 5
-  bytes[i] = seed & 255
-}
-
 // Both used to grow a trunk directly on a cart track west of the valley.
 for (const [s, t] of [
   [2633.333, 1642.456],
@@ -48,49 +38,7 @@ for (const [x, y] of [
   )
 }
 
-// Only the transform of the street plan matters to the placement test.
-// Run the original district layout without a browser or a graphics device.
-class Plan {
-  m = new T.Matrix3()
-  save() {
-    this.stored = this.m.clone()
-  }
-  restore() {
-    this.m.copy(this.stored)
-  }
-  translate(x, y) {
-    this.m.multiply(new T.Matrix3().makeTranslation(x, y))
-  }
-  scale(x, y) {
-    this.m.multiply(new T.Matrix3().makeScale(x, y))
-  }
-  rotate(a) {
-    this.m.multiply(new T.Matrix3().makeRotation(a))
-  }
-  getTransform() {
-    const [a, b, , c, d, , e, f] = this.m.elements
-    return { a, b, c, d, e, f }
-  }
-  fillRect() {}
-  beginPath() {}
-  moveTo() {}
-  lineTo() {}
-  stroke() {}
-}
-const uniforms = { grain: { value: { image: { data: bytes } } }, basin: {} }
-const sites = settlementSites(),
-  root = new T.Group()
-const original = globalThis.document
-let update
-try {
-  globalThis.document = { createElement: () => ({ getContext: () => new Plan() }) }
-  update = villages(root, survey, uniforms, sites)
-} finally {
-  if (original === undefined) delete globalThis.document
-  else globalThis.document = original
-}
-
-const blocks = root.getObjectByName('Valley settlements')
+const { sites, root, update, blocks } = landscape
 const close = blocks.children.filter((q) => q.isMesh)
 const populations = [0, 0, 0, 0],
   clearings = Object.values(outposts).map((o) => o.site)
@@ -119,7 +67,7 @@ for (const port of Object.values(ports)) {
       }
     }
   }
-  assert.equal(houses, { seeburg: 18, valdora: 68, falkenau: 265 }[port.id])
+  assert.equal(houses, { seeburg: 5, valdora: 31, falkenau: 264 }[port.id])
 }
 const sources = new Set()
 const search = process.argv.includes('--density') ? new Map() : null
