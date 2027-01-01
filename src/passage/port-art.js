@@ -361,16 +361,16 @@ function portScene(site, uniforms, windows, fleet) {
     rampGroup.visible = open
     lamps.value = open ? 1 : 0
   }
-  return { root, frame, rampGroup, animate, boarding, margins }
+  return { root, side, frame, rampGroup, animate, boarding, margins }
 }
 
 export function portArt(parent, uniforms, renderer, fleet) {
   const windows = stationGlass(uniforms)
   const fields = Object.values(masts).map((m) => {
-    const { root, frame, rampGroup, animate, boarding, margins } = portScene(m, uniforms, windows, fleet)
-    parent.add(root)
-    root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
-    return { m, root, frame, rampGroup, animate, boarding, margins }
+    const field = portScene(m, uniforms, windows, fleet)
+    parent.add(field.root)
+    field.root.rotation.y = Math.atan2(-m.axis.t, m.axis.s)
+    return { m, ...field }
   })
   const shadow = yardShade(renderer, uniforms, fields)
   return (here, utc, seconds, openPort, ship) => {
@@ -397,5 +397,6 @@ export function portArt(parent, uniforms, renderer, fleet) {
         (1 - ramp(29, 48, Math.abs(z)))
     }
     shadow(nearest)
+    return nearest
   }
 }

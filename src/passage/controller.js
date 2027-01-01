@@ -1169,7 +1169,7 @@ export function passageControl({
     rig(a, trip)
     hardware.update(trip)
     table.update(trip)
-    const locomotive = terrain.update(trip, sky)
+    const scenery = terrain.update(trip, sky)
     const loads = canopies(trip, terrain.root)
     watch.frame(trip, terrain.root, loads, view() === 'exterior')
     shrouds(trip)
@@ -1180,7 +1180,7 @@ export function passageControl({
     rope(trip, terrain.root.quaternion)
     cameraRun.update(trip)
     audio.update(trip)
-    valley.update(trip, sky, locomotive)
+    valley.update(trip, sky, scenery)
     const updateChart = page === 'chart' && Math.abs(trip.steps - lastChart) >= 10
     if (updateChart) {
       lastChart = trip.steps
