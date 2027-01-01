@@ -133,9 +133,14 @@ function transaction(upgrades, { version, sequence, id, action, utc, port, after
   }
 }
 
+// The departure balance includes everything bought at that mast, whether
+// before or after accepting a job. Inside a service, only a paid stop can
+// fund purchases for the next leg. Index by stop, even on a return visit.
+const stopAccount = (id, at) => id + '@' + at
+
 // The market rechecks stock before asking the ledger to commit a quote.
 export function recordTrade(run, id, action, price, refund = 0) {
-  check(run?.kind === 'freight' && run.phase === 'berth' && run.port && !run.job)
+  check(run?.kind === 'freight' && run.phase === 'berth' && run.port && (!run.job || action === 'buy'))
   const { trade, payment } = transaction(run.upgrades, {
     version: catalogueVersion,
     sequence: run.trades.length + 1,
@@ -143,7 +148,7 @@ export function recordTrade(run, id, action, price, refund = 0) {
     action,
     utc: missionTime(run.clock),
     port: run.port,
-    after: run.receipts.at(-1)?.id ?? null,
+    after: run.job?.at ? stopAccount(run.job.id, run.job.at) : run.receipts.at(-1)?.id ?? null,
     opening: run.balance,
   })
   check(trade.price === price && trade.refund === refund)
@@ -153,16 +158,19 @@ export function recordTrade(run, id, action, price, refund = 0) {
   return trade
 }
 
-// Replay into a new set of receipts, advancing only after the corresponding
-// voyage invoice has itself been verified. This also supplies the fittings
-// that were aboard for each subsequent voyage, including ones later sold.
+// Replay after each verified invoice or intermediate call. Keep the time
+// of the last sale separate: purchases can follow booking, but every
+// transaction at a port must precede departure.
 export function equipmentLedger(trades, now) {
   check(Array.isArray(trades))
   const upgrades = { trim: null }
   let next = 0
-  function after({ id, destination, utc, balance }) {
+  function after({ id, destination, utc, balance }, stop) {
+    let bookable = utc
+    if (stop != null) id = stopAccount(id, stop)
     while (trades[next]?.after === id) {
       const t = trades[next]
+      if (stop != null) check(t.action === 'buy')
       check(Number.isSafeInteger(t.utc) && t.utc >= utc && t.utc <= now)
       check(Number.isSafeInteger(t.version) && (!next || t.version >= trades[next - 1].version))
       const { trade, payment } = transaction(upgrades, {
@@ -180,9 +188,10 @@ export function equipmentLedger(trades, now) {
       setReceipt(upgrades, t.id, payment)
       balance = trade.balance
       utc = trade.utc
+      if (trade.action === 'sell') bookable = utc
       next++
     }
-    return { balance, utc }
+    return { balance, utc, bookable }
   }
   return { upgrades, after, complete: () => next === trades.length }
 }

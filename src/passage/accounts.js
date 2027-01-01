@@ -1,9 +1,9 @@
 import { limits, winds } from './airship.js'
-import { airway } from './airway.js'
+import { airway, originalAirway } from './airway.js'
 import { route, clamp, mix, ports, ramp } from './route.js'
 import { balance } from './trim.js'
 import { driveFor } from './drive.js'
-import { specification } from './fitting.js'
+import { specification } from './catalogue.js'
 import { passages } from './gyropilot.js'
 
 // Fictional tariff. Money is always integral marks. The meter integrates
@@ -114,6 +114,15 @@ export function agreement(offer, run, plot = airway) {
     scenario: run.scenario,
     expected: estimate(offer, run.scenario, tariff, plot, run.upgrades),
   }
+}
+// A signed order may still follow the earlier survey through Bergtor.
+// Recognise it before changing the engine so that fitting a governor
+// reprices only fuel consumption, never the agreed route or fees.
+export function bookedAirway(job, upgrades) {
+  const { rates, scenario, expected } = job.terms
+  if (job.site && job.origin === 'falkenau' && job.site.distance !== airway(ports[job.origin], job.site).length)
+    return originalAirway
+  return estimate(job, scenario, rates, airway, upgrades).kg === expected.kg ? airway : originalAirway
 }
 export function consume(run, voyage) {
   const demand = currentFlow(run)

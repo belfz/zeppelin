@@ -78,7 +78,8 @@ for (const [run, field, adjustment, minutes, expected] of [
     arrival.freight.map((item) => item.form),
     ['cable', 'cable'],
   )
-  assert.match(fitEquipment(arrival, 'trim'), /active order/)
+  assert.equal(fitEquipment(arrival, 'trim'), '')
+  assert.equal(arrival.balance, exchange.balance - 280)
   tamper(arrival, (s) => s.job.calls[0].fares[0].net++)
   tamper(arrival, (s) => s.job.calls[0].field.fee++)
   tamper(arrival, (s) => s.job.calls[0].manifest.push(initial.freight[0].id))
@@ -104,7 +105,10 @@ for (const [run, field, adjustment, minutes, expected] of [
   assert.ok(recover(dropped))
   assert.equal(restore(record(dropped, 'port')).balance, field - costs)
   assert.ok(recover(arrival))
-  assert.equal(restore(record(arrival, 'port')).balance, exchange.balance)
+  const released = restore(record(arrival, 'port'))
+  assert.equal(released.balance, exchange.balance - 280)
+  assert.equal(released.receipts.at(-1).equipment, 280)
+  assert.equal(released.upgrades.trim.port, 'valdora')
 }
 for (const stage of ['exchange', 'pickup']) {
   const r = at('express', stage)

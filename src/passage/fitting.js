@@ -1,66 +1,16 @@
-import { catalogue, itemById, receipt, releases, setReceipt, unavailable } from './catalogue.js'
+import { inventory, itemById, setReceipt, specification, unavailable } from './catalogue.js'
+import { bookedAirway, estimate, fuelPlan } from './accounts.js'
 import { recordTrade, refundFor } from './equipment-ledger.js'
+export { inventory, specification } from './catalogue.js'
 
 export const atMarket = (run) => run?.kind === 'freight' && !!run.port && run.phase === 'berth'
-
-// Installation, eligibility and supply answer three different questions.
-// A superseded fitting is still owned and still satisfies prerequisites.
-export function inventory(upgrades, items = catalogue, flags = releases) {
-  const owned = new Set()
-  const replaced = new Map(), chosen = new Map(), children = new Map()
-  for (const item of items) {
-    if (!item.standard && !receipt(upgrades, item.id)) continue
-    owned.add(item.id)
-    if (item.replaces) replaced.set(item.replaces, item)
-    if (item.exclusive) chosen.set(item.exclusive, item)
-    for (const id of item.requires) {
-      if (!children.has(id)) children.set(id, [])
-      children.get(id).push(item)
-    }
-  }
-  const states = new Map()
-  for (const item of items) {
-    const installed = owned.has(item.id)
-    const missing = item.requires.filter((id) => !owned.has(id))
-    const blockedBy = !installed && chosen.get(item.exclusive)
-    states.set(item.id, {
-      item, installed, active: installed && !replaced.has(item.id),
-      paid: receipt(upgrades, item.id),
-      replacedBy: replaced.get(item.id),
-      dependants: children.get(item.id) ?? [],
-      revealed: installed || !missing.length,
-      missing, blockedBy,
-      stocked: !item.release || !!flags[item.release],
-    })
-  }
-  return states
-}
-
-// Parents contribute first. A tune can override a drive's speed independently
-// of where the two entries happen to appear in the printed catalogue.
-export function specification(upgrades, items = catalogue) {
-  const stats = {
-    speed: 122.4, fullBurn: 1, cruiseBurn: 1, accelerationTime: 1, capacity: 4100,
-    turnRadius: 1, scoutDamage: 1, bridgeDamage: 1,
-  }
-  const states = inventory(upgrades, items)
-  const applied = new Set()
-  function apply(state) {
-    if (!state?.installed || applied.has(state)) return
-    applied.add(state)
-    for (const id of state.item.requires) apply(states.get(id))
-    if (state.active) Object.assign(stats, state.item.effect)
-  }
-  for (const state of states.values()) apply(state)
-  return stats
-}
 
 function reason(run, state, selling) {
   const { item, installed, missing, blockedBy, stocked, dependants } = state
   if (item.standard) return { error: 'Standard equipment stays aboard.' }
-  if (run.job) return { busy: true, error: 'Finish the active order first.' }
   if (selling) {
     if (!installed) return { error: 'This fitting is not aboard.' }
+    if (run.job) return { error: 'Sell equipment between orders.' }
     if (dependants.length)
       return { error: 'Sell ' + dependants.map((d) => d.name).join(' and ') + ' first.' }
     return {}
@@ -119,10 +69,18 @@ export function commitTrade(run, shown) {
   if (revision !== offer.revision || shown.after !== offer.after || shown.action !== offer.action ||
       shown.price !== offer.price || shown.refund !== offer.refund)
     return { error: 'The account changed. Inspect the fitting again.' }
+  const job = run.job
+  const reprice = job && offer.beforeStats.cruiseBurn !== offer.afterStats.cruiseBurn
+  const plot = reprice && bookedAirway(job, run.upgrades)
   const trade = recordTrade(run, id, action, offer.price, offer.refund)
-  // The unbooked ship is serviced at the mast. The next manifest
-  // determines the actual uplift. Fuel returned here is never revenue.
-  if (offer.item.family === 'tank') run.fuel = offer.afterStats.capacity
+  // Only the upcoming leg is provisioned. Leave signed freight, passenger
+  // times and completed calls intact. Reserve lift even for loads still ashore.
+  if (job) {
+    job.terms.opening = run.balance
+    job.terms.fuel = fuelPlan(job, run.upgrades).fuel
+    run.fuel = job.terms.fuel
+    if (reprice) job.terms.expected = estimate(job, job.terms.scenario, job.terms.rates, plot, run.upgrades)
+  } else if (offer.item.family === 'tank') run.fuel = offer.afterStats.capacity
   return { error: '', trade }
 }
 

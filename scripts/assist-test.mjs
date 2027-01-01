@@ -12,8 +12,9 @@ assert.equal(bare.balance, 0)
 assert.match(canFit(prepared()), /mast/)
 bare.balance = 500
 bare.book('optics', plan)
-assert.match(fit(bare), /active order/)
 assert.equal(advice(plan, bare, bare.freight[0].id, 0), null)
+assert.equal(fit(bare), '')
+assert.ok(advice(plan, bare, bare.freight[0].id, 0)?.best)
 
 const make = (job = 'machinery', from = 'seeburg') => {
   const r = new FreightRun({ from }, elevation)

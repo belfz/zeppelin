@@ -243,6 +243,7 @@ export function serviceLines(receipt) {
       ${calls.join('')}
       ${line('Net earnings', receipt.net, 'net')}
       ${line('Opening funds', receipt.opening)}
+      ${receipt.equipment ? line('Equipment bought en route', -receipt.equipment) : ''}
       ${receipt.relief ? line('Yard assistance', receipt.relief) : ''}
       ${line('Balance', receipt.balance, 'total')}
     </tbody></table>

@@ -1,6 +1,6 @@
 # Equipping Aurelia
 
-At any of the three masts, press **O** for the Airship Equipment Market. You can also enter from the freight office or the payment slip. Choose a job to preview its weight and range before you buy. Once you sign, you can still inspect the market while docked. Finish the order before changing equipment.
+At any of the three masts, press **O** for the Airship Equipment Market. You can also enter from the freight office or the payment slip. Choose a job to preview its weight and range before you buy. You can buy equipment after signing, during loading and at intermediate stops. You can sell equipment between orders.
 
 [Try the workshop saves](trials/README.md) · [Watch a purchase](reveal/purchase.mp4) · [Hear the engine choices](propulsion/engines.mp3)
 
@@ -14,6 +14,12 @@ At any of the three masts, press **O** for the Airship Equipment Market. You can
 4. Your receipt stays open on the same tree. A check mark and **Fitted** show which parts are in use. Select a fitted part to see its receipt or sell it. **Esc** closes the card. Press it again to leave the market.
 
 With the keyboard, **Tab** moves between sections. Use the **arrow keys** to move within a section and **Enter** to select a part. **Tab** to the price button and press **Enter** to confirm.
+
+## Shopping on a service
+
+In [Valdora on the Alpine Express](../express/saves/express/pickup.json), you have 1,534 ℳ and one copper drum aboard. Press **O** to buy Trim assist for 280 ℳ and the Load gauge for 450 ℳ. You can even open the market with a drum on the hook. Close the market to resume the lift.
+
+The captain leaves with 804 ℳ. The [final receipt](orders/deductions.jpg) shows 2,175 ℳ in earnings for the whole trip, 730 ℳ spent on equipment along the way and 1,445 ℳ left. The yard has already taken payment for the parts.
 
 ## What to buy next
 

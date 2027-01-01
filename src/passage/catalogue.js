@@ -193,3 +193,55 @@ export function setReceipt(upgrades, id, record) {
   } else if (record || id === 'trim') upgrades[id] = record ?? null
   else delete upgrades[id]
 }
+
+// Installation, eligibility and supply answer three different questions.
+// A superseded fitting is still owned and still satisfies prerequisites.
+export function inventory(upgrades, items = catalogue, flags = releases) {
+  const owned = new Set()
+  const replaced = new Map(), chosen = new Map(), children = new Map()
+  for (const item of items) {
+    if (!item.standard && !receipt(upgrades, item.id)) continue
+    owned.add(item.id)
+    if (item.replaces) replaced.set(item.replaces, item)
+    if (item.exclusive) chosen.set(item.exclusive, item)
+    for (const id of item.requires) {
+      if (!children.has(id)) children.set(id, [])
+      children.get(id).push(item)
+    }
+  }
+  const states = new Map()
+  for (const item of items) {
+    const installed = owned.has(item.id)
+    const missing = item.requires.filter((id) => !owned.has(id))
+    const blockedBy = !installed && chosen.get(item.exclusive)
+    states.set(item.id, {
+      item, installed, active: installed && !replaced.has(item.id),
+      paid: receipt(upgrades, item.id),
+      replacedBy: replaced.get(item.id),
+      dependants: children.get(item.id) ?? [],
+      revealed: installed || !missing.length,
+      missing, blockedBy,
+      stocked: !item.release || !!flags[item.release],
+    })
+  }
+  return states
+}
+
+// Parents contribute first. A tune can override a drive's speed independently
+// of where the two entries happen to appear in the printed catalogue.
+export function specification(upgrades, items = catalogue) {
+  const stats = {
+    speed: 122.4, fullBurn: 1, cruiseBurn: 1, accelerationTime: 1, capacity: 4100,
+    turnRadius: 1, scoutDamage: 1, bridgeDamage: 1,
+  }
+  const states = inventory(upgrades, items)
+  const applied = new Set()
+  function apply(state) {
+    if (!state?.installed || applied.has(state)) return
+    applied.add(state)
+    for (const id of state.item.requires) apply(states.get(id))
+    if (state.active) Object.assign(stats, state.item.effect)
+  }
+  for (const state of states.values()) apply(state)
+  return stats
+}

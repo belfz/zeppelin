@@ -64,7 +64,7 @@ export function cargoStation({
       .join(' + ')
   }
 
-  // Recompute only on a manifest or orientation change. The fitter
+  // Recompute on a manifest, equipment or orientation change. The fitter
   // suggests a position, but has no control of any motor or clamp.
   function planMove(cycle) {
     const piece = h.item || h.waiting || h.pickup
@@ -343,8 +343,24 @@ export function cargoStation({
     if (h.airborne && h.stage === 'staged') detail = ''
     render(true, code === 'suggest')
   }
+  // A port lift is provisional until the skid is fastened. The market
+  // checkpoint keeps the last secured layout, while the live crane can
+  // resume the same lift at exactly the same point after inspection.
+  function visitMarket() {
+    if (!h || h.airborne) return
+    input.clear()
+    h.stop()
+    drive(null)
+    ui.hide()
+    return () => {
+      lastTime = h.run.realSeconds
+      advised = null
+      ui.show()
+      render(true)
+    }
+  }
   function advance() {
-    if (!h || h.run.paused) return
+    if (!h || !desk.open || h.run.paused) return
     const dt = h.run.realSeconds - lastTime
     lastTime = h.run.realSeconds
     if (dt <= 0) return
@@ -397,6 +413,7 @@ export function cargoStation({
     gear,
     interrupt,
     open,
+    visitMarket,
     advance,
     clearInput: input.clear,
     camera: view.camera,

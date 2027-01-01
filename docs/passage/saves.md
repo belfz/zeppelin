@@ -2,7 +2,7 @@
 
 Press **5** on the number row during Freight to quicksave. You can keep steering or walking, even in fullscreen. A green **Voyage saved** confirmation appears for two seconds. If the game can only keep a copy in this tab, export it before closing or reloading. If you have to finish an action first, the message tells you why and the previous save stays intact.
 
-Quicksave and **Save voyage** share one slot. Neither changes the automatic port checkpoint. On a [scheduled service](../express/README.md), use **5** to keep an intermediate payment or a half-loaded pickup. The port checkpoint updates when the contract closes.
+Quicksave and **Save voyage** share one slot. Neither changes the automatic port checkpoint. On a [scheduled service](../express/README.md), use **5** to keep an intermediate payment or a half-loaded pickup. The port checkpoint updates when the contract closes and whenever you trade equipment. A purchase during loading saves the order, purchases and last secured cargo positions. If you reload with a case still on the hook, lift it again from its last position.
 
 ![Voyage saved while steering in fullscreen](quicksave.jpg)
 
@@ -12,7 +12,7 @@ Press **Esc**, **P** or the pause icon, then **Save / load**. In the freight off
 
 Two-port saves reopen on the north-up chart. The importer rotates the old 122° course and any active compass orders together. Local position, height, elapsed time, wind relative to the valley, receipts and drop results carry over. The sky follows the new latitude and longitude at the saved UTC. Loading does not rewrite the old file.
 
-**New freight log** starts a fresh account. Your previous port checkpoint remains available until you settle or release a new order. **Saved passages** opens both records with import and export tools.
+**New freight log** starts a fresh account. Your previous port checkpoint remains available until you trade equipment, settle or release a new order. **Saved passages** opens both records with import and export tools.
 
 When an order is active, **P → Main Menu** lets you save before leaving. **Save and exit** replaces the voyage slot. If the browser declines the write, the game stays open so you can export a copy. **Leave without saving** preserves both previous saves.
 

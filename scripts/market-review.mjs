@@ -7,9 +7,11 @@ import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
 import { workshopLoad } from './boreas-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
+import { deliverDrums } from './express-pilot.mjs'
 import { marketAccount } from './market-career-fixture.mjs'
 import { expansion, testEdition } from './market-edition.mjs'
 import { market } from './market-fixture.mjs'
+import { crane } from './crane-fixture.mjs'
 import { browseTo } from './mission-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
 import { releases } from '../src/passage/catalogue.js'
@@ -255,6 +257,96 @@ async function exercise(format, url) {
     }
     console.log(format, 'Stable layout, exact engine prices, blocked sales, fork reversal, new choice and reload.')
   }
+  async function duringOrder() {
+    const manual = await slot('voyage')
+    await load(seeburg)
+    await action('accept')
+    await wait('#location')
+    await press('o')
+    await shop()
+    await buy('trim', () => capture('active'))
+    await funds(1200)
+    const saved = restore(await slot())
+    assert.equal(saved.job.key, 'optics')
+    assert.equal(saved.job.terms.opening, 1200)
+    assert.equal(saved.upgrades.trim.port, 'seeburg')
+    await inspect('armour')
+    assert.match(await details(), /600 ℳ short/)
+    await unavailable()
+    await capture('active-short')
+    await press('Escape')
+    await press('Escape')
+    assert.equal(await page.textContent('#location span'), 'Freight hatch')
+    await press('m')
+    await action('market')
+    await shop()
+    await inspect('sight')
+    await wait('#inspection [data-action=fit]')
+    await press('Escape')
+    await backToOffice()
+    await action('close')
+
+    // At Valdora, one drum is on P03. Keep the second drum on the
+    // hook across an installation, then finish the lift and reload.
+    await load('docs/express/saves/express/pickup.json')
+    await wait('#route-card')
+    await press('m')
+    await action('hatch')
+    await press('e')
+    await wait('#loading-desk[open]')
+    const hook = crane(page)
+    await hook.raise()
+    await press('o')
+    await shop()
+    await funds(1534)
+    await buy('trim')
+    await funds(1254)
+    await capture('valdora-fitted')
+    const here = restore(await slot())
+    assert.equal(here.upgrades.trim.port, 'valdora')
+    assert.equal(here.job.key, 'express')
+    assert.equal(here.job.calls[0].balance, 1534)
+    assert.deepEqual(here.freight.map(f => f.bay), ['P03', null])
+    await press('Escape')
+    await press('Escape')
+    await wait('#loading-desk[open] [data-load=rotate]:enabled')
+    await hook.travel('S05')
+    await hook.lower()
+    await capture('finished-lift')
+    await click('[data-load=close]')
+    await press('o')
+    await shop()
+    await buy('gauge')
+    const complete = restore(await slot())
+    assert.deepEqual(complete.freight.map(f => f.bay), ['P03', 'S05'])
+    assert.equal(complete.balance, 804)
+    assert.equal(await slot('voyage'), manual)
+    await reloaded()
+    await funds(804)
+    await inspect('gauge')
+    assert.match(await details(), /Fitted at Valdora/)
+    await press('Escape')
+    await backToOffice()
+    assert.match(await page.innerText('.service-manifest'), /Falkenau/)
+    await capture('onward')
+    await action('close')
+    // Let the game settle the last approach from the purchased checkpoint.
+    const { line } = deliverDrums(complete)
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await load({ name: 'last-line.json', mimeType: 'application/json', buffer: Buffer.from(line) })
+    await wait('[data-landing=line]:enabled')
+    await press('l')
+    await page.waitForSelector('.receipt-title', { timeout: 42000 })
+    assert.equal(await page.innerText('.invoice .total td'), marks(1445))
+    assert.match(await page.innerText('.invoice'), /Equipment bought en route\s+−730 ℳ/)
+    assert.equal(restore(await slot()).balance, 1445)
+    assert.equal(await slot('voyage'), manual)
+    await capture('deductions')
+    assert.ok(await page.locator('#logbook').evaluate(el => el.scrollHeight <= el.clientHeight))
+    await action('close')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    console.log(format, 'Direct order, suspended lift, Valdora purchases, Continue and Falkenau balance verified.')
+  }
   try {
     if (format === 'future') await page.addInitScript(() => {
       window.installationsSeen = 0
@@ -265,6 +357,7 @@ async function exercise(format, url) {
     })
     await openGame(page, url)
     await boot()
+    if (process.argv.includes('--orders')) return await duringOrder()
     if (format === 'future') await expansionImports()
     if (format === 'future' || format === 'prototype') {
       await load(file(account))
@@ -432,27 +525,8 @@ async function exercise(format, url) {
     assert.equal(await page.textContent('.dispatch-title strong'), '222 ℳ')
     console.log(format, 'Valdora · receipt, insufficient funds, apron and return to walking')
 
-    await load(seeburg)
+    await duringOrder()
     const previous = await slot()
-    await action('accept')
-    await wait('#location')
-    await press('o')
-    await shop()
-    await inspect('trim')
-    assert.match(await details(), /active order/)
-    await unavailable()
-    await capture('active')
-    await press('Escape')
-    await press('Escape')
-    assert.equal(await page.textContent('#location span'), 'Freight hatch')
-    await press('m')
-    await action('market')
-    await shop()
-    await inspect('sight')
-    await unavailable()
-    await press('Escape')
-    await backToOffice()
-    await action('close')
     await load('docs/passage/bookmarks/01-departure.json')
     await wait('#quadrant')
     assert.equal(await page.innerText('#route-card strong'), 'Seeburg · Docked')
@@ -488,7 +562,7 @@ async function exercise(format, url) {
     assert.equal(await page.locator('[data-action=market]').count(), 0)
     assert.equal(await slot(), previous)
     assert.deepEqual(errors, [])
-    console.log(format, 'Active orders browse only. Flight, chart and port slot unaffected.')
+    console.log(format, 'No trading in flight. Chart and docked checkpoint unaffected.')
 
     // A denied write keeps a usable tab copy and the previous disk record.
     await press('m')
@@ -533,7 +607,7 @@ try {
     if (!process.argv.includes('--offline')) await exercise('served', server.resolvedUrls.local[0])
     if (!process.argv.includes('--served')) await exercise('offline', pathToFileURL('dist/Aurelia.html').href)
   }
-  if (!process.argv.includes('--offline') && !process.argv.includes('--served')) {
+  if (!process.argv.includes('--offline') && !process.argv.includes('--served') && !process.argv.includes('--orders')) {
     const next = await testEdition({ flags: ['propulsion'], extra: prototype ? '' : expansion })
     try {
       await exercise(prototype ? 'prototype' : 'future', next.resolvedUrls.local[0])

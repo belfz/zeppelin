@@ -117,7 +117,7 @@ function settleService(run, recovery = false) {
     const receipt = serviceReceipt(route, calls, {
       id, booked, utc, timings, seconds: (run.steps - step) * tick, away: run.openDeckSeconds - away,
       metres: run.distance, passes: run.passes, scenario: run.scenario,
-    })
+    }, j.departed == null ? run.balance : call.balance)
     run.receipts.push(receipt)
     run.balance = receipt.balance
     unload(run, j)

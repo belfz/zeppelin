@@ -408,6 +408,7 @@ export function passageControl({
     shopOrigin = {
       page,
       focus,
+      resumeCrane: loadingBay.visitMarket(),
       scroll: book.scrollTop,
       expanded: !!book.querySelector('details[open]'),
       looking: walk.active && walk.looking,
@@ -421,6 +422,7 @@ export function passageControl({
     shopOrigin = null
     if (!origin.page) {
       fold()
+      if (origin.resumeCrane) return origin.resumeCrane()
       origin.focus?.focus({ preventScroll: true })
       if (origin.looking) walk.lookAround({ afterEscape: key === 'Escape' })
       return
@@ -938,6 +940,11 @@ export function passageControl({
       if (!event.repeat && ['Escape', 'Space', 'Enter'].includes(code)) tour.skip()
       return true
     }
+    if (code === 'KeyO' && !event.isComposing && canVisit() && !trip.paused && $('#list').hidden) {
+      event.preventDefault()
+      if (!event.repeat) visitMarket()
+      return true
+    }
     // A chart can be stacked above a suspended lift. It owns Escape and
     // the other controls until the captain returns to the crane.
     if (!book.open && loadingBay.keydown(event)) return true
@@ -950,11 +957,6 @@ export function passageControl({
         if (book.open) cancel(code)
         else show('pause')
       }
-      return true
-    }
-    if (code === 'KeyO' && !event.isComposing && canVisit() && $('#list').hidden) {
-      event.preventDefault()
-      if (!event.repeat) visitMarket()
       return true
     }
     if (book.open) {

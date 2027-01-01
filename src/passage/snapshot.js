@@ -129,7 +129,7 @@ const sailing = [
 export function encode(run, cabin, slot = 'voyage', savedAt) {
   const reason = cannotSave(run)
   if (reason) throw Error(reason)
-  if (slot === 'port' && (!run.port || run.job)) throw Error('A checkpoint needs a clear berth.')
+  if (slot === 'port' && (!run.port || run.phase !== 'berth')) throw Error('A checkpoint needs a berth.')
   const state = { ...fields(run, sailing), miss: run.miss || '', paused: false }
   if (!state.delivery) delete state.delivery
   if (!state.breakage) delete state.breakage
@@ -375,16 +375,16 @@ function signedTerms(offer, run, expected, distance = offer.site?.distance) {
 
 // Replay calls in published order. A save supplies the observed fuel burn,
 // fuse state and timestamps, never the price, next port or available cash.
-function replayCalls(doc, opening, upgrades, latest, delay, finished) {
+function replayCalls(doc, account, ledger, latest, delay, finished) {
   const route = services[doc.key]
   const scenario = finished ? doc.scenario : doc.terms?.scenario
   check(scenario === forecastFor(route) && Array.isArray(doc.calls), 'service terms')
   const calls = []
-  let at = 0, utc = doc.booked, balance = opening
+  let at = 0, utc = Math.max(doc.booked, account.utc), balance = account.balance
   for (const raw of doc.calls) {
     check(isObject(raw) && at < route.stops.length - 1, 'extra stop')
     const order = legOrder(route, at)
-    const terms = agreement(order, { balance, upgrades, scenario })
+    const terms = agreement(order, { balance, upgrades: ledger.upgrades, scenario })
     const recovered = raw.captured === null
     check(
       date(raw.utc, latest) &&
@@ -415,20 +415,26 @@ function replayCalls(doc, opening, upgrades, latest, delay, finished) {
     at = order.end
     utc = call.utc
     balance = call.balance
+    // At an exchange the yard pays first. A purchase can now use these
+    // funds, and its effects belong only to the departing ship.
+    if (!recovered && at < route.stops.length - 1) {
+      const paid = ledger.after({ id: doc.id, destination: order.destination, balance, utc }, at)
+      check(paid.utc <= latest, 'exchange date')
+      utc = paid.utc
+      balance = paid.balance
+    }
   }
   if (!finished) check(at < route.stops.length - 1 && doc.at === at, 'current stop')
   return { calls, balance, at, utc }
 }
 
-// Rebuild each invoice with the equipment and cash available at booking.
-// Apply purchases and sales in sequence between the right orders.
+// Rebuild each invoice with the equipment and cash aboard at departure.
 function validateBooks(r) {
   const { receipts } = r
   check(Array.isArray(receipts) && receipts.length <= r.serial && isObject(r.upgrades), 'accounts')
   const ledger = equipmentLedger(r.trades, missionTime(r.clock))
-  let cash = 0,
+  let account = { balance: 0, utc: -Infinity, bookable: -Infinity },
     last = 0,
-    previousTime = -Infinity,
     port = null
   for (const d of receipts) {
     check(
@@ -444,18 +450,16 @@ function validateBooks(r) {
     if (port) check(port === d.origin, 'departure port')
     if (key(services, d.key)) {
       check(
-        date(d.utc, missionTime(r.clock)) && date(d.booked, d.utc) && d.booked >= previousTime &&
+        date(d.utc, missionTime(r.clock)) && date(d.booked, d.utc) && d.booked >= account.bookable &&
         number(d.seconds) && number(d.away, 0, d.seconds + 0.001) &&
         number(d.metres) && whole(d.passes) && validTimes(d.timings, Math.round(d.seconds / tick)),
         'service receipt',
       )
       const delay = fuseDelay(d.scenario, r.skySeed, n)
-      const { calls } = replayCalls(d, cash, ledger.upgrades, d.utc, delay, true)
-      check(calls.length > 0 && same(d, serviceReceipt(services[d.key], calls, d)), 'service invoice')
-      const account = ledger.after(d)
-      cash = account.balance
+      const { calls, balance } = replayCalls(d, account, ledger, d.utc, delay, true)
+      check(calls.length > 0 && same(d, serviceReceipt(services[d.key], calls, d, balance)), 'service invoice')
+      account = ledger.after(d)
       port = d.destination
-      previousTime = account.utc
       last = n
       continue
     }
@@ -483,7 +487,7 @@ function validateBooks(r) {
         (recovered || date(d.captured, d.utc)) &&
         date(d.departed, d.captured ?? d.utc) &&
         date(d.booked, d.departed) &&
-        d.booked >= previousTime &&
+        d.booked >= account.bookable && d.departed >= account.utc &&
         number(d.seconds) &&
         number(d.away, 0, d.seconds + 0.001) &&
         number(d.metres) &&
@@ -493,7 +497,7 @@ function validateBooks(r) {
     const delay = fuseDelay(d.scenario, r.skySeed, n)
     const terms = signedTerms(
       offer,
-      { balance: cash, scenario: d.scenario, upgrades: ledger.upgrades },
+      { balance: account.balance, scenario: d.scenario, upgrades: ledger.upgrades },
       d.expected,
     )
     check(
@@ -546,18 +550,27 @@ function validateBooks(r) {
       valid.timings = d.timings
     }
     check(same(d, valid), 'invoice')
-    const account = ledger.after(valid)
-    cash = account.balance
+    account = ledger.after(valid)
     port = valid.destination
-    previousTime = account.utc
     last = n
+  }
+  const service = key(services, r.job?.key) && services[r.job.key]
+  const origin = service ? service.stops[0].port : r.from
+  if (port) check(origin === port, 'last port')
+  check(!r.job || r.serial > last, 'active order number')
+  let history
+  if (service) {
+    const delay = fuseDelay(r.scenario, r.skySeed, r.serial)
+    history = replayCalls(r.job, account, ledger, missionTime(r.clock), delay, false)
   }
   check(ledger.complete() && same(r.upgrades, ledger.upgrades), 'equipment history')
   r.upgrades = ledger.upgrades
-  const origin = key(services, r.job?.key) ? services[r.job.key].stops[0].port : r.from
-  if (port) check(origin === port, 'last port')
-  check(!r.job || r.serial > last, 'active order number')
-  return { last: previousTime, cash }
+  return {
+    last: account.bookable,
+    ready: history?.utc ?? account.utc,
+    cash: history?.balance ?? account.balance,
+    history,
+  }
 }
 
 function validateDrop(r, item, original) {
@@ -681,11 +694,9 @@ function validateOrder(r, plan, books) {
       j.booked >= last,
     'order',
   )
-  let offer, history
-  if (key(services, j.key)) {
-    const delay = fuseDelay(r.scenario, r.skySeed, r.serial)
-    history = replayCalls(j, books.cash, r.upgrades, missionTime(r.clock), delay, false)
-    books.cash = history.balance
+  let offer
+  const { history } = books
+  if (history) {
     offer = legOrder(services[j.key], history.at)
     check(offer.origin === r.from && offer.destination === r.to && j.timings, 'onward route')
   } else offer = quotation(j.key, r.from, offers[j.key].site ? undefined : r.to)
@@ -715,7 +726,7 @@ function validateOrder(r, plan, books) {
     expected.captured = j.captured
   }
   if (r.phase !== 'berth') {
-    check(date(j.departed, j.captured ?? missionTime(r.clock)) && j.departed >= (history?.utc ?? j.booked), 'departure')
+    check(date(j.departed, j.captured ?? missionTime(r.clock)) && j.departed >= Math.max(books.ready, j.booked), 'departure')
     expected.departed = j.departed
   }
   check(same(j, expected), 'signed terms')
@@ -903,7 +914,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
       same(r, fields(r, [...sailing, 'miss', 'paused'])),
     'save structure',
   )
-  check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
+  check(slot !== 'port' || r.phase === 'berth', 'checkpoint')
   if (packet.version === 1) orientLegacy(r)
   check([undefined, 'bergtor', 'alpine', survey].includes(packet.survey), 'survey')
   const previous =

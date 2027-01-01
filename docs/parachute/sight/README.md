@@ -16,7 +16,7 @@ Download a JSON file with **Download raw file** on GitHub. In the game choose **
 
 ## Fit the instrument
 
-For a purchase trial, [start at Valdora with 522 ℳ](../bookmarks/04-workshop.json). Press **O** between orders at any airport. Choose **Missions → S04 Drop Sight** and **Buy & fit**. The 240 ℳ purchase leaves 282 ℳ on this account. The Missions tree marks the sight **Fitted** and the game saves a port checkpoint. Both grades of [Boreas](../README.md#flying-with-boreas) are optional.
+For a purchase trial, [start at Valdora with 522 ℳ](../bookmarks/04-workshop.json). Press **O** while docked at any airport. Choose **Missions → S04 Drop Sight** and **Buy & fit**. The 240 ℳ purchase leaves 282 ℳ on this account. The Missions tree marks the sight **Fitted** and the game saves a port checkpoint. Both grades of [Boreas](../README.md#flying-with-boreas) are optional.
 
 ![The drop sight in the Missions tree with its balance preview](market.jpg)
 

@@ -132,9 +132,9 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **M** still opens the freight office at the mast and **K** handles port duties.
 
-The [five trees](../market/README.md) grow from the bottom. Click a fitting to compare it with your ship and check the remaining funds. With the keyboard, use **Tab** to move between sections, arrows to browse and **Enter** to pin a card. Choose **Buy & fit** between orders to install it and save a [port checkpoint](saves.md). You can browse during an order while docked.
+The [five trees](../market/README.md) grow from the bottom. Click a fitting to compare it with your ship and check the remaining funds. With the keyboard, use **Tab** to move between sections, arrows to browse and **Enter** to pin a card. Choose **Buy & fit** to install it and save a [port checkpoint](saves.md). You can spend the proceeds of an intermediate stop before the next departure. Press **O** during loading to shop, then close the market to resume the lift.
 
-New hardware gets a [four-second inspection aboard](../market/reveal/purchase.mp4). **Esc** skips the view. The same tree marks the part **Fitted** and keeps its receipt open. Select it again later to see the price and airport. To change direction, sell the upper fittings first. The yard returns 70% of what you paid. **Esc** closes the card before it closes the market.
+New hardware gets a [four-second inspection aboard](../market/reveal/purchase.mp4). **Esc** skips the view. The same tree marks the part **Fitted** and keeps its receipt open. Select it again later to see the price and airport. To change direction between orders, sell the upper fittings first. The yard returns 70% of what you paid. **Esc** closes the card before it closes the market.
 
 | Join both paths to fit Engine Mk II | Choose a tune and follow its branch |
 | --- | --- |

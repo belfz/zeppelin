@@ -21,7 +21,6 @@ const badges = {
   closed: '<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',
   stock: '<path d="M3 8h10"/>',
   short: '<text x="8" y="13" text-anchor="middle" fill="currentColor" stroke="none" font-size="15">ℳ</text>',
-  busy: '<path d="M6 4v8M10 4v8"/>',
 }
 const states = {
   'engine-1': 'earlier',
@@ -30,7 +29,7 @@ const states = {
   'tank-2': 'short',
   albatross: 'closed',
   rifle: 'fitted',
-  armour: 'busy',
+  armour: 'short',
   'armoured-frame': 'closed',
   'boreas-1': 'earlier',
   'boreas-2': 'fitted',
@@ -76,7 +75,7 @@ const tiles = `<section id="tiles">
   <footer>
     <div>${badge('fitted')} Fitted</div><div>${badge('earlier')} Earlier grade</div>
     <div>${badge('closed')} Excluded</div><div>${badge('stock')} Out of stock</div>
-    <div>${badge('short')} Short of funds</div><div>${badge('busy')} Order active</div>
+    <div>${badge('short')} Short of funds</div>
     <div><i class="ring"></i> Keyboard focus</div>
     <div class="mystery"><div class="tile">${pictogram('?')}</div> Undiscovered</div>
   </footer>
@@ -128,7 +127,7 @@ h3::after {content:""; flex:1; height:1px; background:#ad936363}
   box-shadow:inset 0 0 0 3px #103032, inset 0 0 0 4px #aaf2d370}
 .tile:has(i.earlier,i.closed) {border-color:#bccdce; background:#243a40}
 .tile:has(i.earlier,i.closed) .pictogram {opacity:.8}
-.tile:has(i.stock,i.busy) {border-color:#ffbe98}
+.tile:has(i.stock) {border-color:#ffbe98}
 .pictogram {width:52px; height:52px}
 i {display:grid; place-items:center; width:20px; height:20px; border-radius:50%; color:#122831; background:#9fe3ca;
   border:2px solid #15353e; font-style:normal}
@@ -136,7 +135,7 @@ i svg {width:14px; height:14px}
 .tile i {position:absolute; top:-5px; right:-5px}
 i.short {background:#ffdd96}
 i.earlier,i.closed {background:#bccdce}
-i.stock,i.busy {background:#ffbe98}
+i.stock {background:#ffbe98}
 .ring {outline:2px solid #9af9ec; outline-offset:4px}
 i.ring {border-radius:4px; background:transparent}
 footer {gap:32px; border-top:1px solid #ad936363; padding-top:14px}

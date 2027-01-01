@@ -289,7 +289,7 @@
   --edge: #bccdce;
   background: #243a40;
 }
-#logbook .part:is([data-state=unavailable],[data-state=busy]) { --edge: #ffbe98; }
+#logbook .part[data-state=unavailable] { --edge: #ffbe98; }
 .part:is([data-state=excluded],[data-state=earlier]) .pictogram { opacity: .8; }
 .part .pictogram { width: calc(100% - 10px); height: auto; }
 #logbook .market .part:is(.inspected,:focus-visible) {
