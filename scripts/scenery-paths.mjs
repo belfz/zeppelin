@@ -1,11 +1,13 @@
 // Fixed 1936 camera rail for scenery reviews. Coordinates in metres, vertical
 // FOV in degrees. Use the same rail against two frozen builds, never a live save.
+import { alpine, alpinePose } from './alpine-paths.mjs'
 import { observerAt, ramp } from '../src/passage/route.js'
 import { alongside, berthHeight } from '../src/passage/mooring.js'
 import { crossings, sailings } from '../src/passage/wayside.js'
 
 export const reel = ['stairs', 'yard', 'customs', 'meadows', 'trees', 'bank', 'packet', 'viaduct']
 export const stops = {
+  ...alpine,
   truck: 3,
   cart: 3,
   tanker: 3,
@@ -79,6 +81,7 @@ export const stops = {
 const yard = ([x, height, z]) => [x - 125, height - berthHeight, z]
 
 export function sample(id, u, port = 'seeburg') {
+  if (id in alpine) return alpinePose(id, u)
   const sec = u * stops[id] * (id.endsWith('-fast') ? 20 : 1)
   const side = port === 'valdora' ? -1 : 1
   const local = ([x, h, z]) => yard([x, h, z * side])

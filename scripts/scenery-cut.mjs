@@ -14,6 +14,20 @@ const short = (tag) => readFileSync(scratch(tag) + '/commit.txt', 'utf8').slice(
 const output = 'docs/passage/scenery/' + cut
 mkdirSync(output, { recursive: true })
 const chapters = {
+  window: 'Silver Pass · Passenger window',
+  'window-7': 'Silver Pass · Binoculars 7×',
+  'pass-20': 'Silver Pass · Cruise at 20×',
+  folds: 'Silver Pass · Folded ridge',
+  'north-dusk': 'Falkenau · Dusk',
+  hayfield: 'Valley floor · Harvest',
+  crops: 'Rosenfeld · Pasture',
+  orchard7: 'Rosenfeld · Binoculars 7×',
+  'lark-river': 'Lark · 31 m over the river',
+  'lark-grass': 'Lark · Along the towpath',
+  'lark-forest': 'Lark · Forest edge',
+  'lark-face': 'Lark · Below the snowline',
+  'lark-snow': 'Lark · Snow cornice',
+  'lark-water': 'Lark · Lake Constance',
   truck: 'Seeburg · Workshop lorry',
   cart: 'Seeburg · Luggage cart',
   tanker: 'Sidings · Tank wagons',

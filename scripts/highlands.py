@@ -1,6 +1,7 @@
 """Original farm and tree surfaces for the Alpine countryside. Run from the project root."""
 
 import math
+from io import BytesIO
 import json
 from pathlib import Path
 from random import Random
@@ -72,6 +73,18 @@ def parcels():
             p, q = i / n, (i + 1) / n
             shape = [point(a, d, p), point(b, c, p), point(b, c, q), point(a, d, q)]
             draw.polygon([xy(v) for v in shape], fill=col)
+            # Store the cut direction and spacing alongside the original
+            # colour in the alpha channel. The shader expands a unit vector
+            # from its upper diamond, so it needn't sample an angle texture.
+            # Rows run between the long sides. Account for the Y flip on
+            # upload. Leave 255 for paths. Never alter the hedge RNG stream.
+            dx = shape[1][0] + shape[2][0] - shape[0][0] - shape[3][0]
+            dy = shape[1][1] + shape[2][1] - shape[0][1] - shape[3][1]
+            if dx < 0:
+                dx, dy = -dx, -dy
+            axis = round(31 * dy / (abs(dy) + dx)) + 31
+            cut = (round(shape[0][0]) + 5 * round(shape[0][1])) % 3
+            rows.polygon([xy(v) for v in shape], fill=64 + cut * 64 + axis)
             if dice.random() < 0.54:
                 # The swaths follow each plot rather than crossing property lines.
                 count = max(5, int(across / (n * dice.uniform(8, 21))))
@@ -92,6 +105,8 @@ def parcels():
     border = 350
     pixels = Image.new("RGB", (extent + border * 2,) * 2)
     draw = ImageDraw.Draw(pixels)
+    bearing = Image.new("L", pixels.size, 255)
+    rows = ImageDraw.Draw(bearing)
     jitter = [
         [tuple(dice.uniform(-0.29, 0.29) for _ in range(2)) for _ in range(size)]
         for _ in range(size)
@@ -110,6 +125,7 @@ def parcels():
     hedge = []
     for a, b in tracks:
         kind = dice.random()
+        rows.line([xy(a), xy(b)], fill=255, width=2)
         draw.line(
             [xy(a), xy(b)], dice.choice([(84, 102, 51), (72, 88, 45), (102, 111, 58)]), width=2
         )
@@ -130,10 +146,27 @@ def parcels():
     # Wrap the pieces outside the tile onto the opposite edge.
     field = Image.new("RGB", (extent, extent))
     occupied = pixels.convert("L").point(lambda n: 255 if n else 0)
+    bearings = Image.new("L", field.size, 255)
     for x in (-extent, 0, extent):
         for y in (-extent, 0, extent):
             field.paste(pixels, (x - border, y - border), occupied)
-    field.save(PUBLIC / "pasture.webp", quality=90, method=6)
+            bearings.paste(bearing, (x - border, y - border), occupied)
+    # A direct RGBA encode weights colour by alpha during chroma subsampling.
+    # Preserve the pasture's original VP8 stream and use the standard WebP
+    # container's separate lossless alpha chunk for the survey codes.
+    rgb, opacity = BytesIO(), BytesIO()
+    field.save(rgb, "WEBP", quality=90, method=6)
+    mask = Image.new("RGB", field.size)
+    mask.putalpha(bearings)
+    mask.save(opacity, "WEBP", quality=5, method=4)
+    code = opacity.getvalue()
+    end = 12
+    for name in (b"VP8X", b"ALPH"):
+        assert code[end:end + 4] == name
+        end += 8 + int.from_bytes(code[end + 4:end + 8], "little")
+        end += end % 2
+    body = code[8:end] + rgb.getvalue()[12:]
+    (PUBLIC / "pasture.webp").write_bytes(b"RIFF" + len(body).to_bytes(4, "little") + body)
     Path("src/passage/hedges.json").write_text(json.dumps(hedge) + "\n")
 
 

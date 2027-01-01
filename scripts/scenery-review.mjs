@@ -1,4 +1,4 @@
-// node scripts/scenery-review.mjs <tag> stills|film|time|entry|lenses|clip|gpu [scene ...]
+// node scripts/scenery-review.mjs <tag> stills|film|time|entry|lenses|clip|gpu|detail [scene ...]
 // Run against a frozen Vite baseline build. No readbacks or video encoders
 // in the timing run. The shipping game does not expose a camera interface.
 import assert from 'node:assert/strict'
@@ -8,15 +8,25 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { preview } from 'vite'
 import { captain } from './captain-fixture.mjs'
 import { passageBrowser } from './passage-browser.mjs'
+import { aboard, crew } from './alpine-paths.mjs'
 import { sample, stops, reel } from './scenery-paths.mjs'
 
 const [, , tag, action, ...args] = process.argv
-assert.ok(['stills', 'film', 'time', 'entry', 'lenses', 'clip', 'gpu'].includes(action))
+assert.ok(['stills', 'film', 'time', 'entry', 'lenses', 'clip', 'gpu', 'detail'].includes(action))
 const out = 'artifacts/lounge/scenery/' + tag
 const commit = readFileSync(out + '/commit.txt', 'utf8').trim()
 const port = process.env.PORT_ID || 'seeburg'
 const prefix = port === 'seeburg' ? '' : port + '-'
-const scenes = args.length ? args : action === 'film' ? reel : Object.keys(stops)
+const scenes = args.length
+  ? args
+  : action === 'film'
+    ? reel
+    : Object.keys(stops).filter((id) => !crew(id))
+const rig = crew(scenes[0])
+assert.ok(
+  scenes.every((id) => crew(id) === rig),
+  'Use a separate run for each starting save',
+)
 const rate = 30
 const timed = ['time', 'entry', 'lenses', 'gpu'].includes(action)
 const viewport = timed ? { width: 1440, height: 900 } : { width: 1600, height: 900 }
@@ -57,7 +67,18 @@ function install(optics) {
       trip.clock.utcMs = pose.utcMs
       trip.elapsed = pose.elapsed
       trip.steps = Math.round((pose.realSeconds ?? pose.elapsed) * 60)
-      if (pose.walk) Object.assign(walk, pose.walk)
+      if (pose.plane) {
+        const { s, t, altitude, yaw, pitch, bank, seconds } = pose.plane
+        const f = w.flight
+        f.carrier.remember()
+        f.position.set(trip.ship.s - s, altitude - trip.ship.altitude, trip.ship.t - t)
+        Object.assign(f, { yaw, pitch, bank, airtime: 11 + seconds, elapsed: 11 + seconds })
+        f.track.set(
+          -Math.cos(yaw) * Math.cos(pitch),
+          Math.sin(pitch),
+          -Math.sin(yaw) * Math.cos(pitch),
+        )
+      } else if (pose.walk) Object.assign(walk, pose.walk)
       else Object.assign(walk, { x: 93, y: -23.5, pitch: 0.14, yaw: 0, level: 'apron' })
     }
     return before(time)
@@ -65,13 +86,18 @@ function install(optics) {
   w.beginRender = () => {
     if (!pose) return
     camera.fov = pose.fov
-    if (!optics) camera.zoom = 1
+    if (!optics) camera.zoom = pose.zoom ?? 1
     camera.clearViewOffset()
     if (pose.eye) {
       camera.position.fromArray(pose.eye)
       camera.lookAt(...pose.aim)
     }
     camera.updateMatrixWorld()
+    if (
+      pose.plane &&
+      (w.flight.clearance < 3 || camera.position.distanceTo(w.flight.position) < 10)
+    )
+      throw Error('Survey camera or Lark too close to terrain')
   }
   w.setPose = (p) => {
     pose = p
@@ -104,7 +130,7 @@ async function setup(mode, density) {
   await page.addStyleTag({
     content: 'body > :not(canvas):not(#binoculars) {display:none!important}',
   })
-  const { begin } = await captain(page, out, errors)
+  const handle = await captain(page, out, errors)
   await page.evaluate((mode) => {
     const w = lounge
     const scale = document.querySelector('#render-scale')
@@ -138,8 +164,11 @@ async function setup(mode, density) {
       true,
     )
   }, mode)
-  await begin('quiet', 'apron', port)
-  await page.waitForFunction(() => lounge.arrival.apron !== undefined)
+  if (rig) await aboard(page, handle, rig)
+  else {
+    await handle.begin('quiet', 'apron', port)
+    await page.waitForFunction(() => lounge.arrival.apron !== undefined)
+  }
   if (action === 'entry') {
     // Fresh document and real keyboard input. Read the resulting pose at
     // submission, without a WebGL readback or a screenshot in the loop.
@@ -174,7 +203,7 @@ async function capture(page, id) {
   const pose = (i) => sample(id, i / (frames - 1), port)
   await page.evaluate(async (p) => {
     lounge.setPose(p)
-    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
+    for (let i = 0; i < (p.plane ? 75 : 12); i++) await new Promise(requestAnimationFrame)
   }, pose(0))
   if (action === 'stills') {
     for (const [label, t] of [
@@ -242,6 +271,15 @@ try {
       out + '/entry/' + (process.env.RUN || 'first') + '.json',
       JSON.stringify(meta, null, 2),
     )
+  } else if (action === 'detail') {
+    const { inspectOptics } = await import('./alpine-optics.mjs')
+    const { page, metadata } = await setup('native', 1)
+    const rows = await inspectOptics(page, scenes)
+    writeFileSync(
+      out + '/detail/optics.json',
+      JSON.stringify({ commit, ...metadata, rows }, null, 2),
+    )
+    await page.close()
   } else if (action === 'gpu') {
     const { timeGpu } = await import('./scenery-gpu.mjs')
     await timeGpu({ setup, scenes, out, port, commit, version: browser.version(), viewport })

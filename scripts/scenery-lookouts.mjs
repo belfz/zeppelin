@@ -36,6 +36,10 @@ async function inspect(name) {
       (process.env.LOOKOUTS || 'docs/passage/scenery/traffic/lookouts') + '/' + name + '.json',
     )
     await page.waitForSelector('#to-helm', { timeout: 10000 })
+    if (name === '02-silver-pass') {
+      await wait(() => document.querySelector('#route-speed').textContent === '20×')
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Comma')
+    }
     await wait(() => document.querySelector('#route-speed').textContent.startsWith('1×'))
     await page.waitForTimeout(380)
     await shot(name === 'boarding' ? '-stairs' : '-wheel')
@@ -71,10 +75,22 @@ async function inspect(name) {
     await page.keyboard.press('1')
     await page.waitForTimeout(560)
     await shot('-horizon')
+    if (name === '02-silver-pass') {
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Period')
+      await wait(() => document.querySelector('#route-speed').textContent === '20×')
+      await page.keyboard.press('2')
+      await page.waitForSelector('nav [aria-pressed=true][data-mode=cutaway]')
+      await page.waitForTimeout(500)
+      await shot('-cutaway')
+    }
     await page.keyboard.press('3')
     await page.waitForSelector('#to-helm', { timeout: 3500 })
     await page.keyboard.press('h')
     await page.waitForSelector('#quadrant', { timeout: 4500 })
+    if (name === '02-silver-pass') {
+      await page.waitForTimeout(500)
+      await shot('-helm')
+    }
     assert.deepEqual(errors, [])
     console.log(tag, name, 'verified lookout file and 7× optics, then orbit and helm')
   } catch (error) {

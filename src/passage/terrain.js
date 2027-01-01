@@ -18,6 +18,7 @@ import { cloudbank } from './cloudbank.js'
 import { gridPatch, groundPatches, tiledPosition } from './ground-patches.js'
 import { bridgeShade } from './bridge.js'
 import { lakes } from './lake.js'
+import { landCover } from './land-cover.js'
 import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
 import { grid, groundStep, railway, towpath } from './relief.js'
@@ -104,6 +105,7 @@ const fragmentShader = /* glsl */ `
   float stroke(float d, float halfWidth, float pixel) {
     return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
   }
+  ${landCover}
   ${lakes}
   ${bridgeShade}
   void main() {
@@ -126,7 +128,20 @@ const fragmentShader = /* glsl */ `
     float mottle = dot(vec4(wide.r,fold.b,tuft.r,detail.r)-.5,vec4(.26,.26,.24,.24));
     float pixel = clamp(.62*fwidth(water),.7,44.);
     float pixelM = max(.013,.5*max(length(dFdx(p)),length(dFdy(p))));
+    // Keep the distance law for the water and the moving keel shadow.
     float closeUp = 1.-smoothstep(165.,510.,distanceM);
+    // Metres per framebuffer pixel on this piece of the slope. Derive
+    // locally to retain precision even at the opposite end of the map.
+    vec3 px = -dFdx(vView), py = -dFdy(vView);
+    float footprint = max(length(px),length(py));
+    vec3 resolve = 1.-smoothstep(vec3(.12,.83,3.),vec3(.49,3.8,11.),vec3(footprint));
+    mat2 bearing = mat2(.96,-.28,.28,.96);
+    vec2 warp = wide.xy*391. + fold.gb*39. + (tuft.rg-.5)*2.1;
+    vec2 plotDx = bearing*px.xz + dFdx(warp);
+    vec2 plotDy = bearing*py.xz + dFdy(warp);
+    float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
+    vec2 beds = vec2(p.x-p.y*.48 + 14.*tuft.g,3.8*stratum+3.1*detail.z);
+    vec2 bedDx = dFdx(beds), bedDy = dFdy(beds);
     vec2 yard = yardFrame(p);
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
     float cliff = 0.;
@@ -146,7 +161,6 @@ const fragmentShader = /* glsl */ `
       // Break the uniform grey faces into tilted strata, gullies and scree.
       // Limit the high frequencies on distant snow so it stays still in motion.
       float crag = (1.-angle)*.39 + .06;
-      float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
       vec4 seam = noiseAt(vec2(p.x-p.y*.48+mottle*53.,stratum*6.),98.);
       vec2 rough = (tuft.rg-.5)*.65 + (seam.gb-.5)*.75 + (detail.rg-.5)*.48;
       vec3 n = normalize(vec3(slope.x + crag*rough.x,1.,slope.y + crag*rough.y));
@@ -155,18 +169,27 @@ const fragmentShader = /* glsl */ `
       float field = below * (1.-smoothstep(.078,.223,grade + .042*(fold.y-.5)));
       float wood = vegetation * smoothstep(.267,.54,fold.x*.22 + wide.g*.48 + tuft.b*.14 + grade - .12);
       vec3 meadow = mix(vec3(.32,.435,.22),vec3(.69,.645,.364),.64*fold.r + .36*wide.b);
+      if (resolve.z>0. && angle*vegetation>0.) {
+        vec2 stretch = vec2(.93,.22);
+        vec2 drift = (p+tuft.gr*12.+fold.ba*26.)*stretch;
+        vec4 sweep = textureGrad(grain,drift/3072.,px.xz*stretch/3072.,py.xz*stretch/3072.);
+        meadow = mix(meadow,turf(meadow,sweep,tuft,detail),resolve.z);
+      }
       vec3 ground = meadow;
       // Deform adjoining patches together on the valley floor. Leave room
       // for the riverside earthworks, rough pasture and the village streets.
       if(field>.0 && water>50.){
-        vec2 survey = mat2(.96,-.28,.28,.96)*p + wide.xy*391. + fold.gb*39.;
-        vec3 grainCrop = texture2D(pasture,(survey + (tuft.rg-.5)*2.1)/4096.).rgb;
-        float flush = dot(grainCrop,vec3(.51,.49,0.));
-        vec3 crop = grainCrop * mix(vec3(.83,.96,1.02),vec3(1.09,1.,.88),wide.a);
+        vec2 survey = bearing*p + warp;
+        vec4 farm = textureGrad(pasture,survey/4096.,plotDx/4096.,plotDy/4096.);
+        float flush = dot(farm.rg,vec2(.51,.49));
+        vec3 crop = farm.rgb * mix(vec3(.83,.96,1.02),vec3(1.09,1.,.88),wide.a);
         crop += (.8*fold.a+.2*tuft.g-.5)*vec3(.076,.062,.025);
-        vec2 row = vec2(.616,.787);
-        float straw=sin(dot(survey,row)*2.24)*.034*(1.-smoothstep(215.,910.,distanceM));
-        crop*=1.+straw*smoothstep(.42,.64,flush);
+        if (resolve.z>0.) {
+          float straw = swaths(survey,plotDx,plotDy,farm.a);
+          crop += (farm.rgb-vec3(.54,.56,.29))*.16*resolve.z;
+          crop *= 1.+straw*mix(.48,1.,smoothstep(.36,.63,flush))*resolve.z;
+          crop += vec3(.039,.021,-.007)*resolve.y*(detail.a-.5);
+        }
         ground=mix(meadow,crop,field*smoothstep(50.,165.,water)*(.82+.18*below));
       }
       vec3 copse = mix(vec3(.103,.222,.147),vec3(.226,.312,.126),tuft.g);
@@ -182,6 +205,10 @@ const fragmentShader = /* glsl */ `
         vec3 stone = mix(vec3(.225,.247,.296),vec3(.673,.59,.505),wide.a*.49+fold.g*.26+seam.r*.25);
         stone *= .72 + .28*rock + .20*ledge + .245*(seam.x-.5) - .18*smoothstep(.67,.94,tuft.a);
         stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
+        if (resolve.z>0.) {
+          vec4 layer = textureGrad(grain,beds/11264.,bedDx/11264.,bedDy/11264.);
+          stone = mix(stone,bedding(stone,layer,seam,tuft,detail,grade,fan),resolve.z);
+        }
         ground=mix(stone,ground,angle*vegetation);
       }
       float drift = (seam.g-.49)*99. + (tuft.a-.5)*163. + 162.*n.x;
@@ -193,10 +220,10 @@ const fragmentShader = /* glsl */ `
       float textureGain = mix(.51,.95,vegetation)+.33*wood-.19*field;
       ground *= 1. + textureGain*(mottle*.61 + .157*(detail.b-.5) + .11*(speck.a-.5));
       // At ground level break up the broad terrain samples with windrows,
-      // cleaved stone and a finer grain. Use mipmapped world-space detail
-      // and fade it out well before leaving the innermost terrain ring.
+      // cleaved stone and a finer grain. Keep them through binoculars
+      // if their apparent size still warrants it.
       float meadowGrain = 1.;
-      if(closeUp>0.) {
+      if(resolve.x>0.) {
         vec2 furrow = mat2(.88,.47,-.47,.88) * p;
         vec4 blades = noiseAt(furrow*vec2(.52,1.3)+speck.rg*.18,.22);
         vec4 grit = noiseAt(p+blades.ra*.055,.085);
@@ -205,9 +232,9 @@ const fragmentShader = /* glsl */ `
         float fissure = 1.-smoothstep(.06,.32,split.x*.71+speck.b*.25+grit.r*.04);
         float veins = smoothstep(.57,.98,split.y*.73+grit.g*.27)*.49;
         float rock = veins-fissure*.57+(grit.z-.5)*.59+(speck.r-.5)*.22;
-        meadowGrain += closeUp*grass;
-        ground *= 1.+closeUp*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
-        n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*closeUp*mix(.56,.16,angle));
+        meadowGrain += resolve.x*grass;
+        ground *= 1.+resolve.x*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
+        n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*resolve.x*mix(.56,.16,angle));
       }
       // Meadow, scrub and intermittent gravel between the fields and the
       // water. Vary the width of the strand, never the surveyed waterline.

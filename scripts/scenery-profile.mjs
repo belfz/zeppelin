@@ -94,6 +94,19 @@ export async function measure({ setup, scenes, out, port, commit, version, viewp
     const density = Number(process.env.DENSITY || 2)
     const { page, metadata } = await setup(mode, density)
     const info = { commit, version, viewport, density, mode, ...metadata, laps: [] }
+    // Sample between ranges so neither scene traversal nor heap inspection
+    // enters a measured frame. The last sample follows garbage collection.
+    const session = process.env.MEMORY ? await page.context().newCDPSession(page) : null
+    async function usage() {
+      const meshes = await page.evaluate(memory)
+      const { usedSize, backingStorageSize } = await session.send('Runtime.getHeapUsage')
+      return {
+        ...meshes,
+        heapMiB: +(usedSize / 1048576).toFixed(2),
+        buffersMiB: +(backingStorageSize / 1048576).toFixed(2),
+      }
+    }
+    if (session) info.start = await usage()
     const label = [mode, density, process.env.RUN].filter(Boolean).join('-')
     const save = () =>
       writeFileSync(out + '/time/' + label + '.json', JSON.stringify(info, null, 2))
@@ -106,12 +119,18 @@ export async function measure({ setup, scenes, out, port, commit, version, viewp
         const length = Math.round(60 * stops[id])
         const poses = Array.from({ length }, (_, i) => sample(id, i / (length - 1), port))
         const data = await page.evaluate(fly, { poses, id })
+        if (session) data.memory = await usage()
         row.ranges.push(data)
         console.log(lap, id, ...data.ms, data.over50, data.buffer, data.calls[0], data.triangles[0])
         save()
       }
       row.memory = await page.evaluate(memory)
       console.log(lap, row.memory)
+      save()
+    }
+    if (session) {
+      await session.send('HeapProfiler.collectGarbage')
+      info.settled = await usage()
       save()
     }
     await page.close()
