@@ -132,6 +132,19 @@ async function start() {
   volume.oninput = () => ambience.setVolume(volume.valueAsNumber / 100)
   updateSound()
   const ladder = $('#ladder')
+  const marker = $('#focus-point')
+  const screenPoint = new T.Vector3()
+  function mark(position) {
+    if (marker.hidden !== !position) marker.hidden = !position
+    if (!position) return
+    camera.updateMatrixWorld()
+    const p = screenPoint.copy(position).project(camera)
+    if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1) {
+      marker.hidden = true
+      return
+    }
+    marker.style.transform = `translate(${(p.x + 1) * innerWidth / 2}px,${(1 - p.y) * innerHeight / 2}px)`
+  }
   const jumpButton = $('#jump')
   const { circuits } = world.deckLighting
   const doors = roomDoors(world.ship, world.nav, walk)
@@ -162,30 +175,47 @@ async function start() {
   jumpButton.onclick = (event) => {
     if (event.detail === 0) jump() // keyboard or assistive activation
   }
-  function interact() {
-    if (!available() || walk.air) return
-    if (outboard(walk.level)) return
-    if (!passage.trip && scout.board()) {
-      jumpButton.hidden = true
-      ladder.hidden = true
-      return
-    }
-    const target = !circuits.tripped && switches.focus(camera)
+  // Match the prompt and the action, including when a second target is
+  // behind the furniture. During a sit the only possible action is to rise.
+  function nearby() {
+    const target = !walk.seat && !circuits.tripped && switches.focus(camera)
     if (target) {
-      circuits.toggle(target.id)
-      ambience.click(target.position, walk, !!circuits.setting(target.id), target.id === 'master')
-    } else {
-      const door = doors.focus(camera, walk)
-      if (door?.occupied) return
-      if (!door && passage.prompt()) {
-        passage.interact()
-        if (flight.active) jumpButton.hidden = ladder.hidden = true
-        return
+      const setting = circuits.setting(target.id)
+      let label = `Turn ${setting ? 'off' : 'on'} · ${target.title}`
+      if (target.id === 'instruments')
+        label = setting === 1 ? 'Dim · Instruments' : setting ? 'Turn off · Instruments' : 'Brighten · Instruments'
+      return {
+        label,
+        use() {
+          circuits.toggle(target.id)
+          ambience.click(target.position, walk, !!circuits.setting(target.id), target.id === 'master')
+        },
       }
-      if (!door) return walk.useLadder()
-      door.use()
-      ambience.click(door.position, walk, true)
     }
+    const door = !walk.seat && doors.focus(camera, walk)
+    if (door) return {
+      label: door.label,
+      occupied: door.occupied,
+      use() {
+        if (door.occupied) return
+        door.use()
+        ambience.click(door.position, walk, true)
+      },
+    }
+    const seat = walk.chairFocus(camera)
+    if (seat) return { label: seat.label, position: seat.position, use: () => walk.useChair(seat) }
+  }
+  function interact() {
+    if (!available() || walk.air || outboard(walk.level)) return
+    const action = nearby()
+    if (action) return action.use()
+    if (walk.seat) return
+    if (!passage.trip && scout.board()) {
+      jumpButton.hidden = ladder.hidden = true
+    } else if (passage.prompt()) {
+      passage.interact()
+      if (flight.active) jumpButton.hidden = ladder.hidden = true
+    } else walk.useLadder()
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
@@ -612,6 +642,7 @@ async function start() {
       doors.update(dt, walk)
     }
     const tour = passage.tour
+    let focus
     const tune = driveFor(passage.trip)
     ambience.tune = tune
     if (tour.active) {
@@ -637,17 +668,11 @@ async function start() {
         jumpButton.disabled = !!walk.air
       }
       const canInteract = ready && !walk.air && !outboard(walk.level)
-      const target = canInteract && !circuits.tripped && switches.focus(camera)
-      const door = canInteract && !target && doors.focus(camera, walk)
-      let action = target
-        ? `Turn ${circuits.setting(target.id) ? 'off' : 'on'} · ${target.title}`
-        : door?.label || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
-      if (target?.id === 'instruments') {
-        const setting = circuits.setting(target.id)
-        action = setting === 1 ? 'Dim · Instruments' : setting ? 'Turn off · Instruments' : 'Brighten · Instruments'
-      }
+      focus = canInteract && nearby()
+      const action = focus?.label ||
+        (!walk.seat && ((passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction))
       ladder.hidden = !canInteract || !action
-      const readOnly = !!door?.occupied
+      const readOnly = !!focus?.occupied
       if (ladder.disabled !== readOnly) {
         ladder.disabled = readOnly
         ladder.querySelector('kbd').hidden = readOnly || touch
@@ -667,6 +692,7 @@ async function start() {
     if (firstPerson() && !passage.defence.raised) glasses.update(dt, sky)
     else glasses.clear()
     const frameCamera = passage.target() ?? camera
+    mark(focus?.position)
     if (import.meta.env.MODE === 'baseline') window.lounge.beginRender?.()
     encounter.update(dt)
     passage.defence.update(frameCamera, dt)

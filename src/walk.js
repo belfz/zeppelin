@@ -3,6 +3,7 @@ import { arrivals, boardingStep, floorHeight, passages } from './boarding.js'
 import { fieldStops, outboard, rampName } from './passage/apron.js'
 import * as THREE from 'three'
 import { insideRoom, touchesDoor } from './room-doors.js'
+import { findChair, seatFrame, sit } from './seating.js'
 import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
@@ -110,11 +111,29 @@ function nearFurniture(items, x, y) {
   return index.at(x, y)
 }
 
+function touchesWall(walls, x, y, r) {
+  return nearWalls(walls, x, y).some(([a, b, c, d]) => x > a - r && x < b + r && y > c - r && y < d + r)
+}
+
+const standUp = { label: 'Stand up', position: null }
+
+function clearApproach({ nav, x, y }, target) {
+  // The head passes over the selected chair, never through an intervening
+  // chair, table or partition. The return trip follows this same segment.
+  const steps = Math.ceil(Math.hypot(target.x - x, target.y - y) / 0.1)
+  for (let i = 1; i < steps; i++) {
+    const u = THREE.MathUtils.lerp(x, target.x, i / steps)
+    const v = THREE.MathUtils.lerp(y, target.y, i / steps)
+    if (touchesWall(nav.walls, u, v, 0.12)) return false
+    for (const f of nearFurniture(nav.furniture, u, v))
+      if (f !== target.chair && touchesFurniture(f, u, v, 0.12)) return false
+  }
+  return true
+}
+
 export function canStand(nav, x, y, onBridge = false) {
   const r = radius
-  const walls = onBridge ? nav.bridge.walls : nav.walls
-  if (nearWalls(walls, x, y).some(([a, b, c, d]) => x > a - r && x < b + r && y > c - r && y < d + r))
-    return false
+  if (touchesWall(onBridge ? nav.bridge.walls : nav.walls, x, y, r)) return false
   if (onBridge) {
     const { center, lengthRadius, widthRadius } = nav.bridge
     return ((x - center) / (lengthRadius - r)) ** 2 + (y / (widthRadius - r)) ** 2 < 1
@@ -284,6 +303,26 @@ export class Walk {
     }
     ;[this.x, this.y, this.yaw, this.pitch, this.level] = point
   }
+  chairFocus(camera) {
+    if (!this.active || this.onBridge || this.level || this.air || this.climb) return null
+    if (this.seat) return this.seat.t === 1 && !this.seat.rising ? standUp : null
+    const target = findChair(this, camera)
+    return target && clearApproach(this, target) ? target : null
+  }
+  useChair(target) {
+    if (!target || !this.active || this.onBridge || this.level || this.air || this.climb) return false
+    if (this.seat) {
+      if (target !== standUp || this.seat.t < 1 || this.seat.rising) return false
+      this.seat.rising = true
+    } else {
+      // Keep the walker's actual coordinates at the clear return spot so
+      // a save or an interrupted sit never puts them inside the furniture.
+      if (!target.chair || !canStand(this.nav, this.x, this.y)) return false
+      this.seat = sit(this, target)
+    }
+    this.clearInput?.()
+    return true
+  }
   get ladderAction() {
     if (!this.active || this.level || this.climb || this.air || Math.abs(this.y) > 1.2) return null
     const dx = this.x - this.nav.bridge.ladder
@@ -327,10 +366,10 @@ export class Walk {
     return locationName(this.x, this.y, this.onBridge)
   }
   turn(dx, dy) {
-    if (this.climb) return
+    if (this.climb || (this.seat && (this.seat.t < 1 || this.seat.rising))) return
     const scale = this.lookScale ?? 1
     this.yaw += dx * scale
-    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * scale, -1.49, 1.49)
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * scale, this.seat?.minPitch ?? -1.49, 1.49)
   }
   velocity() {
     const key = (name) => Number(this.keys.has(name))
@@ -343,7 +382,7 @@ export class Walk {
       .rotateAround(origin, -this.yaw)
   }
   get canJump() {
-    return this.active && !this.climb && !this.air && !outboard(this.level)
+    return this.active && !this.seat && !this.climb && !this.air && !outboard(this.level)
   }
   jump() {
     if (!this.canJump) return
@@ -355,6 +394,8 @@ export class Walk {
     }
   }
   land() {
+    if (this.seat) this.clearInput?.()
+    this.seat = null
     this.air = null
     this.bob = 0
     this.phase = Math.PI
@@ -421,6 +462,11 @@ export class Walk {
       (key('ArrowRight') - key('ArrowLeft')) * dt * 1.6,
       (key('ArrowDown') - key('ArrowUp')) * dt * 1.6,
     )
+    if (this.seat) {
+      seatFrame(this, camera, dt)
+      const { x, y } = this.seat || this
+      return locationName(x, y)
+    }
     const v = this.velocity()
     // Bound airborne collision steps to 4.2 cm even on slow displays.
     const steps = this.air ? Math.ceil(dt * 120) : 1

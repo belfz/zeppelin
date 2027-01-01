@@ -53,6 +53,6 @@ export async function aboard(packet, task) {
       }
       await task({ page, step, press, still })
     },
-    { save, onFoot: true, setup: captureLoop },
+    { save, onFoot: JSON.parse(packet).cabin.mode !== 'helm', setup: captureLoop },
   )
 }
