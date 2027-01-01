@@ -6,7 +6,13 @@
 
 ## From the mast
 
-Load [the departure save](bookmarks/01-departure.json) from **Saved passages**, press **K** twice and wait for the bell. You can orbit during the release or switch to **Bridge**. At the bell, increase power, turn toward the amber bearing and climb. The two holds are independent. Engage them when ready. Pause and resume during the countdown to see the line and camera stay in step.
+Load [the departure save](bookmarks/01-departure.json) from **Saved passages**, press **K** twice and wait for the bell. You can orbit during the release or switch to **Bridge**. Watch the airspeed and altitude as the yard backs the ship clear of the mast. The manual controls are dimmed. A key held down during the countdown has no effect until you release it and press it again.
+
+| Five seconds to handover | Same countdown on the bridge |
+| --- | --- |
+| ![Aurelia astern with the telegraph, compass and altimeter visible](undocking/exterior.jpg) | ![The instruments remain live during the switch to the bridge](undocking/bridge.jpg) |
+
+At the bell, increase power, turn toward the amber bearing and climb. The two holds are independent. Engage them when ready. Pause and resume during the countdown to see the line and camera stay in step.
 
 The yard eases the ship back 20 m and lifts the centre 22.63 m. All three fields shelter the mast from the crosswind. With controls untouched for another eight seconds the ship moves less than 10 cm without reserve lift. Both holds remain disengaged.
 

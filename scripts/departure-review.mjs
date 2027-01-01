@@ -10,6 +10,36 @@ const viewport = small
   : touch
     ? { width: 390, height: 844 }
     : { width: 1440, height: 900 }
+
+// Check what is visible. The old countdown kept updating all the readings
+// behind hidden dials, leaving just the altimeter in view.
+async function helm(page, casting) {
+  const state = await page.locator('#quadrant').evaluate((panel) => {
+    const all = (selector) => [...panel.querySelectorAll(selector)]
+    const read = (name) => panel.querySelector('[data-value=' + name + ']').textContent
+    const visible = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    return {
+      hidden: all('.dial, .lubber, .dial [data-value], button')
+        .filter((el) => !visible(el))
+        .map((el) => el.dataset.value || el.dataset.axis || el.dataset.order || el.getAttribute('class')),
+      buttons: all('button').map((el) => ({
+        key: el.dataset.axis || el.dataset.order,
+        disabled: el.disabled,
+        dim: Number(getComputedStyle(el).opacity) < 1,
+      })),
+      top: panel.getBoundingClientRect().top,
+      agl: parseFloat(read('agl')),
+      altitude: parseFloat(read('altitude')),
+    }
+  })
+  assert.deepEqual(state.hidden, [], 'hidden helm components')
+  for (const { key, disabled, dim } of state.buttons) {
+    assert.equal(disabled, casting && key !== 'camera', key + ' availability')
+    assert.equal(dim, disabled, key + ' appearance')
+  }
+  return state
+}
+
 await review(
   'departure-' + viewport.width,
   async (page, out, errors) => {
@@ -37,11 +67,14 @@ await review(
       await click('#quay')
       await click('#quay')
       await page.waitForSelector('#quadrant.casting')
-      await advance(1.7)
-      if (!cabin) await shot('line')
       if (cabin) await click('[data-order=camera]')
+      await advance(1.4)
+      const reverse = await helm(page, true)
+      await shot(cabin ? 'line-bridge' : 'line')
       await advance(2.4)
-      if (!cabin) await shot('field')
+      const released = await helm(page, true)
+      assert.ok(released.agl > reverse.agl && released.altitude > reverse.altitude)
+      await shot(cabin ? 'field-bridge' : 'field')
       await click('#halt')
       const frozen = await position()
       assert.equal(frozen[0], 'casting')
@@ -49,7 +82,12 @@ await review(
       assert.deepEqual(await position(), frozen)
       if (cabin) await click('input[name=pace][value="1"]')
       await action('close')
+      await helm(page, true)
       if (!touch) {
+        // Release only after the bell. None of these inputs may carry over.
+        const cruise = await page.locator('[data-order=cruise]').boundingBox()
+        await page.mouse.move(cruise.x + cruise.width / 2, cruise.y + cruise.height / 2)
+        await page.mouse.down()
         await page.keyboard.down('d')
         await page.keyboard.down('w')
         await page.keyboard.down('ArrowUp')
@@ -57,6 +95,9 @@ await review(
       await advance(Math.max(0, 9.3 - (await position())[1]))
       const end = await position()
       await page.waitForSelector('#quadrant:not(.casting)')
+      const manual = await helm(page, false)
+      assert.equal(manual.top, released.top, 'helm moved on handover')
+      if (!touch) await page.mouse.up()
       await page.waitForTimeout(300)
       const handed = await position()
       if (!touch) for (const key of ['w', 'd', 'ArrowUp']) await page.keyboard.up(key)

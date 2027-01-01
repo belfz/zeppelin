@@ -12,20 +12,11 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px #01070f70;
 }
-/* Leave the two readings in place during the yard's ten-second handover. */
-#quadrant.casting .dial {
-  visibility: hidden;
-}
-#quadrant.casting .altimeter {
-  visibility: visible;
-  background: #102430ee;
-  box-shadow:
-    0 0 0 9px #102430ee,
-    0 0 0 10px #dfc18899;
-  border-radius: 4px;
-}
-#quadrant.casting [data-order='leave'] {
-  display: none;
+/* Keep the instruments live while the yard has control. A press begun
+   during undocking must not land on a newly enabled button at handover. */
+#quadrant button:disabled {
+  opacity: 0.46;
+  pointer-events: none;
 }
 #quadrant .dial,
 #quadrant .bridge-line {
