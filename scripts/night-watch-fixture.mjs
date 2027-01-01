@@ -30,6 +30,23 @@ export const views = {
   glass: [43.5, -0.05, -0.05, 0.08],
   sweep: [46.79, 0.04, -1.62, -0.43],
 }
+
+// Keep the game loop intact but advance it explicitly for route replays.
+// Install before navigation so no frame of the real walk gets dropped.
+export async function captureLoop(page) {
+  await page.addInitScript(() => {
+    window.__THREE_DEVTOOLS__ = new EventTarget()
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail: renderer }) => {
+      if (!renderer.isWebGLRenderer || renderer.domElement.id !== 'view') return
+      const set = renderer.setAnimationLoop.bind(renderer)
+      renderer.setAnimationLoop = (callback) => {
+        if (callback) window.frameCallback = callback
+        set(callback)
+      }
+    })
+  })
+}
+
 export async function watch(inspect, options = {}) {
   const root = resolve(option('root', '.'))
   mkdirSync(destination, { recursive: true })
@@ -73,7 +90,9 @@ export async function watch(inspect, options = {}) {
       lounge.passage.enter('load')
     })
     await page.setInputFiles('#trip-import', options.save ?? 'docs/express/saves/express/schedule.json')
-    await page.waitForSelector('body.at-wheel #quadrant', { timeout: 45000 })
+    if (options.onFoot) {
+      await page.waitForFunction(() => lounge.passage.trip?.port && lounge.walk.active)
+    } else await page.waitForSelector('body.at-wheel #quadrant', { timeout: 45000 })
     await page.evaluate(
       ({ clocks, views }) => {
         const L = window.lounge
@@ -144,10 +163,12 @@ export async function watch(inspect, options = {}) {
       },
       { clocks, views },
     )
-    await page.keyboard.press('e')
-    await page.waitForFunction(
-      () => lounge.walk.active && lounge.walk.onBridge && !lounge.passage.trip.helm,
-    )
+    if (!options.onFoot) {
+      await page.keyboard.press('e')
+      await page.waitForFunction(
+        () => lounge.walk.active && lounge.walk.onBridge && !lounge.passage.trip.helm,
+      )
+    }
     await page.evaluate(() => document.fonts.ready)
     await inspect(page, errors)
     assert.deepEqual(errors, [])

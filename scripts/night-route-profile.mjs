@@ -3,11 +3,12 @@
 // node scripts/night-route-profile.mjs --dir=../bridge/dist --label=bridge
 // node scripts/night-route-profile.mjs --dir=dist --label=rollout
 // Optional --areas=saloon,cabins,service,hold,apron --format=standalone --pilot
+// Use --output=path/to/report.json to choose the report and save directory.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { cpus, platform, release } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { preview } from 'vite'
@@ -15,57 +16,36 @@ import { skyAt } from '../src/astronomy.js'
 import { consignment, record, restore } from './drop-fixture.mjs'
 import { openGame, passageBrowser } from './passage-browser.mjs'
 
-const routes = ['saloon', 'cabins', 'service', 'hold', 'apron']
-const { values } = parseArgs({
-  options: {
-    dir: { type: 'string', default: 'dist' },
-    label: { type: 'string', default: 'rollout' },
-    areas: { type: 'string', default: routes.join(',') },
-    format: { type: 'string', default: 'both' },
-    pilot: { type: 'boolean', default: false },
-  },
-})
-const { label, pilot, format } = values
-const dir = resolve(values.dir)
-const areas = values.areas.split(',')
-assert.match(label, /^[a-zA-Z0-9._-]+$/)
-assert.ok(
-  areas.every((area) => routes.includes(area)),
-  'Unknown area',
-)
-assert.ok(['both', 'standalone', 'hosted'].includes(format), 'Expected both, hosted or standalone')
-const output = 'artifacts/lounge/night-telemetry'
-mkdirSync(output, { recursive: true })
-const viewport = { width: 1440, height: 900 }
-const utc = '1936-06-03T22:30:00Z'
-const trip = consignment({ key: 'optics', docked: true, utcMs: Date.parse(utc), compression: 1 })
-const packet = JSON.parse(record(trip))
-packet.state.helm = false
-packet.cabin.mode = 'interior'
-packet.cabin.walk = { x: 44.2, y: 0, yaw: -Math.PI / 2, pitch: -0.14, level: null, onBridge: true }
-for (const door of packet.cabin.doors) door.phase = door.goal = 1
-packet.cabin.lights.off = ['cabin-01', 'cabin-04', 'cabin-07', 'cabin-11']
-const save = JSON.stringify(packet)
-const { sun, moon } = skyAt(restore(save).clock)
-assert.ok(sun.geometric < -18 && moon.elevation > 15 && moon.fraction > 0.95)
-const sha = (data) => createHash('sha256').update(data).digest('hex')
-const html = join(dir, 'Aurelia.html')
-const report = {
-  label,
-  pilot,
-  areas,
-  viewport,
-  utc,
-  sun: sun.geometric,
-  moon: moon.elevation,
-  fraction: moon.fraction,
-  system: [platform(), release(), cpus()[0]?.model],
-  htmlSha256: sha(readFileSync(html)),
-  saveSha256: sha(save),
-  started: new Date().toISOString(),
-  runs: [],
+export function profileOptions(routes, { flag, suffix = '' }) {
+  const { values } = parseArgs({
+    options: {
+      dir: { type: 'string', default: 'dist' },
+      label: { type: 'string', default: 'rollout' },
+      areas: { type: 'string', default: routes.join(',') },
+      format: { type: 'string', default: 'both' },
+      [flag]: { type: 'boolean', default: false },
+      output: { type: 'string' },
+    },
+  })
+  const { label, format } = values
+  const dir = resolve(values.dir)
+  const areas = values.areas.split(',')
+  assert.match(label, /^[a-zA-Z0-9._-]+$/)
+  assert.ok(
+    areas.every((area) => routes.includes(area)),
+    'Unknown area',
+  )
+  assert.ok(['both', 'standalone', 'hosted'].includes(format), 'Expected both, hosted or standalone')
+  const destination = resolve(
+    values.output ?? join('artifacts/lounge/night-telemetry', label + suffix + '.json'),
+  )
+  assert.ok(destination.endsWith('.json'), '--output must name a JSON file')
+  const output = dirname(destination)
+  mkdirSync(output, { recursive: true })
+  return { ...values, dir, areas, output, destination }
 }
-writeFileSync(join(output, label + '.aurelia.json'), save)
+const viewport = { width: 1440, height: 900 }
+export const sha = (data) => createHash('sha256').update(data).digest('hex')
 
 // Three exposes the actual renderer in both distributions. Leave timing and
 // camera control to the game. Count every submitted pass between animation
@@ -80,8 +60,10 @@ function observeRenderer() {
           renderer === window.watchRenderer &&
           !renderer.getRenderTarget() &&
           camera.isPerspectiveCamera
-        )
+        ) {
           window.watchCamera = camera
+          window.watchScene = scene
+        }
       }
   })
 }
@@ -139,31 +121,47 @@ function setup() {
   }
 }
 
-const round = (value) => Math.round(value * 100) / 100
-function summarize({ intervals, calls, angle, from, to }) {
-  const percentile = (xs, p) => xs.toSorted((a, b) => a - b)[Math.ceil(xs.length * p) - 1]
+export const round = (value) => Math.round(value * 100) / 100
+// Nearest-rank percentiles, as in the original bridge measurements. For an
+// even number of frames the median is the lower of the two middle ranks.
+export function frameStats({ intervals, calls }) {
   assert.ok(
-    calls.every((n) => n > 0),
+    intervals.length && intervals.every((ms) => Number.isFinite(ms) && ms > 0),
+    'Invalid frame interval',
+  )
+  assert.equal(intervals.length, calls.length)
+  const times = intervals.toSorted((a, b) => a - b)
+  const draws = calls.toSorted((a, b) => a - b)
+  const percentile = (sorted, p) => sorted[Math.ceil(sorted.length * p) - 1]
+  assert.ok(
+    calls.every((n) => Number.isInteger(n) && n > 0),
     'Empty WebGL frame',
   )
   // Match bridge-night-profile's 0.1 ms allowance for rAF timestamp rounding.
+  // Round before comparing so 50.10000000001 and 50.1 count the same.
   const hitches = intervals.filter((ms) => round(ms) > 50.1)
   return {
     frames: intervals.length,
-    ms: round(intervals.reduce((a, b) => a + b, 0)),
-    median: round(percentile(intervals, 0.5)),
-    p95: round(percentile(intervals, 0.95)),
-    max: round(Math.max(...intervals)),
+    median: round(percentile(times, 0.5)),
+    p95: round(percentile(times, 0.95)),
+    max: round(times.at(-1)),
     over50: hitches.length,
-    draws: percentile(calls, 0.5),
-    p95Draws: percentile(calls, 0.95),
-    peakDraws: Math.max(...calls),
+    draws: percentile(draws, 0.5),
+    p95Draws: percentile(draws, 0.95),
+    peakDraws: draws.at(-1),
+  }
+}
+function summarize(frame) {
+  const { intervals, angle, from, to } = frame
+  return {
+    ...frameStats(frame),
+    ms: round(intervals.reduce((a, b) => a + b, 0)),
     metres: round(Math.hypot(...to.map((v, i) => v - from[i]))),
     degrees: round((angle * 180) / Math.PI),
   }
 }
 
-async function route(page) {
+async function route(page, { pilot, areas }) {
   const samples = []
   const press = (key) => page.keyboard.press(key)
   const hint = (text) => page.locator('#ladder').filter({ hasText: text }).waitFor({ timeout: 3000 })
@@ -229,6 +227,8 @@ async function route(page) {
   }
   if (areas.includes('service')) {
     await go('Forward service')
+    // Historical report key. This pan faces the forward ladder at station
+    // 49.6. night-transitions.mjs measures the real fuse board at station 56.
     await pan('Fuse board')
     await go('Saloon stairs')
     await walk('Descend saloon stairs', 2700, 5)
@@ -259,6 +259,7 @@ async function route(page) {
   }
   if (areas.includes('apron')) {
     await go('Boarding ramp')
+    // The full sample reaches the platform, still short of the boarding stairs.
     await walk('Apron to ramp', pilot ? 1400 : 5400, pilot ? 2 : 10)
     await go('Airport apron')
     await rest('Apron')
@@ -275,6 +276,8 @@ async function route(page) {
     } finally {
       await page.mouse.up()
     }
+    // Historical report key. Key 3 returns the camera to the apron. The
+    // walk up to the B Deck landing is measured in night-transitions.mjs.
     await measure('Reboard', pilot ? 500 : 1200, () => press('3'))
   }
   if (areas.includes('hold')) {
@@ -296,15 +299,7 @@ async function route(page) {
   return samples
 }
 
-async function profile(browser, offline) {
-  const server = offline
-    ? null
-    : await preview({
-        configFile: false,
-        build: { outDir: dir },
-        preview: { host: '127.0.0.1', port: 0, open: false },
-        logLevel: 'error',
-      })
+async function profile(browser, offline, address, { area, save, run }) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1, offline })
   const errors = []
   page.setDefaultTimeout(11000)
@@ -317,7 +312,7 @@ async function profile(browser, offline) {
   })
   try {
     await page.addInitScript(observeRenderer)
-    await openGame(page, offline ? pathToFileURL(html) : server.resolvedUrls.local[0])
+    await openGame(page, address)
     await page.waitForSelector('#opening', { timeout: 60000 })
     await page.selectOption('#render-scale', 'native', { force: true })
     await page.locator('#aurora').evaluate((input) => {
@@ -330,15 +325,15 @@ async function profile(browser, offline) {
       mimeType: 'application/json',
       buffer: Buffer.from(save),
     })
-    await page.waitForSelector('#to-helm')
+    await page.waitForSelector(JSON.parse(save).state.helm ? 'body.at-wheel #quadrant' : '#to-helm')
     await page.waitForSelector('#orders:has-text("Voyage resumed")', { state: 'hidden' })
     const meta = await page.evaluate(setup)
     assert.equal(meta.width, viewport.width)
     assert.equal(meta.height, viewport.height)
     console.log(offline ? 'standalone' : 'hosted', meta)
-    const samples = await route(page)
+    const samples = await run(page)
     assert.deepEqual(errors, [])
-    return { format: offline ? 'standalone' : 'hosted', ...meta, samples }
+    return { format: offline ? 'standalone' : 'hosted', area, ...meta, samples }
   } catch (error) {
     console.error(
       errors,
@@ -347,18 +342,74 @@ async function profile(browser, offline) {
     throw error
   } finally {
     await page.close()
-    await server?.close()
   }
 }
 
-const { browser, name } = await passageBrowser()
-try {
-  report.browser = name + ' ' + browser.version()
-  for (const offline of [false, true]) {
-    if (format !== 'both' && offline !== (format === 'standalone')) continue
-    report.runs.push(await profile(browser, offline))
-    writeFileSync(join(output, label + '.json'), JSON.stringify(report))
+// Keep the production entry, settings, GPU checks and offline isolation
+// identical across both scripts. Each save starts in a fresh browser context.
+export async function profileBuild({ dir, format, destination }, report, cases, hashKey = 'htmlSha256') {
+  const html = join(dir, 'Aurelia.html')
+  const fingerprint = sha(readFileSync(html))
+  Object.assign(report, {
+    viewport,
+    system: [platform(), release(), cpus()[0]?.model],
+    [hashKey]: fingerprint,
+    started: new Date().toISOString(),
+    runs: [],
+  })
+  const { browser, name } = await passageBrowser()
+  try {
+    report.browser = name + ' ' + browser.version()
+    for (const offline of [false, true]) {
+      if (format !== 'both' && offline !== (format === 'standalone')) continue
+      const server = offline
+        ? null
+        : await preview({
+            configFile: false,
+            build: { outDir: dir },
+            preview: { host: '127.0.0.1', port: 0, open: false },
+            logLevel: 'error',
+          })
+      try {
+        const address = offline ? pathToFileURL(html) : server.resolvedUrls.local[0]
+        for (const scenario of cases) {
+          report.runs.push(await profile(browser, offline, address, scenario))
+          writeFileSync(destination, JSON.stringify(report))
+        }
+      } finally {
+        await server?.close()
+      }
+    }
+  } finally {
+    await browser.close()
   }
-} finally {
-  await browser.close()
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const options = profileOptions(['saloon', 'cabins', 'service', 'hold', 'apron'], { flag: 'pilot' })
+  const { label, pilot, areas, output } = options
+  const utc = '1936-06-03T22:30:00Z'
+  const trip = consignment({ key: 'optics', docked: true, utcMs: Date.parse(utc), compression: 1 })
+  const packet = JSON.parse(record(trip))
+  packet.state.helm = false
+  packet.cabin.mode = 'interior'
+  packet.cabin.walk = { x: 44.2, y: 0, yaw: -Math.PI / 2, pitch: -0.14, level: null, onBridge: true }
+  for (const door of packet.cabin.doors) door.phase = door.goal = 1
+  packet.cabin.lights.off = ['cabin-01', 'cabin-04', 'cabin-07', 'cabin-11']
+  const save = JSON.stringify(packet)
+  const { sun, moon } = skyAt(restore(save).clock)
+  assert.ok(sun.geometric < -18 && moon.elevation > 15 && moon.fraction > 0.95)
+  const report = {
+    label,
+    pilot,
+    areas,
+    utc,
+    sun: sun.geometric,
+    moon: moon.elevation,
+    fraction: moon.fraction,
+    saveSha256: sha(save),
+  }
+  writeFileSync(join(output, label + '.aurelia.json'), save)
+
+  await profileBuild(options, report, [{ save, run: (page) => route(page, options) }])
 }
