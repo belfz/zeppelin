@@ -61,15 +61,15 @@ export const landCover = /* glsl */ `
   // Two neighbouring taps of the same height field give the lip of
   // each bed its own slope. The second runs up the cliff, across the
   // tilted strata. The independent pebble relief breaks up the faces.
-  vec3 strata(vec2 st, vec2 dx, vec2 dy) {
-    vec4 chip = textureGrad(shingle,st,dx,dy);
-    float above = textureGradOffset(shingle,st,dx,dy,ivec2(0,1)).a;
+  vec3 strata(vec2 st, float lod) {
+    vec4 chip = textureLod(shingle,st,lod);
+    float above = textureLod(shingle,st+vec2(0.,1./512.),lod).a;
     vec2 tilt = (chip.gb-.5)*.73 + vec2(0.,2.52*(above-chip.a));
     float tone = 1.29*(.5*(above+chip.a)-.485) + .56*(chip.r-.474);
     tone += .5*(above-chip.a) - .16*(1.-smoothstep(.15,.43,chip.a));
     // A finer fracture pattern follows the same face without sharing
     // its repeat length. Filter across it before mixing the projections.
-    vec4 chipGrain = textureGrad(grain,st*2.613,dx*2.613,dy*2.613);
+    vec4 chipGrain = textureLod(grain,st*2.613,lod+log2(2.613));
     tone += (chipGrain.g-.5)*.57 + (chipGrain.a-.5)*.36;
     return vec3(tilt,tone);
   }
@@ -77,16 +77,16 @@ export const landCover = /* glsl */ `
   // Chart-space triplanar projection without a hard change of axis.
   // Skip projections that run nearly edge-on. A common height
   // coordinate keeps the beds running around corners of the escarpment.
-  vec4 faces(vec3 st, vec3 dx, vec3 dy, vec3 face) {
+  vec4 faces(vec3 st, float lod, vec3 face) {
     vec3 gain = max(abs(face)-.41,vec3(0.));
     // Give the vertical projections priority on the approach to a cliff.
     gain.y *= .55;
     gain *= gain;
     gain /= dot(gain,vec3(1.));
     vec4 stone = vec4(0.);
-    if (gain.x>0.) stone.zyw += gain.x*strata(st.zy,dx.zy,dy.zy);
-    if (gain.y>0.) stone.xzw += gain.y*strata(st.xz,dx.xz,dy.xz);
-    if (gain.z>0.) stone.xyw += gain.z*strata(st.xy,dx.xy,dy.xy);
+    if (gain.x>0.) stone.zyw += gain.x*strata(st.zy,lod);
+    if (gain.y>0.) stone.xzw += gain.y*strata(st.xz,lod);
+    if (gain.z>0.) stone.xyw += gain.z*strata(st.xy,lod);
     return stone;
   }
 
@@ -94,7 +94,7 @@ export const landCover = /* glsl */ `
   // A texture changes the lighting normal only. The mesh remains the
   // point of contact for the wheels, shadows and terrain clearance.
   float groundFinish(inout vec3 ground, inout vec3 n, out float roughness,
-                     vec3 face, vec3 chart, vec3 dx, vec3 dy,
+                     vec3 face, vec3 chart, float mip,
                      vec4 speck, vec4 detail, vec3 drill, vec2 crop,
                      vec4 mass, float fine, float weight) {
     roughness = dot(mass,vec4(.59,.76,.95,.48));
@@ -102,14 +102,14 @@ export const landCover = /* glsl */ `
     float tone = 0., grass = 0.;
     if (mass.x>.005) {
       // 160 m at 512 texels gives one sample every 31.25 cm.
-      vec4 chip = faces(chart/160.,dx/160.,dy/160.,face);
+      vec4 chip = faces(chart/160.,mip-log2(160.),face);
       slope += mass.x*chip.xyz;
       tone += mass.x*(chip.w + .19*(speck.g-.5));
     }
     if (mass.x<.995) {
       // Pick up different-sized stones at the foot of the face and
       // small, uneven clods where the plough turned over the soil.
-      vec3 crumbs = textureGrad(shingle,chart.xz/39.7,dx.xz/39.7,dy.xz/39.7).rgb;
+      vec3 crumbs = textureLod(shingle,chart.xz/39.7,mip-log2(39.7)).rgb;
       vec2 tilt = crumbs.gb-.5;
       float pits = crumbs.r-.474;
       slope.xz += mass.y*tilt*1.52;
@@ -117,8 +117,7 @@ export const landCover = /* glsl */ `
       if (mass.z>.005) {
         mat2 wind = mat2(.8,-.6,.6,.8);
         vec2 stretch = vec2(1./144.,1./87.);
-        vec4 blades = textureGrad(grain,(wind*chart.xz)*stretch,
-          (wind*dx.xz)*stretch,(wind*dy.xz)*stretch)-.5;
+        vec4 blades = textureLod(grain,(wind*chart.xz)*stretch,mip-log2(110.))-.5;
         float bare = smoothstep(.57,.84,.42*detail.a+.37*speck.g+.21*crumbs.r);
         float earth = max(crop.y,bare);
         float rows = (.16+.84*crop.x)*smoothstep(.23,.66,.48*speck.r+.52*detail.g);

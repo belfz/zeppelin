@@ -187,16 +187,6 @@ const fragmentShader = /* glsl */ `
     vec2 beds = vec2(p.x-p.y*.48 + 22.*tuft.g+8.*detail.x,
                      3.8*stratum + 5.4*detail.z + 1.8*speck.g);
     vec2 bedDx = dFdx(beds), bedDy = dFdy(beds);
-    // Warp the joint grid at two much longer wavelengths. Derive the
-    // projection gradients here, before choosing a material or cliff face.
-    vec3 bend = vec3(51.*fold.a+11.*tuft.g,36.*fold.a+9.*tuft.r,
-                     47.*fold.g+13.*tuft.a);
-    vec3 chart = vPoint+bend;
-    vec3 chartDx = px+dFdx(bend), chartDy = py+dFdy(bend);
-    vec2 tilt = vec2(.09,-.13);
-    chart.y += dot(p,tilt);
-    chartDx.y += dot(px.xz,tilt);
-    chartDy.y += dot(py.xz,tilt);
     vec2 yard = yardFrame(p);
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
     float cliff = 0., shelter = 0.;
@@ -314,11 +304,21 @@ const fragmentShader = /* glsl */ `
       if (atField) closeLight *= smoothstep(405.,482.,max(abs(yard.x),.8*abs(yard.y)));
       float meadowGrain = 1., roughness = 1.;
       if (closeLight>0.) {
+        // Keep the 160 m stone beds continuous around corners. The
+        // cross joints wander at two much longer wavelengths.
+        vec3 bend = vec3(51.*fold.a+11.*tuft.g,36.*fold.a+9.*tuft.r,
+                         47.*fold.g+13.*tuft.a);
+        vec3 chart = vPoint+bend;
+        chart.y += dot(p,vec2(.09,-.13));
+        // One footprint for all projections, measured before branching.
+        // The small sharpening bias keeps the side of a furrow distinct
+        // when this conservative footprint spans its long axis.
+        float mip = log2(max(footprint,.015)*512.)-.52;
         float green = groundCover*(1.-.77*loose);
         vec4 mass = vec4((1.-green)*(1.-loose),(1.-green)*loose,green,0.)*(1.-snow);
         mass.w = snow;
         vec3 faceNormal = normalize(vec3(slope.x+vDetailSlope.x,1.,slope.y+vDetailSlope.y));
-        meadowGrain = groundFinish(ground,n,roughness,faceNormal,chart,chartDx,chartDy,
+        meadowGrain = groundFinish(ground,n,roughness,faceNormal,chart,mip,
                                    speck,detail,drill,harvest,mass,resolve.x,closeLight);
       }
       // Meadow, scrub and intermittent gravel between the fields and the
