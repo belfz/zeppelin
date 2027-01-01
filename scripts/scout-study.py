@@ -26,6 +26,7 @@ for mat in bpy.data.materials:
                 mat.node_tree.nodes.remove(node)
 
 rest = {name: obj.location.copy() for name, obj in parts.items()}
+lowered_parts = {"airframe", "gear", "skyhook", "pilot", "helmet", "propeller", "trapeze"}
 for frame, label, opening, lowered in [
     (1, "Parked", 0, 0),
     (12, "Deck recessed", 0.22, 0),
@@ -39,7 +40,7 @@ for frame, label, opening, lowered in [
     scene.timeline_markers.new(label, frame=frame)
     for name, obj in parts.items():
         obj.location = rest[name]
-        if name in {"airframe", "pilot", "helmet", "propeller", "trapeze"} or "hinge" in obj:
+        if name in lowered_parts or "hinge" in obj:
             obj.location.z -= plan["drop"] * lowered
         elif name.startswith("falls"):
             height = rest[name].z - rest["trapeze"].z
@@ -65,6 +66,14 @@ for frame, sign in ((148, -1), (170, 1)):
         travel = {"aileron": 24 * obj["side"], "rudder": 28, "elevator": 26}[kind]
         obj.rotation_euler = Quaternion(axis, radians(sign * travel)).to_euler()
         obj.keyframe_insert(data_path="rotation_euler", frame=frame)
+# Exercise the catch on its transverse pin while the airframe stays on
+# the datum. The in-game release adds the aircraft's departure motion.
+jaw = parts["skyhook"]
+for frame, opening in [(150, 0), (156, 1), (165, 1), (176, 0)]:
+    jaw.rotation_euler.y = radians(jaw["swingDegrees"]) * opening
+    jaw.keyframe_insert(data_path="rotation_euler", frame=frame)
+scene.timeline_markers.new("Hook open", frame=156)
+scene.timeline_markers.new("Hook seated", frame=176)
 scene.frame_end = 317
 
 
@@ -112,6 +121,20 @@ scene.collection.objects.link(close)
 close.parent = parts["pilot"]
 close.location = (0.25, -2.04, 1.09)
 close.rotation_euler = (Vector((0.88, 0, 0.7)) - close.location).to_track_quat("-Z", "Y").to_euler()
+# Close lenses ride on the fittings throughout the hoist.
+for name, eye, aim in [
+    ("Main wheel", (-1.52, -1.85, -0.87), (-0.82, -0.88, -1.0)),
+    ("Tailwheel", (3.59, -1.01, -0.19), (3.024, 0, -0.347)),
+    ("Skyhook", (0.63, -1.01, 2.203), (0.051, 0, 1.795)),
+]:
+    data = bpy.data.cameras.new(name)
+    data.lens = 44
+    data.clip_start = 0.02
+    cam = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(cam)
+    cam.parent = parts["gear"]
+    cam.location = eye
+    cam.rotation_euler = (Vector(aim) - cam.location).to_track_quat("-Z", "Y").to_euler()
 scene.render.engine = "BLENDER_WORKBENCH"
 scene.display.shading.color_type = "MATERIAL"
 scene.render.resolution_x = 1200

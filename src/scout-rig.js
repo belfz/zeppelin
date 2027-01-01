@@ -1,4 +1,4 @@
-import { cruiseSpeed, topSpeed } from './sortie.js'
+import { cruiseSpeed, releaseTime, topSpeed } from './sortie.js'
 import { shaftHz } from './radial.js'
 import { practiceMarkers } from './practice.js'
 import * as T from 'three'
@@ -12,7 +12,7 @@ export function scoutRig(world) {
   const parts = Object.fromEntries(
     world.ship.children.filter((n) => n.userData.scoutPart).map((n) => [n.userData.scoutPart, n]),
   )
-  const { airframe, propeller, pilot, helmet, trapeze } = parts
+  const { airframe, gear, skyhook, propeller, pilot, helmet, trapeze } = parts
   // Keep the Blender hinge origins. Local rotations then work unchanged
   // through loops and inverted flight as well as during the hoist.
   const hinges = []
@@ -24,6 +24,9 @@ export function scoutRig(world) {
     const travel = hinge === 'rudder' ? 28 : hinge === 'elevator' ? 26 : side * 24
     hinges.push({ part, axis, hinge, angle: T.MathUtils.degToRad(travel) })
   }
+  airframe.attach(gear)
+  airframe.attach(skyhook)
+  const openAngle = -T.MathUtils.degToRad(skyhook.userData.swingDegrees)
   airframe.attach(propeller)
   airframe.attach(pilot)
   pilot.attach(helmet)
@@ -118,6 +121,13 @@ export function scoutRig(world) {
     propeller.rotation.x = rotor
     blur.visible = f.rpm > 0.25
     blur.material.opacity = 0.13 * f.rpm
+    // The pin runs along Blender +Y (glTF −Z). Swing clear of the bar
+    // before the dive, then spring back to accept it on the next approach.
+    const sinceRelease = f.time - releaseTime
+    skyhook.rotation.z =
+      f.phase === 'launch'
+        ? openAngle * (smoothstep(sinceRelease, -0.22, 0) - smoothstep(sinceRelease, 0.46, 0.9))
+        : 0
     trapeze.position.y = parked + hook - drop * f.lift
     for (const k of [-1, 1]) {
       const cable = parts['falls' + k]
@@ -153,7 +163,7 @@ export function scoutRig(world) {
       )
       aim.set(17, lerp(-13.41, -16.67, smoothstep(f.lift, 0, 0.26)), 0)
       fov = 66
-    } else if (cinema && (recover || t < 7.7)) {
+    } else if (cinema && (recover || t < releaseTime)) {
       const arc = recover ? t * 0.16 : (t - 3) * 0.255
       camera.position.set(
         17 + (-10 + arc * 11) * portrait,
@@ -222,7 +232,7 @@ export function scoutRig(world) {
       aim.addScaledVector(camera.up, (1.26 + approach * 0.55) * Math.min(1, zoom * reach))
       fov = 54 + boost * 8
       if (f.phase === 'launch') {
-        const blend = 1 - smoothstep(t, 7.7, 9.54)
+        const blend = 1 - smoothstep(t, releaseTime, 9.54)
         camera.position.lerp(offset.set(20.2, -35.9, 13.6 * portrait), blend)
         aim.y += blend * 0.12
         fov -= 6 * blend

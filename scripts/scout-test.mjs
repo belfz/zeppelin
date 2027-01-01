@@ -31,7 +31,7 @@ export function verifyScout(nav, gltf, glb) {
   let triangles = 0
   const hinges = Object.keys(rig).filter((key) => rig[key].extras.hinge)
   assert.deepEqual(hinges.sort(), ['elevator-1', 'elevator1', 'lower-1', 'lower1', 'rudder', 'upper-1', 'upper1'])
-  for (const name of ['airframe', 'pilot', 'helmet', 'propeller', ...hinges]) {
+  for (const name of ['airframe', 'gear', 'skyhook', 'pilot', 'helmet', 'propeller', ...hinges]) {
     const node = rig[name]
     for (const p of gltf.meshes[node.mesh].primitives) {
       const a = gltf.accessors[p.attributes.POSITION]
@@ -39,6 +39,24 @@ export function verifyScout(nav, gltf, glb) {
       triangles += gltf.accessors[p.indices].count / 3
     }
   }
+  // Check the three tyre diameters and the track in the aircraft frame.
+  const tread = gltf.meshes[rig.gear.mesh].primitives.find(
+    (p) => gltf.materials[p.material].name === 'Lark • tread',
+  )
+  const rubber = new BufferAttribute(data(tread.attributes.POSITION), 3)
+  const wheels = [new Box3(), new Box3(), new Box3()]
+  const point = new Vector3()
+  for (let i = 0; i < rubber.count; i++) {
+    point.fromBufferAttribute(rubber, i)
+    wheels[point.x > 0 ? 2 : point.z > 0 ? 1 : 0].expandByPoint(point)
+  }
+  for (const [i, wheel] of wheels.entries()) {
+    const size = wheel.getSize(point)
+    const diameter = i === 2 ? 0.24 : 0.584
+    assert.ok(Math.abs(size.x - diameter) < 0.001 && Math.abs(size.y - diameter) < 0.001)
+  }
+  const track = wheels[1].getCenter(point).z - wheels[0].getCenter(point).z
+  assert.ok(Math.abs(track - 1.74) < 0.001)
   const { min, max } = swept
   const [a, b, c, d] = nav.scout.well
   assert.ok(min.y - nav.floor > 2.1)

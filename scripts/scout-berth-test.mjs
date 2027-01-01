@@ -4,7 +4,7 @@ import { Circuits } from '../src/circuits.js'
 import { fixtureLight } from '../src/fixture-light.js'
 import { obstructionTest } from '../src/obstruction.js'
 import { scoutRig } from '../src/scout-rig.js'
-import { Sortie, boardPrompt } from '../src/sortie.js'
+import { Sortie, boardPrompt, releaseTime } from '../src/sortie.js'
 import { Walk, canStand } from '../src/walk.js'
 
 // Use the exported triangles for obstruction rays, including the two permanent
@@ -48,7 +48,8 @@ export function verifyScoutBerth(deck, gltf, glb) {
   const original = table.slice()
   const lamp = 16 * (nav.electrical.fixtures.findIndex((f) => f.id === 'emergency-143-0') + 1)
   const rig = scoutRig({ ship, nav, deckLighting })
-  const { airframe, pilot, helmet, propeller } = rig.parts
+  const { airframe, gear, skyhook, trapeze, pilot, helmet, propeller } = rig.parts
+  assert.ok(gear.parent === airframe && skyhook.parent === airframe)
   const flight = new Sortie(nav)
   const camera = new T.PerspectiveCamera()
   const blocked = obstructionTest(ship)
@@ -127,8 +128,32 @@ export function verifyScoutBerth(deck, gltf, glb) {
     rig.view(flight, camera, 1 / 60, 30)
     ship.updateMatrixWorld(true)
   }
+  // Probe up through the crossbar and the closed jaw at the same station.
+  function seated() {
+    const probe = new T.Raycaster(trapeze.position, new T.Vector3(0, 1, 0), 0, 0.09)
+    const [bar] = probe.intersectObject(trapeze)
+    const [jaw] = probe.intersectObject(skyhook)
+    assert.ok(
+      bar && jaw && jaw.distance > bar.distance && jaw.distance - bar.distance < 0.004,
+      'The seated jaw must fit over the trapeze',
+    )
+  }
   assert.ok(flight.launch())
-  advance(12)
+  advance(releaseTime - 0.22)
+  seated()
+  advance(0.11)
+  const halfOpen = skyhook.rotation.z
+  const travel = T.MathUtils.degToRad(skyhook.userData.swingDegrees)
+  assert.ok(travel > Math.PI / 2 && Math.abs(halfOpen + travel / 2) < 1e-6)
+  flight.paused = true
+  advance(0.2)
+  assert.equal(skyhook.rotation.z, halfOpen)
+  flight.paused = false
+  advance(0.11)
+  assert.ok(Math.abs(skyhook.rotation.z + travel) < 1e-6)
+  advance(1)
+  assert.ok(Math.abs(skyhook.rotation.z) < 1e-6)
+  advance(12 - flight.time)
   assert.equal(flight.phase, 'flying')
   prepared()
   assert.ok(pilot.visible && helmet.parent === pilot && propeller.rotation.x !== 0)
@@ -143,7 +168,9 @@ export function verifyScoutBerth(deck, gltf, glb) {
   flight.speed = 40
   advance(0.01)
   assert.equal(flight.phase, 'recover')
-  advance(8.6)
+  advance(1)
+  seated()
+  advance(7.6)
   assert.ok(blocked(overhead) && blocked(deckPlate))
   assert.equal(airframe.position.y, parked)
   assert.ok(!pilot.visible && propeller.rotation.x === 0)

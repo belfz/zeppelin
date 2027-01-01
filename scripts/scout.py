@@ -2,6 +2,10 @@
 
 from math import cos, sin, tau, pi, sqrt
 
+from occlusion import shade_recesses
+from scout_gear import undercarriage
+from scout_hook import HINGE, jaw, skyhook
+
 X, Z = 142.25, -12.46
 HOOK = 1.87
 WELL = (139, 147, -4.45, 4.45)
@@ -319,52 +323,6 @@ def install(s):
         rod((-0.194, k * 2.66, -0.223), (-1.24, k * 2.79, 1.13), 0.022, rim)
         stay((2.84, k * 1.12, 0.22), (3.08, 0, 1.14))
         stay((2.84, k * 1.12, 0.22), (2.62, 0, -0.076))
-        for x in [-1.22, 0.13]:
-            rod((x, k * 0.34, -0.26), (-0.83, k * 0.87, -1.03), 0.048, navy)
-        rod((-0.83, 0, -1.036), (-0.83, k * 0.96, -1.036), 0.048, rim)
-        rod((-0.83, k * 0.56, -1.036), (-0.83, k * 0.79, -1.036), 0.069, wire)
-        stay((-0.91, k * 0.34, -0.3), (-0.83, -k * 0.68, -1.036))
-        # Domed tyre shoulders, two tread grooves and a stepped brake drum.
-        rings = []
-        for v, r in [
-            (-0.059, 0.17),
-            (-0.079, 0.229),
-            (-0.066, 0.267),
-            (-0.047, 0.286),
-            (-0.025, 0.292),
-            (-0.019, 0.286),
-            (-0.014, 0.292),
-            (0.014, 0.292),
-            (0.019, 0.286),
-            (0.025, 0.292),
-            (0.047, 0.286),
-            (0.066, 0.267),
-            (0.079, 0.229),
-            (0.059, 0.17),
-        ]:
-            rings.append(
-                [
-                    (-0.83 + r * cos(t * tau / 40), k * 0.87 + v, -1.036 - r * sin(t * tau / 40))
-                    for t in range(40)
-                ]
-            )
-        s.loft(rings, rubber, True, False)
-        for width, r, m in [
-            (0.126, 0.19, rim),
-            (0.132, 0.17, red),
-            (0.14, 0.141, gold),
-            (0.148, 0.129, navy),
-            (0.18, 0.059, rim),
-        ]:
-            rod((-0.83, k * (0.87 - width / 2), -1.036), (-0.83, k * (0.87 + width / 2), -1.036), r, m, 32)
-        bulb((-0.83, k * 0.957, -1.036), (0.051, 0.026, 0.051), gold)
-        for i in range(8):
-            x, z = -0.83 + 0.098 * cos(tau * i / 8), -1.036 + 0.098 * sin(tau * i / 8)
-            rod((x, k * 0.94, z), (x, k * 0.953, z), 0.012, rim, 6)
-        rod((-1.122, k * 0.49, 1.08), (0, 0, 1.71), 0.038, rim)
-        rod((-0.656, k * 0.47, 1.04), (0, 0, 1.71), 0.042, navy)
-        for x in (-1.122, -0.656):
-            bulb((x, k * 0.48, 1.08), (0.086, 0.067, 0.028), wire)
         for j in range(4):
             x = -1.24 + j * 0.119
             rod((x, k * 0.443, -0.187), (x + 0.11, k * 0.597, -0.305), 0.048, copper, 14)
@@ -379,17 +337,7 @@ def install(s):
                 emit=1.85,
             ),
         )
-    rod((3.15, -0.063, -0.393), (3.15, 0.063, -0.393), 0.063, rim, 16)
-    for k in (-1, 1):
-        rod((2.97, 0, -0.239), (3.15, k * 0.063, -0.393), 0.022, navy)
-    rod((2.8, 0, -0.076), (3.15, 0, -0.411), 0.036, rim)
-    rod((3.15, -0.05, -0.393), (3.15, 0.05, -0.393), 0.12, rubber, 16)
-    # Hook mouth faces forward. Bar sits in its throat.
-    for a, b in zip(
-        [(-0.18, 1.47), (0.088, 1.78), (0.098, 1.932), (0.024, 1.986)],
-        [(0.088, 1.78), (0.098, 1.932), (0.024, 1.986), (-0.24, 2.01)],
-    ):
-        rod((a[0], 0, a[1]), (b[0], 0, b[1]), 0.045, gold)
+
     # Line the opening left in the upper longerons. Rolled leather lip,
     # recessed panel, two rows of instruments and a tubular bucket seat.
     for p, q in zip(sections, sections[1:]):
@@ -463,6 +411,16 @@ def install(s):
                         (-1.731,.066,.015,gold),(-1.734,.047,.005,rubber)]:
             rod((x,y,z),(x+w,y,z),r,m,20)
     part("airframe", (X, 0, Z), True)
+
+    # Keep the fittings editable together. Only the forged jaw turns on
+    # its own pivot. Bake tight crevice shading into the two meshes.
+    undercarriage(s, navy, gold, red, rubber, stay)
+    skyhook(s, gold, rim, navy, wire, red)
+    shade_recesses(part("gear", (X, 0, Z), True), 0.037)
+    jaw(s, HOOK, gold, rim, wire)
+    moving = joint("skyhook", HINGE)
+    moving["swingDegrees"] = 102
+    shade_recesses(moving, 0.024)
 
     # Keep both existing origins. The scarf follows the jacket, independent
     # of the articulated head. Store its attachment in pilot-local glTF axes.
@@ -575,18 +533,33 @@ def install(s):
         for dx in [-0.36, 0.36]:
             rod((X + dx, k * 1.25, -9.91), (X + dx, k * 1.25, Z + HOOK), 0.031, wire)
         part("falls" + str(k), (X, k * 1.25, -9.91))
-    rod((X, -1.58, Z + HOOK), (X, 1.58, Z + HOOK), 0.055, rim)
-    for k in [-1, 1]:
-        for dx in [-0.36, 0.36]:
-            rod((X + dx, k * 1.25, Z + HOOK), (X, k * 1.25, Z + HOOK), 0.073, navy)
+    # A smooth 110 mm bearing surface between two retaining collars.
+    # The warning bands and the four cable eyes move with the carrier.
+    bar = s.V((X, 0, Z + HOOK))
+    across = s.V((0, 1, 0))
+    up = s.V((0, 0, 1))
+    k = s.car_tools
+    k.pin(bar - 1.55 * across, bar + 1.55 * across, 0.055, rim, 40)
+    for sign in (-1, 1):
+        axis = sign * across
+        k.turn(bar, axis, [(0.15, 0.054), (0.157, 0.075), (0.164, 0.079),
+                           (0.198, 0.079), (0.215, 0.06), (0.224, 0.054)], navy, 32, False)
+        k.pin(bar + 0.17 * axis, bar + 0.19 * axis, 0.08, gold, 32)
         for i in range(4):
             a = 0.618 + i * 0.17
-            rod(
-                (X, a * k, Z + HOOK),
-                (X, (a + 0.17) * k, Z + HOOK),
-                0.078,
-                gold if i % 2 else navy,
-            )
-        bulb((X, k * 1.56, Z + HOOK), (0.11, 0.12, 0.11), s.marker)
+            k.pin(bar + a * axis, bar + (a + 0.17) * axis, 0.078, gold if i % 2 else navy, 24)
+        eye = bar + 1.25 * axis
+        k.turn(eye, axis, [(-0.064, 0.077), (-0.051, 0.101), (0.052, 0.101),
+                           (0.068, 0.088), (0.069, 0.054)], navy, 24, False)
+        for dx in (-0.36, 0.36):
+            socket = eye + s.V((dx, 0, 0))
+            k.pin(eye, socket, 0.062, navy, 20)
+            k.turn(socket, axis, [(-0.071, 0.069), (-0.063, 0.08),
+                                  (0.063, 0.08), (0.071, 0.069)], rim, 24)
+            for tip in (axis, -axis):
+                k.pin(socket + 0.07 * tip, socket + 0.088 * tip, 0.046, gold, 6, 0.042)
+            k.pin(socket + 0.05 * up, socket + 0.143 * up, 0.05, navy, 16, 0.038)
+            k.pin(socket + 0.114 * up, socket + 0.127 * up, 0.043, gold, 16)
+        bulb(bar + 1.56 * axis, (0.11, 0.12, 0.11), s.marker)
     part("trapeze", (X, 0, Z + HOOK))
     return dict(station=X, parked=Z, hook=HOOK, drop=20, well=list(WELL), muzzles=[[-1.734, -.417, side*1.94] for side in (-1, 1)])
