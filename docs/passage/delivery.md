@@ -6,7 +6,7 @@ For a quick reference beside the keyboard, [print the flight card](flight-card.p
 
 ## Choose a mission
 
-Turn the sheets with **← / →** or **Previous / Next**. The map, cruise wind and estimate follow the top sheet. **O** opens the Airship Equipment Market. Press **Esc** to return to the same offer. Only **Accept mission** books it and takes you to the S04 freight hatch. Press **T** at the mast to check the signed waybill.
+Turn the sheets with **← / →** or **Previous / Next**. The map, cruise wind and estimate follow the top sheet. **O** opens the Airship Equipment Market. Press **Esc** to return to the same offer. Only **Accept mission** books it and takes you to the S04 freight hatch. Press **M** at the mast to check the signed waybill.
 
 ![Turbine bearings for Valdora, with approach heading and the two case weights](mast-mission.jpg)
 
@@ -36,13 +36,13 @@ Two green lamps mark the ramp on the port side, below the aft end of the promena
 
 ![Green lamps at the foot of the passenger stairs](boarding-ramp.jpg)
 
-**T** or a tap on the route card opens the freight office. You can [save](saves.md) on the ground. **H** or **Helm** takes you straight to the wheel. The captain must be aboard to fold the stairs. Both ground shortcuts disappear when the doors are sealed.
+**M** or a tap on the route card opens the freight office. You can [save](saves.md) on the ground. **H** or **Helm** takes you straight to the wheel. The captain must be aboard to fold the stairs. Both ground shortcuts disappear when the doors are sealed.
 
 ## Load at S04
 
 ![A choice of work](choice.jpg)
 
-Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 420 ℳ apiece, plus 60 ℳ for a matched pair. Both ports offer the same terms. Use **T** at the mast to review the order and match IDs, destinations and positions.
+Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 420 ℳ apiece, plus 60 ℳ for a matched pair. Both ports offer the same terms. Use **M** at the mast to review the order and match IDs, destinations and positions.
 
 At the green control box beside the freight hatch, press **E** or tap **Operate hoist**. The hook starts directly above the incoming case at S04.
 
@@ -112,7 +112,7 @@ The line requires full-scale motion, the approach side, closing speed 0.18–6.7
 
 The warehouse checks the order against the hold after the ship is secured. A successful delivery clears the case, stamps the receipt and credits that order once. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
 
-Fuel comes from the same clock that moves the ship. The tank holds 4,100 kg. Check **T** for the current rate and bill. Each voyage hour uses (21 + 322 × squared engine demand) kg, multiplied by 1 + payload / 30,000. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
+Fuel comes from the same clock that moves the ship. The tank holds 4,100 kg. Check **M** for the current rate and bill. Each voyage hour uses (21 + 322 × squared engine demand) kg, multiplied by 1 + payload / 30,000. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
 
 A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg of fuel. Multiply whole kilograms by 18 ℳ per hundred and round to whole marks. A [blown fuse](maintenance.md) adds 18 ℳ for a cartridge. Fitting it on board saves 12 ℳ of yard labour. There is no deadline or separate penalty. If a valid bearing is missing, its mate earns its share without the pair bonus. A conflicting ID or damaged seal prevents a claim. Damage and physical loss are test fixtures.
 
@@ -122,7 +122,7 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 ## Airship Equipment Market
 
-While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **T** still opens the freight office at the mast and **K** handles port duties.
+While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **M** still opens the freight office at the mast and **K** handles port duties.
 
 **Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while docked.
 

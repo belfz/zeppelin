@@ -29,7 +29,7 @@ Press **P**, **Esc** or the pause button. Click or tap **Collision mode**, or fo
 - **No crash** gives reserve lift and the familiar assisted approach. Try the same files with protection on. They all remain airborne.
 - **Crash** leaves clearance to you. You can fly below the normal reserve height. The horn and red indicator warn of a predicted strike, including on the chart. The countdown uses seconds of playing time. The prediction changes with your orders. It looks up to 16 seconds ahead, with a shorter warning for a pilot actively lowering an aligned ship at the mast. A single tap will rarely stop a full descent.
 
-A strike ends the attempt. **Space** or **Skip** jumps to the result. **Esc** pauses the shot. **M** mutes the sound. Reduced motion goes straight to the result. **Load last save** reopens the most recent valid save when available. **Restart** starts practice again. **Recover at port** returns the freight to its original yard. The lost order creates no receipt or payment. Recovery is free, even at zero balance. Your account, fitted equipment and both save slots survive.
+A strike ends the attempt. **Space** or **Skip** jumps to the result. **Esc** pauses the shot. Use the speaker button to mute the sound. Reduced motion goes straight to the result. **Load last save** reopens the most recent valid save when available. **Restart** starts practice again. **Recover at port** returns the freight to its original yard. The lost order creates no receipt or payment. Recovery is free, even at zero balance. Your account, fitted equipment and both save slots survive.
 
 ![Result after the drift exercise, including recovery with a retained balance](recover.jpg)
 

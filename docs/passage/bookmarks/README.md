@@ -7,7 +7,7 @@ With a fresh profile open **Load Game → Import JSON** and choose one of the fi
 | File | Where you take over |
 | --- | --- |
 | [01 · Departure](01-departure.json) | At the wheel with the optics secured. Press **K** to stow the stairs, then **K** again to undock. After ten seconds use **V**, **↑** and **D** to [fly the departure](../delivery.md#undock). |
-| [02 · Silver Pass](02-silver-pass.json) | At the starboard windows with both holds engaged. Look outside, try **1** to orbit, or open **T** to see how far the pass is. |
+| [02 · Silver Pass](02-silver-pass.json) | At the starboard windows with both holds engaged. Look outside, try **1** to orbit, or press **M** to see how far the pass is. |
 | [03 · Final](03-final.json) | The approach to Valdora in calm air. Descend with **↓**, order **Z** near 400 m, then **L** inside 62 m when steady. |
 | [04 · Valdora](04-valdora.json) | At the freight office with the first receipt and trim assist installed. Try the bearings and use **F** to preview a balanced load. |
 | [05 · Lounge](05-lounge.json) | In the lounge on the return job. Wait about 18 seconds for the bell. **N** silences it. **I** takes you to the panel. |

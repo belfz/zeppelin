@@ -12,7 +12,7 @@ Download one of these JSON files and use **Load Game → Import JSON**. Each is 
 
 | Save | First move |
 | --- | --- |
-| [First turn](inland.json) | When the target changes from Rosenfeld to Birchau, press **C**. Check the course again when the rudder settles. **T** opens the chart. |
+| [First turn](inland.json) | When the target changes from Rosenfeld to Birchau, press **C**. Check the course again when the rudder settles. **M** opens the chart. |
 | [Paired beacons](beacons.json) | The ship is already at 68 km/h. Watch the bow range. Press **G** when the 1,090 m order appears. |
 | [Night approach](night-basin.json) | Press **C** to correct for the fading crosswind. Set circuit height with **G** at 1.55 km. |
 | [Docked in Falkenau](office.json) | Read the slip, visit the market or walk outside. Both original masts are accepting freight. |

@@ -1,6 +1,6 @@
 # A day above Lake Constance
 
-Open the clock with **T**. The **Lake Constance · 1936** menu pauses the ship at the selected instant. Use **Resume** at 3,600× to watch the Sun and stars cross the sky. The date, time and position fields accept other voyages. To repeat the views below, reset the exterior camera with **R** or choose **Interior → Starboard window**.
+In Sandbox click the clock button to open the sky controls. The **Lake Constance · 1936** menu pauses the ship at the selected instant. Use **Resume** at 3,600× to watch the Sun and stars cross the sky. The date, time and position fields accept other voyages. To repeat the views below, reset the exterior camera with **R** or choose **Interior → Starboard window**.
 
 All six presets use 47.65° N, 9.48° E, 1,500 m above sea level and a heading of 168° true. The two March dates show the effect of moonlight when the Sun is more than 18° below the horizon. The June sequence follows daylight and twilight. Each image links to a 1440 × 900 capture from the offline viewer.
 

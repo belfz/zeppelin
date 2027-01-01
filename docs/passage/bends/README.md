@@ -1,6 +1,6 @@
 # South of Bergtor
 
-Try [a turn in twelve seconds](timing.json) with **Load Game → Import JSON**. Press **T** right away. Watch for Felsbogen to give way to Ried, then press **C**. The turn starts before the marker to give the rudder time to work. At 1× it starts much closer. The estimate counts seconds of play and only appears on a steady course at a settled clock rate.
+Try [a turn in twelve seconds](timing.json) with **Load Game → Import JSON**. Press **M** right away. Watch for Felsbogen to give way to Ried, then press **C**. The turn starts before the marker to give the rudder time to work. At 1× it starts much closer. The estimate counts seconds of play and only appears on a steady course at a settled clock rate.
 
 ![A turn coming up on the live chart](timing.webp)
 

@@ -1,6 +1,6 @@
 # A turn above Lake Constance
 
-These are the #25 reference frames. Press **T**, pause and use the departure coordinates (47.65° N, 9.48° E, 1,500 m). Set 1 June 1936 at 05:00 UTC. Turn from 145° to 325° true, then keep 325° and advance to 11:00 UTC. Pitch and roll are zero. The heading change puts the low Sun through the opposite windows. Watch the shadow of the engine telegraph on the ivory lining.
+These are the #25 reference frames. In Sandbox click the clock button, pause and use the departure coordinates (47.65° N, 9.48° E, 1,500 m). Set 1 June 1936 at 05:00 UTC. Turn from 145° to 325° true, then keep 325° and advance to 11:00 UTC. Pitch and roll are zero. The heading change puts the low Sun through the opposite windows. Watch the shadow of the engine telegraph on the ivory lining.
 
 | View | 05:00 · 145° | 05:00 · 325° | 11:00 · 325° |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Room lighting and switches
 
-Choose **Interior → Lounge**. Face the plate and press **E** or tap the prompt. Turn around to see the ceiling lights, both wall sconces and the port promenade lights change together. For a night walk, select a night preset with **T** and close the clock.
+Choose **Interior → Lounge**. Face the plate and press **E** or tap the prompt. Turn around to see the ceiling lights, both wall sconces and the port promenade lights change together. For a night walk in Sandbox, click the clock button, select a night preset and close the panel.
 
 ![Lounge switch and contextual E prompt](prompt.jpg)
 

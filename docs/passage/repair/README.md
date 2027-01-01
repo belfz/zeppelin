@@ -41,11 +41,11 @@ At Auenhof you can see [the crane refusing P06](blocked.jpg) and [the final 660 
 
 | Import | What to try |
 | --- | --- |
-| [At the helm](helm.json) | Press **T** before the crash to see the alert interrupt the chart. Resume to return to the chart. |
+| [At the helm](helm.json) | Press **M** before the crash to see the alert interrupt the chart. Resume to return to the chart. |
 | [Walking aft](walking.json) | Mute the audio. Stay in the aisle until the message appears. Continue to S05 on the starboard side. |
 | [Tools in hand](tools.json) | Continue from 41%. Release **E**, save and reload. The same nails remain in place. |
 | [Valdora final](short.json) | Take the line with **L** when it lights up. The survey optics still need a repair at P02. Check for one receipt after the last strike. |
-| [Two deliveries down](two-down.json) | At Auenhof, **T** shows 400 ℳ earned. Repair P06 and send the last case, or return early with the first two fees intact. |
+| [Two deliveries down](two-down.json) | At Auenhof, **M** shows 400 ℳ earned. Repair P06 and send the last case, or return early with the first two fees intact. |
 
 ## Reproduce the checks
 
