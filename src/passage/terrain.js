@@ -52,6 +52,7 @@ const common = /* glsl */ `
   varying vec3 vView;
   varying float vShadow;
   varying vec2 vDetailSlope;
+  varying float vFoldHeight;
   vec2 texel(vec2 st) { return (st - atlas.xy) * atlas.zw; }
   float land(vec2 st) { return textureLod(relief, texel(st), 0.).r; }
 `
@@ -101,6 +102,7 @@ const vertexShader = /* glsl */ `
       if(r<330.) h=mix(surveyPost(st),h,smoothstep(174.,330.,r));
       h+=foldShape.x;
     }
+    vFoldHeight=foldShape.x;
     vDetailSlope=foldShape.yz;
     // A broad terrain shadow softens across the alpine valleys as the sun rises.
     float slope = 0.;
@@ -143,8 +145,8 @@ const fragmentShader = /* glsl */ `
   float stroke(float d, float halfWidth, float pixel) {
     return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
   }
-  ${landCover}
   ${lakes}
+  ${landCover}
   ${bridgeShade}
   void main() {
     vec2 p = vPoint.xz;
@@ -177,18 +179,27 @@ const fragmentShader = /* glsl */ `
     vec2 warp = wide.xy*391. + fold.gb*39. + (tuft.rg-.5)*2.1;
     vec2 plotDx = bearing*px.xz + dFdx(warp);
     vec2 plotDy = bearing*py.xz + dFdy(warp);
-    float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
+    // The RG16F sample advances in two-metre steps near the summits.
+    // Deriving narrow beds from it leaves dark terraces at arm's length.
+    // Recover the continuous regional datum under the displaced surface.
+    float rockLevel = mix(vPoint.y-vFoldHeight,height,smoothstep(1000.,2600.,distanceM));
+    float stratum = rockLevel + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
     vec2 beds = vec2(p.x-p.y*.48 + 22.*tuft.g+8.*detail.x,
                      3.8*stratum + 5.4*detail.z + 1.8*speck.g);
     vec2 bedDx = dFdx(beds), bedDy = dFdy(beds);
     vec2 yard = yardFrame(p);
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
-    float cliff = 0.;
+    float cliff = 0., shelter = 0.;
     vec2 slope = vec2(0.);
     if(water>-325.) {
       vec2 dx = vec2(86.,0.);
-      vec2 a = textureLod(relief, texel(p-dx.xy),0.).rg - textureLod(relief, texel(p+dx.xy),0.).rg;
-      vec2 b = textureLod(relief, texel(p-dx.yx),0.).rg - textureLod(relief, texel(p+dx.yx),0.).rg;
+      vec2 west = textureLod(relief,texel(p-dx.xy),0.).rg;
+      vec2 east = textureLod(relief,texel(p+dx.xy),0.).rg;
+      vec2 north = textureLod(relief,texel(p-dx.yx),0.).rg;
+      vec2 south = textureLod(relief,texel(p+dx.yx),0.).rg;
+      vec2 a = west-east, b = north-south;
+      // Concave shoulders below a steeper face collect frost and debris.
+      shelter = smoothstep(5.,33.,west.r+east.r+north.r+south.r-4.*height);
       slope = vec2(a.x,b.x)/172.;
       if(water<78.) cliff=scarp(p,-vec2(a.y,b.y),height)*smoothstep(-325.,-123.,water);
     }
@@ -218,6 +229,8 @@ const fragmentShader = /* glsl */ `
         meadow = mix(meadow,turf(meadow,sweep,tuft,detail),resolve.z);
       }
       vec3 ground = meadow;
+      vec3 drill = vec3(0.);
+      vec2 harvest = vec2(0.);
       // Deform adjoining patches together on the valley floor. Leave room
       // for the riverside earthworks, rough pasture and the village streets.
       if(field>.0 && water>50.){
@@ -227,7 +240,14 @@ const fragmentShader = /* glsl */ `
         vec3 crop = farm.rgb * mix(vec3(.83,.96,1.02),vec3(1.09,1.,.88),wide.a);
         crop += (.8*fold.a+.2*tuft.g-.5)*vec3(.076,.062,.025);
         if (resolve.z>0.) {
-          float straw = swaths(survey,plotDx,plotDy,farm.a);
+          float straw = swaths(survey,plotDx,plotDy,farm.a,drill);
+          float worked = field*smoothstep(50.,165.,water);
+          drill.xy = drill.xy*bearing;
+          drill *= worked;
+          // The survey palette places straw on warm plots, tilled
+          // strips on the darker ochre plots and pasture on green.
+          harvest.x = worked*smoothstep(-.046,.048,farm.r-farm.g);
+          harvest.y = harvest.x*(1.-smoothstep(.395,.545,farm.g));
           crop += (farm.rgb-vec3(.54,.56,.29))*.16*resolve.z;
           crop *= 1.+straw*mix(.48,1.,smoothstep(.36,.63,flush))*resolve.z;
           crop += vec3(.039,.021,-.007)*resolve.y*(detail.a-.5);
@@ -239,7 +259,10 @@ const fragmentShader = /* glsl */ `
 
       // Narrow fractures cross broader ledges. The broken fans below them
       // are pale scree, with blue-grey ice in shadow and ridged old snow.
-      if(angle*vegetation<1.){
+      float loose = 0.;
+      float steep = length(slope+vDetailSlope);
+      float runout = shelter*smoothstep(1030.,1480.,height)*(1.-smoothstep(.41,.89,steep));
+      if(angle*vegetation<1. || runout*resolve.z>0.){
         float cleft=abs(.62*seam.g+.25*tuft.x+.13*detail.b-.49);
         float rock = smoothstep(.071,.33,cleft);
         float ledge=smoothstep(.09,.17,cleft+.055*detail.r);
@@ -249,12 +272,19 @@ const fragmentShader = /* glsl */ `
         stone=mix(stone,vec3(.534,.502,.45)*(.62+.52*tuft.x+.27*detail.z),fan*.86);
         if (resolve.z>0.) {
           vec4 layer = textureGrad(grain,beds/11264.,bedDx/11264.,bedDy/11264.);
-          stone = mix(stone,bedding(stone,layer,seam,tuft,detail,grade,fan),resolve.z);
+          vec3 worn = bedding(stone,layer,seam,tuft,detail,steep,max(fan,runout),loose);
+          loose *= resolve.z*max(runout,smoothstep(0.,.31,1.-angle*vegetation));
+          stone = mix(stone,worn,resolve.z);
         }
-        ground=mix(stone,ground,angle*vegetation);
+        ground=mix(stone,ground,angle*vegetation*(1.-.77*loose));
       }
       float drift = (seam.g-.49)*99. + (tuft.a-.5)*163. + 162.*n.x;
-      float snow=smoothstep(1995.,2205.,height + mottle*460. + drift - grade*346.);
+      // Snow settles in hollows of the local relief, then sloughs off
+      // exposed walls even when the regional snow line lies far below.
+      float hollow = clamp(-vFoldHeight,-15.,15.)*resolve.y;
+      float settle = 1.-smoothstep(.68,1.39,steep+.14*(detail.b-.5));
+      float snow = settle*smoothstep(1995.,2205.,height + mottle*460. + drift
+                                       - grade*346. + 6.*hollow + 74.*shelter);
       if(snow>0.){
         vec3 ice=mix(vec3(.62,.722,.83),vec3(.982,.996,1.),smoothstep(.38,1.,n.y)+.19*(tuft.g-.5));
         ground=mix(ground,ice,snow);
@@ -268,22 +298,28 @@ const fragmentShader = /* glsl */ `
       float stubble = (speck.r-.5)*.24 + (speck.b-.5)*.19;
       float banked = smoothstep(.44,.67,.63*detail.a+.37*speck.g)-.39;
       ground *= 1.+resolve.y*(stubble-.16*banked)*groundCover;
-      // At ground level break up the broad terrain samples with windrows,
-      // cleaved stone and a finer grain. Keep them through binoculars
-      // if their apparent size still warrants it.
-      float meadowGrain = 1.;
-      if(resolve.x>0.) {
-        vec2 furrow = mat2(.88,.47,-.47,.88) * p;
-        vec4 blades = noiseAt(furrow*vec2(.52,1.3)+speck.rg*.18,.22);
-        vec4 grit = noiseAt(p+blades.ra*.055,.085);
-        vec4 split = noiseAt(vec2(p.x-p.y*.52,height*2.+p.x*.33-p.y*.18)+speck.rg*.22,.57);
-        float grass = (blades.g-.5)*.49+(grit.x-.5)*.68+(speck.g-.5)*.275;
-        float fissure = 1.-smoothstep(.06,.32,split.x*.71+speck.b*.25+grit.r*.04);
-        float veins = smoothstep(.57,.98,split.y*.73+grit.g*.27)*.49;
-        float rock = veins-fissure*.57+(grit.z-.5)*.59+(speck.r-.5)*.22;
-        meadowGrain += resolve.x*grass;
-        ground *= 1.+resolve.x*mix(rock,grass,angle*vegetation)*(1.-snow*.8);
-        n = normalize(n+vec3(split.r-.5,grit.x*.24,blades.b-.5)*resolve.x*mix(.56,.16,angle));
+      // Fine light and colour follow the pixel footprint through both
+      // binoculars and flight. Leave surveyed water and the yard clear.
+      float closeLight = (1.-smoothstep(.36,1.64,footprint))*smoothstep(24.,73.,water);
+      if (atField) closeLight *= smoothstep(405.,482.,max(abs(yard.x),.8*abs(yard.y)));
+      float meadowGrain = 1., roughness = 1.;
+      if (closeLight>0.) {
+        // Keep the 160 m stone beds continuous around corners. The
+        // cross joints wander at two much longer wavelengths.
+        vec3 bend = vec3(51.*fold.a+11.*tuft.g,36.*fold.a+9.*tuft.r,
+                         47.*fold.g+13.*tuft.a);
+        vec3 chart = vPoint+bend;
+        chart.y += dot(p,vec2(.09,-.13));
+        // One footprint for all projections, measured before branching.
+        // The small sharpening bias keeps the side of a furrow distinct
+        // when this conservative footprint spans its long axis.
+        float mip = log2(max(footprint,.015)*512.)-.52;
+        float green = groundCover*(1.-.77*loose);
+        vec4 mass = vec4((1.-green)*(1.-loose),(1.-green)*loose,green,0.)*(1.-snow);
+        mass.w = snow;
+        vec3 faceNormal = normalize(vec3(slope.x+vDetailSlope.x,1.,slope.y+vDetailSlope.y));
+        meadowGrain = groundFinish(ground,n,roughness,faceNormal,chart,mip,
+                                   speck,detail,drill,harvest,mass,resolve.x,closeLight);
       }
       // Meadow, scrub and intermittent gravel between the fields and the
       // water. Vary the width of the strand, never the surveyed waterline.
@@ -352,6 +388,16 @@ const fragmentShader = /* glsl */ `
       colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
       vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
       colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
+      if (closeLight>0.) {
+        if (sun*solar>0.) colour += closeLight*beam*solar*sun*sheen(n,v,lamp,roughness);
+        // Redistribute the existing moon fill. No light when the Moon
+        // is down, and no direct reflection on the back of a slope.
+        if (lunar>0.) {
+          float moon = max(0.,dot(n,moonbeam));
+          vec3 reflected = ground*(moon-.5)*.81 + moon*sheen(n,v,moonbeam,roughness);
+          colour += closeLight*lunar*vec3(.16,.231,.32)*reflected;
+        }
+      }
       colour += (fieldLights+streetLight) * vec3(1.,.76,.39) * (1.-day);
     }
     // Coverage still uses the survey's signed distance. Bed refraction

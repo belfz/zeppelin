@@ -1,4 +1,4 @@
-"""An original, repeating bed of water-worn stones. R is reflectance, GB slope."""
+"""Water-worn stones (R reflectance, GB slopes) and dry limestone relief (A)."""
 
 from pathlib import Path
 import math
@@ -6,6 +6,8 @@ import random
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+from highlands import surface
 
 
 def bed():
@@ -61,5 +63,51 @@ def bed():
     return image.resize((512, 512), Image.Resampling.LANCZOS)
 
 
+def limestone(size=512):
+    """Fold and fault a toroidal section of the bedrock, 160 m square."""
+    rng = np.random.default_rng(5689)
+    t = (np.arange(size) + 0.5) / size
+    u, v = t[None, :], t[:, None]
+
+    def strata(nx, ny):
+        # Bilinear value noise with wrapped neighbours. The coarser folds
+        # run across many beds, finer fissures vary along individual lips.
+        rock = rng.uniform(-0.5, 0.5, (ny, nx))
+        x = (u * nx).astype(int)
+        y = (v * ny).astype(int)
+        col = (x + 1) % nx
+        row = (y + 1) % ny
+        a, b = u * nx - x, v * ny - y
+        return (1 - b) * ((1 - a) * rock[y, x] + a * rock[y, col]) + b * (
+            (1 - a) * rock[row, x] + a * rock[row, col]
+        )
+
+    def cleft(x):
+        return np.maximum(0, 1 - abs(x % 1 - 0.5) * 9) ** 1.3
+
+    # Whole numbers of strata and cross joints close perfectly at the seam.
+    # Faults offset the bedding on either side of the near-vertical cracks.
+    grit = strata(237, 211)
+    joints = 11 * u + 3 * v + 1.46 * strata(6, 6) + 0.43 * strata(13, 11)
+    joints += 0.12 * strata(49, 37) + 0.06 * grit
+    fault = 19 * u - 7 * v + 1.77 * strata(9, 6) + 0.24 * strata(37, 42) + 0.13 * grit
+    folds = 1.7 * strata(5, 6) + 0.58 * strata(13, 11) + 0.21 * strata(42, 52)
+    lift = 0.41 * ((joints + 0.5) % 1) + 0.38 * ((fault + 0.5) % 1)
+    bed = 23 * v + folds + lift + 0.08 * grit
+    chips = strata(61, 93)
+    cracks = cleft(joints) * (0.23 + 0.37 * strata(11, 19))
+    cracks += cleft(fault) * np.maximum(0, 0.13 + 0.53 * strata(14, 17))
+    ledge = (bed + 0.5) % 1 - 0.5
+    strength = 0.27 + 0.51 * strata(10, 15)
+    height = 0.57 + strength * ledge + 0.48 * strata(19, 53) + 0.29 * chips + 0.18 * grit
+    height -= cleft(bed) * strength + cracks
+    height -= (0.13 + 0.34 * strata(12, 19)) * cleft(2 * bed + 0.49 * chips)
+    height -= (0.09 + 0.21 * chips) * cleft(4 * bed + 0.29 * grit)
+    # 64 levels suffice for the filtered slope. Avoid zero opacity on
+    # fallback image decoders which premultiply before returning pixels.
+    return Image.fromarray((32 + 3 * np.rint(np.clip(height, 0, 1) * 63)).astype("uint8"))
+
+
 if __name__ == "__main__":
-    bed().save(Path(__file__).resolve().parents[1] / "public/shingle.webp", quality=92, method=6)
+    path = Path(__file__).resolve().parents[1] / "public/shingle.webp"
+    path.write_bytes(surface(bed(), limestone(), 92))

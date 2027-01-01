@@ -1,4 +1,5 @@
 // node scripts/alpine-stats.mjs survey contours [deck lark ground]
+// node scripts/alpine-stats.mjs altitude strata --focus close-deck close-lark
 // Assemble the frozen measurements. Never combine percentiles as if they were
 // frame samples. Keep each range and show the slowest range in the summary.
 import assert from 'node:assert/strict'
@@ -6,6 +7,9 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { sample } from './scenery-paths.mjs'
 
 const [, , from, to, ...selected] = process.argv
+const focus = selected[0] === '--focus'
+if (focus) selected.shift()
+const prefix = focus ? 'close-' : ''
 const rigs = selected.length ? selected : ['deck', 'lark', 'ground']
 const scales = { native: 'Full', auto: 'Automatic', economy: 'Economy' }
 const root = 'artifacts/lounge/scenery/'
@@ -103,7 +107,7 @@ assert.equal(base.entry.version, candidate.entry.version)
 const target = docs + to + '/'
 mkdirSync(target, { recursive: true })
 const lines = [
-  '# Matched rendering samples',
+  focus ? '# Close passes' : '# Matched rendering samples',
   '',
   'Before ' +
     url(base.commit) +
@@ -113,7 +117,9 @@ const lines = [
     base.entry.version +
     ', ' +
     base.entry.runs[0].gpu +
-    '. See the [protocol and camera paths](../README.md) and [all measurements](measurements.json).',
+    `. See the [protocol and camera paths](../README.md) and [all measurements](${prefix}measurements.json).`,
+  '',
+  'Scenes in running order — ' + Object.keys(candidate.locations).join(', ') + '.',
   '',
   'Each row takes the largest per-scene value for each percentile. Draws and triangles are the largest scene medians. Intervals above 50 ms and displayed frames are counts across scenes. Timings are in milliseconds. Full must stay at 2880 × 1800 on every frame.',
   '',
@@ -190,6 +196,6 @@ lines.push(
   ...sizes,
   '',
 )
-writeFileSync(target + 'measurements.json', JSON.stringify({ base, candidate }) + '\n')
-writeFileSync(target + 'performance.md', lines.join('\n'))
+writeFileSync(target + prefix + 'measurements.json', JSON.stringify({ base, candidate }) + '\n')
+writeFileSync(target + prefix + 'performance.md', lines.join('\n'))
 console.log(lines.slice(8, 20).join('\n'))
