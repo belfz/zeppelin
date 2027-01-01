@@ -1,4 +1,4 @@
-import { Sortie, boardPrompt } from './sortie.js'
+import { Sortie, boardPrompt, releaseTime } from './sortie.js'
 import { scoutRig } from './scout-rig.js'
 import { instruments } from './flight-hud.js'
 
@@ -175,7 +175,7 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     const cue =
       flight.phase +
       ':' +
-      (flight.phase === 'launch' && flight.time >= 7.7) +
+      (flight.phase === 'launch' && flight.time >= releaseTime) +
       ':' +
       (flight.course?.index || 0)
     ambience.fly(flight, cue !== lastCue)

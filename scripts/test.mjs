@@ -308,6 +308,7 @@ for (const [name, texture] of Object.entries({
   'Patinated brass': 'gunmetal',
   'Fluted rubber': 'ribbed-sole',
   'Vulcanised tread': 'landing-tyre',
+  'Lark • tread': 'landing-tyre',
 })) {
   const { pbrMetallicRoughness: pbr, normalTexture, extras } = gltf.materials.find((m) => m.name === name)
   assert.ok(extras.repeat_m.length === 2 && extras.repeat_m.every((m) => m > 0))

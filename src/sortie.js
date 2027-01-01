@@ -5,6 +5,7 @@ import { Euler, MathUtils as M, Quaternion, Vector3 } from 'three'
 // Ship frame, metres and seconds. Positive yaw is starboard. The sandbox
 // carrier advances toward -X at 108 km/h. Freight supplies a moving deck.
 export const carrierSpeed = 30
+export const releaseTime = 7.7
 // Keep cruise just above the capture window so the final approach still
 // needs a speed correction. All simulation speeds are in metres per second.
 export const cruiseSpeed = 167 / 3.6
@@ -156,7 +157,7 @@ export class Sortie {
         ? 'Opening belly hatch'
         : this.time < 5.6
           ? 'Lowering the trapeze'
-          : this.time < 7.7
+          : this.time < releaseTime
             ? 'Engine run-up'
             : 'Hook released'
     if (this.phase === 'recover')
@@ -359,14 +360,14 @@ export class Sortie {
       return this.crash('Ground strike')
     if (this.phase === 'launch') {
       // Ease away from the bar, then pull out of the shallow launch dive.
-      const release = (t - 7.7) / 1.85
+      const release = (t - releaseTime) / 1.85
       this.deflect(dt, 0, release > 0 ? -0.44 * Math.cos(Math.PI * release) : 0, 0)
       this.open = ease(t, 0, 1.6)
       this.lift = ease(t, 1.6, 5.6)
       this.power = this.rpm = ease(t, 5.6, 7.65)
       p.y = this.nav.scout.parked - this.nav.scout.drop * this.lift
-      if (t >= 7.7) {
-        const u = Math.min(t - 7.7, 1.85)
+      if (t >= releaseTime) {
+        const u = Math.min(t - releaseTime, 1.85)
         const acceleration = (cruiseSpeed - this.carrierSpeed) / 1.85
         this.speed = this.carrierSpeed + acceleration * u
         p.x = this.home.x - 0.5 * acceleration * u * u
