@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { consume, flow, fuelCharge, fuelPlan } from '../src/passage/accounts.js'
-import { offers, quotation } from '../src/passage/logistics.js'
+import { officeKeys, quotation } from '../src/passage/logistics.js'
 import { storageKey } from '../src/save-file.js'
-import { record, restore } from './drop-fixture.mjs'
-import { fuelWorkshop } from './fuel-fixture.mjs'
+import { consignment, record, restore } from './drop-fixture.mjs'
+import { dock, fuelWorkshop } from './fuel-fixture.mjs'
 import { browseTo } from './mission-fixture.mjs'
 import { openGame, passageBrowser } from './passage-browser.mjs'
 import { completeAlpine } from './tally-fixture.mjs'
@@ -29,7 +29,9 @@ const upload = (raw) =>
   })
 
 try {
-  const yard = fuelWorkshop(2)
+  // The turbine works now ship the heavy pair from Valdora.
+  const yard = consignment({ key: 'optics', carrier: fuelWorkshop(2), scenario: 'calm' })
+  dock(yard)
   await openGame(page, pathToFileURL('dist/Aurelia.html'))
   await page.click('[data-title=load]', { timeout: 60000 })
   await upload(record(yard, 'port'))
@@ -41,7 +43,7 @@ try {
   for (const [width, height] of [[1280, 720], [1440, 900], [1024, 768]]) {
     await page.setViewportSize({ width, height })
     let position
-    for (const key of Object.keys(offers)) {
+    for (const key of officeKeys(yard.port)) {
       await browseTo(page, action, key)
       const { capacity, fuel, headroom, rangeKm } = fuelPlan(quotation(key, yard.port), yard.upgrades)
       const forecast = await page.locator('.mission-fuel dd').allTextContents()
@@ -85,7 +87,7 @@ try {
     assert.equal((await saved('port')).fuel, 5300)
   }
 
-  const paid = completeAlpine(yard)
+  const paid = completeAlpine(fuelWorkshop(2))
   paid.helm = true
   await action('files')
   await upload(record(paid))

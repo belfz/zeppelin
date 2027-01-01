@@ -109,7 +109,7 @@ async function exercise(format, url) {
     await wait('#market-panel [data-state=fitted][aria-pressed=true]:focus')
   }
   const positions = () => parts.evaluateAll(els => els.map(el => [el.offsetLeft, el.offsetTop]))
-  const account = marketAccount(30000, 'falkenau')
+  const account = marketAccount(30000, 'valdora')
   // Import actual earlier-edition receipts into a larger catalogue. Include
   // both single parents and an incompatible tune beside the new branch.
   async function expansionImports() {
@@ -157,7 +157,7 @@ async function exercise(format, url) {
     await inspect('kestrel')
     assert.match(await details(), /20 km\/h · 192.4 km\/h top speed/)
     assert.match(await details(), /25% more fuel\/km/)
-    assert.match(await details(), /1,173 → 938 km/)
+    assert.match(await details(), /1,158 → 927 km/)
     await capture('fork')
     await buy('tank-2')
     await funds(start - 16200)

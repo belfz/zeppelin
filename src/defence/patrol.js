@@ -9,7 +9,10 @@ import { rangeTo, stationLimits } from '../passage/drop/station.js'
 
 // The office advertises risk, never the outcome. Separate random streams
 // keep the contract independent of the fuse, cargo mishap and night sky.
-export const risk = { optics: 0.1, valley: 0.1, machinery: 0.55, alpine: 0.25, ridge: 0.65 }
+export const risk = {
+  optics: 0.1, post: 0.25, cable: 0.15, machinery: 0.55, dairy: 0.1, trunks: 0.32,
+  valley: 0.1, alpine: 0.25, ridge: 0.65,
+}
 
 // Reuse the departure draw. Below civil twilight a darkened hull is
 // harder to pick out, but risky routes still draw more attention.

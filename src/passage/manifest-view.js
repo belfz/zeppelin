@@ -9,7 +9,7 @@ import { passages } from './gyropilot.js'
 import { clockTime, distance, duration, marks } from './readings.js'
 import { button, dateButton, map } from './book.js'
 import { outposts, fieldBrief } from './drop/outposts.js'
-import { stowageProblem } from './logistics.js'
+import { offers, stowageProblem } from './logistics.js'
 import { balance } from './trim.js'
 import { ports, tick } from './route.js'
 import { masts } from './mooring.js'
@@ -55,7 +55,7 @@ export function dispatchPage(trip) {
      <div><small>${request.client} &nbsp; · &nbsp; ${request.id}</small>
        <strong>${request.title} · ${kg(request.mass)}</strong></div>
      <b>${marks(request.fee)} ${request.site ? 'max' : 'fee'}</b>
-     <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${request.site ? fieldBrief(request.site) : request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : 'One case'}</span>
+     <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${request.site ? fieldBrief(request.site) : request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : request.lots.length === 1 ? 'One lift' : 'Two lifts'}</span>
      <span>Departure fuel ${kg(request.terms.fuel)} &nbsp; · &nbsp; Est. burn ${kg(request.terms.expected.kg)}</span>
      ${trip.freight.map((f, i) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + (request.site ? ' · ' + marks(request.lots[i].fee) : '') + '</span>').join('')}
     </article>
@@ -134,7 +134,7 @@ export function receiptPage(trip) {
     <div class="receipt-title"><h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>${marketButton}</div>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${r.cases ? outposts[r.key].site.name + ' → ' : ''}${destination}</small>
-        <strong>${r.title}</strong></div>
+        <strong>${r.title}</strong><small>${offers[r.key].client}</small></div>
       <i class="stamp">${r.paidAt != null ? 'FILED' : r.cases && !r.fee ? 'CLOSED' : 'PAID'}</i>
       <span>${r.cases ? outposts[r.key].site.name + ' · ' + r.manifest.length + ' of ' + r.cases.length + ' delivered · ' + kg(r.mass) : 'Discharged ' + kg(r.mass) + ' &nbsp; · &nbsp; ' + r.manifest.join(' &nbsp; · &nbsp; ')}</span>
       <table class="invoice">${r.cases ? caseTable(r.cases) : ''}<tbody>

@@ -20,7 +20,8 @@ export function appointment(r) {
 export const split = (r) => !!r?.breakage?.id && r.breakage.stage !== 'patched'
 export const damaged = (r, item) => split(r) && r.breakage.id === item?.id
 export const brokenCase = (r) => r.freight.find((item) => damaged(r, item))
-export const wooden = (item) => item.kind === 'machine' || item.kind === 'optics'
+export const wooden = (item) =>
+  item.form ? item.form === 'instruments' : item.kind === 'machine' || item.kind === 'optics'
 export const needsRepair = (item) =>
   item
     ? 'Repair the broken crate at ' + item.bay + ' in the Cargo hold first.'

@@ -6,17 +6,18 @@ import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
 import { browseTo } from './mission-fixture.mjs'
-import { quotation, missionWinds } from '../src/passage/logistics.js'
+import { quotation, missionWinds, officeKeys } from '../src/passage/logistics.js'
+import { risk } from '../src/defence/patrol.js'
 import { estimate } from '../src/passage/accounts.js'
 import { marks } from '../src/passage/readings.js'
 import { ports } from '../src/passage/route.js'
 
 const { browser, name } = await passageBrowser()
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' })
-const order = ['optics', 'machinery', 'valley', 'alpine', 'ridge']
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 
 async function exercise(offline, from) {
+  const order = officeKeys(from)
   const format = offline ? 'offline' : 'served'
   const out = `artifacts/lounge/missions/${name}/${format}/${from}/`
   mkdirSync(out, { recursive: true })
@@ -100,7 +101,7 @@ async function exercise(offline, from) {
     assert.equal(await read('.leaf-counter'), `${i + 1} of 5 · ${q.title} · ${type} to ${destination}`)
     assert.equal(await read('.dispatch-title h2'), 'Freight for ' + destination)
     assert.equal(await read('.mission-kind strong'), type)
-    assert.equal(await read('.mission-danger strong'), 'Pirates ' + [10, 55, 10, 25, 65][i] + '%')
+    assert.equal(await read('.mission-danger strong'), 'Pirates ' + Math.round(100 * risk[key]) + '%')
     assert.equal(await read('#freight-title'), q.title)
     assert.equal(await read('.mission-gross'), marks(q.fee))
     assert.equal(await read('.mission-costs dd:last-child'), marks(estimate(q, wind).net))
