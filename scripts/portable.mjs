@@ -22,6 +22,7 @@ const traffic = load('/traffic.bin').toString('base64')
 const rifle = gzipSync(load('/rifle.glb')).toString('base64')
 const equipment = gzipSync(load('/equipment.glb')).toString('base64')
 const propulsion = gzipSync(load('/propulsion.glb')).toString('base64')
+const consignments = gzipSync(load('/consignments.glb')).toString('base64')
 const page = load('/index.html')
   .toString()
   .replace('</body>', '<!--\n' + load('/astronomy-license.txt') + load('/sky-credits.txt') + '-->\n</body>')
@@ -52,6 +53,7 @@ const page = load('/index.html')
       '</script><script id="rifle-gzip" type="application/octet-stream">' + rifle +
       '</script><script id="equipment-gzip" type="application/octet-stream">' + equipment +
       '</script><script id="propulsion-gzip" type="application/octet-stream">' + propulsion +
+      '</script><script id="consignments-gzip" type="application/octet-stream">' + consignments +
       '</script><script type="module">' + js + '</script>'
   })
 writeFileSync('dist/Aurelia.html', page)

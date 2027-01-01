@@ -828,6 +828,7 @@ export function passageControl({
           data,
           landscapeMaps(),
           loadModel('/traffic.bin', 'traffic-gzip'),
+          world.freightArt.load(),
         ])
         relief = survey
         terrain = countryside(scene, relief, renderer, maps, stock.scene, (surface) => {

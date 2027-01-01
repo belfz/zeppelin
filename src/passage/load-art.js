@@ -1,3 +1,4 @@
+import { loadModel } from '../model-loader.js'
 import { repairArt } from './cargo/repair-art.js'
 import { parachuteRig } from './drop/pack.js'
 import { holdPlan } from './stowage.js'
@@ -7,8 +8,10 @@ import { holdPlan } from './stowage.js'
 export function loadArt(ship, nav, registry, lighting) {
   const repairs = repairArt(ship, registry, lighting)
   const plan = holdPlan(nav)
+  const stock = new Map()
   const home = plan.warehouse.map((asset) => {
     const { node, footprint } = registry.get(asset)
+    stock.set(asset, { geometry: node.geometry, material: node.material })
     return {
       node,
       footprint,
@@ -18,6 +21,35 @@ export function loadArt(ship, nav, registry, lighting) {
     }
   })
   const belongs = new Set(home.map((item) => item.footprint))
+  // Keep the original skid node, layers, shadow caster and lifting origin.
+  // Two reels in different bays share a mesh, never their transforms.
+  const forms = new Map()
+  async function load() {
+    const { scene } = await loadModel('/consignments.glb', 'consignments-gzip')
+    scene.traverse((node) => {
+      if (!node.isMesh || !node.userData.form) return
+      lighting.prepare(node)
+      forms.set(node.userData.form, node)
+    })
+  }
+  function fit(asset, form) {
+    const { node } = registry.get(asset)
+    if (node.userData.form !== form) {
+      const source = form ? forms.get(form) : stock.get(asset)
+      if (!source) return node
+      node.geometry = source.geometry
+      node.material = source.material
+      if (form) node.userData.form = form
+      else delete node.userData.form
+    }
+    return node
+  }
+  // Original survey orders predate named loads. Their crate also carries
+  // parachutes on old relief jobs, which use the existing packed model.
+  function skid(item) {
+    const form = item.form ?? (item.kind === 'optics' && !item.rig ? 'instruments' : undefined)
+    return fit(item.asset, form)
+  }
   const rigs = new Map()
   function rig(node, item) {
     if (!item.rig) return
@@ -47,6 +79,7 @@ export function loadArt(ship, nav, registry, lighting) {
       node.removeFromParent()
       delete node.userData.orderId
       if (items === null) {
+        fit(footprint.consignment)
         node.position.copy(entry.position)
         node.quaternion.copy(entry.quaternion)
         node.scale.copy(entry.scale)
@@ -56,7 +89,7 @@ export function loadArt(ship, nav, registry, lighting) {
     }
     for (const item of items || []) {
       if (item.location !== 'secured') continue
-      const { node } = registry.get(item.asset)
+      const node = skid(item)
       position(node, item)
       ship.add(node)
       const { x, y, width, depth, height, id, asset, rotation } = item
@@ -76,7 +109,7 @@ export function loadArt(ship, nav, registry, lighting) {
     lighting.geometryChanged()
   }
   function move(item, pose) {
-    const node = registry.get(item.asset).node
+    const node = skid(item)
     rig(node, item)
     if (!node.parent) ship.add(node)
     node.visible = true
@@ -98,5 +131,5 @@ export function loadArt(ship, nav, registry, lighting) {
     node.scale.setScalar(item.scale)
     return node
   }
-  return { plan, sync, move, airborne, repairs }
+  return { plan, load, sync, move, airborne, repairs }
 }

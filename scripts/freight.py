@@ -81,6 +81,28 @@ class Workshop:
             self.mesh.v[i] = q @ V(self.mesh.v[i]) + V(center)
 
 
+def pallet(shop):
+    box = shop.box
+    for u in (-1.04, 0, 1.04):
+        box((u, 0, 0.064), (0.144, 1.72, 0.128), OAK)
+    for i in range(9):
+        box((0, (i - 4) * 0.19, 0.147), (2.46, 0.174, 0.046), PINE + i % 3)
+
+
+def webbing(shop, top):
+    box = shop.box
+    # Over-the-top webbing, friction buckles, folded tails and lashing hooks.
+    for u in (-0.92, 0.92):
+        box((u, 0, top + 0.011), (0.077, 1.71, 0.016), GREEN)
+        for s in (-1, 1):
+            box((u, s * 0.85, top / 2 + 0.052), (0.077, 0.017, top - 0.078), GREEN)
+            box((u, s * 0.863, 0.59), (0.105, 0.024, 0.144), ALLOY)
+            box((u, s * 0.88, 0.59), (0.078, 0.02, 0.096), BLACK)
+            box((u, s * 0.894, 0.58), (0.058, 0.016, 0.095), BELT)
+            box((u, s * 0.90, 0.44), (0.064, 0.012, 0.21), BELT)
+            shop.hoop((u, s * 0.85, 0.09), V((0.049, 0, 0)), V((0, 0, 0.068)), 0.012, ALLOY, 10)
+
+
 class Freight(Workshop):
     def crate(self, x, y, z, w, d, h, tag, tint):
         box = self.box
@@ -202,10 +224,7 @@ class Freight(Workshop):
 
     def load(self, kind):
         box = self.box
-        for u in (-1.04, 0, 1.04):
-            box((u, 0, 0.064), (0.144, 1.72, 0.128), OAK)
-        for i in range(9):
-            box((0, (i - 4) * 0.19, 0.147), (2.46, 0.174, 0.046), PINE + i % 3)
+        pallet(self)
         if kind in ("optics", "machine", "parts", "instruments"):
             layers = {"optics": 2, "machine": 1, "parts": 3, "instruments": 2}[kind]
             height = {"optics": 0.91, "machine": 1.32, "parts": 0.79, "instruments": 1.13}[kind]
@@ -256,16 +275,7 @@ class Freight(Workshop):
                             (RED, BLUE, TEAL, GREEN, HIDE)[(i * 3 + j * 2 + k) % 5],
                         )
             top = 0.17 + layers * 0.49
-        # Over-the-top webbing, friction buckles, folded tails and lashing hooks.
-        for u in (-0.92, 0.92):
-            box((u, 0, top + 0.011), (0.077, 1.71, 0.016), GREEN)
-            for s in (-1, 1):
-                box((u, s * 0.85, top / 2 + 0.052), (0.077, 0.017, top - 0.078), GREEN)
-                box((u, s * 0.863, 0.59), (0.105, 0.024, 0.144), ALLOY)
-                box((u, s * 0.88, 0.59), (0.078, 0.02, 0.096), BLACK)
-                box((u, s * 0.894, 0.58), (0.058, 0.016, 0.095), BELT)
-                box((u, s * 0.90, 0.44), (0.064, 0.012, 0.21), BELT)
-                self.hoop((u, s * 0.85, 0.09), (0.049, 0, 0), (0, 0, 0.068), 0.012, ALLOY, 10)
+        webbing(self, top)
         return self.mesh.finish("Cargo " + kind, pivot=(0, 0, 0), weld=True)
 
 
