@@ -1,4 +1,4 @@
-import { marketStock } from './fitting.js'
+import { marketStock, quote } from './fitting.js'
 import { marks } from './readings.js'
 import { ports } from './route.js'
 import { sketch, wings } from './market-art.js'
@@ -13,7 +13,7 @@ function status(offer) {
   return offer.busy ? 'Order in progress' : offer.error || 'Available'
 }
 
-function plate({ item, offer, figure }, selection) {
+function plate({ item, offer, figure, resale }, selection) {
   const title = `<strong>${item.name}</strong>
     <span class="benefit">${item.benefit}</span>
     <span class="instructions">${item.notes}</span>`
@@ -24,8 +24,13 @@ function plate({ item, offer, figure }, selection) {
       ${art}
       <div class="plate-copy">${title}
         <span class="fitted-at">Fitted at ${ports[offer.port].name}${upgrade}</span>
-        <span class="stock"><span class="ticket">${marks(item.price)} paid</span>
+        <span class="stock"><span class="ticket">${marks(resale.price)} paid</span>
           <span class="availability">✓ Installed${item.grade ? ' · Active' : ''}</span></span>
+        <details class="sell-terms">
+          <summary>Resale · ${marks(resale.refund)}</summary>
+          ${resale.error || `Loss ${marks(resale.loss)} · Balance ${marks(resale.after)}
+            <button data-action="sell" data-part="${item.id}">Sell</button>`}
+        </details>
       </div>
     </article>`
   }
@@ -97,6 +102,11 @@ export function mountMarket(book, run, boughtId, warning = '') {
   const panel = book.querySelector('.market')
   const $ = (selector) => panel.querySelector(selector)
   const { market, equipped } = marketStock(run)
+  for (const entry of equipped) entry.resale = quote(run, entry.item.id, 'sell')
+  panel.trade = (id, selling) => {
+    const entry = (selling ? equipped : market).find((row) => row.item.id === id)
+    return selling ? entry?.resale : entry?.offer
+  }
   const selected = market.find(({ offer }) => !offer.error) || market[0]
   const bought = equipped.find(({ item }) => item.id === boughtId)
   const tabs = [...panel.querySelectorAll('[role=tab]')]
@@ -171,9 +181,9 @@ function browse(panel, tabs, event) {
   if (event.code === 'Tab') {
     event.preventDefault()
     const stops = [
-      ...panel.querySelectorAll('input:checked, #equipped-panel, button:enabled:not([tabindex="-1"])'),
+      ...panel.querySelectorAll('input:checked, #equipped-panel, summary, button:enabled:not([tabindex="-1"])'),
     ].filter((el) => {
-      if (el.closest('[hidden]')) return false
+      if (el.closest('[hidden]') || el.matches('details:not([open]) button')) return false
       // Equipped has no radio buttons. Let the player scroll it with the keyboard.
       return el.id !== 'equipped-panel' || el.scrollHeight > el.clientHeight
     })

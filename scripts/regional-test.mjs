@@ -91,6 +91,7 @@ assert.throws(() => restore(JSON.stringify(historic)), /observer/)
 const field = regain()
 const old = JSON.parse(record(field))
 old.version = 1
+delete old.state.trades
 const { ship, job, freight, clock } = old.state
 const previous = (x) => wrap(x + 32)
 ship.heading = previous(ship.heading)
