@@ -8,6 +8,7 @@ Frozen directory | Game revision | Review
 `contours` | [`65547cd`](https://github.com/belfz/zeppelin/commit/65547cd695d8cd0ec94e066d1ae78ce5cf32a5a2) | [Through the glass](contours/README.md)
 `folds` | [`06b50c8`](https://github.com/belfz/zeppelin/commit/06b50c87730773f0a7abb8adeeead900c5a2f6d6) | [Between the survey posts](folds/README.md)
 `altitude` | [`961a549`](https://github.com/belfz/zeppelin/commit/961a549b3851aae057f3d0eec4645e9ebfd71733) | [The ridge under the wing](altitude/README.md)
+`strata` | [`dccb4ef`](https://github.com/belfz/zeppelin/commit/dccb4efa927d42d50e4383df362d1a3803fffd6f) | [First light on the limestone](strata/README.md)
 
 ## Repeatable views
 
