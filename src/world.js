@@ -388,7 +388,7 @@ export async function makeWorld(renderer, progress) {
   // The first passenger view needs the six-face lounge reflection, material
   // variants for the main framebuffer, and the shared washstand mirror. Submit
   // these under the loading cover instead of stalling the first walk from aft.
-  function prepareInterior(sample, passage) {
+  function prepareInterior(sample, { passage, preview } = {}) {
     configure('interior')
     const camera = new T.PerspectiveCamera(85, 2, 0.04, 1650)
     camera.rotation.y = Math.PI / 2
@@ -404,9 +404,12 @@ export async function makeWorld(renderer, progress) {
       for (const [station, floor = nav.floor, z = 0] of positions) {
         camera.position.set(station - 125, floor + 1.66, z)
         update('interior', camera, 0, sample, passage)
+        // Add the extra finishes only after capturing the room reflections.
+        if (preview && station === positions.at(-1)[0]) scene.add(preview)
         renderer.render(scene, camera)
       }
     } finally {
+      preview?.removeFromParent()
       renderer.setViewport(viewport)
     }
   }

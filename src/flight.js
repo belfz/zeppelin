@@ -183,5 +183,8 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
     ambience.fly(flight, cue !== lastCue)
     lastCue = cue
   }
-  return { flight, board, finish, input, clearInput, update, keydown, action, setFitted: rig.setFitted }
+  return {
+    flight, board, finish, input, clearInput, update, keydown, action,
+    setFitted: rig.setFitted, launchPreview: rig.launchPreview,
+  }
 }

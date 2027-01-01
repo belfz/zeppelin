@@ -72,6 +72,25 @@ export function verifyScoutBerth(deck, gltf, glb) {
     return walk.air.height
   }
 
+  // The loading render must see both sets of materials even though the
+  // pilot, the propeller disc and the slipstream are hidden in the hold.
+  const preview = rig.launchPreview()
+  assert.equal(preview.parent, null)
+  assert.ok(preview.children.every((node) => !node.frustumCulled && node.visible))
+  assert.ok(preview.children.some((node) => node.isLineSegments))
+  assert.ok(preview.children.some((node) => node.isSprite))
+  function prepared() {
+    airframe.traverse((node) => {
+      if (!node.isMesh) return
+      assert.ok(
+        preview.children.some(
+          (copy) => copy.geometry === node.geometry && copy.material === node.material,
+        ),
+      )
+    })
+  }
+  prepared()
+  assert.ok(!pilot.visible && pilot.parent === airframe && airframe.parent === ship)
   assert.ok(blocked(overhead) && jump() < 0.35, 'Sandbox starts with the parked aircraft')
   rig.setFitted(false)
   assert.equal(nav.scout.fitted, false)
@@ -111,6 +130,7 @@ export function verifyScoutBerth(deck, gltf, glb) {
   assert.ok(flight.launch())
   advance(12)
   assert.equal(flight.phase, 'flying')
+  prepared()
   assert.ok(pilot.visible && helmet.parent === pilot && propeller.rotation.x !== 0)
   rig.setFitted(true)
   assert.equal(airframe.position.y, flight.position.y)
