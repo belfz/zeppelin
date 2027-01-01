@@ -1,3 +1,4 @@
+import { nameOf } from './itinerary.js'
 import { advice } from './trim-assist.js'
 import { winchDrive } from './signals.js'
 import { stowageProblem } from './logistics.js'
@@ -140,7 +141,8 @@ export function cargoStation({
     const complete = !loadingProblem(run)
     const piece = h.item || h.pickup || waiting
     const n = run.freight.filter((f) => f.bay && f !== h.item).length
-    print($('.cargo-title strong'), run.job.title)
+    const lot = run.job.route && piece && run.job.lots[run.freight.indexOf(piece)]
+    print($('.cargo-title strong'), lot ? lot.name + ' → ' + nameOf(run.job.route.stops[lot.to]) : run.job.title)
     print(
       $('.cargo-title span'),
       n + ' / ' + run.freight.length + ' secure' + (piece ? ' · ' + units(piece.mass) : ''),

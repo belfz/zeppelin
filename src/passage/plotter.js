@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { chartPosition, width, height } from './chart.js'
 import { yardKit } from './port-art.js'
+import { chartService } from './itinerary.js'
 import { voyagePath } from './airway.js'
 import { printProfile, profileCursor } from './profile.js'
 import { masts } from './mooring.js'
@@ -21,13 +22,13 @@ export function shelfPosition(a) {
   }
 }
 
-function print(chart, relief, path, site, returning) {
+function print(chart, relief, path, site, returning, service) {
   const page = document.createElement('canvas'),
     map = document.createElement('canvas')
   page.width = sheetWidth
   page.height = sheetHeight
   const p = page.getContext('2d')
-  chart(map, path, { site, returning, compact: true })
+  chart(map, path, { site, returning, compact: true, ...service })
   const ink = '#293c42'
   const rust = '#903a23'
   p.fillStyle = '#e2d0aa'
@@ -137,19 +138,24 @@ export function plotter(ship, nav, relief, chart) {
     frame.visible = enabled
     sheet.material = enabled ? material : base
   }
-  let lastSite, lastFrom, lastTo, lastReturn
+  let lastSite, lastFrom, lastTo, lastReturn, lastRoute, lastAt
   function update(run) {
     const { from, to, ship: a } = run,
       site = run.job?.site,
       returning = run.delivery?.direct
-    if (!path || lastSite !== site || from !== lastFrom || to !== lastTo || returning !== lastReturn) {
+    if (
+      !path || lastRoute !== run.job?.route || lastAt !== run.job?.at ||
+      lastSite !== site || from !== lastFrom || to !== lastTo || returning !== lastReturn
+    ) {
+      lastAt = run.job?.at
+      lastRoute = run.job?.route
       lastSite = site
       lastFrom = from
       lastTo = to
       lastReturn = returning
       if (path) material.map.dispose()
       path = voyagePath(run)
-      material.map = material.emissiveMap = print(chart, relief, path, site, returning)
+      material.map = material.emissiveMap = print(chart, relief, path, site, returning, chartService(run))
     }
     material.emissiveIntensity = base.emissiveIntensity
     const point = shelfPosition(a)

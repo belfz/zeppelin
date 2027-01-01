@@ -7,6 +7,7 @@ import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
 import { station, safeSite } from './drop/station.js'
 import { outposts, approachSite } from './drop/outposts.js'
+import { legOrder, loadId, services } from './itinerary.js'
 
 // The original two waybills were issued at every mast. Keep their IDs and
 // quotes available for signed orders, even where the office has new stock.
@@ -84,12 +85,20 @@ const exportsByPort = {
   falkenau: ['dairy', 'trunks'],
 }
 export const officeKeys = (port) => [...exportsByPort[port], ...Object.keys(outposts)]
+export const departures = (port) =>
+  Object.keys(services).filter((key) => services[key].stops[0].port === port)
+
+export function boardKeys(port) {
+  const [first, ...rest] = officeKeys(port)
+  return [first, ...departures(port), ...rest]
+}
 
 // Cruise winds belong to the route. A drop site's own winds and gusts
 // take over on approach. Keep the forecast outside the signed cargo data.
 export const missionWinds = {
   optics: 'calm',
   machinery: 'crosswind',
+  relay: 'crosswind',
   post: 'crosswind',
   cable: 'calm',
   dairy: 'calm',
@@ -105,6 +114,11 @@ export function forecastFor(offer) {
 }
 
 export function quotation(key, origin, destination = otherPort(origin)) {
+  if (Object.hasOwn(services, key)) {
+    const route = services[key]
+    if (origin !== route.stops[0].port) throw Error('Order unavailable')
+    return legOrder(structuredClone(route), 0)
+  }
   const offer = offers[key]
   if (
     !offer ||
@@ -125,24 +139,35 @@ export function quotation(key, origin, destination = otherPort(origin)) {
 }
 
 export function cargoItem(plan, id, destination, lot) {
-  const item = assignCargo(plan, id, destination, lot.asset, lot.mass, lot.rig)
+  const item = assignCargo(plan, id, lot.destination ?? destination, lot.asset, lot.mass, lot.rig)
   if (lot.form) item.form = lot.form
   return item
+}
+
+export const cargoIds = (id, offer) =>
+  offer.lots.map((lot, i) => offer.route ? loadId(id, lot) : id + '-' + (i + 1))
+
+// Keep the through skids themselves. The yard can reclaim and reissue
+// the same hoist frame for a new lot with a different seal.
+export function legInventory(plan, id, offer, aboard = []) {
+  return cargoIds(id, offer).map((code, i) =>
+    aboard.find((item) => item.id === code) ?? cargoItem(plan, code, offer.destination, offer.lots[i]),
+  )
 }
 
 export function reserve(run, key, plan, destination) {
   if (run.job) return 'One consignment is already booked.'
   if (run.phase !== 'berth' || !run.port) return 'Contracts are issued at the mast.'
-  if (!Object.hasOwn(offers, key) || (offers[key].from && offers[key].from !== run.port))
+  const scheduled = Object.hasOwn(services, key)
+  if (scheduled ? services[key].stops[0].port !== run.port || destination !== undefined
+    : !Object.hasOwn(offers, key) || (offers[key].from && offers[key].from !== run.port))
     return 'Order unavailable.'
   if (destination !== undefined && (!Object.hasOwn(ports, destination) || destination === run.port))
     return 'Choose a different receiving mast.'
-  const offer = quotation(key, run.port, offers[key].site ? undefined : destination)
+  const offer = quotation(key, run.port, scheduled || offers[key].site ? undefined : destination)
   if (offer.site && !safeSite(offer.site, run.terrain)) return 'Field unavailable. No safe clearance.'
   const id = 'AL-' + String(run.serial + 1).padStart(4, '0')
-  const freight = offer.lots.map((lot, i) =>
-    cargoItem(plan, id + '-' + (i + 1), offer.destination, lot),
-  )
+  const freight = legInventory(plan, id, offer)
   if (!changePassage(run, forecastFor(offer))) return 'Forecast unavailable.'
   // The receiving yard stocks the return flight on account. Settle
   // only fuel consumed on this contract, even on a hardship restart.
@@ -150,8 +175,10 @@ export function reserve(run, key, plan, destination) {
   run.fuel = terms.fuel
   dockService(run)
   run.serial++
+  run.cargoPlan = plan
   run.job = {
     ...offer,
+    ...(scheduled ? { calls: [] } : {}),
     terms,
     id,
     manifest: freight.map((item) => item.id),
@@ -173,7 +200,7 @@ export function matchesLot(job, item, index) {
   return (
     !!lot &&
     item.id === job.manifest[index] &&
-    item.destination === job.destination &&
+    item.destination === (lot.destination ?? job.destination) &&
     item.asset === lot.asset &&
     item.form === lot.form &&
     item.mass === lot.mass &&

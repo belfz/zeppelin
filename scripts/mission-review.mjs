@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
 import { browseTo } from './mission-fixture.mjs'
-import { quotation, missionWinds, officeKeys } from '../src/passage/logistics.js'
+import { itineraryKinds, nameOf } from '../src/passage/itinerary.js'
+import { quotation, missionWinds, boardKeys, officeKeys } from '../src/passage/logistics.js'
 import { risk } from '../src/defence/patrol.js'
 import { estimate } from '../src/passage/accounts.js'
 import { marks } from '../src/passage/readings.js'
@@ -17,7 +18,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: fals
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 
 async function exercise(offline, from) {
-  const order = officeKeys(from)
+  const order = boardKeys(from)
   const format = offline ? 'offline' : 'served'
   const out = `artifacts/lounge/missions/${name}/${format}/${from}/`
   mkdirSync(out, { recursive: true })
@@ -51,7 +52,7 @@ async function exercise(offline, from) {
     const q = quotation(key, from)
     const wind = missionWinds[key]
     const destination = q.site?.name || ports[q.destination].name
-    const type = q.site ? 'Airdrop' : 'Mast-to-mast cargo'
+    const type = q.site ? 'Airdrop' : 'Freight'
     await wait(`[data-action=accept][data-mission=${key}]`)
     const desk = await page.evaluate(async () => {
       await document.fonts.ready
@@ -80,7 +81,7 @@ async function exercise(offline, from) {
             !el.querySelector('button, a, input, [tabindex]'),
         ),
         map: find('.strip').toDataURL(),
-        art: find('.mission-kind svg').outerHTML,
+        art: find('.mission-kind svg, .service-kinds svg').outerHTML,
         straight: getComputedStyle(sheet).transform,
       }
     })
@@ -92,13 +93,32 @@ async function exercise(offline, from) {
     }
     assert.deepEqual(desk.overflow, [0, 0], key + ' office overflow')
     positions ??= desk.positions
-    assert.deepEqual(desk.positions, positions, key + ' moved controls')
+    // Services use a row of badges above Dangers. The pager and Accept stay fixed.
+    desk.positions.forEach((rect, n) => {
+      if (!q.route || n !== 3) assert.deepEqual(rect, positions[n], key + ' moved controls')
+    })
     assert.ok(desk.stack)
-    assert.equal(await page.locator('.back-sheet[aria-hidden=true]').count(), 4)
+    assert.equal(await page.locator('.back-sheet[aria-hidden=true]').count(), order.length - 1)
     assert.equal(await page.locator('.mission-sheet').count(), 1)
     assert.equal(await page.locator('[data-action=accept]').count(), 1)
     assert.equal(await page.locator('#logbook select, #logbook [data-action^=scene-]').count(), 0)
-    assert.equal(await read('.leaf-counter'), `${i + 1} of 5 · ${q.title} · ${type} to ${destination}`)
+    if (q.route) {
+      assert.deepEqual(await page.locator('.service-kinds b').allTextContents(), itineraryKinds(q.route))
+      assert.deepEqual(await page.locator('.service-stops b').allTextContents(), q.route.stops.map(nameOf))
+      assert.equal(await page.locator('.freight-bound button').count(), 0)
+      // Generic logbook emphasis is pale gold. The light paper needs dark ink instead.
+      const inks = await page.locator('.service-kinds b, .service-stops b').evaluateAll(elements =>
+        elements.map(el => getComputedStyle(el).color))
+      for (const colour of inks) {
+        const [r, g, b] = colour.match(/\d+/g).map(value => (Number(value) / 255 + 0.055) / 1.055)
+        const luminance = 0.2126 * r ** 2.4 + 0.7152 * g ** 2.4 + 0.0722 * b ** 2.4
+        // The darkest corner of the paper is #efdcb6.
+        assert.ok((0.73 + 0.05) / (luminance + 0.05) >= 4.5, 'Light ink on paper: ' + colour)
+      }
+      assert.ok(desk.map !== routes.get(destination + '/' + wind))
+      return
+    }
+    assert.equal(await read('.leaf-counter'), `${i + 1} of ${order.length} · ${q.title} · ${type} to ${destination}`)
     assert.equal(await read('.dispatch-title h2'), 'Freight for ' + destination)
     assert.equal(await read('.mission-kind strong'), type)
     assert.equal(await read('.mission-danger strong'), 'Pirates ' + Math.round(100 * risk[key]) + '%')
@@ -149,13 +169,13 @@ async function exercise(offline, from) {
     await action('freight')
     await wait('[data-action=next]:focus')
     await check(0, null, true)
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= order.length; i++) {
       if (i === 1) await press('Enter')
       else if (i % 2) await action('next')
       else await press('ArrowRight')
-      await check(i % 5, 'forward', i < 5)
+      await check(i % order.length, 'forward', i < order.length)
     }
-    for (let i = 4; i >= 0; i--) {
+    for (let i = order.length - 1; i >= 0; i--) {
       if (i % 2) await action('previous')
       else await press('ArrowLeft')
       await check(i, 'backward')
@@ -166,7 +186,7 @@ async function exercise(offline, from) {
     await press('ArrowLeft')
     await wait('[data-action=previous]:focus')
     await press('Enter')
-    await check(3, 'backward')
+    await check(order.length - 2, 'backward')
     await page.click('details.terms summary')
     await page.focus('[data-action=market]')
     await press('Enter')
@@ -175,11 +195,11 @@ async function exercise(offline, from) {
     await wait('[data-action=market]:focus')
     await wait('details.terms[open]')
     await page.click('details.terms summary')
-    await check(3)
+    await check(order.length - 2)
 
     // Confirm every front sheet, inspect its live waybill, open the real
     // hoist and release the untouched order before the next one.
-    for (const [index, key] of order.entries()) {
+    for (const [index, key] of officeKeys(from).entries()) {
       const q = quotation(key, from)
       await browseTo(page, action, key)
       if (index % 2) await action('accept')
@@ -221,7 +241,7 @@ async function exercise(offline, from) {
       name,
       format,
       from,
-      '· five sheets both directions, five forecast maps, two illustrations, market return, five waybills and hoists.',
+      order.length + ' sheets both directions, five forecast maps, two illustrations, market return, five waybills and hoists.',
     )
   } catch (e) {
     await capture('problem')

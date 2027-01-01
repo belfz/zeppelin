@@ -1,0 +1,169 @@
+.service-kinds {
+  display: flex;
+  gap: 5px;
+  justify-content: space-evenly;
+  text-align: center;
+  font:
+    15px/1.2 Georgia,
+    serif;
+}
+.service-kinds span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+#logbook .service-kinds b {
+  color: var(--paper-ink);
+}
+.service-kinds svg {
+  width: auto;
+  stroke-width: 2.6;
+  height: 62px;
+}
+.service-engraving {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding-bottom: 12px;
+}
+.service-engraving svg {
+  width: 90%;
+  height: auto;
+  max-height: 65px;
+}
+.service-stops {
+  --pin: #1d5c50;
+  padding: 0;
+  margin: 13px 0 0;
+  list-style: none;
+  display: grid;
+  gap: 13px;
+  font-size: 13px;
+  font-weight: 580;
+  line-height: 1.4;
+}
+.service-stops li {
+  position: relative;
+  padding-left: 32px;
+}
+.service-stops li:not(:last-child)::before {
+  position: absolute;
+  content: '';
+  border-left: 1px solid var(--pin);
+  left: 11px;
+  top: 24px;
+  height: calc(100% - 13px);
+  opacity: 0.58;
+}
+.service-stops i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1px solid var(--pin);
+  border-radius: 50%;
+  color: var(--pin);
+  width: 23px;
+  height: 23px;
+  text-align: center;
+  font:
+    bold 15px/20px Georgia,
+    serif;
+}
+#logbook .service-stops b {
+  display: block;
+  font:
+    bold 17px/1.25 Georgia,
+    serif;
+  margin: 1px 0 3px;
+  color: var(--pin);
+}
+.service-manifest {
+  font-size: 14px;
+  padding-block: 10px 0;
+}
+.service-manifest table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 7px;
+  border-bottom: 1px solid #fff3;
+}
+.service-manifest :is(td, th) {
+  border-top: 1px solid #fff3;
+  text-align: left;
+  padding: 5px 10px 5px 0;
+  vertical-align: middle;
+}
+.service-manifest td:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+#logbook .service-manifest small {
+  display: block;
+  font-size: 12px;
+  color: #b7cbd4;
+  font-weight: 620;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.service-manifest .service-stops {
+  --pin: #c2d8e3;
+  gap: 6px;
+}
+#logbook .service-manifest .service-stops b {
+  display: inline;
+  font: inherit;
+  font-weight: 850;
+  margin-right: 8px;
+}
+.service-manifest .service-stops li {
+  padding-block: 2px;
+}
+.service-manifest .service-stops li:not(:last-child)::before {
+  height: calc(100% - 20px);
+}
+.service-manifest .service-stops .called {
+  --pin: #99cabc;
+}
+.service-stops .called span {
+  display: none;
+}
+.service-stops [aria-current] {
+  --pin: #ffdaa0;
+}
+.service-stops [aria-current] i {
+  color: #0c202a;
+  background: var(--pin);
+}
+#logbook .service-manifest .call-net {
+  background: #18665754;
+  color: #c8fff1;
+  border-left: 2px solid #82dec8;
+  padding: 8px 10px;
+  margin-block: 8px;
+  font-size: 14px;
+}
+.call-net b {
+  display: block;
+}
+#logbook .service-ready {
+  color: #ffdaa0;
+  font-weight: 750;
+}
+@media (max-height: 790px) {
+  .service-sheet .service-stops {
+    gap: 8px;
+  }
+  .service-sheet .service-stops li:not(:last-child)::before {
+    height: calc(100% - 18px);
+  }
+  #logbook .service-stops b {
+    margin-block: 0 2px;
+  }
+  .service-engraving svg {
+    max-height: 52px;
+  }
+  .service-kinds svg {
+    height: 51px;
+  }
+}

@@ -22,7 +22,8 @@ export function record(run, input) {
   let phase = run.phase
   if (
     phase === 'cruise' &&
-    (log.approach || log.circuit || rangeToPort(run.ship, ports[run.to]) <= radioRange)
+    ((!run.job.route && (log.approach || log.circuit)) ||
+      rangeToPort(run.ship, ports[run.to]) <= radioRange)
   ) {
     phase = 'approach'
   }

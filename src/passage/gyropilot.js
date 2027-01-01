@@ -56,6 +56,7 @@ export function watch(run) {
   const part = run.gyropilot,
     a = run.ship
   if (part.state !== 'healthy' || run.phase !== 'cruise') return
+  if (run.job.calls?.some((call) => call.fuse !== 'healthy')) return
   const delay = fuseDelay(run.scenario, run.skySeed, run.serial)
   if (!delay || missionTime(run.clock) - run.job.departed < delay * 1000) return
   if (

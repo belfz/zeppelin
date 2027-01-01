@@ -19,7 +19,9 @@ import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.
 import { agreement, invoice } from './accounts.js'
 import { equipmentLedger, legacyTrades } from './equipment-ledger.js'
 import { specification } from './fitting.js'
-import { cargoItem, quotation, offers, matches, forecastFor } from './logistics.js'
+import { cargoIds, cargoItem, quotation, offers, matches, forecastFor } from './logistics.js'
+import { legOrder, services } from './itinerary.js'
+import { portCall, serviceReceipt } from './service-account.js'
 import { preview, marks } from './stowage.js'
 import { weigh } from './trim.js'
 import { Circuits } from '../circuits.js'
@@ -54,7 +56,6 @@ function same(x, y) {
   )
 }
 const orderId = (n) => 'AL-' + String(n).padStart(4, '0')
-const manifest = (id, offer) => offer.lots.map((_, i) => id + '-' + (i + 1))
 
 export function cannotSave(run, handling) {
   if (run?.freight?.some((f) => f.location === 'falling'))
@@ -187,11 +188,14 @@ function validatePart(run) {
 function validateBreakage(r) {
   const b = r.breakage
   if (b === null) return
-  check(r.job?.departed != null && isObject(b), 'crate incident')
+  const carried = b.stage === 'patched' && r.job?.calls?.length
+  check((r.job?.departed != null || carried) && isObject(b), 'crate incident')
   const manual = b.manual === true
   if (!manual) {
     const expected = appointment(r)
-    check(expected && b.due === expected.due, 'crate incident')
+    const earlier = carried && r.job.calls.some(({ departed, captured, at, end }) =>
+      b.due <= captured && appointment({ ...r, job: { departed, site: end > at + 1 } })?.due === b.due)
+    check(earlier || (expected && b.due === expected.due), 'crate incident')
     if (b.stage === 'armed') return check(same(b, expected), 'pending incident')
     check(b.due <= (r.job.captured ?? missionTime(r.clock)), 'crate incident time')
   }
@@ -228,7 +232,7 @@ function validateBreakage(r) {
   check(
     item &&
       b.id === item.id &&
-      ((patched && r.job.site) || b.face === aisleFace(item)) &&
+      ((patched && (r.job.site || r.job.route)) || b.face === aisleFace(item)) &&
       (item.location === 'secured' || (patched && item.drop?.start > earliest)),
     'damaged cargo',
   )
@@ -366,6 +370,40 @@ function signedTerms(offer, run, expected, distance = offer.site?.distance) {
   return agreement(offer, run, originalAirway)
 }
 
+// Replay calls in published order. A save supplies the observed fuel burn,
+// fuse state and timestamps, never the price, next port or available cash.
+function replayCalls(doc, opening, upgrades, latest, delay, finished) {
+  const route = services[doc.key]
+  const scenario = finished ? doc.scenario : doc.terms?.scenario
+  check(scenario === forecastFor(route) && Array.isArray(doc.calls), 'service terms')
+  const calls = []
+  let at = 0, utc = doc.booked, balance = opening
+  for (const raw of doc.calls) {
+    check(isObject(raw) && at < route.stops.length - 1, 'extra stop')
+    const order = legOrder(route, at)
+    const terms = agreement(order, { balance, upgrades, scenario })
+    const recovered = raw.captured === null
+    check(
+      date(raw.utc, latest) &&
+      date(raw.departed, raw.captured ?? raw.utc) && raw.departed >= utc &&
+      (recovered ? finished && raw === doc.calls.at(-1) : date(raw.captured, raw.utc)) &&
+      whole(raw.kg, 0, terms.fuel) &&
+      ['healthy', 'blown', 'isolated', 'replaced', 'powered'].includes(raw.fuse) &&
+      (raw.fuse === 'healthy' || (delay && (raw.captured ?? raw.utc) - raw.departed >= delay * 1000 &&
+        calls.every((c) => c.fuse === 'healthy'))),
+      'stop measurements',
+    )
+    const call = portCall({ ...order, id: doc.id, calls, terms }, raw)
+    check(same(raw, call), 'stop payment')
+    calls.push(call)
+    at = order.end
+    utc = call.utc
+    balance = call.balance
+  }
+  if (!finished) check(at < route.stops.length - 1 && doc.at === at, 'current stop')
+  return { calls, balance, at, utc }
+}
+
 // Rebuild each invoice with the equipment and cash available at booking.
 // Apply purchases and sales in sequence between the right orders.
 function validateBooks(r) {
@@ -380,7 +418,7 @@ function validateBooks(r) {
     check(
       isObject(d) &&
         typeof d.id === 'string' &&
-        key(offers, d.key) &&
+        (key(offers, d.key) || key(services, d.key)) &&
         validPort(d.origin) &&
         key(passages, d.scenario),
       'receipt',
@@ -388,6 +426,23 @@ function validateBooks(r) {
     const n = Number(d.id.slice(3))
     check(whole(n, last + 1, r.serial) && d.id === orderId(n), 'receipt sequence')
     if (port) check(port === d.origin, 'departure port')
+    if (key(services, d.key)) {
+      check(
+        date(d.utc, missionTime(r.clock)) && date(d.booked, d.utc) && d.booked >= previousTime &&
+        number(d.seconds) && number(d.away, 0, d.seconds + 0.001) &&
+        number(d.metres) && whole(d.passes) && validTimes(d.timings, Math.round(d.seconds / tick)),
+        'service receipt',
+      )
+      const delay = fuseDelay(d.scenario, r.skySeed, n)
+      const { calls } = replayCalls(d, cash, ledger.upgrades, d.utc, delay, true)
+      check(calls.length > 0 && same(d, serviceReceipt(services[d.key], calls, d)), 'service invoice')
+      const account = ledger.after(d)
+      cash = account.balance
+      port = d.destination
+      previousTime = account.utc
+      last = n
+      continue
+    }
     if (!offers[d.key].site)
       check(validPort(d.destination) && d.destination !== d.origin, 'invoice route')
     const offer = quotation(d.key, d.origin, offers[d.key].site ? undefined : d.destination)
@@ -396,7 +451,7 @@ function validateBooks(r) {
       check(validPort(d.destination), 'return airport')
       if (recovered) check(d.destination === d.origin && d.paidAt != null, 'field recovery')
     } else check(!recovered, 'mast arrival')
-    const cases = manifest(d.id, offer)
+    const cases = cargoIds(d.id, offer)
     const job = { ...offer, manifest: cases }
     check(
       Array.isArray(d.manifest) &&
@@ -483,7 +538,8 @@ function validateBooks(r) {
   }
   check(ledger.complete() && same(r.upgrades, ledger.upgrades), 'equipment history')
   r.upgrades = ledger.upgrades
-  if (port) check(r.from === port, 'last port')
+  const origin = key(services, r.job?.key) ? services[r.job.key].stops[0].port : r.from
+  if (port) check(origin === port, 'last port')
   check(!r.job || r.serial > last, 'active order number')
   return { last: previousTime, cash }
 }
@@ -576,7 +632,8 @@ function validateLock(r) {
   )
 }
 
-function validateOrder(r, plan, { last, cash }) {
+function validateOrder(r, plan, books) {
+  const { last } = books
   const j = r.job
   check(
     j?.site
@@ -599,7 +656,7 @@ function validateOrder(r, plan, { last, cash }) {
   }
   check(
     isObject(j) &&
-      key(offers, j.key) &&
+      (key(offers, j.key) || key(services, j.key)) &&
       j.id === orderId(r.serial) &&
       r.serial > 0 &&
       whole(j.step, 0, r.steps) &&
@@ -608,11 +665,18 @@ function validateOrder(r, plan, { last, cash }) {
       j.booked >= last,
     'order',
   )
-  const offer = quotation(j.key, r.from, offers[j.key].site ? undefined : r.to)
+  let offer, history
+  if (key(services, j.key)) {
+    const delay = fuseDelay(r.scenario, r.skySeed, r.serial)
+    history = replayCalls(j, books.cash, r.upgrades, missionTime(r.clock), delay, false)
+    books.cash = history.balance
+    offer = legOrder(services[j.key], history.at)
+    check(offer.origin === r.from && offer.destination === r.to && j.timings, 'onward route')
+  } else offer = quotation(j.key, r.from, offers[j.key].site ? undefined : r.to)
   if (passages[r.scenario].incidents) check(r.scenario === forecastFor(offer), 'mission forecast')
   const terms = signedTerms(
     offer,
-    { balance: cash, scenario: r.scenario, upgrades: r.upgrades },
+    { balance: books.cash, scenario: r.scenario, upgrades: r.upgrades },
     j.terms?.expected,
     j.site?.distance,
   )
@@ -620,7 +684,8 @@ function validateOrder(r, plan, { last, cash }) {
     ...offer,
     terms,
     id: j.id,
-    manifest: manifest(j.id, offer),
+    manifest: cargoIds(j.id, offer),
+    ...(history ? { calls: history.calls } : {}),
     booked: j.booked,
     step: j.step,
     away: j.away,
@@ -634,7 +699,7 @@ function validateOrder(r, plan, { last, cash }) {
     expected.captured = j.captured
   }
   if (r.phase !== 'berth') {
-    check(date(j.departed, j.captured ?? missionTime(r.clock)) && j.departed >= j.booked, 'departure')
+    check(date(j.departed, j.captured ?? missionTime(r.clock)) && j.departed >= (history?.utc ?? j.booked), 'departure')
     expected.departed = j.departed
   }
   check(same(j, expected), 'signed terms')
@@ -649,6 +714,7 @@ function validateOrder(r, plan, { last, cash }) {
     if (item.drop) {
       validateDrop(r, item, original)
     } else if (item.bay === null) {
+      check(!j.route || lot.from === j.at, 'through cargo left aboard')
       check(!r.sealed && r.phase === 'berth' && same(item, original), 'warehouse inventory')
       checked.push(original)
     } else {
@@ -850,6 +916,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     new FreightRun({ from: r.from, skySeed: r.skySeed }, terrain ?? elevation),
     Passage.restore(r),
   )
+  trip.cargoPlan = plan
   if (trip.delivery) {
     const obs = trip.station
     check(trip.phase !== 'berth' || trip.delivery.localTicks === 0, 'site time')

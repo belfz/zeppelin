@@ -17,7 +17,7 @@ export const risk = {
 // Reuse the departure draw. Below civil twilight a darkened hull is
 // harder to pick out, but risky routes still draw more attention.
 export function spotted({ skySeed, serial, job }, master, sunElevation) {
-  const chance = risk[job.key] * (!master && sunElevation < -6 ? 1 / 3 : 1)
+  const chance = raidRisk(job) * (!master && sunElevation < -6 ? 1 / 3 : 1)
   return sample(skySeed, serial, 10) < chance
 }
 
@@ -31,9 +31,11 @@ export function pirateWatch(run) {
 
 export function formation({ skySeed, serial, job }) {
   const seed = Math.floor(sample(skySeed, serial, 12) * 0x100000000)
-  const pair = sample(skySeed, serial, 13) < (risk[job.key] > 0.5 ? 0.52 : 0.18)
+  const pair = sample(skySeed, serial, 13) < (raidRisk(job) > 0.5 ? 0.52 : 0.18)
   return { seed, count: pair ? 2 : 1, side: seed & 1 ? 1 : -1 }
 }
+
+export const raidRisk = (job) => job.route?.risk ?? risk[job.key]
 
 export function pirateReason(r) {
   if (r?.kind !== 'freight' || r.job?.departed == null) return 'Undock first'
