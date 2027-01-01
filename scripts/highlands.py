@@ -15,6 +15,26 @@ def point(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
+def surface(field, data, quality):
+    """Attach an independent data channel without changing the VP8 colour stream."""
+    # A direct RGBA encode weights colour by alpha during chroma subsampling.
+    # Preserve the original VP8 stream and use the standard WebP
+    # container's separate lossless alpha chunk for the survey codes or limestone relief.
+    rgb, opacity = BytesIO(), BytesIO()
+    field.save(rgb, "WEBP", quality=quality, method=6)
+    mask = Image.new("RGB", field.size)
+    mask.putalpha(data)
+    mask.save(opacity, "WEBP", quality=5, method=4)
+    code = opacity.getvalue()
+    end = 12
+    for name in (b"VP8X", b"ALPH"):
+        assert code[end:end + 4] == name
+        end += 8 + int.from_bytes(code[end + 4:end + 8], "little")
+        end += end % 2
+    body = code[8:end] + rgb.getvalue()[12:]
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+
 def parcels():
     """A repeating survey of adjoining plots with shared corners."""
     dice = Random(1073)
@@ -151,22 +171,7 @@ def parcels():
         for y in (-extent, 0, extent):
             field.paste(pixels, (x - border, y - border), occupied)
             bearings.paste(bearing, (x - border, y - border), occupied)
-    # A direct RGBA encode weights colour by alpha during chroma subsampling.
-    # Preserve the pasture's original VP8 stream and use the standard WebP
-    # container's separate lossless alpha chunk for the survey codes.
-    rgb, opacity = BytesIO(), BytesIO()
-    field.save(rgb, "WEBP", quality=90, method=6)
-    mask = Image.new("RGB", field.size)
-    mask.putalpha(bearings)
-    mask.save(opacity, "WEBP", quality=5, method=4)
-    code = opacity.getvalue()
-    end = 12
-    for name in (b"VP8X", b"ALPH"):
-        assert code[end:end + 4] == name
-        end += 8 + int.from_bytes(code[end + 4:end + 8], "little")
-        end += end % 2
-    body = code[8:end] + rgb.getvalue()[12:]
-    (PUBLIC / "pasture.webp").write_bytes(b"RIFF" + len(body).to_bytes(4, "little") + body)
+    (PUBLIC / "pasture.webp").write_bytes(surface(field, bearings, 90))
     Path("src/passage/hedges.json").write_text(json.dumps(hedge) + "\n")
 
 

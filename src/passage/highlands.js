@@ -25,10 +25,14 @@ export async function landscapeMaps() {
     restore('/groves.webp'),
     restore('/shingle.webp'),
   ])
-  pasture.wrapS = pasture.wrapT = T.RepeatWrapping
-  pasture.anisotropy = 4
-  shingle.wrapS = shingle.wrapT = T.RepeatWrapping
-  shingle.anisotropy = 4
+  // Alpha holds cut directions on the survey and unlit relief on the
+  // stones. Keep it independent of the RGB data through the mip chain.
+  for (const map of [pasture, shingle]) {
+    map.colorSpace = T.NoColorSpace
+    map.premultiplyAlpha = false
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    map.anisotropy = 4
+  }
   return { pasture: { value: pasture }, groves: { value: groves }, shingle: { value: shingle } }
 }
 

@@ -35,6 +35,12 @@ export const alpine = {
   'lark-river': 4,
   'lark-grass': 3,
   'lark-slope': 3,
+  'lark-rise': 7,
+  'rock-turn': 4,
+  'seam-close': 3,
+  'east-rim': 3,
+  'east-moon': 3,
+  'east-high': 3,
   'lark-snow': 3,
   'lark-forest': 3,
   'lark-water': 3,
@@ -187,6 +193,34 @@ export function alpinePose(id, u) {
         471,
       )
       break
+    case 'east-rim':
+    case 'east-moon':
+    case 'east-high': {
+      const high = id === 'east-high'
+      // A neighbouring, east-facing shelf lit directly by the morning Sun.
+      const cross = 155 + 88 * u
+      const x = 33 + 95 * u
+      move(
+        149164 + x,
+        -5960 + cross,
+        2423,
+        51,
+        [0, high ? 199 : -59, 0],
+        [x, 0, cross],
+        id === 'east-moon' ? 1290 : 315,
+      )
+      break
+    }
+    case 'rock-turn':
+    case 'seam-close': {
+      // A closer look at the ledges. Sweep through the change of
+      // dominant texture axis, then pull away through the mip levels.
+      const close = id === 'seam-close'
+      const s = 150918 + (close ? 14 : 78) * u
+      const range = close ? 5 : 12 + 80 * u * u
+      move(s, 2640 - range, 2445, 52, [1, -83, 0], [9 - u * 41, -74, -22 - range], 308)
+      break
+    }
     case 'sward':
       move(17657 + 94 * u, 1800, 478, 52, [-153, -46, 3], [-236, -52, -42 + 72 * u], 534)
       break
@@ -217,6 +251,20 @@ export function alpinePose(id, u) {
     case 'lark-slope':
       pass(150500 + 50 * time, 2750, 2452, 0.02, 0.065, -0.19 * Math.sin(Math.PI * u), 471)
       break
+    case 'lark-rise': {
+      const along = 346 - 60 * u
+      const across = 133 - 344 * u
+      pass(
+        154626 + 346 * u - 30 * u * u,
+        2370 + 133 * u - 172 * u * u,
+        1981 + 9 * u + 121 * u * u,
+        Math.atan2(across, along),
+        Math.atan2(9 + 242 * u, Math.hypot(along, across)),
+        -0.12 - 0.58 * Math.sin(Math.PI * u),
+        483,
+      )
+      break
+    }
     case 'lark-snow':
       pass(151870 + 48 * time, 3970 + 3 * time, 2737, 0.062, -0.022, -0.16, 558)
       break
