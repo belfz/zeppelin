@@ -133,7 +133,7 @@ async function exercise(offline, free = false) {
       assert.ok(!(await page.isVisible('#fire')))
       assert.ok(!(await page.isVisible('#raid')))
       assert.ok(!(await page.isVisible('[data-flight=course]')))
-      await press('t')
+      await press('m')
       await wait('#scout-map[open] .scout-compass')
       await tell('chart')
       const at = await page.textContent('#route-card time')

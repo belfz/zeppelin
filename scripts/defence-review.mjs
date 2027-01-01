@@ -505,7 +505,7 @@ await review(
       await load(1)
       const { pending, dt } = await summary()
       assert.ok(pending > dt)
-      await press('t')
+      await press('m')
       await advance((pending - dt) / 20000 + 0.3)
       await acknowledge(2, 'Escape', 'ambush')
       await wait('#integrity')

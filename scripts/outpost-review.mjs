@@ -40,7 +40,7 @@ await review(
     await click('#quay')
     await climb(page)
     if (!(await page.evaluate(() => lounge.walk.active))) await press('3')
-    await press('t')
+    await press('m')
     await shot('chart')
     await action('target')
     assert.equal(await page.evaluate(() => lounge.passage.trip.fix.destination.name), 'Valdora')

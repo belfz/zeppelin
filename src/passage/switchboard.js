@@ -366,7 +366,8 @@ export function switchboardArt({ nav, ship, deckLighting }) {
       bow = Math.sin(Math.PI * slide)
     spare.position.set(0.38 - 0.149 * slide, -0.018 + 0.056 * bow, 0.22 + 0.141 * Math.pow(bow, 0.63))
     spare.rotation.z = -bow * 0.23
-    indicator(run.ship, run, deckLighting.circuits.powered)
+    // Both status lenses are fed before the bridge dimmer.
+    indicator(run.ship, run, deckLighting.circuits.supplied('instruments'))
   }
   return { mount, update }
 }

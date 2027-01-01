@@ -5,7 +5,7 @@ await review('recovery', async (page, out, errors) => {
   const { depart, click, action, advance, shot, press } = await captain(page, out, errors)
   await depart('wind', 'valdora')
   await advance(69)
-  await press('t')
+  await press('m')
   await shot('expenses')
   await action('close')
   await page.evaluate(() => (lounge.passage.trip.fuel = 360))

@@ -221,7 +221,7 @@ await review(
       assert.ok(!(await page.isVisible('#raid')))
       await profile('Free flight')
       await shot('cruise')
-      await press('t')
+      await press('m')
       await wait('#scout-map[open] .scout-compass')
       await advance(10)
       assert.equal((await inspect()).date, away.date)

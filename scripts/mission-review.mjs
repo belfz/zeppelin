@@ -192,7 +192,7 @@ async function exercise(offline, from) {
       }
       await wait('#location span')
       assert.equal(await read('#location span'), 'Freight hatch')
-      await press('t')
+      await press('m')
       await wait('.waybill')
       assert.equal(await page.locator('.mission-sheet').count(), 0)
       const bill = await read('.waybill')

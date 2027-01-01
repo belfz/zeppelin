@@ -84,7 +84,7 @@ Loading and release
   For a worked example with one loss, watch Films/hatch.mp4.
 
 Homeward
-  Choose any airport on the slip or change it on the chart with T.
+  Choose any airport on the slip or change it on the chart with M.
   H to the wheel, then V and C. Climb to 2,050 m ASL and press J.
   Correct again once clear of the field wind. Fuel and repairs are
   billed on arrival. With cargo still aboard, choose Return early
@@ -152,11 +152,11 @@ Stops · At the bridge
   Check clearance and climb before flying on.
 
 Flights · In motion
-  Bergtor       Press T right away to look at the valley. Watch for
+  Bergtor       Press M right away to look at the valley. Watch for
                 the new turn from Felsbogen toward Ried. Return from
-                the chart with T, then press C to follow the new leg.
+                the chart with M, then press C to follow the new leg.
   Silver Pass   Look out the starboard windows. Press 1 to orbit.
-  Seeburg       Compare the headland and channels to the chart with T.
+  Seeburg       Compare the headland and channels to the chart with M.
   Valdora       Look left for a small bay below the ridge.
   Beacons       Fly the last few kilometres to Falkenau. Use G when
                 the 1,090 m order appears.

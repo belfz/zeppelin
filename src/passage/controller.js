@@ -56,6 +56,7 @@ import { clockTime, degrees, distance, marks, print, paceReading } from './readi
 import {
   chartReadings,
   chartPage,
+  craneChart,
   pauseReadings,
   pausePage,
   paceDetail,
@@ -67,6 +68,7 @@ import './passage.css'
 import './drop/return.css'
 
 const $ = (selector) => document.querySelector(selector)
+const chartPages = ['chart', 'dispatch', 'craneChart']
 function paceStep({ key, code, shiftKey }) {
   // The actual character takes priority on international layouts.
   if (key === '<') return -1
@@ -110,7 +112,7 @@ export function passageControl({
   ui.id = 'passage'
   ui.innerHTML = `
     <div id="underway" hidden>
-      <button id="route-card" title="Chart (T)"><strong></strong>
+      <button id="route-card" title="Chart (M)" aria-keyshortcuts="M"><strong></strong>
         <span><time></time> · <b id="route-speed"></b><span id="route-task"></span></span>
         <span id="drop-paid" hidden></span>
       </button>
@@ -307,6 +309,7 @@ export function passageControl({
       dispatch: dispatchPage,
       market: marketPage,
       chart: chartPage,
+      craneChart,
       pause: trip?.impact ? impactSheet : pausePage,
       wreck: (r) => impactSheet(r, lastSave),
       receipt: receiptPage,
@@ -342,7 +345,7 @@ export function passageControl({
     const canvas = book.querySelector('canvas.strip')
     if (canvas && chart) {
       if (next === 'practice') drawPractice(canvas)
-      else drawChart(canvas, next === 'chart' ? trip.fix : null)
+      else drawChart(canvas, next === 'chart' || next === 'craneChart' ? trip.fix : null)
     }
     if (next === 'chart') {
       audio.sound('paper')
@@ -509,7 +512,7 @@ export function passageControl({
       trip.weather === 'calm'
         ? touch
           ? 'Course set · Tap Walk to explore or the distance to see the chart'
-          : 'Course set · E to walk · T for chart'
+          : 'Course set · E to walk · M for chart'
         : touch
           ? 'Crosswind · Compare HDG and TRK · Tap Steer to correct'
           : 'Crosswind · Compare heading and track · C to correct',
@@ -861,15 +864,28 @@ export function passageControl({
     if (!event.repeat) files.quicksave(loadingBay.handling)
   }
 
+  // Handle these before the Lark and crane consume their own flight inputs.
+  function navigationShortcut(event) {
+    if (event.repeat || event.defaultPrevented || event.isComposing) return
+    if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
+    if (trip?.impact || flight.phase === 'crash') return
+    if (event.code === 'KeyT') {
+      if (!page || page === 'pause' || chartPages.includes(page)) editClock()
+      return
+    }
+    if (!trip) return // Sandbox has a clock but no route chart.
+    if (flight.active) return scout.action('chart')
+    if (chartPages.includes(page)) return cancel()
+    if (page || trip.paused) return
+    if (loadingBay.active) loadingBay.clearInput()
+    show(loadingBay.active ? 'craneChart' : 'chart')
+  }
+
   function keydown(event) {
     const code = event.code
-    // These controls own their own camera. Opening a chart here would
-    // release the rifle or the crane, so bring up just the instrument.
-    if (code === 'KeyT' && (loadingBay.active || defence.raised || page === 'pause')) {
-      if (!event.repeat && !trip?.impact) editClock()
-      return true
-    }
-    if (loadingBay.keydown(event)) return true
+    // A chart can be stacked above a suspended lift. It owns Escape and
+    // the other controls until the captain returns to the crane.
+    if (!book.open && loadingBay.keydown(event)) return true
     if (trip && code === 'Escape') {
       // Handle the key here before a native dialog cancel can close the
       // newly opened menu. The location picker owns its own first Escape.
@@ -897,17 +913,12 @@ export function passageControl({
           return true
         }
       }
-      if (
-        !event.repeat &&
-        ((code === 'KeyT' && (page === 'chart' || page === 'dispatch')) ||
-          (code === 'KeyP' && page === 'pause'))
-      )
-        cancel()
+      if (!event.repeat && code === 'KeyP' && page === 'pause') cancel()
       return true
     }
     if (!trip) return false
     if (trip.impact) {
-      if (code === 'KeyM' || code === 'KeyF') return false
+      if (code === 'KeyF') return false
       if (code === 'KeyP' && !event.repeat) show('pause')
       if (code === 'Space') {
         event.preventDefault()
@@ -945,8 +956,8 @@ export function passageControl({
       if (!event.repeat) helm()
       return true
     }
-    if (code === 'KeyT' || code === 'KeyP') {
-      if (!event.repeat) show(code === 'KeyT' ? 'chart' : 'pause')
+    if (code === 'KeyP') {
+      if (!event.repeat) show('pause')
       return true
     }
     if (trip.helm && !$('#list').hidden && (axes[code] || orders[code] || code === 'KeyE')) return true
@@ -1172,7 +1183,7 @@ export function passageControl({
               : 'Stow stairs & seal hatch'
       print(quay, label + (touch ? '' : '  ·  K'))
     }
-    const title = trip.phase === 'berth' ? 'Freight office (T)' : 'Chart (T)'
+    const title = trip.phase === 'berth' ? 'Freight office (M)' : 'Chart (M)'
     if (routeCard.title !== title) routeCard.title = title
     print(
       routeName,
@@ -1230,7 +1241,7 @@ export function passageControl({
     }
     if (!trip.dropTarget && trip.station.range < 4300) {
       const a = trip.ship
-      if (a.order < 18) return 'T to choose port · V cruise · C steer to ' + ports[trip.to].name
+      if (a.order < 18) return 'M to choose port · V cruise · C steer to ' + ports[trip.to].name
       if (a.altitude < 1950 && a.climb < 0.2) return '↑ Climb to 2,050 m ASL · J to hold'
     }
     return ''
@@ -1313,6 +1324,7 @@ export function passageControl({
     },
     helm,
     keydown,
+    navigationShortcut,
     quicksave,
     centre,
     beforeFrame,

@@ -21,7 +21,7 @@ Choose **Load Game → Import JSON** in the full game. Both of these independent
 
 ## Find another display
 
-In [Settings](settings.jpg), choose **Aurora chance per night**. Use **100%** for every night or **0%** to turn it off. In Sandbox press **T**, choose **North sky · new moon**, then resume the clock. The preset pauses at the start so you can change the setting under **Help** and compare the same folds. Night shape and strength vary. Wait for a quiet arc to rise and separate before moving on.
+In [Settings](settings.jpg), choose **Aurora chance per night**. Use **100%** for every night or **0%** to turn it off. In Sandbox click the clock button, choose **North sky · new moon**, then resume the clock. The preset pauses at the start so you can change the setting under **Help** and compare the same folds. Night shape and strength vary. Wait for a quiet arc to rise and separate before moving on.
 
 | Off · 18 June 1936, 23:10 UTC | On · same instant and view |
 | --- | --- |

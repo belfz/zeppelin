@@ -53,7 +53,7 @@ await review('delivery', async (page, out, errors) => {
   await shot('jetty')
   await orbit([-181, 9, 38], [-125, -6, 0])
   await shot('pin')
-  await press('t')
+  await press('m')
   await action('accept')
   await press('e')
   await crane(page).lift()

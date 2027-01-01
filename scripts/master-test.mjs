@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { plan, terrain, nav } from './dispatch-fixture.mjs'
 import { skyAt } from '../src/astronomy.js'
 import { Circuits } from '../src/circuits.js'
+import { fixtureLight } from '../src/fixture-light.js'
 import { risk, spotted, pirateWatch, inboundRaid, resolveRaid } from '../src/defence/patrol.js'
 import { encode, decode } from '../src/passage/snapshot.js'
 
@@ -70,7 +71,9 @@ assert.ok(c.litRows > 0 && c.litRows < c.cargoRows.length)
 const before = [...c.fixtures.keys()].map((id) => c.power(id))
 const pending = trip.pirateDue
 c.toggle('master')
+assert.equal(c.level('instruments'), 0.24)
 c.blackout(true)
+for (const id of c.fixtures.keys()) assert.equal(c.power(id), 0, id)
 const tripped = c.toJSON()
 for (const id of ['master', ...c.groups.keys()]) c.toggle(id)
 assert.deepEqual(c.toJSON(), tripped)
@@ -79,12 +82,14 @@ c.blackout(false)
 c.advance(100, assert.fail)
 assert.equal(c.setting('instruments'), 0.24)
 assert.equal(c.setting('dining'), 0)
-for (const id of c.fixtures.keys()) assert.equal(c.power(id), 0)
+for (const { id, circuit } of c.fixtures.values())
+  assert.equal(c.power(id), circuit === 'instruments' ? 0.24 : 0, id)
 const state = savePanel(c)
 assert.equal(state.trip.pirateDue, pending)
 assert.equal(state.cabin.lights.master, false)
 assert.equal(state.cabin.lights.cargoAtCut, undefined)
 const restored = loadPanel(state.cabin)
+assert.equal(restored.level('instruments'), 0.24)
 restored.toggle('master')
 assert.deepEqual(
   [...restored.fixtures.keys()].map((id) => restored.power(id)),
@@ -104,7 +109,9 @@ assert.ok(restored.master)
 
 // All local switches still move with the captain's switch open. Keep the
 // dimmer detent and the last brightness of an ordinary switch across a save.
-const panel = new Circuits(nav.electrical)
+const panel = new Circuits(nav.electrical, () => lights.refresh(null))
+const lights = fixtureLight(nav.electrical, panel)
+const table = lights.uniforms.lampTable.value.image.data
 panel.setLevel('lounge', 0.4)
 panel.toggle('dining')
 panel.toggle('master')
@@ -117,9 +124,14 @@ for (const id of panel.groups.keys()) {
 for (const detent of [0.24, 0, 1, 0.24]) {
   panel.toggle('instruments')
   assert.equal(panel.setting('instruments'), detent)
-  assert.equal(panel.level('instruments'), 0)
+  assert.equal(panel.level('instruments'), detent)
+  // The actual shader data must follow each detent without a master cycle.
+  for (const [index, { id, circuit }] of nav.electrical.fixtures.entries()) {
+    const power = circuit === 'instruments' ? detent : 0
+    assert.equal(panel.power(id), power, id)
+    assert.equal(table[16 * (index + 1) + 11], Math.fround(0.75 * power), id)
+  }
 }
-for (const id of panel.fixtures.keys()) assert.equal(panel.power(id), 0, id)
 const updated = loadPanel(savePanel(panel).cabin)
 assert.deepEqual(updated.toJSON(), panel.toJSON())
 updated.toggle('lounge')

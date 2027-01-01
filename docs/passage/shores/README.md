@@ -2,7 +2,7 @@
 
 Download [the Seeburg flight](seeburg.json) or [the Valdora flight](valdora.json). Save any flight in progress, then choose **Load Game → Import JSON**. Importing leaves your local save slots alone.
 
-Both flights open in exterior view at **1×**. Look to the ship’s left and zoom out a little. Press **T** to compare the shore with the chart. The airship is flying at 108 km/h with heading and altitude held. These are high sightseeing passes. Go around and allow time to descend if you want to dock.
+Both flights open in exterior view at **1×**. Look to the ship’s left and zoom out a little. Press **M** to compare the shore with the chart. The airship is flying at 108 km/h with heading and altitude held. These are high sightseeing passes. Go around and allow time to descend if you want to dock.
 
 | Flight | What to look for |
 | --- | --- |

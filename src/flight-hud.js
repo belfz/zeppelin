@@ -49,10 +49,10 @@ export function instruments(touch, action) {
     <div class="flight-caution" role="status" hidden></div>
     <div class="flight-controls">${piloting}</div>
     ${control('course', 'Practice')}
-    <div class="flight-tools">${control('chart', touch ? 'Chart' : 'T · Chart') + control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
+    <div class="flight-tools">${control('chart', touch ? 'Chart' : 'M · Chart') + control('mute', 'Sound') + control('pause', touch ? 'Pause' : 'Esc · Pause')}</div>
     <div class="flight-menu" hidden><div><small>AURELIA &nbsp; / &nbsp; LARK</small><h2></h2><p></p>${control('raid', 'Random event · Pirate attack')}${control('retry', 'Retry approach')}${control('resume', 'Resume flight')}${control('end', 'End sortie')}${control('leave', 'Main menu')}${control('discard', 'Leave without saving')}</div></div>
     <dialog id="scout-map" aria-label="Flight chart">
-      <div class="chart-heading"><h2>Flight chart</h2><button data-action="date-time" aria-haspopup="dialog">Date &amp; time</button>${control('close-chart', touch ? 'Resume' : 'T · Resume')}</div>
+      <div class="chart-heading"><h2>Flight chart</h2><button data-action="date-time" aria-haspopup="dialog" aria-keyshortcuts="T" title="Date &amp; time (T)">Date &amp; time</button>${control('close-chart', touch ? 'Resume' : 'M · Resume')}</div>
       <div class="sheet"></div>
     </dialog>`
   document.body.append(root)
@@ -268,7 +268,7 @@ export function instruments(touch, action) {
           ? (f.raid?.state === 'attack'
               ? 'Hold X to track a pirate and Space to fire. Red means Aurelia is in your sights.'
               : 'Guns are safe. Aurelia is following your last orders. If either aircraft crashes or leaves the chart, the flight ends.') +
-            ' Press T for the chart. Press R for return assist, then hold S to match the hook speed.'
+            ' Press M for the chart or T for date and time. Press R for return assist, then hold S to match the hook speed.'
           : crash
             ? 'Retry from 175 m astern. Brake on the amber cue and hold steady.'
             : 'Tap to bank. Hold full left or right to roll. Release a little early. The nose and wings carry on moving before settling. Hold climb or dive to loop and add bank for a barrel roll. Yaw turns without banking. Approach under the stern or use return assist. Hold the brake and aim for 126 km/h. The bar can catch you up to about 166 km/h. Steering cancels assist.'

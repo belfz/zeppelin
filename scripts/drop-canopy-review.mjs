@@ -73,7 +73,7 @@ await review(
     assert.equal(held.steps, paused.steps)
     assert.deepEqual(held.height, paused.height)
     await press('p')
-    await press('m')
+    await page.click('[data-load=mute]')
     await press('Space')
     const short = await state()
     assert.equal(short.mode, false)

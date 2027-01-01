@@ -38,10 +38,10 @@ await review(
     }
     await load('pilot')
     await shot('helm')
-    await press('t')
+    await press('m')
     await page.waitForSelector('#chart-watch')
     await shot('chart')
-    await press('t')
+    await press('m')
     await page.waitForSelector('#chart-fix', { state: 'hidden' })
     await press('e')
     await page.evaluate(() => {
@@ -60,7 +60,7 @@ await review(
     writeFileSync(out + '/profile.png', Buffer.from(table, 'base64'))
     if (process.argv[2] !== 'before') {
       await load('timing')
-      await press('t')
+      await press('m')
       await page.waitForSelector('#chart-watch:has-text("Felsbogen · ~")')
       await shot('timing')
       await load('../falkenau/inland')
@@ -68,7 +68,7 @@ await review(
         const run = lounge.passage.trip
         run.advance(3.2, (dt, v) => run.step(dt, v, {}))
       })
-      await press('t')
+      await press('m')
       await page.waitForSelector('#chart-watch:has-text("Birchau")')
       await shot('inland')
     }

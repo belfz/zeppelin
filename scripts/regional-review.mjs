@@ -89,7 +89,7 @@ async function exercise(offline, label) {
     } else {
       await wait('#route-card')
       if (label === 'inland') {
-        await key('t')
+        await key('m')
         await wait('#chart-watch:has-text("Birchau")')
         await page.waitForTimeout(470)
         await shot('chart')
@@ -152,7 +152,7 @@ async function exercise(offline, label) {
           await click('next')
           await click('accept')
           await wait('#route-card')
-          await key('t')
+          await key('m')
           await wait('.waybill')
           assert.match(await read('.waybill'), /Turbine bearings/)
           await page.waitForTimeout(470)

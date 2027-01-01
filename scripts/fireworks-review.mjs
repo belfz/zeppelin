@@ -66,16 +66,14 @@ await review(
     await action('open-record')
     await page.waitForSelector('body.at-wheel #quadrant')
     assert.deepEqual(await live(), saved)
-    // Set midnight through the captain's actual T panel, not the fixture API.
+    // Set midnight through the captain's date and time shortcut.
     await press('t')
-    await page.click('#logbook [data-action=date-time]')
     const dial = page.locator('#chronometer')
     await dial.locator('[name=year]').fill('1938')
     await dial.locator('[data-day="1"]').click()
     await dial.locator('[name=hour]').fill('00')
     await dial.locator('[name=minute]').fill('00')
     await dial.locator('[data-action=apply]').click()
-    await press('t')
     assert.equal(await page.evaluate(() => lounge.passage.trip.clock.utcMs), Date.UTC(1938, 0, 1))
     assert.deepEqual(await live(), [])
     let seen = false

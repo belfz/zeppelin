@@ -16,7 +16,7 @@ await review(
     // Stepping the yard in the review harness bypasses its camera handover.
     if (!(await page.evaluate(() => lounge.passage.trip.helm))) await click('#to-helm')
     await closer(287000)
-    const open = () => (touch ? click('#route-card') : press('t'))
+    const open = () => (touch ? click('#route-card') : press('m'))
     const sail = () => (touch ? action('plot') : press('c'))
     await open()
     await page.waitForSelector('#chart-fix')

@@ -47,7 +47,14 @@ await review(
               .filter((n) => n.userData.sector)
               .map((n) => n.material.emissiveIntensity),
           ),
-          lit: [...c.fixtures.keys()].filter((id) => c.power(id) > 0).length,
+          lit: [...c.fixtures.values()].filter(
+            (f) => f.circuit !== 'instruments' && c.power(f.id) > 0,
+          ).length,
+          gyro: ['Cargo_gyro_cabinet', 'Helm_gyropilot_repeater'].map((name) => {
+            const glow = ship.getObjectByName(name).children.find((n) => n.isSprite).material
+            return glow.opacity > 0 ? (glow.color.g > glow.color.r ? 'green' : 'amber') : 'off'
+          }),
+          beacons: lighting.emergency.uniforms.alarm.value,
         }
       })
     const hint = (text) => page.waitForSelector('#ladder:has-text("' + text + '")')
@@ -115,6 +122,7 @@ await review(
     await shot('lit')
     const lit = await check()
     assert.ok(lit.lever > 0 && lit.lit > 0)
+    assert.deepEqual(lit.gyro, ['green', 'green'])
     // Keep a short, importable starting point for the night comparison.
     await press('5')
     await page.waitForSelector('#save-toast[data-state=saved]')
@@ -129,6 +137,8 @@ await review(
     await shot('dark')
     const dark = await check()
     assert.ok(!dark.master && !dark.emergency && !dark.helm && dark.lever < 0 && !dark.lit)
+    assert.deepEqual(dark.gyro, lit.gyro)
+    assert.deepEqual(dark.dials, lit.dials)
     const hull = await outside('dark')
     assert.equal(hull.panes, 0)
     assert.equal(hull.signals, windows.signals)
@@ -162,16 +172,23 @@ await review(
     assert.equal((await check()).lit, 0)
     await use('Turn on · Pilots’ cabin')
     await point('instruments', 'Dim · Instruments')
-    for (const word of ['Turn off', 'Brighten', 'Dim', 'Turn off']) {
+    for (const [word, output] of [
+      ['Turn off', 0.24],
+      ['Brighten', 0],
+      ['Dim', 1],
+      ['Turn off', 0.24],
+    ]) {
       await use(word + ' · Instruments')
       const state = await check()
       assert.ok(!state.helm && !state.lit && !state.master)
+      assert.equal(state.dials[1], output)
+      assert.deepEqual(state.gyro, lit.gyro)
     }
     await shot('dimmer-dark')
-    assert.deepEqual((await check()).dials, [0.24, 0, 0])
+    assert.deepEqual((await check()).dials, [0.24, 0.24, 0])
 
     // Quick-save with the room off and the instruments dimmed. A restored
-    // ship stays dark until the master is physically thrown again.
+    // ship keeps the dials lit while the rooms stay dark.
     await press('h')
     await press('5')
     await page.waitForSelector('#save-toast[data-state=saved]')
@@ -211,7 +228,8 @@ await review(
       await action('close')
       await advance(0.75)
       const alarm = await check()
-      assert.ok(alarm.emergency && !alarm.lit && alarm.master === master)
+      assert.ok(alarm.beacons && alarm.emergency && !alarm.lit && alarm.master === master)
+      assert.equal(alarm.dials[1], 0)
       await page.evaluate(() => {
         const { raid } = lounge.passage.trip
         for (const plane of raid.planes) while (plane.hp) raid.strike(plane)
@@ -220,8 +238,11 @@ await review(
       await page.waitForFunction(() => !lounge.passage.trip.raid)
       const clear = await check()
       assert.equal(clear.emergency, false)
+      assert.equal(clear.beacons, false)
       assert.equal(clear.master, master)
       assert.equal(clear.lit, master ? restored.lit : 0)
+      assert.equal(clear.dials[1], 0.24)
+      assert.deepEqual(clear.gyro, lit.gyro)
     }
     // A blown fuse can still be isolated, replaced and closed in the dark.
     await page.evaluate(() => {
@@ -241,7 +262,9 @@ await review(
       await press('e')
       await advance(seconds)
       assert.equal(await page.evaluate(() => lounge.passage.trip.gyropilot.state), next)
-      assert.equal((await check()).master, false)
+      const state = await check()
+      assert.equal(state.master, false)
+      assert.deepEqual(state.gyro, next === 'powered' ? lit.gyro : ['amber', 'amber'])
     }
     console.log(
       'Checked service ladder, master, unpowered cabin switches, save, windows, signals, both all-clears and fuse repair.',

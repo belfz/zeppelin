@@ -397,12 +397,13 @@ async function leg(index) {
   await page.waitForTimeout(430)
   assert.equal(await page.textContent('#route-card'), paused)
   await press('p')
-  await press('t')
+  await press('m')
   await page.waitForSelector('#chart-fix')
   await shot(index + '-chart')
-  await press('t')
+  await press('m')
   if (!index) {
-    await press('m')
+    await unlock()
+    await click('#sound')
     await page.waitForSelector('#sound[aria-label^="Unmute"]')
     await click('#help')
     await click('#field-guide details:nth-of-type(3) summary')
@@ -412,7 +413,7 @@ async function leg(index) {
     assert.equal(await page.textContent('#route-card'), frozen)
     await shot('guide')
     await click('#close')
-    await press('m')
+    await click('#sound')
     await page.waitForSelector('#sound[aria-label^="Mute"]')
   }
   if (!index) {

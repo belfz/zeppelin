@@ -205,14 +205,6 @@ footer {
   font-weight: 650;
   text-shadow: 0 1px 3px #020f1c;
 }
-/* Feather the contrast into the scenery, even over sunlit clouds. */
-footer::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -25px -20% -28px;
-  background: radial-gradient(ellipse closest-side, #071828ad 35%, #0617298c 70%, transparent);
-}
 footer button {
   pointer-events: auto;
 }

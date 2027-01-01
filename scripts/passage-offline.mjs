@@ -58,7 +58,7 @@ try {
       await frozen()
       await press('Escape')
       assert.equal(await page.locator('#logbook').count(), 0)
-      await press('t')
+      await press('m')
       await press('Escape')
       assert.equal(await page.locator('#logbook').count(), 0)
       await use('#location')

@@ -100,14 +100,14 @@ await review('valley-audio', async (page, out, errors) => {
   assert.ok(peak > 0.07 && peak < 0.35)
   assert.ok(Math.max(...pan) - Math.min(...pan) > 0.15)
   assert.ok(Math.max(...rows.map((q) => q[0])) > first)
-  await press('m')
+  await click('#sound')
   await page.waitForFunction(() => lounge.ambience.context.state === 'suspended')
   // At km 184 the locomotive has already entered the next tunnel.
   // Cross the open deck while muted, before the next train emerges.
   await flyTo(182500)
   await page.waitForTimeout(520)
   assert.equal(await page.evaluate(() => lounge.sounds.rail.length), 1)
-  await press('m')
+  await click('#sound')
   await page.waitForTimeout(1100)
   assert.equal(await page.evaluate(() => lounge.sounds.rail.length), 1)
   await flyTo(245000)

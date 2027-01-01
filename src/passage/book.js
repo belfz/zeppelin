@@ -12,7 +12,7 @@ import { otherPort, ports, tick, voyageRates } from './route.js'
 export function button(action, label, style = '') {
   return `<button data-action="${action}" class="${style}">${label}</button>`
 }
-export const dateButton = '<button data-action="date-time" aria-haspopup="dialog">Date &amp; time</button>'
+export const dateButton = '<button data-action="date-time" aria-haspopup="dialog" aria-keyshortcuts="T" title="Date &amp; time (T)">Date &amp; time</button>'
 export const map = '<canvas class="strip" aria-label="North-up chart of the Alpine air routes"></canvas>'
 
 export function training({ from, weather }, routes) {
@@ -97,6 +97,15 @@ function chartTitle(trip) {
   if (trip.delivery?.paidAt != null) return trip.job.site.name + ' → ' + to
   if (trip.from === trip.to) return 'Return to ' + to
   return from + ' → ' + to
+}
+
+// Keep the hook attached. The full chart and freight office offer actions
+// that would move the captain away from the crane mid-lift.
+export function craneChart(trip) {
+  return `<div class="overline with-clock">Crane paused${dateButton}</div>
+    <h2>${chartTitle(trip)}</h2>
+    ${map}
+    <div class="foot">${button('close', 'Back to crane &nbsp; M', 'gold')}</div>`
 }
 
 export function chartPage(trip) {
@@ -265,18 +274,18 @@ export function pausePage(trip) {
       <div class="hints"><p><b>W S</b> Power · <b>A D</b> Steer · <b>↑ ↓</b> Altitude<br>
       <b>Shift+H</b> Heading hold · <b>J</b> Hold ASL<br>
       <b>V</b> Cruise · <b>X</b> Stop · <b>C</b> Wind correction<br>
-      <b>&lt;</b> Slower time · <b>&gt;</b> Faster time</p>
+      <b>&lt; / &gt;</b> Slower / faster · <b>T</b> Date &amp; time</p>
       <p><b>E</b> Leave or take helm · <b>H</b> Bridge<br>
       <b>B</b> Binoculars${trip.kind === 'freight' ? ' · <b>5</b> Quicksave' : ''}<br>
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
-      ${trip.phase === 'berth' ? '' : '<b>T</b> Chart · '}<b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
+      ${trip.phase === 'berth' ? '' : '<b>M</b> Chart · '}<b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
       ${
         trip.dropTarget && !trip.port
           ? '<p><b>G</b> Field ASL · <b>Z</b> Match wind' +
             (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
             ' · <b>E</b> Crane at Freight hatch</p>'
           : trip.phase === 'berth'
-            ? '<p><b>T</b> Freight office · <b>O</b> Airship Equipment Market · <b>K</b> Port duties</p>'
+            ? '<p><b>M</b> Freight office · <b>O</b> Airship Equipment Market · <b>K</b> Port duties</p>'
             : trip.kind === 'freight'
               ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
               : ''

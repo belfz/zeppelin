@@ -12,7 +12,7 @@ For a night crossing, import [Northern Pass](../aurora/northern-pass.json). Look
 
 ### Try the wind
 
-Start in Seeburg with a beam wind. Over the first minute the bow holds 090° true while the ground track reads 094.6°. The wind pushes the ship almost 3 km right of course. Press **C** to set a heading into wind. The amber mark is the destination bearing, the green mark is the ground track. Match the two. Press **T** to unfold the chart at any time.
+Start in Seeburg with a beam wind. Over the first minute the bow holds 090° true while the ground track reads 094.6°. The wind pushes the ship almost 3 km right of course. Press **C** to set a heading into wind. The amber mark is the destination bearing, the green mark is the ground track. Match the two. Press **M** to open the chart and **M** again to close it.
 
 The lower helm bar shows how far Aurelia has drifted across the route. [**Offset: 1.6 km left**](offset.jpg) means the ship is 1.6 km left of course, looking toward the destination. The top-left route card shows the distance remaining.
 
@@ -70,9 +70,10 @@ With the chart open, use **C** at the wheel to set the indicated heading, **H** 
 | B | Raise or lower the 7× binoculars in first person, including at the wheel. |
 | H | Return directly to the helm, including from the chart, apron or exterior. |
 | 1 / 2 / 3 | Orbit, cutaway or first person. Switching cameras keeps you at the wheel if you were steering. |
-| T | Open the live chart. At the mast, open the freight office. |
+| M | Open or close the live chart. At the mast, open or close the freight office. |
+| T | Open Date & time. Play pauses until you apply the change or cancel. |
 | Esc / P | Pause or resume the passage. Escape closes an open menu first. The pause sheet also provides a way back to the main menu. |
-| R / M | Centre view or mute. Click the glass to look around and use Tab for the cursor without pausing. |
+| R | Centre the view. Click the glass to look around and use Tab for the cursor without pausing. |
 
 On touch screens hold the large pairs of controls and tap the labelled orders. Use **Walk**, **Helm**, the destination card and the pause button. Use a keyboard for [the Lark in Freight](../scout/freight/README.md) and [pirate attacks](../raid/rifle.md). Sandbox Mode also includes the scout, practice raids, clock presets and docked inspection.
 

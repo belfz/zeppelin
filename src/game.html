@@ -10,10 +10,10 @@
       </div>
       <div class="tools">
         <button id="to-menu" title="Main Menu" aria-label="Main Menu" hidden><i data-lucide="house"></i><span>Main Menu</span></button>
-        <button id="clock-toggle" title="Voyage time (T)" aria-label="Voyage time" aria-expanded="false" aria-controls="voyage">
+        <button id="clock-toggle" title="Voyage time and position" aria-label="Voyage time" aria-expanded="false" aria-controls="voyage">
           <i data-lucide="clock-3"></i>
         </button>
-        <button id="sound" title="Mute interior sound (M)" aria-label="Mute interior sound">
+        <button id="sound" title="Mute interior sound" aria-label="Mute interior sound">
           <i data-lucide="volume-2"></i>
         </button>
         <button id="reset" title="Reset view (R)" aria-label="Reset view">
@@ -53,7 +53,7 @@
           <option value="1936-03-07T04:00">Moonlit night</option>
           <option value="1936-06-18T23:10" data-heading="232">North sky · new moon</option>
         </select>
-        <button data-action="date-time" aria-haspopup="dialog">Date &amp; time</button>
+        <button data-action="date-time" aria-haspopup="dialog" aria-keyshortcuts="T" title="Date &amp; time (T)">Date &amp; time</button>
         <form id="scenario">
           <details>
             <summary>Observer position</summary>
@@ -92,7 +92,7 @@
       <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
       <div class="eyebrow">LZ 131 &nbsp; / &nbsp; Rigid airship</div>
       <h2>Aurelia</h2>
-      <p id="menu-guide">The full game uses a keyboard and mouse. Tablet controls are experimental. In <b>New Game</b>, deliver freight or practise flying. Return with <b>Esc → Main Menu</b>. <b>Sandbox Mode</b> lets you explore, fly the Lark and change the sky with T. Use the home button to return. Your saved passages stay separate.</p>
+      <p id="menu-guide">The full game uses a keyboard and mouse. Tablet controls are experimental. In <b>New Game</b>, deliver freight or practise flying. Return with <b>Esc → Main Menu</b>. <b>Sandbox Mode</b> lets you explore, fly the Lark and set the date and time with <b>T</b>. Use the home button to return. Your saved passages stay separate.</p>
       <p class="inspection-only">
         A 250 m airship inspired by the Hindenburg. Explore the hull, open its side in Cutaway, or walk the
         deck from the forward service bay to the aft gallery.
@@ -114,8 +114,9 @@
           <summary>Defend Aurelia</summary>
           <p>At night, turning off the interior lights makes Aurelia harder for pirates to spot.
             Climb the ladder to <b>Forward service</b>. Aim at the ivory switch to the right of
-            the gyropilot fuses and press <b>E</b>. You can still set the other switches
-            in the dark. Their settings take effect when you restore power. An attack already underway continues.</p>
+            the gyropilot fuses and press <b>E</b>. Instrument and alarm lights stay on their own circuits.
+            Room switches still work in the dark and take effect when you restore the lights.
+            An attack already underway continues.</p>
           <p>Check the pirate risk before taking a job. An attack pauses your flight
             and shows your available defenses. Choose <b>Resume flight</b> to sound the alarm
             and open both side windows. Time slows to 1×. Your flight orders stay in effect.</p>
@@ -139,7 +140,7 @@
             and moving at 29 km/h or more. Set a safe course, leave the helm, walk to <b>Scout bay</b>
             or pick it from the location menu, then press <b>E</b> beside the plane.</p>
           <p>Bank with <b>A / D</b>, turn with <b>Q / E</b>, dive with <b>↑</b> and climb with <b>↓</b>.
-            Use <b>W</b> to boost. Guns work only during an attack. <b>T</b> pauses both aircraft and shows the chart.</p>
+            Use <b>W</b> to boost. Guns work only during an attack. <b>M</b> pauses both aircraft and shows the chart.</p>
           <p>Drag with the left mouse button to look around the Lark. Scroll to zoom.
             Double-click or press <b>V</b> to return behind the plane. Right-drag to steer.</p>
           <p>Aurelia keeps flying at 1× on your last orders. If either aircraft crashes or leaves the chart, the flight ends.
@@ -157,7 +158,8 @@
             When the outline turns green, press <b>E</b> to lower. Try P03 for the optics.</p>
           <p>The white ticks show current trim. The diamonds show the result of your next move.
             Keep both axes within 100% once all cases are aboard. Drive back to S04 for the next
-            case or over a parked one to lift it again. <b>P</b> pauses. <b>Esc</b> cancels a lift.</p>
+            case or over a parked one to lift it again. <b>P</b> pauses. <b>Esc</b> cancels a lift.
+            Press <b>M</b> to check the map without releasing a case.</p>
           <p>Use <b>H</b> for the helm. Press <b>K</b> once to stow the stairs and seal the hatch.
             Press again to undock. On touch, use the button above the helm.</p>
           <p>After ten seconds the yard hands over. You start facing away from your destination.
@@ -186,8 +188,7 @@
           <p><b>Shift+H</b> holds heading. Steering releases heading hold. Climbing or descending releases altitude hold.
             Choose <b>1</b> for Exterior or <b>3</b> for the bridge to steer from either view.
             <b>E</b> lets you walk away. The ship keeps flying with the chart open.</p>
-          <p>Press <b>T</b> and choose <b>Date &amp; time</b> to change the sky. At the crane or rifle,
-            <b>T</b> opens the clock directly. Play pauses while you set the clock.
+          <p>Press <b>T</b> to open <b>Date &amp; time</b>. Play pauses while you set the clock.
             Changing it leaves your route, fuel and delivery times alone.</p>
           <p>Press <b>&lt;</b> to slow time and <b>&gt;</b> to speed it up, or open <b>Pause → Time compression</b>.
             Choose 1× (real time), 5×, 10× or 20×. The route card shows your current rate and
@@ -230,7 +231,7 @@
           <p>Before release, <b>R</b> lifts the load back up. <b>H</b> stows it and returns you to the helm.
             Pause with <b>P</b> between lifts to save. The crew closes the hatch when you leave.</p>
           <p>When the last canopy opens, you get paid for each successful drop. Pick any airport
-            on the payment slip or open the chart with <b>T</b> to change it. Press <b>H</b> for the
+            on the payment slip or open the chart with <b>M</b> to change it. Press <b>H</b> for the
             helm, <b>V</b> for cruise, then <b>C</b> to steer. Climb to 2,050 m ASL for the pass.</p>
           <p>To leave with cases aboard, choose <b>Return early</b> on the chart. You can still
             go back to the field until you take the line. An early return pays delivered cases at the
@@ -267,7 +268,8 @@
           <p>Press <b>5</b> to quicksave without pausing or leaving fullscreen. This replaces your
             voyage save. Your port checkpoint stays separate. Use <b>P</b> for Save / load.</p>
         </details>
-        <p><b>T</b> or distance opens the chart. <b>H</b> takes the helm. Press <b>B</b> to raise or lower the binoculars on foot or at the wheel. <b>Esc</b> or <b>P</b>
+        <p>Press <b>M</b> or click the route card to open the chart. At the mast this opens the freight office.
+          <b>H</b> takes the helm. Press <b>B</b> to raise or lower the binoculars on foot or at the wheel. <b>Esc</b> or <b>P</b>
           pauses. <b>Tab</b> releases the cursor without pausing.</p>
       </section>
       <dl>
@@ -307,7 +309,7 @@
         <label for="aurora">Aurora chance per night</label>
         <output id="aurora-value" for="aurora">35%</output>
         <input id="aurora" type="range" min="0" max="100" step="1" value="35" aria-describedby="aurora-guide" />
-        <small id="aurora-guide">Look north after dark. In Sandbox, try North sky · new moon under T and resume the clock.</small>
+        <small id="aurora-guide">Look north after dark. In Sandbox, click the clock button, choose North sky · new moon and resume the clock.</small>
       </div>
       <h3>Exterior &amp; cutaway</h3>
       <dl>
@@ -350,12 +352,14 @@
         <dt>Cabin and WC doors</dt>
         <dd>Face the doorway and press E or tap. Closing inside also locks it.</dd>
         <dt>Mute or unmute</dt>
-        <dd>M or speaker button</dd>
+        <dd>Speaker button</dd>
       </dl>
       <h3>Shortcuts</h3>
       <dl>
+        <dt>Date &amp; time</dt>
+        <dd>T</dd>
         <dt class="inspection-only">Voyage settings</dt>
-        <dd>T or clock button</dd>
+        <dd>Clock button</dd>
         <dt>Change view</dt>
         <dd>1 &nbsp; 2 &nbsp; 3</dd>
         <dt>Reset view</dt>

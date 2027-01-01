@@ -49,12 +49,12 @@ export async function playFiles(page) {
       assert.match(await key.innerText(), name.includes('alpine') ? /Mk I$/ : /Mk II$/)
     }
     if (index === 7) {
-      await press('t')
+      await press('m')
       await wait('.drop-tally')
       const table = await page.locator('.drop-tally').innerText()
       assert.match(table, /180 ℳ/)
       assert.match(table, /Outside circle by 1\.1 cm\s+0 ℳ/)
-      await press('t')
+      await press('m')
     }
   }
   console.log(

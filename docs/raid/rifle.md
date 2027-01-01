@@ -59,9 +59,9 @@ Start looking toward the tail as the skull comes up alongside. Follow the plane 
 
 Each job rolls once on departure. The encounter waits for open cruising conditions, clear of the port, the delivery site, repairs and cargo handling. A short or interrupted cruise can end before a pending attack has room to begin. Loading a save preserves the roll. A captain starts with the rifle for free.
 
-After twilight, leave the helm and climb the ladder to **Forward service**. The ivory master switch is just to the right of the gyropilot fuses. Aim at it and press **E** to darken the ship. Local switches and the instrument dimmer still move in the dark. Their latest settings take effect when you restore power.
+After twilight, leave the helm and climb the ladder to **Forward service**. The ivory master switch is just to the right of the gyropilot fuses. Aim at it and press **E** to turn off room and work lights. The gyropilot lamps, instrument dimmer and red alarm beacons still work. You can set the room switches in the dark. Their latest settings take effect when you switch the lights back on.
 
-To try the switch right away, import [By the fuses](master/by-the-fuses.json) from **Load Game**. It starts at 23:00 UTC, facing the switch with the regular lights on.
+To try the switch right away, import [By the fuses](master/by-the-fuses.json) from **Load Game**. It starts at 23:00 UTC, facing the switch with the regular lights on. With the master off, [the green gyropilot light stays on](master/dark.webp) and [the bridge dimmer still adjusts the chart lamps](master/dimmer-dark.webp).
 
 With the master off when pirates get a clear look, each job has one third of its usual risk. You can still be spotted. Once the alert sounds, cutting the lights won’t shake off the attackers.
 

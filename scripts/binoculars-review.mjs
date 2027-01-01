@@ -126,7 +126,7 @@ async function pass(offline) {
     await still(false)
     await press('p')
     await hidden('#logbook')
-    await press('t')
+    await press('m')
     await wait('#chart-fix')
     await press('b')
     await still(false)

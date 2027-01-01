@@ -28,13 +28,13 @@ For a [parachute delivery](docs/parachute/README.md), choose **Valley supplies**
 
 Press **B** for [7× binoculars](docs/passage/optics/README.md) at the wheel or anywhere on foot. Move the mouse to scan the horizon. The number in the glass is the true bearing of your sightline. Press **B** again to lower them without losing your aim.
 
-Choose **Walk outside** at any freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **T** or the route card reopens the office.
+Choose **Walk outside** at any freight office or on the receipt. Walk straight down the passenger stairs to the apron. The green lamps lead back to the [boarding stairs](docs/passage/delivery.md#walk-around-the-ship). **M** or the route card reopens the office.
 
 At the freight hatch press **E** to operate the crane, then **E** to lift. Drive with **WASD** or hold the arrow buttons. Try **P03** for the optics. **R** turns the suspended case and **E** lowers it when the bay turns green. **H** takes the helm. Press **K** to stow the stairs and seal the hatch, then **K** again to undock.
 
 The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** to climb and turn with **A / D** toward the amber bearing. Use **C** to correct for wind and **J** to hold altitude near 2,050 m ASL. [See the departure guide](docs/passage/delivery.md#undock).
 
-While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading. The [altimeter](docs/passage/README.md#read-the-altimeter) shows height above ground in large type and altitude above sea level below. **E** leaves the helm, **T** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
+While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading. The [altimeter](docs/passage/README.md#read-the-altimeter) shows height above ground in large type and altitude above sea level below. **E** leaves the helm, **M** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
 Press **5** on the number row to [quicksave](docs/passage/saves.md) without pausing or leaving fullscreen. **Voyage saved** confirms the write. This replaces the voyage slot and leaves your port checkpoint intact.
 
@@ -46,7 +46,7 @@ From the helm, press **E** and step left or right to an open side window. Press 
 
 Buy the [Lark scout](docs/scout/freight/README.md) for **4,200 ℳ** between orders. In cruise, leave the wheel with **E**, go to **Scout bay** and press **E** by the plane. [Explore the map](docs/scout/freight/02-free-flight.json) or [fight a patrol](docs/scout/freight/03-patrol.json). Guns work only during an attack.
 
-[Left-drag to orbit the Lark](docs/scout/README.md#look-around-in-flight), scroll to zoom and press **V** or double-click to return to chase view. Right-drag to steer. **T** pauses both aircraft and shows the chart. Aurelia keeps flying on your orders at 1×. Press **R** for the return circuit and hold **S** on the brake cue.
+[Left-drag to orbit the Lark](docs/scout/README.md#look-around-in-flight), scroll to zoom and press **V** or double-click to return to chase view. Right-drag to steer. **M** pauses both aircraft and shows the chart. Press **M** again to resume. Aurelia keeps flying on your orders at 1×. Press **R** for the return circuit and hold **S** on the brake cue.
 
 The default **No crash** mode gives Aurelia reserve lift over rising ground. The Lark can always crash. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
@@ -69,14 +69,14 @@ Open `Settlements` for [three views from the bridge and a low pass over Rosenfel
 
 Choose **Sandbox Mode** for inspection, Lark flights and independent pirate raids. Use the home button to return to the main menu. Sandbox time and position stay separate from saved passages.
 
-To see the [northern lights](docs/aurora/README.md), set **Aurora chance per night** to **100%** in Settings. In Sandbox press **T**, choose **North sky · new moon** and resume the clock. Return the slider to **35%** for occasional displays.
+To see the [northern lights](docs/aurora/README.md), set **Aurora chance per night** to **100%** in Settings. In Sandbox click the clock button, choose **North sky · new moon** and resume the clock. Return the slider to **35%** for occasional displays.
 
 | View | Controls |
 | --- | --- |
 | 1 · Exterior | Drag to orbit, scroll or pinch to zoom, right-drag or use two fingers to pan. |
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
 | 3 · Interior | Your first walk starts beside the Lark in Scout bay. From Exterior or Cutaway, choose **Interior** or press **3** to resume where you stood, facing the same way. Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
-| Walking and orbit | M or the speaker button mutes and restores interior sound. R resets the current view. F toggles full screen on supported browsers. |
+| Walking and orbit | Use the speaker button to mute or restore interior sound. R resets the current view. F toggles full screen on supported browsers. |
 
 **Jump** with Space or the touch Jump button. Jump from a standstill, walk or Shift-run. You carry your speed through the jump and can steer a little in the air. Lower overhead fittings shorten the jump. Release and press again after landing. You can use the ladder or board the Lark once your feet are back on deck.
 
@@ -104,19 +104,19 @@ Open **Help → Rendering**. Automatic adjusts the 3D resolution after sustained
 
 ## Voyage clock
 
-Every new Alpine passage starts at 04:30 UTC on 1 June 1936. The ship’s position and time set the sky. At cruise the clock advances 20 seconds for each real second and eases down to 1× near the masts and drop fields. A save restores the same instant. **T** opens the chart or freight office.
+Every new Alpine passage starts at 04:30 UTC on 1 June 1936. The ship’s position and time set the sky. At cruise the clock advances 20 seconds for each real second and eases down to 1× near the masts and drop fields. A save restores the same instant. Press **M** to open the chart or, at the mast, the freight office. At the crane, **M** pauses the lift and shows the route without releasing the case. Press **M** again to return.
 
-Press **T** and choose [**Date & time**](docs/passage/clock/chronometer.webp) on the chart, in the freight office or in Sandbox. The Lark has the same control on its chart. At the crane or rifle, **T** opens the instrument directly. Play pauses while you edit. Turn the month wheel, type a year from 1700 to 2200 and pick a day. Click the drums to type a 24-hour time or scroll to turn them one step. **Apply** sets UTC at zero seconds. **Esc** cancels. Your speed setting, position, fuel, accounts and time left before incidents stay intact. The save slot still shows your computer’s local time.
+Press **T** to open [**Date & time**](docs/passage/clock/chronometer.webp) directly in a passage or in Sandbox. It also works while you fly the Lark, operate the crane or aim the rifle. Play pauses while you edit. Turn the month wheel, type a year from 1700 to 2200 and pick a day. Click the drums to type a 24-hour time or scroll to turn them one step. **Apply** sets UTC at zero seconds. **Esc** cancels. Your speed setting, position, fuel, accounts and time left before incidents stay intact. The save slot still shows your computer’s local time.
 
 For [New Year’s fireworks](docs/passage/fireworks/README.md), set the clock to **1 January, 00:00 UTC** near a town. Or import [this two-second countdown at Falkenau](docs/passage/fireworks/midnight.json) from **Load Game** and look just left of the mast.
 
-In Sandbox press **T** or the clock button in any view. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Open **Observer position** to change the coordinates and choose **Apply position**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
+In Sandbox click the clock button to open the full set of sky controls. Pause, resume or choose 1×, 60×, 600× or 3,600× speed. Open **Observer position** to change the coordinates and choose **Apply position**. **Reset voyage** restores the starting instant, position and real speed. Walking and camera controls use real time throughout.
 
 The inspection starting position is 47.65° N, 9.48° E near Lake Constance, 1,500 m above sea level, heading 240° clockwise from true north. Longitude is positive east and wraps at ±180° without changing UTC. For a level ship, subtract heading from true azimuth to get a relative bearing. The bow points along Three.js −X, starboard along −Z, and up along +Y. Both modes share the same observer and astronomical calculations.
 
 The clock panel also shows [solar and lunar altitude, illumination and phase](docs/astronomy.md). Open **Help** to see the voyage date and time in UTC. Inspection starts at noon on 1 June 1936, shared by all three views. The clock runs at real speed, pauses while the tab is hidden and skips gaps longer than two seconds to avoid jumping ahead after sleep. The lounge benchmark freezes time at departure.
 
-For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, press **T**, then choose a **Lake Constance · 1936** preset. The clock pauses at the selected instant. The comparison presets point the bow at 168°. **North sky · new moon** uses 232° to frame the northern lights. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **T** or **Esc**.
+For a quick [day and night comparison](docs/sky/README.md), choose **Interior → Starboard window**, click the clock button, then choose a **Lake Constance · 1936** preset. The clock pauses at the selected instant. The comparison presets point the bow at 168°. **North sky · new moon** uses 232° to frame the northern lights. Choose 3,600× and **Resume** to watch one day in 24 seconds. Close the panel with **Esc**.
 
 Pitch and roll in the voyage panel tilt the horizon and natural light relative to the ship. Try the [180° turn at the helm](docs/ship-light/README.md) to compare shadow direction on both sides, or run `npm run test:light` to reproduce the measurements.
 
@@ -125,6 +125,8 @@ Pitch and roll in the voyage panel tilt the horizon and natural light relative t
 Choose **Interior → Lounge** to face the switch near the aft corner of the cabin block. Press **E** or tap **Turn off · Lounge**. The lounge ceiling lights, wall sconces, reading lamps and port promenade lights go out together. The **Dining room** switch controls the dining room and the starboard promenade. The prompt shows the next action. You can also walk up to a switch and aim with the mouse or arrow keys.
 
 Each cabin has a switch just inside its door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** faces the **HOLD + AFT** switch on the last upright to your right as you approach the hold. Press **E** to extinguish the lights from the far end of the gallery back to the entrance. Press again to light them from near to far. You can reverse the sequence while it runs. Your settings follow you between locations and views until you reload the viewer.
+
+The [master switch](docs/raid/rifle.md) beside the gyropilot fuses in **Forward service** turns off room and work lights. Gyropilot lights, bridge dials and alarm beacons work independently of the switch.
 
 See the [switch locations and noon and midnight comparisons](docs/circuits/README.md). Run `npm run baseline` to reproduce the fixed 80% bow light and 75% lamp reference, plus the stern and lamps-only views.
 
