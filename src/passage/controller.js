@@ -884,7 +884,7 @@ export function passageControl({
         if (renderer.extensions.has('KHR_parallel_shader_compile'))
           renderer.compile(terrain.root, camera, scene)
         chart = regionalChart(relief, await paper)
-        table = plotter(world.ship, nav, relief, chart)
+        table = plotter(world.ship, nav, relief, chart, world.prepareInstrument)
       }
       if (flight.active || flight.raid || help.open) return false
       if (which === 'continue') return files.resume(expected)

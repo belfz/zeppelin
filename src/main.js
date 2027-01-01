@@ -551,7 +551,7 @@ async function start() {
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')
     window.lounge = {
-      walk, camera, renderer, voyage, aurora, controls, passage, doors, lighting: world.deckLighting,
+      walk, camera, renderer, eyes, voyage, aurora, controls, passage, doors, lighting: world.deckLighting,
       flight, scout, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else {
@@ -561,6 +561,8 @@ async function start() {
         ambience.silenced = true
         ambience.sync()
         encounter.stop()
+        eyes.bridgeEV = 0
+        world.deckLighting.bridgeGain.value = 1
         walk.go('Scout bay')
         setMode('exterior')
         controls.enabled = false
@@ -697,6 +699,13 @@ async function start() {
     world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir, aurora, tune)
     const observerPose = tour.mode ? tour.observer : walk
     renderer.toneMappingExposure = eyes.update(meter(view, observerPose, sky, circuits, openAir), dt, resetExposure)
+    const { automatic, override } = world.deckLighting.settings
+    world.deckLighting.bridgeGain.value = eyes.bridgeGain(
+      view === 'interior' && observerPose.onBridge && automatic && !override,
+      sky,
+      circuits,
+      passage.trip?.paused || document.hidden ? 0 : dt,
+    )
     resetExposure = false
     renderer.render(world.scene, frameCamera)
     passage.renderSight(glasses.active)

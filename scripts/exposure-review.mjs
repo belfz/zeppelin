@@ -15,7 +15,11 @@ await review('exposure', async (page, output) => {
       let sum = 0
       for (let i = 0; i < data.length; i += 4)
         sum += data[i] * 0.213 + data[i + 1] * 0.715 + data[i + 2] * 0.072
-      return { mean: +(sum / 2560).toFixed(2), ev: +Math.log2(renderer.toneMappingExposure).toFixed(4) }
+      return {
+        mean: +(sum / 2560).toFixed(2),
+        ev: +Math.log2(renderer.toneMappingExposure).toFixed(4),
+        bridgeGain: +lighting.bridgeGain.value.toFixed(4),
+      }
     }
   })
   const results = {}
@@ -46,6 +50,9 @@ await review('exposure', async (page, output) => {
           { stop, mode },
         )
         if (mode === 'fixed') assert.equal(results[key].ev, 0)
+        if (mode === 'fixed' || name === 'noon' || stop !== 'Pilots’ cabin')
+          assert.equal(results[key].bridgeGain, 1)
+        else if (name === 'night') assert.ok(results[key].bridgeGain > 1)
         await page.screenshot({ path: output + '/' + key + '.jpg', quality: 92 })
       }
     }

@@ -1,7 +1,9 @@
 import { railLight } from './passage/rail-light.js'
 import { beacons, beaconUniforms, redSweep } from './beacons.js'
 import * as T from 'three'
-import { mapDisplay } from './exposure.js'
+import { bridgeContact, bridgeShade } from './bridge-contact.js'
+import { bridgeNatural, bridgeUniforms, reflectLamps } from './bridge-light.js'
+import { bridgeDay, mapDisplay } from './exposure.js'
 import { Circuits } from './circuits.js'
 import { fixtureLight, fixtureUniforms, electric } from './fixture-light.js'
 import { workShadows, workVisibility } from './work-shadows.js'
@@ -87,7 +89,7 @@ const shipLight = /* glsl */ `
     reflectedLight.indirectSpecular *= .12;
   #endif
   #ifdef HELM
-    reflectedLight.indirectDiffuse *= .55;
+    ${bridgeNatural}
   #endif
   float visibility = sunVisibility(shipPosition,n);
   reflectedLight.directDiffuse *= visibility;
@@ -117,6 +119,11 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
   const emergency = beacons(ship)
   const fixtures = fixtureLight(plan, circuits)
   const work = workShadows(renderer, ship, fixtures.workLamps, stats)
+  const helm = {
+    bridgeNight: { value: new T.Vector4() },
+    bridgeShade: { value: bridgeShade() },
+    bridgeGain: { value: 1 },
+  }
   const uniforms = {
     daylight: { value: settings.daylight / 100 },
     burnAge: { value: -1 },
@@ -131,6 +138,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     const region = projections[zone] ?? projections.hull
     Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms, wired && emergency.uniforms)
     if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms)
+    if (zone === 'bridge') Object.assign(shader.uniforms, helm)
     if (shader.defines.DIFFUSER) {
       shader.vertexShader =
         'attribute float _fixture; varying float fixtureIndex;\n' +
@@ -159,6 +167,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
       )
     shader.fragmentShader =
       declarations +
+      (zone === 'bridge' ? bridgeUniforms + bridgeContact : '') +
       (wired ? fixtureUniforms + workVisibility + beaconUniforms : '') +
       shader.fragmentShader
         .replace(
@@ -169,6 +178,8 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
   }
 
+  const lamps = plan.fixtures.filter((f) => f.circuit === 'bridge')
+  const glaze = reflectLamps(lamps, helm.bridgeNight, uniforms.shipWorld)
   const finishes = new Map()
   function prepare(root) {
     const zone = root.userData.passengerDeck
@@ -184,7 +195,10 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     root.traverse((node) => {
       if (!node.isMesh || !node.material.isMeshStandardMaterial) return
       const original = node.material
-      if (original.transparent) return
+      if (original.transparent) {
+        if (original.name === 'Bridge glass') original.onBeforeCompile = glaze
+        return
+      }
       const diffuser = original.name === 'Opal' && node.geometry.hasAttribute('_fixture')
       // The outdoor steps share the saloon's brass. Keep them on the
       // sky probe on both sides of the last step.
@@ -202,7 +216,10 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
         }
         if (diffuser) finish.defines.DIFFUSER = 1
         if (zone === 'inside') finish.defines.ENCLOSED = 1
-        if (zone === 'bridge') finish.defines.HELM = 1
+        if (zone === 'bridge') {
+          finish.defines.HELM = 1
+          if (original.name === 'Navigation transfers') finish.defines.WATCH_PRINT = 1
+        }
         finish.onBeforeCompile = (shader) => compile(shader, zone)
         finish.customProgramCacheKey = () => 'ship-' + zone
         finishes.set(key, finish)
@@ -217,7 +234,14 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
   const direction = new T.Vector3()
   function apply() {
     if (!sampled) return
-    const { light, color, sun, moon } = sampled
+    const { light, color, sun, moon, walk } = sampled
+    const natural = walk && settings.automatic && !settings.override
+    helm.bridgeNight.value.set(
+      natural ? 1 - bridgeDay(light.diffuse) : 0,
+      light.lunar,
+      circuits.level('instruments'),
+      circuits.level('bridge'),
+    )
     const beam = uniforms.beamColor.value
     const source = light.solar > 0 ? sun : moon
     projections.hull.render(source, false)
@@ -268,6 +292,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     update,
     follow,
     settings,
+    bridgeGain: helm.bridgeGain,
     emergency,
     burnAge: uniforms.burnAge,
     circuits,
