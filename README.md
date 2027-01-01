@@ -126,6 +126,8 @@ Choose **Interior → Lounge** to face the switch near the aft corner of the cab
 
 Each cabin has a switch just inside its door. The two switches at opposite ends of the cabin aisle control the same lamps. **Cargo hold** faces the **HOLD + AFT** switch on the last upright to your right as you approach the hold. Press **E** to extinguish the lights from the far end of the gallery back to the entrance. Press again to light them from near to far. You can reverse the sequence while it runs. Your settings follow you between locations and views until you reload the viewer.
 
+The [master switch](docs/raid/rifle.md) beside the gyropilot fuses in **Forward service** turns off room and work lights. Gyropilot lights, bridge dials and alarm beacons work independently of the switch.
+
 See the [switch locations and noon and midnight comparisons](docs/circuits/README.md). Run `npm run baseline` to reproduce the fixed 80% bow light and 75% lamp reference, plus the stern and lamps-only views.
 
 The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.

@@ -51,10 +51,14 @@ export class Circuits {
     this.rowDelay = 0
   }
 
-  // The captain's switch and emergency breaker are in series. Neither
-  // moves the room levers or advances the sequential cargo contactors.
+  // The master isolates room and work lights. The instrument supply
+  // bypasses it, but the automatic raid blackout still cuts both feeds.
   get powered() {
     return this.master && !this.tripped
+  }
+
+  supplied(id) {
+    return id === 'instruments' ? !this.tripped : this.powered
   }
 
   setMaster(on) {
@@ -85,18 +89,17 @@ export class Circuits {
   }
 
   level(id) {
-    return this.powered ? this.setting(id) : 0
+    return this.supplied(id) ? this.setting(id) : 0
   }
 
   power(id) {
     const f = this.fixtures.get(id)
     if (!f) throw new Error('Unknown lamp ' + id)
+    if (f.circuit !== 'cargo') return this.level(f.circuit)
     // The lever shows the command immediately. The lit section always
     // extends from the entrance to the last row that still has power.
-    if (!this.powered) return 0
-    if (f.circuit === 'cargo')
-      return this.litRows && f.position[0] <= this.cargoRows[this.litRows - 1] ? this.levels.get('cargo') : 0
-    return this.level(f.circuit)
+    if (!this.powered || !this.litRows) return 0
+    return f.position[0] <= this.cargoRows[this.litRows - 1] ? this.levels.get('cargo') : 0
   }
 
   setLevel(id, value, sequence = false) {
@@ -110,7 +113,7 @@ export class Circuits {
     }
     // The animation reads the command directly. Leave lamp output and
     // reflection caches alone until the supply actually comes back.
-    if (!this.powered) return
+    if (!this.supplied(id)) return
     if (id === 'cargo') {
       if (sequence) {
         this.rowDelay = 0.08

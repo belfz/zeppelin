@@ -85,7 +85,7 @@ await review(
       assert.equal(before.alarm, false)
       assert.equal(before.tripped, false)
       assert.equal(before.master, !night)
-      assert.deepEqual(before.lights, night ? [0, 0] : [1, 1])
+      assert.deepEqual(before.lights, night ? [0, 0.24] : [1, 1])
       await shot(time + '-before')
       await click('#help')
       await click('#test-pirates')
