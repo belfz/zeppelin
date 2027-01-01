@@ -3,7 +3,9 @@ import { flightAlert } from '../alerts.js'
 import {
   crateFace,
   brokenCase,
+  pressing,
   split,
+  supplies,
   taskAt,
   toolRack,
   useCase,
@@ -32,6 +34,9 @@ export function crashSheet() {
 const actions = {
   inspect: 'Inspect broken crate',
   tools: 'Take repair tools',
+  spares: 'Take spare kit',
+  bench: 'Press patch & take kit',
+  pressing: 'Pressing patch…',
   missing: 'Tools needed · Aft gallery',
   repair: 'Hold to repair crate',
 }
@@ -71,24 +76,38 @@ export function cargoWatch({ world, walk, ambience, parent, setMode, report, tri
   use.addEventListener('lostpointercapture', clear)
   function interact(r) {
     const action = useCase(r, walk, rack)
-    if (action === 'inspect' || action === 'missing')
-      report('The boards have split · Get tools from the Aft gallery')
+    if (action === 'inspect' || action === 'missing') {
+      const source = supplies(r, rack)
+      report(
+        source === rack
+          ? 'The boards have split · Get tools from the Aft gallery'
+          : (source.kind === 'bench' ? 'Press a patch' : 'Take the spare kit') +
+              ' at P04 · Opposite the freight hatch',
+      )
+    }
     if (action === 'tools') {
       sound.collect()
       report('Tools collected · Return to ' + brokenCase(r).bay + ' in the Cargo hold')
+    }
+    if (action === 'spares' || action === 'bench') {
+      sound.collect()
+      report('P04 kit used · Free restock at the mast', 5)
     }
     if (action === 'repair') pressed = true
     return !!action
   }
   function hands(r) {
-    if (!((pressed && walk.keys.has('KeyE')) || pointer != null) || taskAt(r, walk, rack) !== 'repair') {
+    if (
+      !((pressed && walk.keys.has('KeyE')) || pointer != null) ||
+      taskAt(r, walk, rack) !== 'repair'
+    ) {
       clear()
       return
     }
     return walk
   }
-  const station = (r) => (r.breakage.stage === 'inspected' ? 'Aft gallery' : 'Cargo hold')
-  const point = (r) => (r.breakage.stage === 'inspected' ? rack : crateFace(brokenCase(r)))
+  const point = (r) => (r.breakage.stage === 'inspected' ? supplies(r, rack) : crateFace(brokenCase(r)))
+  const station = (r) => (point(r) === rack ? 'Aft gallery' : 'Cargo hold')
   // Only an explicit station visit changes the walking pose. The crash
   // dialog itself never releases the helm or moves the player.
   function arrive(stop) {
@@ -134,11 +153,16 @@ export function cargoWatch({ world, walk, ambience, parent, setMode, report, tri
       y = target.y - walk.y
     const here = walk.active && !walk.onBridge && !walk.level && !r.helm
     const distance = Math.hypot(x, y)
-    const text = locker
-      ? 'Collect tools'
-      : tools
-        ? 'Tools aboard · Repair ' + item.bay
-        : 'Inspect crate ' + item.bay
+    let text = 'Inspect crate ' + item.bay
+    if (locker)
+      text =
+        target === rack
+          ? 'Collect tools'
+          : target.kind === 'bench'
+            ? 'Press patch at P04'
+            : 'Take spare kit at P04'
+    if (tools) text = (b.kit ? 'Kit in hand · Repair ' : 'Tools aboard · Repair ') + item.bay
+    if (pressing(r)) text = 'Pressing patch…'
     print(label, text)
     const place = station(r)
     print(
@@ -147,7 +171,7 @@ export function cargoWatch({ world, walk, ambience, parent, setMode, report, tri
         place +
         (here && !r.port ? ' · ' + Math.ceil(distance) + ' m' : ''),
     )
-    const title = 'Go to ' + station(r)
+    const title = 'Go to ' + place
     if (task.title !== title) task.title = title
     task.classList.toggle('has-tools', tools)
     arrow.style.transform = 'rotate(' + (here ? Math.atan2(x, y) - walk.yaw : Math.PI / 2) + 'rad)'
@@ -164,6 +188,10 @@ export function cargoWatch({ world, walk, ambience, parent, setMode, report, tri
     clear,
     hands,
     crash: sound.crash,
-    prompt: (r) => actions[taskAt(r, walk, rack)],
+    prompt(r) {
+      const action = taskAt(r, walk, rack)
+      if (action === 'missing' && r.upgrades.spares) return 'Kit needed · P04'
+      return actions[action]
+    },
   }
 }

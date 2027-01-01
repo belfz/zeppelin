@@ -151,7 +151,7 @@ export function receiptPage(trip) {
       <div class="difference">${comparison(r)}</div>
     </article>
     ${r.cases && r.timings ? logEntries(r, stamp, numbers) : numbers + logEntries(r, stamp)}
-    <p class="yard-ready">Hold clear · Tanks full · One spare fuse</p>
+    <p class="yard-ready">Hold clear · Tanks full · One spare fuse${trip.upgrades?.spares && !trip.job ? ' · P04 kit ready (free restock)' : ''}</p>
     <div class="foot">${button('close', 'Stay in port')}${!trip.sealed ? button('apron', 'Walk outside') : ''}
       ${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }

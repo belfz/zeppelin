@@ -1,4 +1,4 @@
-import { acknowledge, nextOperation, operations, service } from './gyropilot.js'
+import { acknowledge, faultReading, nextOperation, operations, service } from './gyropilot.js'
 import { panel, switchboardArt } from './switchboard.js'
 import { tick } from './route.js'
 import { print } from './readings.js'
@@ -32,12 +32,14 @@ export function serviceStation({ world, walk, touch, parent, audio, report, rele
   hud.innerHTML = `
     <div role="status"><i></i><strong></strong></div>
     <span>Holds out · Steer by hand</span>
+    <output hidden></output>
     <button id="find-fuse" title="Visit switchboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M12 21c-1-2-7-7-7-12a7 7 0 1 1 14 0c0 5-6 10-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
       Forward service ${touch ? '' : '<kbd>I</kbd>'}</button>
     <button id="silence-fuse">Silence bell ${touch ? '' : '<kbd>N</kbd>'}</button>`
   parent.append(hud)
   const title = hud.querySelector('strong'),
+    meter = hud.querySelector('output'),
     find = hud.querySelector('#find-fuse'),
     silence = hud.querySelector('#silence-fuse')
   function mount(on) {
@@ -71,10 +73,10 @@ export function serviceStation({ world, walk, touch, parent, audio, report, rele
       if (stage === 'powered') {
         audio.sound('snap')
         audio.sound('ding', 0.68)
+        const supply = r.upgrades.meter ? 'Power restored · 24 V' : 'Power restored'
         report(
-          touch
-            ? 'Power restored · Tap Helm to set the holds'
-            : 'Power restored · H for helm · C to steer · J to hold ASL',
+          supply +
+            (touch ? ' · Tap Helm to set the holds' : ' · H for helm · C to steer · J to hold ASL'),
           7,
         )
       }
@@ -91,6 +93,9 @@ export function serviceStation({ world, walk, touch, parent, audio, report, rele
     const label =
       stage === 'isolated' ? 'Supply isolated' : stage === 'replaced' ? 'Fuse fitted' : 'Gyropilot fuse'
     print(title, label)
+    const reading = (r.helm || (walk.active && walk.onBridge)) && faultReading(r)
+    meter.hidden = !reading
+    if (reading) print(meter, reading.status + '\n' + reading.instruction)
     hud.classList.toggle('noted', acknowledged)
     hud.classList.toggle('at-panel', here)
     hud.classList.toggle('on-final', final)

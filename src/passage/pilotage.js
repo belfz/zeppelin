@@ -1,5 +1,6 @@
 import { basinApproach, radioRange, ridgeTurn } from './approach.js'
 import { stationLimits } from './drop/station.js'
+import { faultReading } from './gyropilot.js'
 import { chartEdge } from './navigation.js'
 import { turnEstimate } from './airway.js'
 import { landmarks } from './landmarks.js'
@@ -105,11 +106,15 @@ export function chartWatch(run, nav) {
     ]
   if (['hauling', 'secured'].includes(run.phase))
     return ['Line fast', 'The winch is bringing the bow onto the pin.']
-  if (!a.gyro)
+  if (!a.gyro) {
+    const reading = faultReading(run)
     return [
       'Gyropilot fuse',
-      'Both holds are out. Steer by hand or visit the switchboard in Forward service.',
+      reading
+        ? reading.status + '. ' + reading.instruction + ' in Forward service or steer by hand.'
+        : 'Both holds are out. Steer by hand or visit the switchboard in Forward service.',
     ]
+  }
   if (run.delivery?.direct && run.station.range < 12000 && legHint(run, nav))
     return ['Next stop · ' + nav.target.name, legHint(run, nav)]
   if (nav.target !== nav.destination && nav.next) {

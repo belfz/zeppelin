@@ -6,6 +6,8 @@ For a guaranteed drill, import [05 · Lounge](bookmarks/05-lounge.json) from **L
 
 ![A warning reaches the lounge](service-bell.jpg)
 
+With the optional [fault meter](service-fittings/README.md#read-the-fault-meter), you can check the voltage, isolator and spare at the helm before going to the switchboard.
+
 ## Make a choice
 
 **Stay at the wheel.** The engines keep their order and the controls still work. Both powered holds drop. Use **A/D** to bring the heading to the suggested angle and keep the green track near the amber bearing. Recheck after the wind falls away near the field. Read the radio's suggested approach altitude in m ASL, descend with **↓**, and level off early. Ease the ship down by hand before taking the line. An outstanding fault is serviced at the mast.
