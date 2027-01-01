@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
+import { browseTo } from './mission-fixture.mjs'
 
 const root = 'artifacts/lounge/region/'
 const { browser, name } = await passageBrowser()
@@ -71,10 +72,10 @@ async function exercise(offline, label) {
       await wait('.market')
       await key('Escape')
       await click('bound-valdora')
-      await click('next')
+      await browseTo(page, click, 'trunks')
       await page.waitForTimeout(600)
       assert.match(await read('.dispatch-title h2'), /Valdora/)
-      assert.match(await read('.dispatch-wind strong'), /Föhn/)
+      assert.match(await read('.dispatch-wind strong'), /Crosswind/)
       assert.match(await read('.mission-route'), /Bergtor/)
       assert.match(await read('.mission-sheet'), /090°/)
       await shot('office')
@@ -149,12 +150,12 @@ async function exercise(offline, label) {
           await click('dispatch')
           await wait('.mission-stack')
           await click('bound-valdora')
-          await click('next')
+          await browseTo(page, click, 'trunks')
           await click('accept')
           await wait('#route-card')
           await key('m')
           await wait('.waybill')
-          assert.match(await read('.waybill'), /Turbine bearings/)
+          assert.match(await read('.waybill'), /Hotel luggage/)
           await page.waitForTimeout(470)
           await shot('waybill')
         }

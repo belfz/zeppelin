@@ -166,7 +166,7 @@ export function saveDesk({
     const help = denied ? 'Local storage unavailable. Export a file to keep your progress.' : warning
     return `<div class="overline">Alpine Express &nbsp; / &nbsp; Captain’s log</div>
       <h2>Saved passages</h2>
-      <p class="terms">A voyage save keeps your position. The port checkpoint updates after payment and fitting equipment.</p>
+      <p class="terms">A voyage save keeps your position. The port checkpoint updates when a contract ends or you change equipment.</p>
       ${
         active
           ? `<section class="save-record live">

@@ -263,7 +263,8 @@ function stopLabel(p, name, x, y, { visits, colour }, next, size = 44) {
   p.font = 'bold ' + size + 'px Georgia, serif'
   const span = visits.length * 52
   const half = (p.measureText(name).width + span) / 2
-  const centre = clamp(x, half + 30, width - half - 30)
+  // Keep the entire name and visit numbers inside the printed neatline.
+  const centre = clamp(x, half + 47, width - half - 47)
   label(p, name, centre + span / 2, y, size, colour)
   for (const [j, i] of visits.entries()) {
     const px = centre - half + 21 + j * 52

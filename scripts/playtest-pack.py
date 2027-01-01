@@ -7,6 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 parser = argparse.ArgumentParser(description=__doc__)
 kit = parser.add_mutually_exclusive_group()
+kit.add_argument("--express", action="store_true", help="Alpine Express with on-time and delayed passage saves.")
 kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
 kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
 kit.add_argument("--scenery", action="store_true", help="Six stops, six airship views, four Lark launches and four settlement saves.")
@@ -40,14 +41,54 @@ def observer(path):
 
 
 files = {"Aurelia.html": data}
-if args.airmail:
+if args.express:
+    target = output / "Aurelia-Express-Service.zip"
+    source = root / "docs/express"
+    intro += """ALPINE EXPRESS
+
+Start at Seeburg. Open the freight office and press Right once.
+Board eight passengers for Valdora, drop two medical cases at Auenhof,
+deliver the instruments and take two copper drums to Falkenau.
+
+To try a particular moment, choose Load Game → Import JSON.
+Use a fresh browser profile or export your current saves first.
+Finishing a contract updates your port checkpoint. Pressing 5 replaces
+your voyage save. The flight continues while the chart is open.
+
+On time
+  loaded       Inspect the hold, cabins and lounge. H to take the helm.
+  parked       E to walk. Choose Freight hatch from the location list.
+               E operates the hook. Carry P03 and S05 to S04 in turn.
+  one-down     S05 is left to drop. The instruments stay in P05.
+  dropped      Check the 480 ℳ payment. M opens the onward chart.
+  schedule     Compare the forecast at the wheel, outside (1) and on foot (E).
+  line         Press L promptly to take the line at Valdora.
+  exchange     M opens the Valdora waybill. Collect both drums at S04.
+  pickup       One drum is stowed. Load the second in S05.
+  last-line    Press L promptly for the Falkenau receipt and return offers.
+
+Detour
+  dropped      Only one medical case made it. The field paid 220 ℳ.
+  brunnsee     Sightseeing south of the airway. Turn north, then C for course.
+  schedule     Back on course. The forecast now estimates a 1% reduction.
+  line         Press L promptly to see the actual fare at Valdora.
+  last-line    Press L promptly. Both drums still earn full freight.
+
+The saves use normal collision checks. P pauses the game. If you miss a
+landing, use Y for a circuit or import the same save again.
+"""
+    for folder, title in (("express", "On time"), ("late", "Detour")):
+        for path in sorted((source / "saves" / folder).glob("*.json")):
+            files[title + "/" + path.name] = path.read_bytes()
+    files["Flight card.pdf"] = (docs / "flight-card.pdf").read_bytes()
+elif args.airmail:
     target = output / "Aurelia-Air-Post.zip"
     air = root / "docs/parachute"
     intro += """For an independent first watch, give the captain only Aurelia.html.
 Keep Observer.html for the observer. No data leaves this computer.
 
 To play from the start
-  New Game → Seeburg → Freight office. Press → twice for Valley supplies.
+  New Game → Seeburg → Freight office. Browse to Valley supplies.
   Select Accept mission. The cruise wind belongs to each order.
   Use the flight card for ordinary navigation and the mast approach.
   See Help → Deliver by parachute for the air delivery controls.

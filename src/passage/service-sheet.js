@@ -11,10 +11,24 @@ const duration = (minutes) =>
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
 const pair = (label, amount) => `<dt>${label}</dt><dd>${amount}</dd>`
 const total = (list, key) => list.reduce((sum, item) => sum + item[key], 0)
-function goods(lots) {
+// The signed names still appear in the manifest and on the receipt.
+// The stops use shorter phrases, especially for cargo already aboard.
+function goods(lots, action) {
   const names = new Map()
-  for (const lot of lots) names.set(lot.name, (names.get(lot.name) ?? 0) + 1)
-  return [...names].map(([name, count]) => (count > 1 ? count + ' × ' : '') + name).join(', ')
+  for (const lot of lots) {
+    names.set(lot.name, (names.get(lot.name) ?? 0) + 1)
+  }
+  return [...names]
+    .map(([name, count]) => {
+      if (action === 'Keep' && name === 'Survey instruments') return 'instruments'
+      if (action && name === 'Medical supplies')
+        return count + (count === 1 ? ' medical case' : ' medical cases')
+      const text = action ? name.toLowerCase() : name
+      if (count === 1) return text
+      if (name === 'Copper cable drum') return count + ' ' + text + 's'
+      return count + ' × ' + text
+    })
+    .join(', ')
 }
 
 function work(route, i) {
@@ -32,9 +46,12 @@ function work(route, i) {
   )
   if (off) actions.push(off + ' disembark')
   if (board) actions.push('Board ' + board)
-  if (inbound.length) actions.push((route.stops[i].site ? 'Drop ' : 'Deliver ') + goods(inbound))
-  if (keep.length) actions.push('Keep ' + goods(keep))
-  if (outbound.length) actions.push((i ? 'Collect ' : 'Load ') + goods(outbound))
+  const describe = (verb, loads) => {
+    if (loads.length) actions.push(verb + ' ' + goods(loads, verb))
+  }
+  describe(route.stops[i].site ? 'Drop' : 'Deliver', inbound)
+  describe('Keep', keep)
+  describe(i ? 'Collect' : 'Load', outbound)
   return actions.join(' · ')
 }
 
@@ -219,7 +236,7 @@ export function serviceLines(receipt) {
       (call.parts ? line('Fuse and service', -call.parts - call.labour) : '')
     )
   })
-  return `<article class="waybill slip">
+  return `<article class="waybill slip service-receipt">
     <div><small>${receipt.id} · ${route.client}</small><strong>${route.title}</strong></div>
     <i class="stamp">${receipt.complete ? 'PAID' : 'CLOSED'}</i>
     <table class="invoice"><tbody>

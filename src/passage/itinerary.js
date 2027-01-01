@@ -128,6 +128,25 @@ function medicalLoads() {
 }
 
 export const services = {
+  express: publish({
+    key: 'express',
+    title: 'Alpine Express',
+    client: 'Alpine Transport Union',
+    stops: ['seeburg', 'valley', 'valdora', 'falkenau'],
+    passengers: [{ from: 0, to: 2, count: 8, tickets: 680 }],
+    loads: [
+      ...medicalLoads(),
+      ...['P03-A', 'S02-A'].map((asset) => ({
+        from: 2,
+        to: 3,
+        name: 'Copper cable drum',
+        form: 'cable',
+        asset,
+        mass: 810,
+        fee: 370,
+      })),
+    ],
+  }),
   lakes: publish({
     key: 'lakes',
     title: 'The Lakes Limited',

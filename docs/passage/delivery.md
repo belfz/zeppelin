@@ -8,9 +8,13 @@ For a quick reference at the standard cruise speed of 108 km/h, [print the fligh
 
 Turn the sheets with **← / →** or **Previous / Next**. The map, cruise wind and estimate follow the top sheet. **O** opens the Airship Equipment Market. Press **Esc** to return to the same offer. Only **Accept mission** books it and takes you to the S04 freight hatch. Press **M** at the mast to check the signed waybill.
 
-![Turbine bearings for Valdora, with approach heading and the two case weights](mast-mission.jpg)
+Every office has two local exports. Seeburg ships survey optics and lake mail. Valdora has copper cable and turbine bearings. Falkenau sends dairy churns and hotel luggage. Select the destination on a direct order. The three standalone field deliveries are available everywhere.
 
-**Survey optics** and **Valley supplies** have calm air in cruise. **Turbine bearings**, **Alpine post** and **Ridge clinic** have a 2.4 m/s crosswind. On either route to or from Falkenau the bearings travel in a Föhn that blows southeast across the final approach. Wind eases near the masts. For [airdrops](../parachute/README.md), read the separate field wind, gusts, radius and altitude before accepting. A [gyropilot fuse](maintenance.md) can fail on any of these trips. The estimate assumes a healthy circuit.
+For a fixed itinerary with several stops choose a [scheduled service](../express/README.md). The numbered calls stay in order as you fly. Open the chart with **M** to see what leaves at the next stop and what stays on the ship.
+
+![Alpine Express on the Seeburg board](../express/flight/card.jpg)
+
+**Survey optics** and **Valley supplies** have calm air in cruise. **Turbine bearings**, **Alpine post** and **Ridge clinic** have a 2.4 m/s crosswind. On the Valdora to Falkenau run the bearings travel in a Föhn that blows southeast across the final approach. Wind eases near the masts. For [airdrops](../parachute/README.md), read the separate field wind, gusts, radius and altitude before accepting. A [gyropilot fuse](maintenance.md) can fail on any of these trips. The estimate assumes a healthy circuit.
 
 ![Alpine post for Lindenpass, with field limits and fees per case](airdrop-mission.jpg)
 
@@ -42,7 +46,7 @@ Two green lamps mark the ramp on the port side, below the aft end of the promena
 
 ![A choice of work](choice.jpg)
 
-Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 420 ℳ apiece, plus 60 ℳ for a matched pair. Both ports offer the same terms. Use **M** at the mast to review the order and match IDs, destinations and positions.
+Accept one order. Survey optics is one 420 kg case worth 480 ℳ. The turbine bearings weigh 1,400 and 1,200 kg and pay 420 ℳ apiece, plus 60 ℳ for a matched pair. These prices apply to a crossing between Seeburg and Valdora. Use **M** at the mast to review the order and match IDs, destinations and positions.
 
 At the green control box beside the freight hatch, press **E** or tap **Operate hoist**. The hook starts directly above the incoming case at S04.
 
@@ -112,7 +116,9 @@ The line requires full-scale motion, the approach side, closing speed 0.18–6.7
 
 ## At the receiving office
 
-The warehouse checks the order against the hold after the ship is secured. A successful delivery clears the case, stamps the receipt and credits that order once. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
+On a scheduled service the yard unloads only the freight for this mast. Through cargo keeps its bay. Collect any new goods at S04, then return to the helm. The final receipt includes payments already credited along the route.
+
+On a direct job the warehouse checks the order against the hold after the ship is secured. A successful delivery clears the case, stamps the receipt and credits that order once. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
 
 Fuel comes from the same clock that moves the ship. The standard tank holds 4,100 kg. [Upgraded tanks](../market/propulsion/README.md) can carry 4,500 or 5,300 kg when the cargo leaves enough lift. Check **M** for the current rate and bill. The stock engine uses (21 + 322 × squared engine demand) kg each voyage hour, multiplied by 1 + payload / 30,000. Faster drives use airspeed and the fitted tune. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
 

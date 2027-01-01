@@ -2,7 +2,7 @@
 
 Press **5** on the number row during Freight to quicksave. You can keep steering or walking, even in fullscreen. A green **Voyage saved** confirmation appears for two seconds. If the game can only keep a copy in this tab, export it before closing or reloading. If you have to finish an action first, the message tells you why and the previous save stays intact.
 
-Quicksave and **Save voyage** share one slot. Neither changes the automatic port checkpoint.
+Quicksave and **Save voyage** share one slot. Neither changes the automatic port checkpoint. On a [scheduled service](../express/README.md), use **5** to keep an intermediate payment or a half-loaded pickup. The port checkpoint updates when the contract closes.
 
 ![Voyage saved while steering in fullscreen](quicksave.jpg)
 
