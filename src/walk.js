@@ -2,7 +2,7 @@ import { pilots } from './inspection-points.js'
 import { arrivals, boardingStep, floorHeight, passages } from './boarding.js'
 import { fieldStops, outboard, rampName } from './passage/apron.js'
 import * as THREE from 'three'
-import { touchesDoor } from './room-doors.js'
+import { insideRoom, touchesDoor } from './room-doors.js'
 import { SpatialGrid } from './spatial-grid.js'
 
 // Local deck coordinates match Blender's station and transverse axes.
@@ -119,7 +119,8 @@ export function canStand(nav, x, y, onBridge = false) {
     const { center, lengthRadius, widthRadius } = nav.bridge
     return ((x - center) / (lengthRadius - r)) ** 2 + (y / (widthRadius - r)) ** 2 < 1
   }
-  for (const door of nav.doors) if (touchesDoor(door, x, y, r)) return false
+  for (const door of nav.doors)
+    if (touchesDoor(door, x, y, r) || (door.occupied && insideRoom(door, x, y))) return false
   if (nearFurniture(nav.furniture, x, y).some((item) => touchesFurniture(item, x, y, r))) return false
   const zone = nav.zones.find(([a, b]) => x >= a && x < b)
   if (!zone) return false
@@ -245,9 +246,27 @@ export class Walk {
     this.setLooking(false)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
+  // Keep the single cabin shortcut useful as berths fill from the bow.
+  get vacantCabin() {
+    const door = this.nav.doors.find((d, i) => this.nav.passengerRooms[i].assignable && !d.occupied)
+    if (!door) return
+    return {
+      name: 'Cabin ' + String(door.number).padStart(2, '0'),
+      point: [door.station, Math.sign(door.y) * 2.05, door.y < 0 ? Math.PI : 0, -0.14],
+    }
+  }
+  stopPoint(stop) {
+    if (stop.startsWith('Cabin ')) {
+      const cabin = this.vacantCabin
+      return stop === cabin?.name ? cabin.point : null
+    }
+    if (fieldStops[stop] && !this.nav.access.field) return
+    return stops[stop] || arrivals[stop] || fieldStops[stop]
+  }
   go(stop) {
     const exit = stop === passages.boarding
-    if ((exit || fieldStops[stop]) && !this.nav.access.field) return
+    const point = this.stopPoint(stop)
+    if (exit ? !this.nav.access.field : !point) return
     this.onRelocate?.()
     this.land()
     this.climb = null
@@ -263,7 +282,7 @@ export class Walk {
       this.level = 'boarding'
       return
     }
-    ;[this.x, this.y, this.yaw, this.pitch, this.level] = stops[stop] || arrivals[stop] || fieldStops[stop]
+    ;[this.x, this.y, this.yaw, this.pitch, this.level] = point
   }
   get ladderAction() {
     if (!this.active || this.level || this.climb || this.air || Math.abs(this.y) > 1.2) return null

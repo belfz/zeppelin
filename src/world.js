@@ -305,13 +305,15 @@ export async function makeWorld(renderer, progress) {
     if (settings.override && circuits.powered) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
     for (const pane of glazing) {
-      const power = pane.name === 'Panorama glass' ? 1 : 0.75 * circuits.level('bridge')
+      // The glass shader separates the lounge and dining sides. Passenger
+      // service can keep just the port windows lit with the master off.
+      const power = pane.name === 'Panorama glass' ? Number(circuits.supplied('lounge')) : 0.75 * circuits.level('bridge')
       if (pane.name === 'Bridge glass' && walk) {
         pane.opacity = .035 + .085 * diffuse
         pane.envMapIntensity = .08 + .92 * diffuse
       } else pane.envMapIntensity = 1
       pane.emissive.setHex(0xffbf73)
-      pane.emissiveIntensity = mode === 'exterior' && circuits.powered ? power * (1 - diffuse) * 0.78 : 0
+      pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
     }
     const direction = solar > 0 ? sun.position : moonlight.position
     const rotated =

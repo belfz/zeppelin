@@ -11,6 +11,7 @@ import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
 import { driveFor } from './drive.js'
 import { record } from './journey.js'
+import { ticketsAtMast, ticketTotal } from './passengers.js'
 import { consume } from './accounts.js'
 import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
@@ -320,6 +321,9 @@ export class FreightRun extends Crossing {
       this.sealed = false
       this.transition('secured')
       this.job.captured = missionTime(this.clock)
+      // The passengers can disembark even when the yard must wait
+      // for a damaged crate. The final slip reconciles from opening.
+      this.balance += ticketTotal(ticketsAtMast(this.job))
       delete a.slip
       this.ship.gyro = ['healthy', 'powered'].includes(this.gyropilot.state)
     }

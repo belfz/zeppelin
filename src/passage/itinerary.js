@@ -1,10 +1,11 @@
 import { airway } from './airway.js'
+import { journeyMinutes, stopPosition } from './timetable.js'
 import { ports } from './route.js'
 import { approachSite, outposts } from './drop/outposts.js'
 
 // A stop is a visit, not a place. A second visit to the same mast has
 // its own index, and a skid can be issued again after it leaves the hold.
-export const positionOf = (stop) => stop.site ?? ports[stop.port]
+export const positionOf = stopPosition
 export const nameOf = (stop) => positionOf(stop).name
 export const nextStop = (job, delivery) => job.at + (delivery?.paidAt != null ? 2 : 1)
 export const chartService = ({ job, delivery }) =>
@@ -72,7 +73,11 @@ export function publish({
     if (stop.site) stop.drops = due
     requireRoute(stop.pickups || due || passengers.some((p) => p.from === i || p.to === i))
   }
-  return { key, title, client, stops, loads, passengers, risk }
+  const bookings = passengers.map((group) => ({
+    ...group,
+    minutes: journeyMinutes(stops, group.from, group.to),
+  }))
+  return { key, title, client, stops, loads, passengers: bookings, risk }
 }
 
 // One fuel fill and one physical manifest cover the leg between two
@@ -123,6 +128,27 @@ function medicalLoads() {
 }
 
 export const services = {
+  lakes: publish({
+    key: 'lakes',
+    title: 'The Lakes Limited',
+    client: 'Falkenau Touring Club',
+    stops: ['falkenau', 'seeburg', 'valdora'],
+    passengers: [{ from: 0, to: 2, count: 8, tickets: 760 }],
+    loads: [
+      { from: 0, to: 1, name: 'Dairy churns', form: 'dairy', asset: 'P03-A', mass: 510, fee: 365 },
+      {
+        from: 0,
+        to: 2,
+        name: 'Survey instruments',
+        form: 'instruments',
+        asset: 'P01-A',
+        mass: 420,
+        fee: 490,
+      },
+      { from: 1, to: 2, name: 'Lake mail', form: 'post', asset: 'P03-A', mass: 580, fee: 440 },
+    ],
+    risk: 0.15,
+  }),
   courier: publish({
     key: 'courier',
     title: 'Valley courier',

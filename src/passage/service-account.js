@@ -1,3 +1,4 @@
+import { ticketsAtMast, ticketTotal } from './passengers.js'
 import { agreement, metered } from './accounts.js'
 import { legOrder, loadId } from './itinerary.js'
 
@@ -5,6 +6,7 @@ import { legOrder, loadId } from './itinerary.js'
 // both at the winch and when checking a journal read back from disk.
 export function portCall(job, { departed, captured, utc, kg, fuse, field }) {
   const { at, end, lots, terms, id } = job
+  const fares = ticketsAtMast({ ...job, departed, captured })
   const received = lots.filter((lot) => captured != null && lot.to === end)
   const fee = received.reduce((n, lot) => n + lot.fee, 0)
   const airdrop = field?.cases.reduce((sum, item) => sum + item.earned, 0) ?? 0
@@ -15,13 +17,14 @@ export function portCall(job, { departed, captured, utc, kg, fuse, field }) {
     captured,
     utc,
     fuse,
+    ...(fares.length ? { fares } : {}),
     ...(field ? { field: { paidAt: field.paidAt, cases: field.cases, fee: airdrop } } : {}),
     manifest: received.map((lot) => loadId(id, lot)),
     fee,
     opening: terms.opening,
     // Opening predates the field payment. Reconcile from it, never add
     // the field fee again to the captain's current balance.
-    ...metered(terms, kg, fuse, fee + airdrop),
+    ...metered(terms, kg, fuse, fee + airdrop + ticketTotal(fares)),
   }
 }
 
@@ -67,6 +70,7 @@ export function serviceReceipt(
     complete,
     opening: first.opening,
     fee: sum('fee'),
+    ...(route.passengers.length ? { tickets: calls.reduce((n, call) => n + ticketTotal(call.fares ?? []), 0) } : {}),
     ...(route.stops.some((s) => s.site)
       ? { airdrop: calls.reduce((n, c) => n + (c.field?.fee ?? 0), 0) }
       : {}),

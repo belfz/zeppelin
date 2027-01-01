@@ -407,6 +407,10 @@ dd {
 #ladder:hover {
   background: #193752;
 }
+#ladder:disabled {
+  color: #ffda9d;
+  pointer-events: none;
+}
 #ladder kbd {
   background: #fff9ed;
   color: #162936;

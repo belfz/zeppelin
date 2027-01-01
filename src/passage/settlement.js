@@ -1,3 +1,4 @@
+import { ticketsAtMast, ticketTotal } from './passengers.js'
 import { missionTime } from '../voyage-clock.js'
 import { brokenCase, needsRepair, split } from './breakage.js'
 import { agreement, invoice } from './accounts.js'
@@ -45,7 +46,7 @@ function validate(run, id) {
       validAirbill(run) &&
       (!j.route || (paid && run.port === j.destination)) &&
       paid === run.freight.every((f) => !f.rig || f.drop?.end != null) &&
-      run.balance === j.terms.opening + (paid ? earned(run) : 0)
+      run.balance === j.terms.opening + (paid ? earned(run) : 0) + ticketTotal(ticketsAtMast(j))
     return valid ? '' : 'The parachute record does not match the order.'
   }
   const count = delivered(run, j).length
