@@ -23,6 +23,12 @@ On the faster drives, the helm gets a 200 km/h face. The green mark is V and the
 
 ![Four full-speed readings](speed-dial.webp)
 
+The [helm](airspeed/bridge.jpg) shows live airspeed and the telegraph order to a tenth of a kilometre per hour. The [chart](airspeed/chart.jpg) repeats the order. Press **V** for [108.0 km/h cruise](airspeed/exterior.jpg).
+
+| 121.1 km/h | 121.0 km/h | 120.9 km/h |
+| --- | --- | --- |
+| ![Just above 121](airspeed/121.1.png) | ![Steady at 121](airspeed/121.0.png) | ![Just below 121](airspeed/120.9.png) |
+
 On final, press **Z** at **Brake now**. At 108 km/h the call comes near 400 m. At 192.4 km/h the bow still needs about 1 km to slow safely. Watch the cue even if you have yet to lower the bow. [Taking the line](../../passage/delivery.md#fly-the-last-mile) still requires the same closing speed and alignment.
 
 ## Check the weight before buying fuel capacity

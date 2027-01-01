@@ -81,12 +81,14 @@ try {
 
   for (const [yard, rate] of [[race, 20], [governor, 1]]) {
     const { speed, ahead } = driveFor(yard)
+    const full = speed.toFixed(1)
     const r = driveLeg(yard, { speed: ahead, rate, scenario: 'wind' })
     await action('files')
     await upload(record(r))
     await action('open-record')
-    await page.waitForSelector(order + ':has-text("' + speed + ' km/h")')
-    assert.equal(await page.innerText('#quadrant [data-value=airspeed]'), String(speed))
+    await page.waitForSelector(order + ':has-text("' + full + ' km/h")')
+    assert.equal(await page.innerText('#quadrant [data-value=airspeed]'), full)
+    const orderBox = await page.locator(order).boundingBox()
     const gap = await page.locator('#quadrant .engine .lever').evaluate((lever) => {
       const [left, reading, right] = Array.from(lever.children, (node) => node.getBoundingClientRect())
       return Math.min(reading.left - left.right, right.left - reading.right)
@@ -109,7 +111,7 @@ try {
     assert.equal(saved.ship.rpm, 1)
     await press('m')
     const chart = await page.innerText('#chart-fix')
-    assert.ok(chart.includes(speed + ' km/h'))
+    assert.ok(chart.includes(full + ' km/h'))
     assert.ok(chart.includes(Math.round(currentFlow(r)) + ' kg/h'))
     await action('close')
     await page.keyboard.down('s')
@@ -119,10 +121,18 @@ try {
     )
     await page.keyboard.up('s')
     await page.keyboard.down('w')
-    await page.waitForSelector(order + ':has-text("' + speed + ' km/h")')
+    await page.waitForSelector(order + ':has-text("' + full + ' km/h")')
     await page.keyboard.up('w')
+    // Cruise is an integer order. Its trailing zero should keep the
+    // telegraph in exactly the same place after moving outside.
+    await press('1')
+    await page.waitForSelector('[data-order=camera] span:has-text("Bridge")')
     await press('v')
-    await page.waitForSelector(order + ':has-text("108 km/h")')
+    await page.waitForSelector(order + ':has-text("108.0 km/h")')
+    assert.deepEqual(await page.locator(order).boundingBox(), orderBox)
+    await press('m')
+    assert.ok((await page.innerText('#chart-fix')).includes('108.0 km/h'))
+    await action('close')
     await press('p')
   }
 
@@ -137,7 +147,7 @@ try {
   await action('open-record')
   await page.waitForSelector('#beacon:has-text("Brake now")')
   await page.click('[data-landing=slow]')
-  await page.waitForSelector(order + ':has-text("18 km/h")')
+  await page.waitForSelector(order + ':has-text("18.0 km/h")')
   assert.deepEqual(errors, [])
   console.log(name, 'verified fitted estimates, held orders, gauges, chart fuel and full-speed saves.')
 } finally {

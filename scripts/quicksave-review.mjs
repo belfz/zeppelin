@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
+import { airKmh } from '../src/passage/readings.js'
 import { storageKey } from '../src/save-file.js'
 import { checkHeldOrder, openGame, passageBrowser } from './passage-browser.mjs'
 
@@ -91,7 +92,7 @@ async function exercise(offline) {
     await wait('body.at-wheel #quadrant')
     assert.equal(await page.getAttribute('nav [aria-pressed=true]', 'data-mode'), 'exterior')
     const order = await page.textContent('#quadrant [data-value=order]')
-    assert.equal(parseInt(order, 10), Math.round(helm.state.ship.order * 3.6))
+    assert.equal(order, airKmh(helm.state.ship.order) + ' km/h')
     await fullscreen()
 
     // Neither the pause menu nor a climb may overwrite that save.

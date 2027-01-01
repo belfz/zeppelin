@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
-import { aglReading, altitudeASL, degrees, kmh, side } from '../src/passage/readings.js'
+import { aglReading, airKmh, altitudeASL, degrees, side } from '../src/passage/readings.js'
 import { storageKey } from '../src/passage/storage.js'
 
 const touch = process.argv.includes('--touch')
@@ -46,8 +46,8 @@ await review(
       assert.ok(dial.fits)
       assert.deepEqual(dial.controls, ['camera', 'offset', ...(fuel == null ? [] : ['tank']), 'leave'])
       assert.deepEqual(dial.instruments, [
-        kmh(ship.order) + ' km/h',
-        String(kmh(ship.airspeed)),
+        airKmh(ship.order) + ' km/h',
+        airKmh(ship.airspeed),
         degrees(ground.track),
       ])
       const label = Math.abs(cross) < 1 ? 'On track' : 'Offset: ' + side(cross)

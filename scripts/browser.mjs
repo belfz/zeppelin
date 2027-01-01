@@ -376,7 +376,7 @@ try {
   await page.waitForSelector('body.at-wheel #quadrant')
   assert.equal(await page.getAttribute('#sound', 'aria-label'), sound)
   await page.keyboard.press('x')
-  await page.waitForFunction(() => document.querySelector('[data-value=order]').textContent === '0 km/h')
+  await page.waitForFunction(() => document.querySelector('[data-value=order]').textContent === '0.0 km/h')
   await checkHeldOrder(page, 'w', () => page.keyboard.press('1'))
   await checkHeldOrder(page, 's', () => page.click('[data-order=camera]'))
   assert.ok(await page.locator('#quadrant').isVisible())
