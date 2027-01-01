@@ -54,6 +54,11 @@ export function scoutScarf(pilot) {
     new V(1.04, 0.018, 0.409),
     new V(1.035, -0.07, 0.403),
   ])
+  // The option frames stand proud of the skin below the cockpit rim.
+  // Carry the drape over the rail, conserving the length of the silk.
+  const raised = new T.CatmullRomCurve3(drape.points.map(({ x, y, z }) =>
+    new V(x, y, z + 0.091 * (1 - smoothstep(y, 0.19, 0.58))),
+  ))
   const step = drape.getLength() / rows
   const geometry = new T.BufferGeometry()
   const points = new T.BufferAttribute(new Float32Array((rows + 1) * (folds + 1) * 3), 3)
@@ -66,6 +71,7 @@ export function scoutScarf(pilot) {
     const u = i / rows
     sections.push({
       rest: drape.getTangentAt(u),
+      raised: raised.getTangentAt(u),
       normal: 0.35 + 1.24 * smoothstep(u, 0.25, 0.9),
       spread: 0.016 + 0.041 * smoothstep(u, 0, 0.29),
       free: smoothstep(u, 0.095, 0.68),
@@ -92,15 +98,16 @@ export function scoutScarf(pilot) {
     normal = new V(),
     centre = new V(),
     p = new V()
+  let overRail = false
   function shape() {
     let k = 0
     centre.set(0, 0, 0)
     for (let i = 0; i <= rows; i++) {
-      const { rest, spread, free, wake, normal: angle } = sections[i]
+      const { rest, raised, spread, free, wake, normal: angle } = sections[i]
       const loft = wake.x,
         u = i / rows
       tangent.set(1, 0.18 + free * wake.y, 0.19 + free * wake.z).normalize()
-      tangent.lerp(rest, 1 - loft).normalize()
+      tangent.lerp(overRail ? raised : rest, 1 - loft).normalize()
       if (i) centre.addScaledVector(tangent, step)
       // Roll the wide part into the flow. Keep the gathered end tucked at
       // the knot, then let the edges twist and curl out of phase.
@@ -166,7 +173,11 @@ export function scoutScarf(pilot) {
     shape()
   }
   shape()
-  return (f, dt) => {
+  return (f, dt, rail = false) => {
+    if (rail !== overRail) {
+      overRail = rail
+      shape()
+    }
     if (!f.active) {
       if (flow) settle()
     } else if (dt > 0 && !f.paused && f.phase !== 'crash') flutter(f, dt)

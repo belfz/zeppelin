@@ -10,6 +10,8 @@ To practise on your own voyage, wait for the departure lines to clear, then open
 
 If you own the [Lark scout](../scout/freight/README.md), you can also leave the bridge and launch. Lower the rifle with **E** first. Both weapons face the same attackers. If you land early, the windows stay open and the rifle is ready again.
 
+[Bridge armour and helium](armour/README.md) protect Aurelia from the first shot. The ship keeps the same health and damage when you switch weapons.
+
 [Watch the iron sights in action](iron-sights.mp4) · [Watch a four-hit pass](rifle.mp4) · [Fly the Lark in Sandbox](README.md)
 
 ![Two attackers behind Aurelia on the overhead map](bridge-map.jpg)

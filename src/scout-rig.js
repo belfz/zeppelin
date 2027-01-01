@@ -73,6 +73,18 @@ export function scoutRig(world) {
       surfaces.push({ node, hangar, flight })
     })
   }
+  // The refit follows the original material switch, including the moving
+  // leaves and undercarriage. Keep the GLB and both stock finishes intact.
+  let outside = false, finish = null
+  function dress(aloft, livery = finish) {
+    if (outside === aloft && livery === finish) return
+    outside = aloft
+    finish = livery
+    for (const { node, hangar, flight } of surfaces) {
+      const base = outside ? flight : hangar
+      node.material = finish?.(base) ?? base
+    }
+  }
   const gates = practiceMarkers(world.ship)
   const atmosphere = slipstream(world.ship)
   // Draw both finishes once under the loading cover. Linking alone still
@@ -102,8 +114,7 @@ export function scoutRig(world) {
     reach = 1
   pilot.visible = false
   function pose(f, dt) {
-    const outside = f.lift > 0.32
-    for (const { node, hangar, flight } of surfaces) node.material = outside ? flight : hangar
+    dress(f.lift > 0.32)
     pilot.visible = f.active
     airframe.position.copy(f.position)
     if (f.aerobatic) airframe.quaternion.copy(f.attitude)
@@ -116,7 +127,7 @@ export function scoutRig(world) {
     pilot.rotation.set(-0.032 * f.look, 0, 0.017 * f.elevator, 'YZX')
     pilot.position.copy(seat).add(grip).sub(pivot.copy(grip).applyQuaternion(pilot.quaternion))
     helmet.rotation.set(-0.09 * f.look, -0.58 * f.look, -0.13 * f.elevator, 'YZX')
-    scarf(f, dt)
+    scarf(f, dt, !!finish)
     rotor = f.active ? (rotor + dt * 2 * Math.PI * shaftHz * f.rpm) % (2 * Math.PI) : 0
     propeller.rotation.x = rotor
     blur.visible = f.rpm > 0.25
@@ -262,5 +273,5 @@ export function scoutRig(world) {
     if (f.carrier) direction.z = Math.min(1, direction.z)
     return direction
   }
-  return { view, parts, setFitted, orbit, launchPreview }
+  return { view, parts, setFitted, orbit, launchPreview, setLivery: (fn) => dress(outside, fn ?? null) }
 }

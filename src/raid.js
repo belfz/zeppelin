@@ -161,14 +161,19 @@ export function forward(f, out) {
 // Both the Lark and the bridge rifle fight the same kind of raid. The
 // attack path, weapon, and damage per burst belong to the encounter.
 export class Engagement {
-  constructor(nav, seed, side, planes) {
+  constructor(nav, seed, side, planes, { hull = 100, bridgeDamage = 1, gas } = {}) {
     this.nav = nav
     this.seed = seed >>> 0
     this.side = side
     this.planes = planes
     this.incomingDamage = 0.166
     this.remaining = planes.length
-    this.health = 100
+    this.maxHealth = this.health = hull
+    this.gas = gas
+    this.bridgeDamage = bridgeDamage
+    this.bridgeHits = 0
+    this.bridgeSide = 0
+    this.lastBridgeHit = -Infinity
     this.state = 'attack'
     this.elapsed = this.accumulator = this.ending = this.next = this.hit = this.danger = 0
     this.round = this.warning = this.hits = this.friendlyHits = 0
@@ -182,11 +187,25 @@ export class Engagement {
   trace(from, to, friendly, hull = false) {
     this.tracers.push({ from: from.clone(), to: to.clone(), age: 0, friendly, hull })
   }
-  damage(friendly) {
+  get healthPercent() {
+    return this.health ? Math.max(1, Math.round((100 * this.health) / this.maxHealth)) : 0
+  }
+  damage(friendly, bridgeSide = 0) {
     if (friendly) this.friendlyHits++
-    else this.hits++
-    this.health = Math.max(0, 100 - this.hits * this.incomingDamage - this.friendlyHits * 0.85)
-    const warning = this.health <= 20 ? 2 : this.health <= 65 ? 1 : 0
+    else {
+      this.hits++
+      if (bridgeSide) {
+        this.bridgeHits++
+        this.bridgeSide = bridgeSide
+        this.lastBridgeHit = this.elapsed
+      }
+    }
+    // Keep exact shot counts across weapon changes. Only hostile impacts
+    // on the car receive the discount. A stray Lark round always costs 0.85.
+    const hits = this.hits - this.bridgeHits + this.bridgeHits * this.bridgeDamage
+    this.health = Math.max(0, this.maxHealth - hits * this.incomingDamage - this.friendlyHits * 0.85)
+    const fraction = this.health / this.maxHealth
+    const warning = fraction <= 0.2 ? 2 : fraction <= 0.65 ? 1 : 0
     if (warning !== this.warning) {
       this.warning = warning
       this.event('warning')
@@ -204,11 +223,16 @@ export class Engagement {
     this.event('kill', p.position.clone(), p.id)
     if (--this.remaining === 0) this.state = 'won'
   }
+  // Return the targeted bridge side, or zero for an envelope shot.
+  aimAtShip(p) {
+    p.aim.set(p.position.x * 0.48 - 45, -8 + 5 * Math.sin(this.elapsed * 11), 0)
+    return 0
+  }
   incoming(p, attack, f) {
     const ship = attack === 'raid'
     const aim = p.aim
-    if (ship) aim.set(p.position.x * 0.48 - 45, -8 + 5 * Math.sin(this.elapsed * 11), 0)
-    else
+    const bridgeSide = ship && this.aimAtShip(p)
+    if (!ship)
       aim
         .copy(f.position)
         .addScaledVector(f.track, -4)
@@ -224,7 +248,8 @@ export class Engagement {
       this.danger = 0.4
       return
     }
-    this.damage(false)
+    // A round stopped short by the envelope is still an envelope hit.
+    this.damage(false, range === length ? bridgeSide : 0)
   }
   advanceEffects() {
     this.elapsed += tick
@@ -306,6 +331,7 @@ export class Engagement {
     // current velocity. The second path covers roll-in and overshoot.
     const { position, speed, track, carrier } = f
     const dt = 0.25
+    const limit = (1.04 / f.turnRadius) * dt
     const beam = f.passSide ? 76 : 64
     const length = f.passSide ? 176 : 160
     const near = (x, z) => Math.abs(x) < length && Math.abs(z) < beam
@@ -322,7 +348,7 @@ export class Engagement {
         )
       )
         return true
-      const delta = MathUtils.clamp(error, -1.04 * dt, 1.04 * dt)
+      const delta = MathUtils.clamp(error, -limit, limit)
       x += (carrier.drift.x - speed * Math.cos(yaw + delta / 2)) * dt
       z += (carrier.drift.z - speed * Math.sin(yaw + delta / 2)) * dt
       yaw += delta
@@ -337,7 +363,8 @@ export class Engagement {
     f.bank = wrap(f.bank + f.bankRate * dt)
     // Ease off near the nose so a crossing target can outrun pursuit.
     // The full turn rate is still available when turning back for a pass.
-    f.yaw = wrap(f.yaw + MathUtils.clamp(error * 4, -1.04, 1.04) * dt)
+    const limit = 1.04 / f.turnRadius
+    f.yaw = wrap(f.yaw + MathUtils.clamp(error * 4, -limit, limit) * dt)
     const climb = MathUtils.clamp((MathUtils.clamp(pitch, -1, 1) - f.pitch) * 8, -0.81, 0.81)
     f.pitch += climb * dt
     f.aerobatic = f.rolling = false

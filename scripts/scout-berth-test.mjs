@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Circuits } from '../src/circuits.js'
+import { larkFrame } from '../src/defence/frames.js'
 import { fixtureLight } from '../src/fixture-light.js'
 import { obstructionTest } from '../src/obstruction.js'
 import { scoutRig } from '../src/scout-rig.js'
@@ -39,6 +40,40 @@ function berth(gltf, glb) {
   return ship
 }
 
+// Sweep the exported hinges in the actual rig. Test even the thin metal
+// stays against the whole space occupied by each moving leaf and the jaw.
+function checkFrames(rig, flight, camera) {
+  const { airframe, skyhook, trapeze, propeller } = rig.parts
+  const parts = Object.values(rig.parts).filter((part) => part.userData.hinge)
+  parts.push(skyhook, trapeze, propeller)
+  const sweep = parts.map((part) => ({ part, box: new T.Box3() }))
+  for (let i = 0; i <= 16; i++) {
+    flight.aileron = flight.elevator = flight.rudder = i / 8 - 1
+    rig.view(flight, camera, 0, 30)
+    skyhook.rotation.z = -T.MathUtils.degToRad(skyhook.userData.swingDegrees) * i / 16
+    airframe.updateMatrixWorld(true)
+    for (const { part, box } of sweep) box.expandByObject(part, true)
+  }
+  flight.stow()
+  rig.view(flight, camera, 0, 30)
+  const offset = airframe.position.clone().negate()
+  for (const { box } of sweep) box.translate(offset).expandByScalar(0.003)
+  const tri = new T.Triangle()
+  for (const light of [true, false]) {
+    const frame = larkFrame(light)
+    for (const mesh of frame.children) {
+      const points = mesh.geometry.attributes.position
+      for (let i = 0; i < points.count; i += 3) {
+        tri.a.fromBufferAttribute(points, i)
+        tri.b.fromBufferAttribute(points, i + 1)
+        tri.c.fromBufferAttribute(points, i + 2)
+        for (const { part, box } of sweep) if (box.intersectsTriangle(tri))
+          assert.fail(frame.name + ' crowds ' + part.userData.scoutPart)
+      }
+    }
+  }
+}
+
 export function verifyScoutBerth(deck, gltf, glb) {
   const nav = structuredClone(deck)
   const ship = berth(gltf, glb)
@@ -52,6 +87,7 @@ export function verifyScoutBerth(deck, gltf, glb) {
   assert.ok(gear.parent === airframe && skyhook.parent === airframe)
   const flight = new Sortie(nav)
   const camera = new T.PerspectiveCamera()
+  checkFrames(rig, flight, camera)
   const blocked = obstructionTest(ship)
   const { station, parked } = nav.scout
   const eye = new T.Vector3(station - 125, nav.floor + 1.66, 0)

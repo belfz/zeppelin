@@ -178,6 +178,7 @@ export class MovingCarrier {
       for (const key of [
         'guide',
         'turnSide',
+        'turnRadius',
         'speed',
         'yaw',
         'pitch',
