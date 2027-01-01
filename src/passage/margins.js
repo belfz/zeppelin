@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mapDisplay } from '../exposure.js'
-import { railway, towpath } from './relief.js'
+import { groundStep, railway, towpath } from './relief.js'
 import { clearMargin, fieldEdge } from './field-edges.js'
 import { undergrowth } from './undergrowth.js'
 
@@ -9,6 +9,7 @@ const stride = 32,
   half = 48,
   reach = (half - block) * stride
 const capacity = (half * 2 + 1) ** 2
+const shadeRadius = 2.73
 
 // A small common kit, rooted below the nearby riverside terrain triangles.
 // Thin gold seed heads, low willow scrub and flat, broken glacial erratics.
@@ -122,9 +123,23 @@ function thicket() {
   )
   geo.setAttribute(
     'grade',
-    new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2).setUsage(T.DynamicDrawUsage),
+    new T.InstancedBufferAttribute(new Float32Array(3 * capacity), 3).setUsage(T.DynamicDrawUsage),
   )
   return geo
+}
+
+// A dry ledge can fold inside the four-corner fit. Bound the largest
+// gap on every terrain triangle under the patch, including the shadow.
+// Both surfaces are planar on a triangle, so its posts bound the gap.
+function supported(relief, s, t, level, ds, dt, seed) {
+  const radius = shadeRadius * (0.86 + 1.16 * ((seed * 4) % 1))
+  const left = Math.floor((s - radius) / groundStep) * groundStep
+  const top = Math.floor((t - radius) / groundStep) * groundStep
+  // The shallowest root is buried by .22 × .67 m.
+  for (let x = left; x < s + radius + groundStep; x += groundStep)
+    for (let z = top; z < t + radius + groundStep; z += groundStep)
+      if (level + ds * (x - s) + dt * (z - t) - relief.elevation(x, z) > 0.14) return false
+  return true
 }
 
 // Index the same 32 m cells on every visit. The extra eight cells on either
@@ -138,7 +153,7 @@ export function bankSites(relief, centreS, centreT, point, sites, bytes) {
       const t = (j + (((k >>> 10) & 1023) / 1024 - 0.5) * 0.81) * stride
       const d = relief.waterline(s, t)
       const hedge = d > railway + 12 && d < towpath - 30
-      const beach = d > 9 && d < 31 && ((k >>> 17) & 3) !== 0
+      const beach = d > 9 && d < 40 && ((k >>> 17) & 3) !== 0
       if ((!hedge && !beach) || !clearMargin(relief, s, t)) continue
       if (sites && !sites.clear(s, t, 6)) continue
       if (bytes && fieldEdge(bytes, s, t, 6) < 0) continue
@@ -154,7 +169,9 @@ export function bankSites(relief, centreS, centreT, point, sites, bytes) {
       const bend =
         Math.abs((nw + ne + sw + se) * 0.25 - level) + Math.abs((nw - ne + se - sw) * 0.25)
       if (bend > 0.055 || ds * ds + dt * dt > 0.14 ** 2) continue
-      point(s, level, t, (k >>> 20) / 4096, ds, dt)
+      const seed = (k >>> 20) / 4096
+      if (beach && !supported(relief, Math.fround(s), Math.fround(t), level, ds, dt, seed)) continue
+      point(s, level, t, seed, ds, dt, beach)
     }
   }
 }
@@ -163,11 +180,15 @@ const placement = /* glsl */ `
         float phase=patchSite.w*40.;
         float c=cos(phase), s=sin(phase);
         vec3 local=(patchSite.xyz-here)*vec3(-1.,1.,-1.);
-        float grow=1.-smoothstep(382.,${reach}.,length(local));
+        // Beach clumps retire while the whole root disc still sits
+        // on the unmorphed 3 m shelf. Inland hedges reach farther.
+        float grow=grade.z>.5 ? 1.-smoothstep(92.,133.,length(local)) : 1.-smoothstep(382.,${reach}.,length(local));
         vec3 offset=position;
         offset.xz=mat2(c,s,-s,c)*position.xz;
-        offset.xz*=.86+1.16*fract(phase*.1);
-        offset.y=offset.y*(.67+1.29*fract(phase*.3))-dot(grade,offset.xz);
+        offset.xz*=grow*(.86+1.16*fract(phase*.1));
+        // Shrink the outline without lifting the roots off the ledge.
+        float rise=offset.y*(.67+1.29*fract(phase*.3));
+        offset.y=(grade.z>.5 && grow>0. && rise<0. ? rise : rise*grow)-dot(grade.xy,offset.xz);
 `
 
 // The same instance buffer drives a wide, soft contact on the relief.
@@ -191,12 +212,12 @@ function contact(parent, uniforms, geoSites) {
     polygonOffsetUnits: -1,
     vertexShader: /* glsl */ `
       attribute vec4 patchSite;
-      attribute vec2 grade;
+      attribute vec3 grade;
       uniform vec3 here;
       varying vec2 uv0;
       void main(){
         ${placement}
-        vec3 p=local+grow*offset*2.73+vec3(0.,.024,0.);
+        vec3 p=local+offset*${shadeRadius}+vec3(0.,.024,0.);
         uv0=position.xz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }
@@ -229,7 +250,7 @@ export function margins(parent, uniforms, relief, plots) {
       uniform float diffuse, solar, sunset, lunar;
       attribute vec2 spray;
       attribute vec4 patchSite;
-      attribute vec2 grade;
+      attribute vec3 grade;
       attribute vec3 albedo;
       varying vec3 vPaint;
       varying vec2 uv0;
@@ -239,7 +260,7 @@ export function margins(parent, uniforms, relief, plots) {
         float b=.81+.35*fract(phase*.71);
         vPaint=albedo*vec3(b,1.,b)*(.087+.28*lunar+.44*solar+.65*diffuse+.11*sunset);
         if(spray.x< -1.5)uv0=vec2(-2.-position.x*.06,position.z*.11);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(local+grow*offset,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(local+offset,1.);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -285,10 +306,10 @@ export function margins(parent, uniforms, relief, plots) {
         relief,
         a,
         b,
-        (u, h, v, seed, ds, dt) => {
+        (u, h, v, seed, ds, dt, beach) => {
           low = Math.min(low, h)
           high = Math.max(high, h)
-          grade.setXY(count, ds, dt)
+          grade.setXYZ(count, ds, dt, Number(beach))
           patchSite.setXYZW(count++, u, h, v, seed)
         },
         plots,

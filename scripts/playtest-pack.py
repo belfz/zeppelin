@@ -9,7 +9,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 kit = parser.add_mutually_exclusive_group()
 kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
 kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
-kit.add_argument("--scenery", action="store_true", help="Six sightseeing stops and five flights through the valley.")
+kit.add_argument("--scenery", action="store_true", help="Six stops, six airship views and four Lark launches.")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
@@ -101,12 +101,26 @@ Homeward
     files["Observer.html"] = observer(air / "watch.html")
 elif args.scenery:
     target = output / "Aurelia-Scenery.zip"
-    intro += """A captain's tour · 1 June 1936
+    intro += """A captain's tour · June 1936
 
-Choose Load Game → Import JSON and pick a file from Stops or Flights.
-Each opens directly in the game. P pauses it. Reopen Aurelia.html to
-start a different stop. Export your own saves before a long trip. A new
-delivery or equipment purchase can replace the port checkpoint.
+Choose Load Game → Import JSON. Pick a file in Stops, Flights or Lark.
+Each one opens a separate flight. P pauses it. Reopen Aurelia.html to
+try another view. Export your own saves first. A delivery or equipment
+purchase can replace the port checkpoint.
+
+Lark · Low passes
+  You start by the plane in the cargo bay. Press E to launch.
+  Left-drag to orbit the Lark. Scroll to zoom in, V to return behind it.
+  Up arrow dives. Down arrow climbs. A and D bank, S slows the plane.
+  Aurelia keeps flying. R starts return assist. Watch your clearance.
+
+  01 Silver Pass    Look right for the first bands of bare rock above
+                    the snow. Allow enough room for a turn.
+  02 Canopy         Descend toward the stand, then bank over the edge
+                    to see the same trees from the other side.
+  03 Railway        Follow the river. Pass over the lower line and look
+                    for the independent track across the viaduct.
+  04 Rocky shore    Fly along the water past the outcrops at Valdora.
 
 Stops · On foot
   Boarding    Hold W to walk down to the concrete. Look back at the
@@ -128,6 +142,9 @@ Stops · At the bridge
   Check clearance and climb before flying on.
 
 Flights · In motion
+  Bergtor       Press T right away to look at the valley. Watch for
+                the new turn from Felsbogen toward Ried. Return from
+                the chart with T, then press C to follow the new leg.
   Silver Pass   Look out the starboard windows. Press 1 to orbit.
   Seeburg       Compare the headland and channels to the chart with T.
   Valdora       Look left for a small bay below the ridge.
@@ -148,6 +165,10 @@ Flights · In motion
     ):
         sample = docs / path
         files["Flights/" + sample.name] = sample.read_bytes()
+    files["Flights/bergtor.json"] = (docs / "bends/timing.json").read_bytes()
+    for name in ("01-silver-pass", "02-canopy", "03-railway", "04-rocky-shore"):
+        sample = docs / "scenery/alps/launches" / (name + ".json")
+        files["Lark/" + sample.name] = sample.read_bytes()
 elif args.captain:
     target = output / "Aurelia-Captain.zip"
     intro += """Choose New Game → Seeburg → Freight office. Accept Survey optics for

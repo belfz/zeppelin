@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
-import { localRelief } from '../src/passage/local-relief.js'
-import { readRelief } from '../src/passage/relief.js'
+import { alpineRelief } from '../src/passage/relief.js'
 import { agreement } from '../src/passage/accounts.js'
 import { passages } from '../src/passage/gyropilot.js'
 import { FreightRun } from '../src/passage/freight.js'
@@ -11,7 +10,7 @@ import { masts } from '../src/passage/mooring.js'
 
 export const nav = JSON.parse(readFileSync('public/deck.json'))
 export const plan = holdPlan(nav)
-export const terrain = localRelief(readRelief(gunzipSync(readFileSync('public/relief.bin'))))
+export const terrain = alpineRelief(gunzipSync(readFileSync('public/relief.bin')))
 export const { elevation } = terrain
 export const checks = { aboard: true, lashings: true, hatch: true }
 export const advance = (r, s, keys = {}) => r.advance(s, (dt, v) => r.step(dt, v, keys))

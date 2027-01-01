@@ -5,8 +5,13 @@ import { localStep } from './local-relief.js'
 // Slide by replacing the uncovered strips. A jump costs at most one window.
 // One compact upload is cheaper than asking WebGL to replace 256 short rows.
 export function heightWindow(relief, width) {
-  const values = new Uint16Array(width * width)
-  const texture = new T.DataTexture(values, width, width, T.RedFormat, T.HalfFloatType)
+  return slidingWindow(width, localStep, new Uint16Array(width * width), T.HalfFloatType, (i, j) =>
+    T.DataUtils.toHalfFloat(relief.offset(i, j)),
+  )
+}
+
+export function slidingWindow(width, spacing, values, type, read, stride = 1) {
+  const texture = new T.DataTexture(values, width, width, T.RedFormat, type)
   texture.wrapS = texture.wrapT = T.RepeatWrapping
   texture.minFilter = texture.magFilter = T.LinearFilter
   texture.needsUpdate = true
@@ -16,13 +21,12 @@ export function heightWindow(relief, width) {
   function fill(x, y, w, h) {
     for (let j = y; j < y + h; j++) {
       const row = (j & mask) * width
-      for (let i = x; i < x + w; i++)
-        values[row + (i & mask)] = T.DataUtils.toHalfFloat(relief.offset(i, j))
+      for (let i = x; i < x + w; i++) values[row + (i & mask)] = read(i, j)
     }
   }
   function follow({ s, t }) {
-    const x = Math.floor(s / localStep) - width / 2
-    const y = Math.floor(t / localStep) - width / 2
+    const x = stride * Math.floor(s / (spacing * stride)) - width / 2
+    const y = stride * Math.floor(t / (spacing * stride)) - width / 2
     if (left === x && top === y) return
     const cols = Math.min(width, Math.abs(x - left))
     const rows = Math.min(width, Math.abs(y - top))

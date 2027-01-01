@@ -8,10 +8,15 @@ export const lakes = /* glsl */ `
   uniform sampler2D shingle;
   uniform float sailing;
   uniform vec2 keelTurn;
-  vec3 stones(vec2 p, vec4 speck) {
+  vec3 stones(vec2 offset, vec4 speck) {
+    // At Valdora an absolute coordinate skips the smallest pebbles.
+    // Rebase by whole repeats. Every 73 m spans five large patterns.
+    // In the rotated wash each 57 m shift spans eight by six repeats.
     vec2 shift = speck.xy-.5;
-    vec3 rock = texture2D(shingle, (p+shift*.9)/14.6).rgb;
-    vec3 grit = texture2D(shingle, (mat2(.8,.6,-.6,.8)*p+shift*.27)/5.7).rgb;
+    vec2 bed = mod(here.xz,73.)+offset;
+    vec2 fines = mod(here.xz,57.)+offset;
+    vec3 rock = texture2D(shingle, (bed+shift*.9)/14.6).rgb;
+    vec3 grit = texture2D(shingle, (mat2(.8,.6,-.6,.8)*fines+shift*.27)/5.7).rgb;
     return mix(rock,grit,.28 + .36*speck.g);
   }
   vec3 riverBed(vec3 pebbles, vec4 speck, vec4 tuft) {
@@ -123,8 +128,8 @@ export const lakes = /* glsl */ `
     return vec3(eddy,1.-smoothstep(.0,4.7,face),echo);
   }
 
-  // Slope of the submerged shelf. The shore itself is flat for reliable
-  // terrain contact. Look past the level shelf to read the adjacent hill.
+  // Use the same gradient and inland reach as bankScarp in the dry
+  // shelf calculation. The charted wet line stays at the survey height.
   float scarp(vec2 p,vec2 inland,float height) {
     vec2 shore = inland/max(.02,length(inland));
     float rise = land(p+shore*614.) - height;
@@ -159,7 +164,7 @@ export const lakes = /* glsl */ `
     vec3 lake=mix(vec3(.133,.532,.478),deep,1.-exp(-depth*1.64));
     if(depth<1.6) {
       // Ripples displace the bottom, never the land-water boundary.
-      vec2 bed=p+waves*(2.3+depth*6.)-v.xz*depth*2.;
+      vec2 bed=vChartOffset+waves*(2.3+depth*6.)-v.xz*depth*2.;
       vec3 shingle=riverBed(stones(bed,speck),speck,tuft);
       vec3 bedLight=shingle*vec3(.77,.91,.78)+vec3(.013,.083,.073);
       float focus=1.-smoothstep(.013,.121,abs(swell.g-.5+waves.y*1.6));
@@ -202,6 +207,7 @@ export const lakes = /* glsl */ `
       lake+=gold*glint*solar*vShadow*(.65+.98*fade);
     }
     if(lunar>.0) lake+=vec3(.51,.68,.84)*pow(max(0.,dot(above,moonbeam)),sharp)*lunar*.87;
+    lake*=1.-rockEcho(water,above)*(.27+.50*skim);
     vec3 spill=millrace(p,above,pixelM)*landmarks.x;
     lake=mix(lake,vec3(.409,.321,.268)*light,spill.z*(.25+.41*skim));
     lake*=1.-.49*spill.y;

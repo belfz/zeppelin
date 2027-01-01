@@ -19,6 +19,8 @@ import { cloudbank } from './cloudbank.js'
 import { gridPatch, groundPatches, groundPosts, tiledPosition } from './ground-patches.js'
 import { bridgeShade } from './bridge.js'
 import { lakes } from './lake.js'
+import { bankWindow, shelfShape } from './shelf-window.js'
+import { rockLight, shoreRocks } from './shore-rocks.js'
 import { landCover } from './land-cover.js'
 import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
@@ -54,7 +56,7 @@ const common = /* glsl */ `
   varying vec3 vView;
   varying float vShadow;
   varying vec2 vDetailSlope, vChartOffset;
-  varying float vFoldHeight;
+  varying float vFoldHeight, vBankLift;
   vec2 texel(vec2 st) { return (st - atlas.xy) * atlas.zw; }
   float land(vec2 st) { return textureLod(relief, texel(st), 0.).r; }
 `
@@ -85,6 +87,7 @@ const vertexShader = /* glsl */ `
   ${projection}
   ${tiledPosition}
   ${localGround}
+  ${shelfShape}
   ${groundPosts}
   // Ground height and the two components of a slope normal. The normal
   // is sampled in metres, so it remains stable at different mesh steps.
@@ -103,12 +106,27 @@ const vertexShader = /* glsl */ `
     vec2 st = groundPost(cell, stepSize, here.xz);
     float h = position.z==0. ? chartHeight(st, here.xz) : land(st);
     vec3 foldShape=vec3(0.);
+    vBankLift=0.;
     // The auxiliary reflection probe keeps its single broad 500 m grid.
     if(position.z==0.){
       vec2 w=groundWeights(st);
       if(w.x>0.) foldShape=w.x*localPost(highGround,st,highSpan);
       if(w.y>0.) foldShape+=w.y*localPost(carrierGround,st,carrierSpan);
       h+=foldShape.x;
+      // The shore chart carries measured dry-side steps. Its normals
+      // use the same metre spacing and the same blend as the geometry.
+      vec2 bankDistance=abs(st-here.xz);
+      float r=max(bankDistance.x,bankDistance.y);
+      if(r<bankEnd && bankActive){
+        float shelf=shorePost(st,r);
+        if(shelf>0.){
+          vec2 off=vec2(3.,0.);
+          foldShape.y+=(shorePost(st-off,r)-shorePost(st+off,r))/6.;
+          foldShape.z+=(shorePost(st-off.yx,r)-shorePost(st+off.yx,r))/6.;
+          vBankLift=shelf;
+          h+=shelf;
+        }
+      }
     }
     vFoldHeight=foldShape.x;
     vDetailSlope=foldShape.yz;
@@ -136,6 +154,7 @@ const fragmentShader = /* glsl */ `
   float stroke(float d, float halfWidth, float pixel) {
     return smoothstep(-pixel,pixel,d+halfWidth) - smoothstep(-pixel,pixel,d-halfWidth);
   }
+  ${rockLight}
   ${lakes}
   ${landCover}
   ${bridgeShade}
@@ -160,6 +179,8 @@ const fragmentShader = /* glsl */ `
     if(water> -289.) speck=noiseAt(p,1.05);
     float mottle = dot(vec4(wide.r,fold.b,tuft.r,detail.r)-.5,vec4(.26,.26,.24,.24));
     float pixel = clamp(.62*fwidth(water),.7,44.);
+    vec2 shoreUV = vec2(vPoint.x-.55*vPoint.z+detail.w, water+vBankLift*3.);
+    vec2 bankDx = dFdx(shoreUV), bankDy = dFdy(shoreUV);
     float pixelM = max(.013,.5*max(length(dFdx(p)),length(dFdy(p))));
     // Keep the distance law for the water and the moving keel shadow.
     float closeUp = 1.-smoothstep(165.,510.,distanceM);
@@ -175,7 +196,7 @@ const fragmentShader = /* glsl */ `
     // The RG16F sample advances in two-metre steps near the summits.
     // Deriving narrow beds from it leaves dark terraces at arm's length.
     // Recover the continuous regional datum under the displaced surface.
-    float rockLevel = mix(vPoint.y-vFoldHeight,height,smoothstep(1000.,2600.,distanceM));
+    float rockLevel = mix(vPoint.y-vFoldHeight-vBankLift,height,smoothstep(1000.,2600.,distanceM));
     float stratum = rockLevel + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
     vec2 beds = vec2(p.x-p.y*.48 + 22.*tuft.g+8.*detail.x,
                      3.8*stratum + 5.4*detail.z + 1.8*speck.g);
@@ -323,12 +344,15 @@ const fragmentShader = /* glsl */ `
         vec3 bank = mix(vec3(.12,.25,.16),vec3(.49,.54,.27),brush);
         bank *= (1. + mottle*.99 + (detail.b-.5)*.27 + (speck.r-.5)*.18)*meadowGrain;
         ground = mix(ground,bank,angle*(1.-smoothstep(apron*.29,apron,water)));
+        // The map-wide footprint test leaves at least 48 m between
+        // raised tracks and the water. Keep shore shading off the profiles.
+        #ifndef EARTHWORK
         float inlet = smoothstep(.18,.84,fold.a*.52 + tuft.b*.31 + detail.g*.17);
         float ragged = 1. + (speck.g-.5)*.29 + (detail.x-.5)*.44;
         float wash = (1.9 + 23.*inlet)*ragged*(1.-.52*cliff);
         float gravel = 1.-smoothstep(wash*.57-pixel,wash+pixel,water);
         if(gravel>.0) {
-          vec3 pebbles=stones(p,speck);
+          vec3 pebbles=stones(vChartOffset,speck);
           vec3 bed=riverBed(pebbles,speck,tuft);
           float wet = 1.-smoothstep(.0,3.8+detail.y*1.67,water+speck.x-.45);
           bed*=mix(vec3(1.13,1.08,1.028),vec3(.39,.46,.48),wet)*(1.+mottle*.67);
@@ -340,6 +364,33 @@ const fragmentShader = /* glsl */ `
           float belt=smoothstep(1.,6.,water-wash*.55)*(1.-smoothstep(11.,33.,water));
           ground=mix(ground,mix(vec3(.096,.169,.071),vec3(.391,.41,.154),moss)*meadowGrain,belt*hedge*.73);
         }
+        // On the wet side, the old shoal meets the chart at zero.
+        // On land, light the lip with the normal from the raised surface
+        // and break its stone bedding where the shingle thins.
+        // Leave irregular pockets of pale chips between the wet line
+        // and the broken face. The grit runs onto the lowest ledge.
+        float foot=cliff*smoothstep(1.3,5.1,water)*(1.-smoothstep(8.,16.,water))
+                       *(1.-smoothstep(138.,245.,distanceM));
+        if (vBankLift>.004 || foot>.001) {
+          float cover = smoothstep(.015,.42,vBankLift);
+          float bare = smoothstep(.28,.92,cliff+.36*(tuft.b-.5)+.22*(detail.r-.5));
+          float edge = smoothstep(.076,.30,length(vDetailSlope));
+          vec2 b=mod(here.xz,16.)+vChartOffset;
+          vec3 grit=textureGrad(shingle,(b+.37*speck.xy)/8.,px.xz/8.,py.xz/8.).rgb;
+          vec4 seams=textureGrad(shingle,shoreUV/49.,bankDx/49.,bankDy/49.);
+          float stripe=smoothstep(.15,.55,seams.a+.14*(speck.g-.5));
+          vec3 slab=mix(vec3(.244,.225,.198),vec3(.523,.5,.443),stripe);
+          slab*=.53+.35*seams.r+.41*detail.a+.27*grit.r;
+          float fragments=smoothstep(.12,.83,grit.r*.42+speck.b*.36+seams.r*.25);
+          float debris=foot*(.57+.43*fragments);
+          vec3 chips=mix(vec3(.185,.174,.155),vec3(.63,.565,.444),grit.r);
+          vec3 shale=mix(chips,slab,bare*smoothstep(.04,1.3,vBankLift));
+          float scatter=cover*(.18+.48*edge+.27*bare+.07*fragments);
+          float mixIn=max(scatter,debris)*(1.-smoothstep(23.,31.,water));
+          ground=mix(ground,shale,mixIn);
+          n=normalize(n+vec3(grit.g-.5,0.,grit.b-.5)*mixIn*.83);
+        }
+        #endif
         ground=corridors(ground,p,px.xz,py.xz,water,grade,pixel,speck,detail,roughness);
       }
       ${streets}
@@ -390,6 +441,9 @@ const fragmentShader = /* glsl */ `
       }
       colour += (fieldLights+streetLight) * vec3(1.,.76,.39) * (1.-day);
     }
+    // No water shader on the raised railway, towpath and port access
+    // meshes. Their entire footprints are inland, including the skirts.
+    #ifndef EARTHWORK
     // Coverage still uses the survey's signed distance. Bed refraction
     // and the changing width of the shoal cannot move the charted shore.
     float dry = smoothstep(-pixel,pixel,water);
@@ -398,6 +452,8 @@ const fragmentShader = /* glsl */ `
                           wide,fold,tuft,detail,speck);
       colour = mix(lake,colour,dry);
     }
+    colour*=1.-rockShade(water,vPoint.y-height);
+    #endif
     if(abs(p.x-bridge.x)<1770.){
       float shade=railwayShade(p-bridge.xy,bridge.w-height,pixelM);
       colour*=mix(1.,shade,landmarks.x);
@@ -492,6 +548,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   // These two shaders reconstruct chart coordinates from modelMatrix,
   // whose origin stays at the carrier even when the scout is away.
   const follow = localWindows(relief, uniforms)
+  const banks = bankWindow(relief, uniforms)
   const shipFrame = { ...uniforms, here: uniforms.airship }
   const fleet = rollingStock(models, shipFrame)
   uniforms.railCut = fleet.rig.tunnel
@@ -503,6 +560,8 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   surface.renderOrder = 20
   root.add(surface)
   const lines = riverLines(surface, uniforms, projection + corridorVertex, fragmentShader, relief)
+  const sites = settlementSites()
+  const cliffs = shoreRocks(surface, uniforms, relief, sites)
   prepare(surface)
   // Upload the small maps now. Keep the large survey off the GPU
   // until the first frame of an actual flight.
@@ -514,7 +573,6 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   station.name = 'S04 · field and ground'
   surface.add(station)
   const field = outpostArt(station, relief, uniforms)
-  const sites = settlementSites()
   const settlements = villages(surface, survey, shipFrame, sites, renderer)
   const detail = margins(surface, uniforms, relief, sites)
   const skyline = falkenau(surface, relief, uniforms)
@@ -537,11 +595,13 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     const here = sortie?.carrier.observer ?? ship
     uniforms.here.value.set(here.s, here.altitude, here.t)
     follow(here, ship)
+    banks(here)
     lines(here)
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
     settlements(here, run)
     detail(here)
+    cliffs(here)
     skyline(here, seconds)
     const locomotive = traffic(here, voyage)
     const light = naturalLight(sky)

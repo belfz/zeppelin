@@ -18,7 +18,7 @@ On the M1 Max the game kept the same frame rate and canvas sizes in the 23 measu
 
 ## Six playable stops
 
-Build an offline tour with `npm run build` and `python3 scripts/playtest-pack.py --scenery`. The [packaging script](../../../../scripts/playtest-pack.py) verifies the archive against the HTML, flight card and original saves. Extract `artifacts/lounge/playtest/Aurelia-Scenery.zip` and open `Aurelia.html`. The `Stops` folder contains the six files below. `Flights` adds Silver Pass, both lake approaches and two ways into Falkenau.
+Build an offline tour with `npm run build` and `python3 scripts/playtest-pack.py --scenery`. The [packaging script](../../../../scripts/playtest-pack.py) verifies the archive against the HTML, flight card and original saves. Extract `artifacts/lounge/playtest/Aurelia-Scenery.zip` and open `Aurelia.html`. The `Stops` folder contains the six files below. `Flights` adds Silver Pass, both lake approaches, a turn at Bergtor and two ways into Falkenau. The `Lark` folder contains [four launches](../alps/launches/README.md).
 
 Alternatively, download a [save file](lookouts) and select **Load Game → Import JSON** from the title screen. All six load in the ordinary desktop game.
 

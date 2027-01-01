@@ -61,7 +61,7 @@ The default **No crash** mode gives Aurelia reserve lift over rising ground. The
 
 After building the game, `python3 scripts/playtest-pack.py --captain` packs the portable HTML, flight card, seven practice passages, two night flights and five terrain exercises into `artifacts/lounge/playtest/Aurelia-Captain.zip`. Omit `--captain` for the separate first-player test kit.
 
-For a [tour of the valley](docs/passage/scenery/traffic/README.md#six-playable-stops), run `python3 scripts/playtest-pack.py --scenery` after building. Open `artifacts/lounge/playtest/Aurelia-Scenery.zip` for the offline game, six stops at the apron and bridge, five flights and the flight card.
+For a [tour of the valley](docs/passage/scenery/traffic/README.md#six-playable-stops), run `python3 scripts/playtest-pack.py --scenery` after building. Open `artifacts/lounge/playtest/Aurelia-Scenery.zip` for the offline game, six stops at the apron and bridge, six airship flights and the flight card. The [four Lark launches](docs/passage/scenery/alps/launches/README.md) start beside the biplane. Import one from the `Lark` folder, press **E** and follow the river, railway, forest or snow line.
 
 ## Explore
 
@@ -143,6 +143,7 @@ In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Liste
 - **model/Aurelia.blend** is the editable scene with packed textures. Collections separate the envelope, tail, control car, power cars, cells and girders, passenger rooms, and service deck. The meshes named Removable and Removable Lining are the side panels.
 - **public/aurelia.glb** is the GLB with embedded textures. Independent rotor nodes pivot about their shafts. The application adds lighting, sky, a fabric shading pass and the walking camera.
 - [Two lightweight viewing assets](docs/viewer/model.md) come from that same export. Run `npm run model:viewer` to repack them and `npm run test:models` to compare with the desktop ship.
+- [The Alps from both aircraft](docs/passage/scenery/alps/README.md) compares the terrain at cruising height, through the binoculars and from the Lark. Try [a turn south of Bergtor](docs/passage/bends/README.md) or inspect the [pilot and scarf](docs/scout/crew/README.md).
 - [The valley from Aurelia](docs/passage/scenery/README.md) shows the apron, terminals, forests, lakes and railway. The [Blender line-up](model/Traffic.blend) contains the locomotive, coaches, freight cars, steamer and apron vehicles. Every body has a child mesh for fine fittings. The game instances the compressed GLB in **public/traffic.bin** and drives the rods, wheels, paddle blades and exhaust from the voyage clock.
 - **public/deck.json** contains the walkable widths, partitions, rail boundaries, furniture footprints and hull profile. One scene unit is one metre. Station 0 is the bow. At station s and transverse coordinate t the Blender point is (s − 125, t, height) and the Three.js point is (s − 125, height, −t).
 - The **Port lounge** collection includes linked chairs and cabinets, a tea service, a radio, books, flowers and framed artwork. See the [material study and close-ups](docs/lounge/materials/README.md) for texture scales, reflections and performance. The generator measures each chair and cabinet as a rotated rectangle and the table as a circle for the 0.28 m player radius.

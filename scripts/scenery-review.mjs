@@ -41,7 +41,7 @@ const server = await preview({
 const { browser } = await passageBrowser()
 const errors = []
 
-function install(optics) {
+function install({ optics, keepWeather }) {
   const w = window.lounge,
     {
       renderer,
@@ -55,7 +55,7 @@ function install(optics) {
   )
   walk.releaseMouse()
   trip.pause(!optics)
-  trip.skySeed = 221
+  if (!keepWeather) trip.skySeed = 221
   // Feed geographic fixes to the real scenery before the sky sample, terrain
   // rings, mast shadow, exposure, smoke, windows and traffic are updated.
   renderer.info.autoReset = false
@@ -195,7 +195,10 @@ async function setup(mode, density) {
     await page.waitForFunction(() => lounge.arrival.key != null)
     await page.keyboard.up('w')
   }
-  const metadata = await page.evaluate(install, action === 'lenses')
+  const metadata = await page.evaluate(install, {
+    optics: action === 'lenses',
+    keepWeather: rig?.endsWith('-fix'),
+  })
   return { page, metadata }
 }
 

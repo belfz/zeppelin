@@ -82,7 +82,7 @@ export function cannotSave(run, handling) {
   }
 }
 
-const survey = 'alpine'
+const survey = 'shore'
 const sailing = [
   'from',
   'to',
@@ -789,17 +789,26 @@ function orientLegacy(r) {
 // Only a change of survey may move a saved ship. Validate the original
 // observer and altitude first. If a new ridge intersects the hull, keep
 // the horizontal fix and give the captain room to resume flight.
-function clearNewRidge(r, terrain, previous) {
+function clearNewRidge(r, terrain, previous, previousStep) {
   const a = r.ship
   if (r.phase !== 'cruise') return
   const peak = terrain.ceiling(a.s - 150, a.t - 150, a.s + 150, a.t + 150)
-  if (a.altitude > peak + 65 || contactWatch(terrain).clearance(a) > 0) return
+  if (a.altitude > peak + 65) return
+  const clearance = contactWatch(terrain).clearance(a)
+  if (clearance > 0) return
   const old = { elevation: previous, airports: terrain.airports }
-  if (contactWatch(old, groundSurface(old, 12)).clearance(a) <= 0) {
+  if (contactWatch(old, groundSurface(old, previousStep)).clearance(a) <= 0) {
     check(a.altitude >= terrain.elevation(a.s, a.t), 'altitude')
     return
   }
-  const safe = terrain.ceiling(a.s - 2000, a.t - 2000, a.s + 2000, a.t + 2000) + 128
+  // Use the surface that caused the overlap. Even a pre-Bergtor
+  // voyage can be grazing a new shelf. Taking the highest ridge
+  // within two kilometres here could lift it 900 m above the lake.
+  const inland = { elevation: terrain.inlandElevation, airports: terrain.airports }
+  const bank = inland.elevation && contactWatch(inland).clearance(a) > 0
+  const safe = bank
+    ? a.altitude - clearance + 12
+    : terrain.ceiling(a.s - 2000, a.t - 2000, a.s + 2000, a.t + 2000) + 128
   a.altitude = safe
   if (a.holdAltitude) a.setAltitude = Math.max(a.setAltitude, safe)
   r.clock.observer = observerAt(a)
@@ -827,11 +836,13 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   )
   check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
   if (packet.version === 1) orientLegacy(r)
-  check([undefined, 'bergtor', survey].includes(packet.survey), 'survey')
+  check([undefined, 'bergtor', 'alpine', survey].includes(packet.survey), 'survey')
   const previous =
-    packet.survey === 'bergtor'
-      ? terrain?.survey?.elevation
-      : packet.survey === undefined && terrain?.previousElevation
+    packet.survey === 'alpine'
+      ? terrain?.inlandElevation
+      : packet.survey === 'bergtor'
+        ? terrain?.survey?.elevation
+        : packet.survey === undefined && terrain?.previousElevation
   validateFlight(r, previous || elevation)
   const books = validateBooks(r)
   validateOrder(r, plan, books)
@@ -842,7 +853,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)
   validateCabin(cabin, r, nav, slot === 'port')
-  if (previous) clearNewRidge(r, terrain, previous)
+  if (previous) clearNewRidge(r, terrain, previous, packet.survey === 'alpine' ? undefined : 12)
   // Recreate private terrain and clock bindings, leaving no animation,
   // audio or wall-clock handles in the file.
   const trip = Object.assign(
