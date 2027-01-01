@@ -70,6 +70,10 @@ try {
     await page.locator('#list button').filter({ hasText: name }).click()
     await page.waitForFunction((name) => document.querySelector('#location span').textContent === name, name)
   }
+  assert.equal(
+    await page.locator('footer').evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
+    'none',
+  )
   await page.keyboard.press('t')
   await page.waitForFunction(() => document.querySelector('#sun-alt').textContent.endsWith('°'))
   assert.match(await page.textContent('#moon-phase'), /^87\.\d% · Waxing$/)
