@@ -4,6 +4,7 @@ import { landmarks } from './landmarks.js'
 import { capital, districts } from './basin.js'
 import { ports } from './route.js'
 import { railway, towpath } from './relief.js'
+import { bankShift, besideCustomsRoad } from './roadbed.js'
 import { fruitTrees } from './hedgerows.js'
 import { fieldEdge } from './field-edges.js'
 import { stand } from './woodlots.js'
@@ -394,8 +395,13 @@ export function villages(root, relief, maps, sites, renderer) {
       if (bank < 34 || s * s + t * t < 390 ** 2 || (s - 300000) ** 2 + t * t < 390 ** 2) return
       if (bank < towpath + 64) {
         const margin = Math.hypot(w, d)
-        if (Math.abs(bank - railway) < margin + 6 || Math.abs(bank - towpath) < margin + 15) return
+        const rail = bank - railway
+        if (rail > -margin - 6 && rail < margin + 6 + bankShift(s, t)) return
+        if (Math.abs(bank - towpath) < margin + 15) return
       }
+      // Bound the actual eaves or the crown rather than a whole lot.
+      const radius = kind === 2 ? .66 * w : .56 * Math.sqrt(w*w+d*d)
+      if (besideCustomsRoad(s, t, radius)) return
       if (Math.abs(s - ports.falkenau.s) < 190 && Math.abs(t - ports.falkenau.t) < 3400) return
       if (Math.abs(t) < 124 && Math.min(Math.abs(s), Math.abs(s - 300000)) < 900) return
       if (kind === 2) {

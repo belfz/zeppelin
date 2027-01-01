@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { gate, gateEnd } from './roadbed.js'
 import { sunlit } from './highlands.js'
 import { railLight, railBrass } from './rail-light.js'
 import { loadingBay, spire, vestibule, watchDeck } from './facades.js'
@@ -301,12 +302,22 @@ export function weathering(material, { grain, diffuse }) {
 }
 
 // Roads converge on the customs gate, fading into cultivated ground.
+export const customsPrint = /* glsl */ `
+  float gateFlare(float m){return smoothstep(${gate.clear}.,${gate.raised}.,m);}
+  vec2 gateRoad(vec2 yard){
+    float m=fieldSite.z>0.?yard.y:-yard.y;
+    float offset=yard.x-mix(${gate.x},43.7+32.*sin(m*.02),gateFlare(m));
+    float stop=fieldSite.z>0.?${gateEnd(1)}.:fieldSite.z<0.?${gateEnd(-1)}.:${gateEnd(0)}.;
+    return vec2(offset,smoothstep(${gate.start}.,76.,m)*(1.-smoothstep(min(279.,stop-55.),stop,m)));
+  }
+`
 export const serviceYard = /* glsl */ `
+  ${customsPrint}
   float area(vec2 d,vec2 extent,float blur){
     vec2 gap=abs(d)-extent;
     return 1.-smoothstep(-.4,blur,max(gap.x,gap.y));
   }
-  vec3 serviceRoads(vec3 soil,vec2 p,vec4 turf,vec4 nearGrain,float spanM){
+  vec3 serviceRoads(vec3 soil,vec2 p,vec4 turf,vec4 nearGrain,float spanM,vec2 dx,vec2 dy){
     // Mirror the railway at Valdora to match the customs yard.
     vec2 q=vec2(p.x,fieldSite.z>0. ? -p.y : p.y);
     float fan = area(q-vec2(123.,0.),vec2(183.,61.5),4.);
@@ -336,9 +347,36 @@ export const serviceYard = /* glsl */ `
     surface *= 1.-.19*smoothstep(.45,.5,max(curb.x,curb.y))*concrete*(1.-smoothstep(250.,750.,spanM));
     float path=area(q-vec2(12.,-69.),vec2(284.,3.8),6.);
     path=max(path, area(q-vec2(159.,96.),vec2(4.,38.),4.));
-    float access=abs(q.x-43.7+32.*sin(q.y*.02));
-    float road = (1.-smoothstep(3.,6.,access))*smoothstep(83.,105.,-q.y)*(1.-smoothstep(240.,500.,-q.y));
-    surface=mix(surface,vec3(.54,.473,.371)*light,max(path,road));
+    // The customs road is red earth rutted by the lorries. Its crown
+    // starts beyond the last platform and tails off among the fields.
+    vec2 gate=gateRoad(p);
+    // Keep both wheel marks in the gap. The gravel edges and wider
+    // shoulders resume beyond the backs of the first two sheds.
+    float flare=gateFlare(-q.y);
+    vec2 edges=mix(vec2(1.76,2.29),vec2(2.84,4.2),flare);
+    float grit=.27+.73*flare;
+    float footprint=max(length(dx),length(dy));
+    float soft=clamp(.51*footprint,.049,4.);
+    float chips=0.;
+    if(gate.y>0. && abs(gate.x)<72. && footprint<1.) {
+      vec4 grass=textureGrad(grain,(mod(here.xz,32.)+vChartOffset)/32.,dx/32.,dy/32.)-.5;
+      float verge=(1.-smoothstep(11.,72.,abs(gate.x)))*(1.-smoothstep(.3,1.,footprint));
+      if(abs(gate.x)<13.)chips=chippings(dx,dy,nearGrain.xy)*verge*(1.-smoothstep(4.,13.,abs(gate.x)));
+      surface*=1.+gate.y*verge*(1.-concrete)*(grass.r*.47+grass.g*.48+chips*.27);
+    }
+    float access=abs(gate.x+grit*(.44*(turf.g-.5)+.12*chips));
+    float road=(1.-smoothstep(edges.x-soft,edges.y+soft,access+grit*(.57*(nearGrain.r-.5)+.81*chips)))*gate.y;
+    surface=mix(surface,vec3(.54,.473,.371)*light,path);
+    if(road>0.){
+      float rut=1.-smoothstep(.14-soft,.31+soft,abs(access-1.11));
+      float side=smoothstep(2.4-soft,3.8+soft,access);
+      float dry=.63*turf.a+.37*nearGrain.z;
+      float drain=(1.-smoothstep(.12-soft,.43+soft,abs(access-3.27)))*smoothstep(.29,.72,dry);
+      vec3 earth=mix(vec3(.449,.319,.201),vec3(.676,.541,.383),dry);
+      float wear=(.267*rut+.31*drain)*(1.-smoothstep(.21,1.14,soft));
+      earth*=light*(1.+.22*(nearGrain.b-.5)-wear-.14*side)*(1.+chips*(.62-.32*rut));
+      surface=mix(surface,earth,road);
+    }
     float ballast=area(q-vec2(55.,71.),vec2(320.,3.9),3.7);
     surface=mix(surface,vec3(.315,.30,.286)*(.52+.92*nearGrain.r),ballast);
     if(spanM<720.&&concrete>.0){

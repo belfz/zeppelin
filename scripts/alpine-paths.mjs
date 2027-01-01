@@ -1,7 +1,7 @@
 // Chapter two of the scenery replay. The camera moves through world metres
 // on a fixed clock, never relative to the terrain of the build under test.
 // Ship and Lark take separate pages so both start with the correct flight rig.
-import { observerAt } from '../src/passage/route.js'
+import { observerAt, ports } from '../src/passage/route.js'
 
 export const alpine = {
   window: 3,
@@ -25,6 +25,11 @@ export const alpine = {
   'forest-return': 4,
   'lark-glade': 7,
   'rail-bed': 3,
+  'rail-head': 3,
+  'east-rail': 3,
+  'gate-seeburg': 3,
+  'gate-valdora': 3,
+  'gate-falkenau': 3,
   'customs-road': 3,
   'rail-crossing': 3,
   'cliff-night': 3,
@@ -210,6 +215,49 @@ export function alpinePose(id, u) {
       move(15442, -830, 594, 49, [74 * Math.cos(arc), -79, 74 * Math.sin(arc)], [0, -103, 0], 765)
       break
     }
+    case 'east-rail': {
+      // Inspect a 128 mm running strip at 300 km from the origin,
+      // with the camera looking along the outside edge of the curve.
+      const d = 8 * (u - 0.5)
+      move(
+        300032 - 0.47 * d,
+        -9652.36 + 0.88 * d,
+        837,
+        56,
+        [-1.56, -35.2, -0.82],
+        [4, -36.9, -9],
+        420,
+      )
+      break
+    }
+    case 'rail-head': {
+      // Walk beside the right rail in the low sun. The first sleeper
+      // is visible at about a metre. The arches remain in the distance.
+      const d = 14 * (u - 0.5)
+      move(36180 + d, 2001.52 - d * 0.392, 570, 54, [-0.5, -64.25, -2.14], [-8, -65.56, 2.95], 378)
+      break
+    }
+    case 'gate-seeburg':
+    case 'gate-valdora':
+    case 'gate-falkenau': {
+      // Freeze the original shed centres for both revisions.
+      const port = ports[id.slice(5)]
+      const { s: a, t: b } = port.axis,
+        sign = a > 0 ? 1 : -1
+      const m = 111 + 24 * u
+      const s = port.s - 65.5 * a + m * b * sign
+      const t = port.t - 65.5 * b - m * a * sign
+      move(
+        s,
+        t,
+        port.elevation + 82,
+        49,
+        [0, -65, 0],
+        [(m - 84) * b * sign, -82, -(m - 84) * a * sign],
+        532,
+      )
+      break
+    }
     case 'customs-road': {
       const m = 269 + 32 * u,
         x = 43.7 + 32 * Math.sin(0.02 * m)
@@ -217,7 +265,7 @@ export function alpinePose(id, u) {
       break
     }
     case 'rail-crossing':
-      move(36740 + 24 * u, 1797 - u * 7, 575, 58, [4, -64, -3], [-57, -60, 14], 577)
+      move(36740 + 24 * u, 1797 - u * 7, 575, 58, [4, -64, -3], [-57, -60, 26], 577)
       break
     case 'over-farms':
       move(17716 + 74 * u, 1870, 620, 51, [0, -123, 0], [-4, -195, 1], 557)
@@ -242,7 +290,7 @@ export function alpinePose(id, u) {
       break
     }
     case 'rail-7':
-      move(35850 + 65 * u, 2250, 770, 57, [0, -46, 0], [-400, -266, 244], 590)
+      move(35850 + 65 * u, 2250, 770, 57, [0, -46, 0], [-400, -266, 305 + u * 25], 590)
       zoom = 7
       break
     case 'shoreline':

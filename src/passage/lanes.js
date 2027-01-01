@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { mapDisplay } from '../exposure.js'
 import { localGround } from './local-window.js'
+import { bridgeBank } from './corridors.js'
+import { customsPrint } from './depot.js'
+import { railway, towpath } from './relief.js'
 
 // A small, ground-following print per settlement. Bend the lanes and
 // their houses together. Fade gardens into the fields at each edge.
@@ -40,7 +43,11 @@ export function lanes(uniforms, geometry, cell, plots) {
       }
     `,
     fragmentShader: `
-      uniform sampler2D grain;
+      uniform sampler2D grain, relief;
+      uniform vec4 atlas, bridge, span, fieldSite;
+      uniform vec2 landmarks;
+      ${bridgeBank}
+      ${customsPrint}
       uniform float diffuse, day, solar, lunar;
       uniform vec3 lamp;
       varying vec2 uv0, place;
@@ -63,6 +70,16 @@ export function lanes(uniforms, geometry, cell, plots) {
         float verge = 1.-smoothstep(2.35,4.+halfPixel,lane);
         float onward = (1.-smoothstep(.2,4.7,reach))*(1.-smoothstep(1.7,4.2,along));
         float fade = max(onward,edgeFade) * wet * (1.-smoothstep(1650.,4800.,range));
+        // The print sits just above the triangles. Keep its overlapping
+        // gardens off the permanent way and the worn river-side verge.
+        float bank=texture2D(relief,(place-atlas.xy)*atlas.zw).g;
+        float track=abs(bank-${railway}.-bendBelowBridge(place).x);
+        fade*=smoothstep(3.9,6.6,min(track,abs(bank-${towpath}.)));
+        vec2 delta=fieldSite.xy-place;
+        if(max(abs(delta.x),abs(delta.y))<510.){
+          vec2 gate=gateRoad(vec2(dot(delta,fieldSite.zw),dot(delta,vec2(-fieldSite.w,fieldSite.z))));
+          fade*=1.-(1.-smoothstep(3.,6.,abs(gate.x)))*gate.y;
+        }
         // Parallel beds, orchards and grass behind the low stone verges.
         vec2 centre = (fract(q+.5)-.5)*pitch;
         vec4 garden = texture2D(grain,(floor(q+.5)+vec2(82.5,91.5))/512.);

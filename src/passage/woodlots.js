@@ -3,7 +3,9 @@ import { clamp, ports } from './route.js'
 // Index the actual eaves and road widths before admitting trees in any
 // district. Ground cover can then ask about the same corners and clearings.
 const key = (i, j) => i * 8192 + j
-const bin = (x) => Math.floor(x / 64)
+// One chart cell per bucket. This keeps the same eave intersections at
+// bends while avoiding thousands of duplicate buckets across the yards.
+const bin = (x) => Math.floor(x / 128)
 function cover(index, x, z, reachX, reachZ, item) {
   for (let i = bin(x - reachX); i <= bin(x + reachX); i++) {
     for (let j = bin(z - reachZ); j <= bin(z + reachZ); j++) {
