@@ -71,8 +71,30 @@ export function assignLayers(ship) {
   }
 }
 
+// The removable fabric exposes the envelope, but leaves A Deck's walls
+// and roof intact. A broadside view between the end partitions cannot see
+// through the near wall. Keep the floor openings and end-on aisle visible.
+function cutawayLayers({ x, y, z }) {
+  const beyond = Math.max(0, Math.abs(x + 46) - 11) // stations 68–90
+  const inner = bit(inboard) | bit(aisleDoors)
+  if (!beyond && y >= -16 && Math.abs(z) > 10)
+    return all & ~(inner | bit(z > 0 ? starboard : port))
+  // The roof extends four metres past both ends and over eight metres
+  // past both walls. Even a ray to the floor rises less than 3.25 m to
+  // reach it. Retain a margin for the orbit camera's near plane.
+  const rise = y + 12.77
+  if (rise > 4 && rise > beyond && 2 * rise > Math.abs(z) - 5.7) return all & ~inner
+  // An oblique ray into a room must pass the aisle mouth (±1.33 m)
+  // and then a doorway at least 1.2 m farther in. At that slope it can't
+  // reach a side window in the 4 m lobby. The end opening is ±1.55 m,
+  // so a sight line through both openings moves < 0.8 m sideways per
+  // metre forward. Leave the plates and sliding leaves in the aisle.
+  if (y >= -16 && Math.abs(z) > Math.max(12, 0.8 * beyond)) return all & ~bit(inboard)
+  return all
+}
+
 export function visibleLayers(mode, position, distance) {
-  if (mode === 'cutaway') return all
+  if (mode === 'cutaway') return cutawayLayers(position)
   if (mode === 'exterior') {
     // At close range keep the actual rooms behind the tinted windows.
     return distantExterior(position, distance) ? all & ~(accommodation | bit(cockpit) | bit(fittings) | bit(aisleDoors)) : all
