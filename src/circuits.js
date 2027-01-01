@@ -20,7 +20,6 @@ export class Circuits {
     this.changed = changed
     this.master = true
     this.tripped = false
-    this.passengerService = false
     for (const { id, minimum } of circuits) {
       if (
         !Number.isFinite(minimum) ||
@@ -52,24 +51,20 @@ export class Circuits {
     this.rowDelay = 0
   }
 
-  // The master isolates ordinary room and work lights. The instrument
-  // and passenger feeds bypass it, but a raid blackout cuts all three.
+  // Only instruments bypass the master. The raid blackout cuts both feeds.
   get powered() {
     return this.master && !this.tripped
   }
 
-  setPassengerService(active) {
-    if (this.passengerService === active) return
-    this.passengerService = active
-    this.changed()
-  }
-
-  serviceLight(id) {
-    return this.passengerService && id === 'lounge'
+  // Boarding sets both switches once. Later throws persist in the
+  // same saved circuit settings as every other room.
+  prepareLounge() {
+    this.setLevel('lounge', 1)
+    this.setMaster(true)
   }
 
   supplied(id) {
-    return id === 'instruments' || this.serviceLight(id) ? !this.tripped : this.powered
+    return id === 'instruments' ? !this.tripped : this.powered
   }
 
   setMaster(on) {
@@ -100,10 +95,7 @@ export class Circuits {
   }
 
   level(id) {
-    if (!this.supplied(id)) return 0
-    // Keep the captain's switch settings in the save. The passenger
-    // manifest supplies the lounge until the last group disembarks.
-    return this.serviceLight(id) ? 1 : this.setting(id)
+    return this.supplied(id) ? this.setting(id) : 0
   }
 
   power(id) {
@@ -159,7 +151,7 @@ export class Circuits {
 
   // Three detents on the chart shelf. Ordinary room switches remain binary.
   toggle(id) {
-    if (this.tripped || this.serviceLight(id)) return
+    if (this.tripped) return
     if (id === 'master') return this.setMaster(!this.master)
     const setting = this.setting(id)
     if (id === 'instruments') return this.setLevel(id, setting === 1 ? .24 : setting ? 0 : 1)

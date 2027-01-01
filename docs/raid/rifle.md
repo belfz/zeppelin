@@ -65,6 +65,8 @@ After twilight, leave the helm and climb the ladder to **Forward service**. The 
 
 To try the switch right away, import [By the fuses](master/by-the-fuses.json) from **Load Game**. It starts at 23:00 UTC, facing the switch with the regular lights on. With the master off, [the green gyropilot light stays on](master/dark.webp) and [the bridge dimmer still adjusts the chart lamps](master/dimmer-dark.webp).
 
+Boarding a new [passenger group](../express/README.md#lounge-lights) restores room power and turns on the lounge lights. You can cut the power again as soon as the passengers board.
+
 With the master off when pirates get a clear look, each job has one third of its usual risk. You can still be spotted. Once the alert sounds, cutting the lights won’t shake off the attackers.
 
 **Esc** pauses the fight. Saving resumes after the all-clear. If Aurelia is lost, **Retry raid** restarts at the alarm with the same cargo, orders and attackers. **Recover at port** gives up the job. Neither action overwrites your save slots.

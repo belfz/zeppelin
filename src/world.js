@@ -305,9 +305,8 @@ export async function makeWorld(renderer, progress) {
     if (settings.override && circuits.powered) glow.value.setScalar(settings.lamps / 100)
     else glow.value.set(0.75 * circuits.level('lounge'), 0.75 * circuits.level('dining'))
     for (const pane of glazing) {
-      // The glass shader separates the lounge and dining sides. Passenger
-      // service can keep just the port windows lit with the master off.
-      const power = pane.name === 'Panorama glass' ? Number(circuits.supplied('lounge')) : 0.75 * circuits.level('bridge')
+      // The glass shader applies each room’s switch to its side of the panorama.
+      const power = pane.name === 'Panorama glass' ? Number(circuits.powered) : 0.75 * circuits.level('bridge')
       if (pane.name === 'Bridge glass' && walk) {
         pane.opacity = .035 + .085 * diffuse
         pane.envMapIntensity = .08 + .92 * diffuse

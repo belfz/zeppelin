@@ -10,7 +10,7 @@ Use **Load Game → Import JSON** with any file below. Each one comes from a flo
 
 | Start here | Try this |
 | --- | --- |
-| [Seeburg, fully loaded](saves/express/loaded.json) | Press **3** to walk. Cabins 01–04 are private. The lounge stays lit in daylight. |
+| [Seeburg, fully loaded](saves/express/loaded.json) | Press **3** to walk. Cabins 01–04 are private. The lounge starts lit, even at noon. Try **E** at the [lounge switch](lights/boarding.jpg). |
 | [Parked over Auenhof](saves/express/parked.json) · [One case left](saves/express/one-down.json) | **E** leaves the wheel. Choose **Freight hatch** from the location list, then **E** to operate the crane. Try to lift the instruments in P05. |
 | [Both cases delivered](saves/express/dropped.json) · [One lost](saves/late/dropped.json) | Open **M**. Compare the field payment and look for the survey instruments still aboard. |
 | [Over Brunnsee](saves/late/brunnsee.json) | The ship is flying south. Turn north toward the airway, use **C** for the next bearing and let the forecast recover. |
@@ -18,6 +18,12 @@ Use **Load Game → Import JSON** with any file below. Each one comes from a flo
 | [Valdora on time](saves/express/line.json) · [Valdora late](saves/late/line.json) | **Press L promptly** to take the line. Compare the actual fare at secure docking. |
 | [Valdora exchange](saves/express/exchange.json) · [Half loaded](saves/express/pickup.json) | **M** opens the waybill. Collect the drums at S04. The forecast has cleared and Cabin 01 opens again. |
 | [Falkenau on time](saves/express/last-line.json) · [After the missed drop and detour](saves/late/last-line.json) | **Press L promptly** to see the receipt. Select **View return freight** and take the local dairy order. |
+
+## Lounge lights
+
+When a new group boards, the crew restores room power and turns on the lounge lights. Other room switches keep their positions. Use **E** to [darken the lounge](lights/local.jpg) or use the [master switch by the gyropilot fuses](lights/master.jpg) in **Forward service** to cut room power.
+
+You can still set the wall switches in the dark. Your settings survive a reload and the stop at Seeburg on **The Lakes Limited**, where the same passengers stay aboard.
 
 ## Fly the full service
 

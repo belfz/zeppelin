@@ -612,6 +612,13 @@ export function passageControl({
       hatch: !nav.access.moored,
     }
   }
+  // Only a new booking or a pickup can board a new party. Restoring a
+  // cabin or carrying a party through another mast preserves the switches.
+  function boardPassengers() {
+    doors.setPassengers(passengerCount(trip.job))
+    if (trip.job?.route?.passengers.some((group) => group.from === trip.job.at))
+      world.deckLighting.circuits.prepareLounge()
+  }
   function hatch() {
     fold()
     setMode('interior', 'Freight hatch', false)
@@ -758,7 +765,7 @@ export function passageControl({
         const reason = trip.book(missions.key, world.freightArt.plan, missions.destination)
         if (reason) return report(reason)
         missions.reset()
-        doors.setPassengers(passengerCount(trip.job))
+        boardPassengers()
         return hatch()
       }
     }
@@ -1178,7 +1185,7 @@ export function passageControl({
         gearArt.dock(true)
         const { error, exchange } = settle(trip, trip.job.id)
         if (!error) {
-          doors.setPassengers(passengerCount(trip.job))
+          boardPassengers()
           access.delivery(!!trip.delivery)
           gearArt.sync(trip.freight)
           audio.sound('stamp')
