@@ -326,6 +326,11 @@
   font-size: 13px;
   margin-bottom: 13px;
 }
+#logbook .freight-ledger .mission-power {
+  margin-bottom: 0;
+  font-weight: 780;
+  color: var(--sepia);
+}
 #logbook .take-mission {
   margin-top: auto;
   color: #fff8df;

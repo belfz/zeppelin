@@ -3,7 +3,8 @@ import { breeze, siteRate, rangeTo, stationLimits } from './drop/station.js'
 import { groundSurface } from './surface.js'
 import { angle, deg, mix, vector, wrap } from './route.js'
 import { localWind, voyageRate } from './mooring.js'
-import { fly, limits, winds } from './airship.js'
+import { fly, winds } from './airship.js'
+import { driveFor } from './drive.js'
 
 // Interpolate a single 1/60 s steering tick. Heading crosses north by
 // the short arc. Preserve orders and holds until contact is confirmed.
@@ -66,6 +67,7 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
   // Never apply predicted steering, time or wind to the live ship.
   function forecast(run, velocity, input, load) {
     const { ship: a } = run
+    const drive = driveFor(run)
     const freight = run.kind === 'freight'
     const wind = winds[run.weather]
     const site = run.job?.site
@@ -86,13 +88,13 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
       const spread =
         150 +
         lead *
-          ((input.throttle || turn ? limits.ahead * 2 : Math.abs(a.order - a.airspeed)) +
+          ((input.throttle || turn ? drive.ahead * 2 : Math.abs(a.order - a.airspeed)) +
             (site
               ? 2 * site.gust + Math.hypot(wind.s, wind.t)
               : freight
                 ? Math.hypot(wind.s, wind.t)
                 : 0))
-      const fall = input.lift < 0 ? -limits.climb * (load?.lift ?? 1) : Math.min(a.climb, 0)
+      const fall = input.lift < 0 ? -drive.climb * (load?.lift ?? 1) : Math.min(a.climb, 0)
       const base = a.holdAltitude ? Math.min(a.altitude, a.setAltitude) : a.altitude
       if (
         base + (bottom(a) - a.altitude) + fall * lead >
@@ -147,7 +149,7 @@ export function contactWatch(relief, surface = groundSurface(relief)) {
       const ambient = freight ? localWind(b, wind) : wind
       const predicted = site ? breeze(b, site, localTicks, ambient) : ambient
       if (site && rangeTo(b, site) <= stationLimits.local) localTicks += dt * 60
-      fly(b, input, predicted, dt, dt * rate, limits, load)
+      fly(b, input, predicted, dt, dt * rate, drive, load)
       seconds += dt
       if (freight && cap > 1) rate = Math.min(cap, voyageRate(b), siteRate(b, site))
     }

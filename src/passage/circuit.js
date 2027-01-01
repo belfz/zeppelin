@@ -150,7 +150,7 @@ export function circuitRate(a, plan) {
   return Math.min(open, allowance)
 }
 
-export function flyCircuit(a, plan, id, voyage, dt, elevation) {
+export function flyCircuit(a, plan, id, voyage, dt, elevation, tuning = limits) {
   const m = masts[id]
   const remaining = plan.length - plan.at
   const changeSpeed = damp(a.airspeed, remaining < 700 ? 18 : 23, 0.52, dt) - a.airspeed
@@ -174,7 +174,7 @@ export function flyCircuit(a, plan, id, voyage, dt, elevation) {
   a.pitch = damp(pitch, clamp(a.climb * 0.69, -5, 5), 1.6, dt)
   a.pitchRate = (a.pitch - pitch) / dt
   a.airspeed = a.order = speed
-  a.rpm = damp(a.rpm, Math.abs(speed) / limits.ahead, 1.8, dt)
+  a.rpm = damp(a.rpm, Math.abs(speed) / tuning.ahead, 1.8, dt)
   if (plan.at < plan.length) return false
   delete a.tow
   return true

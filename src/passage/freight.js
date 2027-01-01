@@ -8,12 +8,13 @@ import { payDrops } from './drop/tally.js'
 import { advanceRelease, remaining, unloadResponse } from './drop/release.js'
 import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
 import { circuit, circuitRate, flyCircuit } from './circuit.js'
+import { driveFor } from './drive.js'
 import { record } from './journey.js'
 import { consume } from './accounts.js'
 import { fuse, finishAction, watch, changePassage } from './gyropilot.js'
 import { weigh, balance, response } from './trim.js'
 import { Crossing } from './crossing.js'
-import { damp, equip, hold, winds } from './airship.js'
+import { damp, equip, hold, limits, winds } from './airship.js'
 import { observerAt, ramp } from './route.js'
 import { chartEdge } from './navigation.js'
 import { alongside, approach, localWind, masts, nearestMast, voyageRate } from './mooring.js'
@@ -35,7 +36,7 @@ export const castTime = 10
 // The yard eases us astern in the lee of the mast. Feather both orders
 // before handing over so we're clear of the socket and free to turn
 // either way. These are rates in metres per second at full scale.
-function clearMast(ship, port, time, dt) {
+function clearMast(ship, port, time, dt, drive) {
   const u = Math.min(time, castTime)
   const astern = ramp(0, 3, u) * (1 - ramp(5.5, castTime, u))
   ship.order = u < 5.5 ? -3.2 : 0
@@ -43,7 +44,8 @@ function clearMast(ship, port, time, dt) {
   const { axis } = masts[port]
   ship.s += axis.s * ship.airspeed * dt
   ship.t += axis.t * ship.airspeed * dt
-  ship.rpm = damp(ship.rpm, 0.19 * astern, 1.5, dt)
+  const yardPower = 0.19 * (limits.ahead / drive.ahead)
+  ship.rpm = damp(ship.rpm, yardPower * astern, 1.5, dt)
   ship.climb = 3.65 * ramp(0.6, 3.6, u) * (1 - ramp(6.6, castTime, u))
   ship.altitude += ship.climb * dt
   ship.pitch = damp(ship.pitch, ship.climb * 0.4, 1.75, dt)
@@ -291,7 +293,7 @@ export class FreightRun extends Crossing {
     const { s, t } = a
     const underway = !this.port
     if (this.phase === 'casting') {
-      clearMast(a, this.from, this.phaseTime, dt)
+      clearMast(a, this.from, this.phaseTime, dt, driveFor(this))
       if (this.phaseTime >= castTime - 1e-8) {
         hold(a, 'heading', false)
         hold(a, 'altitude', false)
@@ -299,7 +301,7 @@ export class FreightRun extends Crossing {
       }
     } else if (this.phase === 'cruise') this.navigate(dt, voyage, input)
     else if (this.phase === 'circuit') {
-      if (flyCircuit(a, this.loop, this.to, voyage, dt, this.terrain.elevation)) {
+      if (flyCircuit(a, this.loop, this.to, voyage, dt, this.terrain.elevation, driveFor(this))) {
         this.loop = null
         a.pitchRate = 0
         hold(a, 'heading', true)

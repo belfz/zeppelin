@@ -1,10 +1,10 @@
-import { angle, bearing, clamp, deg, route, vector, wrap } from './route.js'
+import { angle, bearing, clamp, deg, mix, ramp, route, vector, wrap } from './route.js'
 import { fullAhead } from '../airframe-rig.js'
 export { hingeLimits } from '../airframe-rig.js'
 
 // Speeds in m/s, bearings in degrees clockwise from chart north. The order
 // telegraph selects airspeed, never groundspeed. Astern is for the last few
-// metres at the mast. A full-power Lark can still overtake its carrier.
+// metres at the mast. These are the stock limits before engine fitting.
 export const limits = Object.freeze({
   astern: -4,
   ahead: fullAhead,
@@ -21,11 +21,11 @@ export const winds = {
   foehn: { s: 1.92, t: 1.44 },
 }
 
-export function equip(ship, speed = route.cruise) {
+export function equip(ship, speed = route.cruise, tuning = limits) {
   Object.assign(ship, {
     airspeed: speed,
     order: speed,
-    rpm: Math.abs(speed) / limits.ahead,
+    rpm: Math.abs(speed) / tuning.ahead,
     turn: 0,
     climb: 0,
     holdHeading: false,
@@ -92,14 +92,20 @@ export function verticalSpeed(ship, lift, dt, voyage, tuning, load) {
 // Orders and surfaces respond in real seconds so a key tap means the same
 // thing at the mast and in cruise. Only the resulting velocity advances the
 // chart in voyage seconds. The wind never enters the heading controller.
-export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
+export function fly(ship, input, wind, dt, voyage, tuning = limits, load, floor = tuning.floor ?? 0) {
   const { throttle = 0, steer = 0, lift = 0 } = input
   if (steer || !ship.gyro) ship.holdHeading = false
   if (lift || !ship.gyro) ship.holdAltitude = false
   ship.order = clamp(ship.order + throttle * tuning.orderRate * dt, tuning.astern, tuning.ahead)
   const error = ship.order - ship.airspeed
-  const change = error * -Math.expm1(-0.49 * dt)
-  const drive = dt * (load?.drive ?? 1)
+  // The clutch shortens both the initial pull and the final easing into
+  // an order. Leave braking, astern and close work at the mast alone.
+  const pull =
+    error > 0 && tuning.accelerationTime < 1
+      ? dt / mix(1, tuning.accelerationTime, ramp(10, 20, ship.airspeed))
+      : dt
+  const change = error * -Math.expm1(-0.49 * pull)
+  const drive = pull * (load?.drive ?? 1)
   ship.airspeed += clamp(change, -tuning.braking * drive, tuning.acceleration * drive)
   ship.rpm = damp(ship.rpm, Math.abs(ship.order) / tuning.ahead, 1.8, dt)
 
@@ -116,7 +122,6 @@ export function fly(ship, input, wind, dt, voyage, tuning = limits, load) {
 
   ship.climb = verticalSpeed(ship, lift, dt, voyage, tuning, load)
   if (load?.leeway != null) ship.slip = damp(ship.slip ?? 0, load.leeway, 0.7, dt)
-  const floor = tuning.floor ?? 0
   ship.altitude = clamp(ship.altitude + ship.climb * voyage, floor, tuning.ceiling)
   if (ship.altitude === floor || ship.altitude === tuning.ceiling) ship.climb = 0
   ship.pitch = damp(ship.pitch, ship.climb * 0.85 + (load?.pitch ?? 0), 1.35, dt)

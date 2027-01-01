@@ -2,6 +2,7 @@ import { risk } from '../defence/patrol.js'
 import { estimate, fuelPlan, reserveKg, tariff } from './accounts.js'
 import { map } from './book.js'
 import { rigMass } from './drop/outposts.js'
+import { driveFor } from './drive.js'
 import { winds } from './airship.js'
 import { passages } from './gyropilot.js'
 import { forecastFor, offers, quotation } from './logistics.js'
@@ -80,8 +81,11 @@ function briefing(q, upgrades) {
   </section>`
 }
 
-function ledger(q, scenario, upgrades) {
+function ledger(q, scenario, trip) {
+  const { upgrades } = trip
+  const drive = driveFor(trip)
   const cost = estimate(q, scenario, tariff, airway, upgrades)
+  const full = drive.grade && estimate(q, scenario, tariff, airway, upgrades, drive.ahead)
   const n = q.lots.length
   const row = (title, value) => `<dt>${title}</dt><dd>${value}</dd>`
   const cases = q.site
@@ -99,9 +103,10 @@ function ledger(q, scenario, upgrades) {
     <dl class="mission-costs">
       ${q.site ? cases + row('Guaranteed', marks(0)) : ''}
       ${q.bonus ? row('Matched pair', '+' + marks(q.bonus)) : ''}
-      ${row('Est. burn · ' + kg(cost.kg), marks(-cost.fuel))}
+      ${row((full ? 'Cruise fuel · ' : 'Est. burn · ') + kg(cost.kg), marks(-cost.fuel))}
       ${row('Est. net', marks(cost.net))}
     </dl>
+    ${full ? `<p class="mission-power">Fuel at ${drive.speed} km/h ≈ ${marks(full.fuel)}</p>` : ''}
     <p>${
       q.site
         ? `${kg(rigMass)} of rigging per case. Return to any airport. Net assumes all ${n} drops succeed and you dock at ${ports[q.destination].name}.`
@@ -112,7 +117,7 @@ function ledger(q, scenario, upgrades) {
   </section>`
 }
 
-function sheet(q, scenario, upgrades) {
+function sheet(q, scenario, trip) {
   const saddle = [q.origin, q.destination].includes('falkenau') ? 'High saddle · ' : ''
   const risks = saddle + 'Pirates ' + Math.round(100 * risk[q.key]) + '%'
   return `<article class="mission-sheet" aria-labelledby="freight-title">
@@ -120,9 +125,9 @@ function sheet(q, scenario, upgrades) {
       <section class="mission-kind"><small>Kind</small>${missionArt(!!q.site)}<strong>${kind(q)}</strong></section>
       <section class="mission-danger"><small>Dangers</small><strong>${risks}</strong></section>
     </div>
-    ${briefing(q, upgrades)}
+    ${briefing(q, trip.upgrades)}
     ${map}
-    ${ledger(q, scenario, upgrades)}
+    ${ledger(q, scenario, trip)}
   </article>`
 }
 
@@ -164,7 +169,7 @@ export function missionStack(book, audio) {
           (_, i) =>
             `<div class="back-sheet" style="--depth:${keys.length - 1 - i}" aria-hidden="true"></div>`,
         )
-        .join('') + sheet(q, forecast, trip.upgrades)
+        .join('') + sheet(q, forecast, trip)
     const canvas = pile.querySelector('.strip')
     canvas.setAttribute('aria-label', `Route from ${ports[q.origin].name} to ${destination}`)
     chart(canvas, airway(ports[q.origin], q.site || ports[q.destination]), {

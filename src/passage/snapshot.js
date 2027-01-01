@@ -9,6 +9,7 @@ import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap } from './route.js'
 import { limits, equip } from './airship.js'
+import { driveFor } from './drive.js'
 import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
 import { originalAirway } from './airway.js'
@@ -269,8 +270,8 @@ function validateFlight(r, elevation) {
     'position',
   )
   check(
-    number(a.airspeed, limits.astern, limits.ahead) &&
-      number(a.order, limits.astern, limits.ahead) &&
+    number(a.airspeed, limits.astern) &&
+      number(a.order, limits.astern) &&
       number(a.rpm, 0, 1) &&
       number(a.turn, -11, 11) &&
       number(a.climb, -30, 30) &&
@@ -814,6 +815,9 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
         : packet.survey === undefined && terrain?.previousElevation
   validateFlight(r, previous || elevation)
   const books = validateBooks(r)
+  // Only the receipts remaining after the last sale can authorise speed.
+  const { ahead } = driveFor(r)
+  check(r.ship.airspeed <= ahead && r.ship.order <= ahead, 'motion')
   validateOrder(r, plan, books)
   validateBreakage(r)
   if (r.pirateDue !== null)

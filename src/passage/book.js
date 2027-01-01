@@ -5,8 +5,8 @@ import { fitted } from './drop/boreas.js'
 import { remaining } from './drop/release.js'
 import { infringement } from './drop/station.js'
 import { chartWatch } from './pilotage.js'
-import { flow, fuelCharge } from './accounts.js'
-import { clockTime, degrees, distance, duration, kmh, print, side, paceReading } from './readings.js'
+import { currentFlow, fuelCharge } from './accounts.js'
+import { airKmh, clockTime, degrees, distance, duration, print, side, paceReading } from './readings.js'
 import { otherPort, ports, tick, voyageRates } from './route.js'
 
 export function button(action, label, style = '') {
@@ -162,15 +162,12 @@ function chartFix(trip, nav) {
     ['Offset', side(nav.cross)],
     ['Local wind', (Math.hypot(trip.wind.s, trip.wind.t) * 3.6).toFixed(1) + ' km/h'],
     ['Steer', degrees(nav.steer)],
-    ['Order', kmh(trip.ship.order) + ' km/h'],
+    ['Order', airKmh(trip.ship.order) + ' km/h'],
     ['UTC', clockTime(trip.clock.utcMs)],
     ...(trip.job
       ? [
           ['Tank', Math.round(trip.fuel) + ' kg'],
-          [
-            'Fuel rate',
-            Math.round(flow(trip.ship.rpm, trip.delivery ? trip.trim.payload : trip.job.mass)) + ' kg/h',
-          ],
+          ['Fuel rate', Math.round(currentFlow(trip)) + ' kg/h'],
           ['Fuel used', fuelCharge(trip.job.terms.fuel - trip.fuel, trip.job.terms.rates) + ' ℳ'],
         ]
       : []),

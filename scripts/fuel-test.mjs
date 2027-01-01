@@ -4,10 +4,8 @@ import { consume, estimate, flow, fuelCharge, fuelPlan, reserveKg } from '../src
 import { limits } from '../src/passage/airship.js'
 import { requestRelease, riskTicks, without } from '../src/passage/drop/release.js'
 import { recordTrade } from '../src/passage/equipment-ledger.js'
-import { specification } from '../src/passage/fitting.js'
 import { Handling } from '../src/passage/handling.js'
 import { forecastFor, offers, quotation, stowageProblem } from '../src/passage/logistics.js'
-import { alongside, fromYard, masts, pin } from '../src/passage/mooring.js'
 import { ports, route, tick } from '../src/passage/route.js'
 import { recover, settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
@@ -15,7 +13,7 @@ import { advice } from '../src/passage/trim-assist.js'
 import { balance, weigh } from '../src/passage/trim.js'
 import { advance, checks, nav, plan } from './dispatch-fixture.mjs'
 import { atField, bays, record, restore, staged, tamper } from './drop-fixture.mjs'
-import { fuelWorkshop, tradeTank } from './fuel-fixture.mjs'
+import { dock, fuelWorkshop, tradeFitting } from './fuel-fixture.mjs'
 import { flyToMast } from './tally-fixture.mjs'
 
 const near = (a, b, tolerance = 1e-7) => assert.ok(Math.abs(a - b) < tolerance, a + ' != ' + b)
@@ -34,27 +32,6 @@ function depart(r) {
   assert.equal(r.leave(checks), '')
   advance(r, 11)
   assert.equal(r.phase, 'cruise')
-}
-
-// Short final for the two other offices. The yard must actually capture
-// the ship and invoice the previous order before the next one is legal.
-function dock(r) {
-  Object.assign(r.ship, alongside(r.to), fromYard(masts[r.to], -pin - 32), {
-    airspeed: 3,
-    climb: 0,
-    turn: 0,
-    pitchRate: 0,
-  })
-  r.setCompression(1)
-  assert.equal(r.order('line'), '')
-  advance(r, 17)
-  assert.equal(r.phase, 'secured')
-  const kg = Math.round(r.job.terms.fuel - r.fuel)
-  const { receipt } = settle(r, r.job.id)
-  assert.equal(receipt.kg, kg)
-  assert.equal(receipt.bunker, fuelCharge(kg))
-  assert.equal(r.fuel, specification(r.upgrades).capacity)
-  return receipt
 }
 
 // Six ordered port pairs for each mast job and three origins for each
@@ -221,7 +198,7 @@ function dropReturn(grade, key) {
   // Replay the high-burn invoice with its own fitting after both sales.
   for (const [grade, refund] of [[2, 1960], [1, 980]]) {
     const opening = yard.balance
-    tradeTank(yard, 'tank-' + grade, 'sell')
+    tradeFitting(yard, 'tank-' + grade, 'sell')
     assert.equal(yard.balance, opening + refund)
     assert.equal(yard.fuel, capacities[grade - 1])
     const sold = restore(record(yard, 'port'))
