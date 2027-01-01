@@ -118,7 +118,7 @@ export async function setupRooms(page) {
   }, clocks)
 }
 
-export async function inspectRooms(area, scenes, { save, check, setup, probes = {} } = {}) {
+export async function inspectRooms(area, scenes, { save, check, setup, exercise, probes = {} } = {}) {
   const reference = option('root', '')
   const label = option('label', reference ? 'before' : 'after')
   const folder = join('artifacts/lounge/rollout', area, label)
@@ -153,6 +153,7 @@ export async function inspectRooms(area, scenes, { save, check, setup, probes = 
       }
       writeFileSync(join(folder, 'conditions.json'), JSON.stringify(result, null, 2))
       if (!reference && keys.length === Object.keys(scenes).length) check?.(result, old)
+      if (!reference && exercise) await exercise(page, errors)
     },
     { save },
   )

@@ -2,6 +2,28 @@ import { batchCabins } from './seating.js'
 import { Frustum, Matrix4, Vector3 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mapDisplay } from './exposure.js'
+import { cabinGap, halfJamb } from './cabin-spill.js'
+
+// Limit the angular extent of the glass to rays that clear both faces of
+// the frame and the moving panel behind it. The panel and frame can hide
+// different ends of a mirror as the player walks past a half-open door.
+function throughDoor(door, pane, x, along, depth) {
+  const gap = cabinGap(door)
+  if (!gap) return false
+  const dz = Math.abs(pane.position.z) - depth
+  const dx = pane.position.x - x
+  const a = dx / (dz - 0.375)
+  const b = dx / (dz + 0.375)
+  let left = Math.min(a, b)
+  let right = Math.max(a, b)
+  for (const plane of [1.30, 1.50]) {
+    if (depth >= plane) continue
+    left = Math.max(left, (-halfJamb - along) / (plane - depth))
+    right = Math.min(right, (halfJamb - along) / (plane - depth))
+  }
+  right = Math.min(right, (gap - halfJamb - along) / (Math.abs(door.y) - depth))
+  return left <= right
+}
 
 // All mirrors share one render target. Layer 6 holds the shell and
 // lights, layers 10 and up isolate the furnishings of each reflected room.
@@ -55,18 +77,10 @@ export function cabinMirror(renderer, scene, ship, stats, nav) {
       const depth = room.side === 'port' ? z : -z
       if (depth < -1.4 || depth > 5.7) continue
       if (depth > 1.4 && Math.abs(along) > 22 / 12) continue
-      if (door && depth < Math.abs(door.y) && !door.open) continue
+      if (door && depth < Math.abs(door.y) && !throughDoor(door, pane, x, along, depth)) continue
       pane.updateWorldMatrix(true, false)
       eye.copy(camera.position).applyMatrix4(matrix.copy(pane.matrixWorld).invert())
       if (eye.z < 0 || eye.z > 5.2 || !frustum.intersectsObject(pane)) continue
-      // From the aisle the sightline must intersect the open part of the jamb.
-      if (depth < 1.4) {
-        const far = Math.abs(pane.position.z)
-        const atJamb = (d) => along + ((pane.position.x - x) * (1.4 - depth)) / (d - depth)
-        const ends = [atJamb(far - 0.375), atJamb(far + 0.375)]
-        const right = door ? Math.min(0.64, door.open * door.travel - door.width / 2) : 0.64
-        if (Math.min(...ends) > right || Math.max(...ends) < -0.64) continue
-      }
       mirror.matrixWorld.copy(pane.matrixWorld)
       const reflection = mirror.getReflectionCamera(camera)
       reflection.layers.set(cabinLayer)

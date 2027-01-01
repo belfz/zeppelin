@@ -5,6 +5,7 @@ import { bridgeContact, bridgeShade } from './bridge-contact.js'
 import { bridgeNatural, bridgeUniforms, reflectLamps } from './bridge-light.js'
 import { saloonContact, saloonShade } from './saloon-contact.js'
 import { saloonNatural, saloonUniforms } from './saloon-light.js'
+import { cabinLighting, cabinSpill, cabinUniforms } from './cabin-spill.js'
 import { bridgeDay, mapDisplay } from './exposure.js'
 import { Circuits } from './circuits.js'
 import { fixtureLight, fixtureUniforms, electric } from './fixture-light.js'
@@ -110,7 +111,9 @@ const firelight = /* glsl */ `
   }
 `
 
-export function createDeckLighting(renderer, ship, plan, invalidate) {
+export function createDeckLighting(renderer, ship, nav, invalidate) {
+  const plan = nav.electrical
+  const apertures = cabinSpill(nav)
   const { projections, stats, rebuild } = shipShadows(renderer, ship)
   const settings = { ...defaultLight }
   const circuits = new Circuits(plan, ({ sequencing } = {}) => {
@@ -127,6 +130,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     bridgeGain: { value: 1 },
   }
   const deckNight = {
+    ...apertures.uniforms,
     watchLight: { value: new T.Vector4(0, 0, 1, 0) },
     saloonShade: { value: saloonShade() },
   }
@@ -172,15 +176,17 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
         vec3 worldPoint = (modelMatrix * objectPoint).xyz;
         shipPosition = transpose(mat3(shipWorld)) * (worldPoint - shipWorld[3].xyz);`,
       )
+    const light = deck ? lighting + saloonNatural : shipLight
+    const lamps = wired ? electric + (deck ? cabinLighting : '') + redSweep : firelight
     shader.fragmentShader =
       declarations +
       (zone === 'bridge' ? bridgeUniforms + bridgeContact : '') +
-      (deck ? saloonUniforms + saloonContact : '') +
+      (deck ? saloonUniforms + saloonContact + cabinUniforms : '') +
       (wired ? fixtureUniforms + workVisibility + beaconUniforms : '') +
       shader.fragmentShader
         .replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n' + (deck ? lighting + saloonNatural : shipLight) + (wired ? electric + redSweep : firelight),
+          '#include <lights_fragment_end>\n' + light + lamps,
         )
         .replace('#include <tonemapping_fragment>', mapDisplay)
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
@@ -306,6 +312,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     settings,
     bridgeGain: helm.bridgeGain,
     watchLight: deckNight.watchLight,
+    updateDoors: apertures.update,
     emergency,
     burnAge: uniforms.burnAge,
     circuits,

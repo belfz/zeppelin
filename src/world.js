@@ -71,7 +71,7 @@ export async function makeWorld(renderer, progress) {
     }
     deckLighting.geometryChanged()
   }
-  const deckLighting = createDeckLighting(renderer, ship, nav.electrical, invalidate)
+  const deckLighting = createDeckLighting(renderer, ship, nav, invalidate)
   const glow = { value: new T.Vector2() }
   const stats = Object.assign(deckLighting.stats, { sky: 0, rooms: 0 })
   const lounge = room(-49, nav.floor + 1.26, 7.8)
@@ -323,6 +323,8 @@ export async function makeWorld(renderer, progress) {
     deckLighting.follow({ light, walk, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample, shipState, openAir = 0, aurora, tune) {
+    // The real sliding leaves move even when the voyage clock stands still.
+    if (mode === 'interior') deckLighting.updateDoors()
     // Refresh the static reflection probes once at the end of a fade.
     const arc = aurora?.visibility > (capturedArc ? 0.01 : 0.96)
     signals(camera, mode, deckLighting.circuits.tripped ? 90 : sample.sun.geometric)

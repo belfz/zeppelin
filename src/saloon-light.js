@@ -14,8 +14,9 @@ export const saloonNatural = /* glsl */ `
     mat3 shipView = mat3(viewMatrix) * mat3(shipWorld);
     vec3 n = transpose(shipView) * geometryNormal;
     float side = abs(p.z);
-    bool serving = p.x>90.4 && p.z < -2.;
-    watch = watchLight.x * (serving ? 1. : smoothstep(5.64,5.75,side));
+    float outer = smoothstep(5.64,5.74,abs(p.z+.046*n.z));
+    float inner = 1.-outer;
+    watch = watchLight.x;
     #ifdef TONE_MAPPING
       adaptation = mix(1.,watchLight.z,watch);
     #endif
@@ -23,7 +24,7 @@ export const saloonNatural = /* glsl */ `
     if (watch > 0.) {
       // The window slopes away above the handrail. The sill, ceiling
       // and the ends of the bank cut down the visible arc of sky.
-      float lunar = watchLight.y;
+      float lunar = watchLight.y*outer;
       float window = smoothstep(5.7,12.6,side);
       float span = 1.-smoothstep(11.,16.,abs(p.x-79.));
       float opening = smoothstep(.08,1.3,p.y)*(1.-smoothstep(1.8,2.95,p.y));
@@ -33,6 +34,12 @@ export const saloonNatural = /* glsl */ `
       float foot = smoothstep(.02,.21,p.y);
       float ambient = (.0018+.012*canopy)*(.54+.46*max(foot,n.y));
       vec3 sky = vec3(.45,.69,1.) * (ambient + lunar*(.00085+.013*canopy));
+      // The central block has no windows. Dark wood and bedding are
+      // outlined by weak local scatter, never by a sky probe in the saloon.
+      float aisle = 1.-smoothstep(1.34,1.56,side);
+      float corner = smoothstep(.01,.27,p.y);
+      float scatter = (.00145+.00092*aisle)*(.6+.4*max(corner,n.y));
+      sky = mix(sky,vec3(.59,.75,1.)*scatter*(1.+.38*n.y),inner);
       vec3 albedo = material.diffuseColor;
       float grey = dot(albedo,vec3(.2126,.7152,.0722));
       vec3 fill = mix(albedo,vec3(grey),.76)*sky;
@@ -43,11 +50,12 @@ export const saloonNatural = /* glsl */ `
       float gloss = 1.-.86*material.roughness;
       vec3 glint = vec3(.48,.71,1.)*(.44+.56*window)*(.007*lobe+.014*edge*edge)
         * gloss*(.57+.43*opening)*(1.+lunar);
+      glint = mix(glint,vec3(.57,.74,1.)*gloss*(.00135+.0115*edge*edge),inner);
       reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,fill*adaptation,watch)*contact.x;
       // The reflection probe lives on the port side. Suppress that return
       // on the far side of the solid cabin block when the dining lights go out.
       reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular,
-        glint*adaptation + .16*reflectedLight.indirectSpecular, watch)*contact.x;
+        glint*adaptation + .16*outer*reflectedLight.indirectSpecular, watch)*contact.x;
       // Silvery light through the mullions. Keep the low Moon's grazing
       // incidence on the carpet and preserve colour in electric light.
       float value = dot(reflectedLight.directDiffuse,vec3(.2126,.7152,.0722));
@@ -55,6 +63,9 @@ export const saloonNatural = /* glsl */ `
       float strength = 3.2 + 5.2*max(n.y,0.) + .8*(adaptation-1.);
       reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,shaft*strength,watch*lunar)*contact.x;
       reflectedLight.directSpecular *= 1.+watch*lunar*.55;
+      float shelter = 1.-watch*inner;
+      reflectedLight.directDiffuse *= shelter;
+      reflectedLight.directSpecular *= shelter;
     }
   }
 `
@@ -67,6 +78,7 @@ export const saloonFixture = /* glsl */ `
       bool globe = bulb.y > -13.5;
       bool writing = bulb.w < 1.5 && bulb.z > 5.7;
       bool sconce = axis.z > .9;
+      bool wash = abs(bulb.z)<5.7 && abs(bulb.y+13.71)<.01;
       float shade = globe ? contact.y : contact.z;
       float lamp = 1.28;
       if (writing) {
@@ -83,10 +95,19 @@ export const saloonFixture = /* glsl */ `
         float wall = exp(-2.2*delta.x*delta.x);
         cone = mix(cone,.44*cone + wall*(.38+.96*ray.y*ray.y),watch);
         lamp = 1.62;
+      } else if (wash) {
+        // The tubular lamp follows the long edge of the washstand mirror.
+        vec3 tube = delta;
+        tube.z -= clamp(delta.z,-.27,.27);
+        float beam = -dot(tube,axis.xyz)*inversesqrt(max(.0001,dot(tube,tube)));
+        cone = mix(cone,smoothstep(.04,.62,beam),watch);
+        pool = mix(pool,exp(-.85*dot(tube.xz,tube.xz)),watch);
+        lamp = 1.78;
       } else if (globe) {
         pool = mix(pool,exp(-7.5*radial*radial),watch);
       }
       vec3 tint = globe ? vec3(1.,.92,.82) : vec3(1.,.83,.63);
+      if (wash) tint = vec3(1.,1.02,1.07);
       warm *= mix(vec3(1.),tint,watch)*(1.+.085*(adaptation-1.));
       intensity *= shade*mix(1.,lamp,watch);
     }
