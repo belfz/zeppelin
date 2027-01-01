@@ -1,0 +1,726 @@
+{
+  "survey": {
+    "native": {
+      "commit": "b8f5f52b24119d7296b13fece27fda54c9f864f0",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 2,
+      "mode": "native",
+      "version": "159.0.8154.113",
+      "flights": {
+        "01-silver-pass.json": {
+          "launch": {
+            "frames": 571,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              33.4
+            ],
+            "callbacks": [
+              16.7,
+              18,
+              21.3,
+              59.9
+            ],
+            "delayedCallbacks": 2,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.3,
+              19.3,
+              23
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        },
+        "02-canopy.json": {
+          "launch": {
+            "frames": 570,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              33.3
+            ],
+            "callbacks": [
+              16.7,
+              18.4,
+              20,
+              58.9
+            ],
+            "delayedCallbacks": 2,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              17.8,
+              18.4,
+              25.5
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        },
+        "03-railway.json": {
+          "launch": {
+            "frames": 571,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              50
+            ],
+            "callbacks": [
+              16.7,
+              18.5,
+              19.7,
+              55
+            ],
+            "delayedCallbacks": 1,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.1,
+              20.8,
+              29.6
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        },
+        "04-rocky-shore.json": {
+          "launch": {
+            "frames": 570,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              33.4
+            ],
+            "callbacks": [
+              16.7,
+              18.5,
+              20.9,
+              57.1
+            ],
+            "delayedCallbacks": 2,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18,
+              19.5,
+              26.8
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        }
+      }
+    },
+    "auto": {
+      "commit": "b8f5f52b24119d7296b13fece27fda54c9f864f0",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 2,
+      "mode": "auto",
+      "version": "159.0.8154.113",
+      "flights": {
+        "01-silver-pass.json": {
+          "launch": {
+            "frames": 569,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              49.9
+            ],
+            "callbacks": [
+              16.7,
+              19.4,
+              22.9,
+              59.9
+            ],
+            "delayedCallbacks": 2,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              17.7,
+              18.8,
+              22.9
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        },
+        "02-canopy.json": {
+          "launch": {
+            "frames": 570,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              49.9
+            ],
+            "callbacks": [
+              16.7,
+              19,
+              21.1,
+              58.6
+            ],
+            "delayedCallbacks": 2,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.4,
+              19.3,
+              25.2
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        },
+        "03-railway.json": {
+          "launch": {
+            "frames": 569,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              49.9
+            ],
+            "callbacks": [
+              16.7,
+              17.9,
+              20.6,
+              59.2
+            ],
+            "delayedCallbacks": 2,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.5,
+              19.1,
+              26.9
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        },
+        "04-rocky-shore.json": {
+          "launch": {
+            "frames": 570,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              50.1
+            ],
+            "callbacks": [
+              16.7,
+              18.6,
+              19.5,
+              59.6
+            ],
+            "delayedCallbacks": 1,
+            "over50": 1,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              17.6,
+              18.1,
+              24.2
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "banks": {
+    "native": {
+      "commit": "b9d1803b52e41b5c2fdf0ee4995f6ac2c8aa7519",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 2,
+      "mode": "native",
+      "version": "159.0.8154.113",
+      "flights": {
+        "01-silver-pass.json": {
+          "launch": {
+            "frames": 573,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.5,
+              19.1,
+              20.6
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              19.4,
+              20.9,
+              24
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        },
+        "02-canopy.json": {
+          "launch": {
+            "frames": 573,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.6,
+              19.6,
+              20.6
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.8,
+              19.4,
+              21.6,
+              29.7
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        },
+        "03-railway.json": {
+          "launch": {
+            "frames": 574,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.9,
+              20.5,
+              23
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              19.5,
+              20.7,
+              27.5
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        },
+        "04-rocky-shore.json": {
+          "launch": {
+            "frames": 574,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.9,
+              20.2,
+              22
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              19.3,
+              19.6,
+              24.9
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2880x1800"
+            ]
+          }
+        }
+      }
+    },
+    "auto": {
+      "commit": "b9d1803b52e41b5c2fdf0ee4995f6ac2c8aa7519",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 2,
+      "mode": "auto",
+      "version": "159.0.8154.113",
+      "flights": {
+        "01-silver-pass.json": {
+          "launch": {
+            "frames": 573,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.5,
+              19.6,
+              30.2
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.5,
+              19.6,
+              23.8
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        },
+        "02-canopy.json": {
+          "launch": {
+            "frames": 573,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              20,
+              22.3,
+              30.4
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.8,
+              19.5,
+              24.4
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        },
+        "03-railway.json": {
+          "launch": {
+            "frames": 573,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              19.1,
+              20.3,
+              30.7
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.7,
+              18.6,
+              19.4,
+              24.8
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        },
+        "04-rocky-shore.json": {
+          "launch": {
+            "frames": 572,
+            "intervals": [
+              16.7,
+              16.8,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.6,
+              18.5,
+              21.5,
+              34.1
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          },
+          "chase": {
+            "frames": 600,
+            "intervals": [
+              16.7,
+              16.7,
+              16.8,
+              16.8
+            ],
+            "callbacks": [
+              16.6,
+              20.9,
+              22.7,
+              29.4
+            ],
+            "delayedCallbacks": 0,
+            "over50": 0,
+            "buffers": [
+              "2160x1350"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

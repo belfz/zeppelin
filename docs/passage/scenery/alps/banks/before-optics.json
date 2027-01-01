@@ -1,0 +1,215 @@
+{
+  "commit": "79971cf15843f99f77f135c247c2eae69a51d518",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "firstView": 2244.5,
+  "rows": {
+    "survey": {
+      "width": 1536,
+      "min": 64,
+      "max": 255,
+      "codes": 144
+    },
+    "samples": [
+      {
+        "id": "shoreline",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 5.5,
+          "p95": 7.5,
+          "p99": 23.365
+        },
+        "residual": {
+          "rms": 2.447,
+          "p95": 1.42,
+          "p99": 9.358
+        },
+        "increment": {
+          "rms": 2.329,
+          "p95": 1,
+          "p99": 7.213
+        },
+        "returning": {
+          "rms": 0.07,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rocky-cut",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 4.527,
+          "p95": 4.86,
+          "p99": 17.786
+        },
+        "residual": {
+          "rms": 1.94,
+          "p95": 1.179,
+          "p99": 6.529
+        },
+        "increment": {
+          "rms": 1.802,
+          "p95": 1,
+          "p99": 4
+        },
+        "returning": {
+          "rms": 0.073,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rocky-ledges",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 3.784,
+          "p95": 6.285,
+          "p99": 15.856
+        },
+        "residual": {
+          "rms": 1.865,
+          "p95": 2.839,
+          "p99": 7.855
+        },
+        "increment": {
+          "rms": 1.663,
+          "p95": 1.787,
+          "p99": 6.14
+        },
+        "returning": {
+          "rms": 0.121,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "shingle-close",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 6.143,
+          "p95": 6,
+          "p99": 16.861
+        },
+        "residual": {
+          "rms": 2.684,
+          "p95": 0.883,
+          "p99": 6.465
+        },
+        "increment": {
+          "rms": 2.375,
+          "p95": 1,
+          "p99": 3.503
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "west-ledges",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 4.779,
+          "p95": 6.214,
+          "p99": 20.376
+        },
+        "residual": {
+          "rms": 2.078,
+          "p95": 1.179,
+          "p99": 8.042
+        },
+        "increment": {
+          "rms": 2.187,
+          "p95": 1,
+          "p99": 6.782
+        },
+        "returning": {
+          "rms": 0.117,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rocky-moon",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 1.091,
+          "p95": 1.928,
+          "p99": 4.647
+        },
+        "residual": {
+          "rms": 0.678,
+          "p95": 0.965,
+          "p99": 2.377
+        },
+        "increment": {
+          "rms": 0.685,
+          "p95": 0.787,
+          "p99": 1.86
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rail-bed",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 9.495,
+          "p95": 12.869,
+          "p99": 53.503
+        },
+        "residual": {
+          "rms": 2.666,
+          "p95": 2.607,
+          "p99": 13.43
+        },
+        "increment": {
+          "rms": 2.381,
+          "p95": 1.787,
+          "p99": 7.434
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "grove-7",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 9.832,
+          "p95": 20.079,
+          "p99": 41.755
+        },
+        "residual": {
+          "rms": 3.892,
+          "p95": 7.662,
+          "p99": 17.72
+        },
+        "increment": {
+          "rms": 2.612,
+          "p95": 4.589,
+          "p99": 12.481
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      }
+    ]
+  }
+}
