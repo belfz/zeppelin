@@ -159,21 +159,24 @@ function bell(b) {
     b.rod([x, 1557, z], [x, 1561, z], 5, ivory, 'steel', 6)
     b.box([x, 1561, z], [7, 0.5, 1.35], ebony, 'paint', 0, [0, a * 0.6, 0])
   }
+  // Both drives share this spindle. Only the sleeves, arms and rims spin.
+  shell([[-49, 9], [49, 9]], ivory, 'steel')
+  for (const s of [-1, 1]) {
+    const level = (h) => [drum[0], drum[1] + h * s, drum[2]]
+    b.rod(level(27), level(32), 13, copper, 'steel')
+    b.rod(level(36), level(40), 11, gold, 'brass')
+  }
 }
 
-// The shaft turns in two fixed cups. A pair of weighted arms and the split
-// rim make the rotation readable edge-on as well as over the captain's shoulder.
+// The weighted arms and split rim show the rotation edge-on and from above.
 function flywheel(m) {
   const b = bench('Boreas rotor', m)
   const turn = (p, c = gold, k = 'brass') => b.paint(turning(p, 36, 340), [0, 0, 0], c, k)
-  turn([[-49, 9], [-28, 9], [-23, 13], [23, 13], [28, 9], [49, 9]], ivory, 'steel')
-  turn([[-22, 10], [-22, 18], [-18, 23], [18, 23], [22, 18], [22, 10]])
+  turn([[-22, 9], [-22, 18], [-18, 23], [18, 23], [22, 18], [22, 9]])
   turn([[-15, 21], [-15, 24], [15, 24], [15, 21]], 0x303433, 'paint')
   turn([[-9, 63], [-8, 71], [-6, 74], [6, 74], [8, 71], [9, 63], [6, 61], [-6, 61], [-9, 63]])
   for (const s of [-1, 1]) {
     const p = (r, h) => [s * r, h, 0]
-    b.rod(p(0, 27 * s), p(0, 32 * s), 13, copper, 'steel')
-    b.rod(p(0, 36 * s), p(0, 40 * s), 11, gold, 'brass')
     for (const z of [-1, 1]) b.rod([0, z * 16, 0], p(57, z * 4), 4, gold, 'brass')
     b.rod(p(12, 0), p(72, 0), 6, ivory, 'steel')
     b.rod([0, 0, s * 21], [0, 0, s * 67], 5, gold, 'brass')
@@ -194,6 +197,35 @@ function flywheel(m) {
   const rotor = b.finish()
   rotor.position.set(...drum)
   return rotor
+}
+
+// Mk II carries a second balanced wheel below the first. Its three pairs
+// of spokes and enamel scale distinguish the two senses of rotation.
+function counterwheel(m) {
+  const b = bench('Boreas counterwheel', m)
+  const turn = (profile, colour = gold, kind = 'brass') =>
+    b.paint(turning(profile, 48, 340), [0, 0, 0], colour, kind)
+  turn([[-15, 9], [-15, 18], [-12, 21], [11, 21], [14, 17], [14, 9]])
+  turn([[-8, 21], [-8, 22], [8, 22], [8, 21]], green, 'paint')
+  turn([[-10, 62], [-10, 72], [-8, 77], [8, 77], [10, 72], [10, 62], [7, 60], [-7, 60], [-10, 62]])
+  turn([[-6, 77], [-6, 77.5], [6, 77.5], [6, 77]], 0x228881, 'paint')
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12
+    const p = (r, h) => [Math.cos(a) * r, h, Math.sin(a) * r]
+    if (i % 8 === 1) {
+      for (const h of [-9, 9]) b.rod(p(15, h), p(58, 0), 3.6, gold, 'brass')
+      b.cap(p(55, 0), 12, gold, 'brass')
+      b.rod(p(69, 0), p(80, 0), 9, ebony, 'paint')
+      b.rod(p(79, 0), p(81, 0), 6.5, ivory, 'paint')
+      b.rod(p(80, 0), p(82, 0), 3.5, bronze, 'brass', 6)
+    } else {
+      const major = i % 4 === 3
+      b.box(p(77.7, 0), [1, major ? 11 : 6, major ? 5 : 2], ivory, 'paint', 0, [0, -a, 0])
+    }
+  }
+  const wheel = b.finish()
+  wheel.position.set(drum[0], drum[1] - 22, drum[2])
+  return wheel
 }
 
 function quadrant(b) {
@@ -324,6 +356,7 @@ export function gyrostat(world) {
   quadrant(b)
   const panel = b.finish()
   const rotor = flywheel(finishesByKind),
+    counter = counterwheel(finishesByKind),
     lever = clutch(finishesByKind)
   // A second narrow inlay on the same foot identifies the Mk II drive.
   const second = bench('Boreas second inlay', finishesByKind)
@@ -334,11 +367,17 @@ export function gyrostat(world) {
     'brass',
   )
   const band = second.finish()
-  panel.add(rotor, lever, band)
+  panel.add(rotor, counter, lever, band)
   world.prepareInstrument(panel)
   const illuminate = instrumentLight(panel)
   panel.position.set(column.x - 125, world.nav.bridge.floor, -column.y)
   panel.rotation.y = halfPi
   panel.scale.setScalar(0.001)
-  return { panel, lever, rotor, band, illuminate }
+  function twin(enabled) {
+    // Leave 4 mm between the two bearing sleeves inside the original bell.
+    rotor.position.y = drum[1] + (enabled ? 18 : 0)
+    band.visible = counter.visible = enabled
+  }
+  twin(false)
+  return { panel, lever, rotor, counter, band, twin, illuminate }
 }

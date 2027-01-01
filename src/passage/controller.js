@@ -11,6 +11,7 @@ import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
 import { atMarket, commitTrade } from './fitting.js'
 import { marketName, marketPage, mountMarket } from './market.js'
+import { installationTour, shipFittings } from './installation.js'
 import { gyroDrive } from './drop/whirr.js'
 import { dropSight } from './drop/sight.js'
 import { periscope } from './drop/periscope.js'
@@ -163,6 +164,8 @@ export function passageControl({
     () => trip?.helm && walk.active && !walk.looking && !page && !trip.paused && $('#list').hidden,
     () => command('boreas'),
   )
+  const hardware = shipFittings(world, scout, scope, regulator)
+  const tour = installationTour(book, hardware, pauseClock)
   let hadLock = false
   const beacon = approachDisplay(dock, command, touch)
   const shot = incident({ ambience, controls, touch, skip: skipImpact })
@@ -446,6 +449,7 @@ export function passageControl({
     shrouds(null)
     regulator(null, false)
     scope(trip)
+    if (trip?.kind !== 'freight') hardware.sync(null)
     gyroSound(null)
     hadLock = !!lockOf(trip)
     terrain.root.visible = enabled
@@ -490,6 +494,7 @@ export function passageControl({
       // a previous captain's place on another airport's boarding steps.
       walk.go(pilots)
       gearArt.sync(trip.freight)
+      hardware.sync(trip)
       if (saved) {
         const valid = cabin.restore(saved.cabin)
         if (saved.cabin.mode === 'office') return show('dispatch')
@@ -636,6 +641,7 @@ export function passageControl({
   }
 
   function cancel(key) {
+    if (tour.active) return tour.skip()
     if (page === 'spill') {
       if (!acknowledgeCrash(trip)) return
       if (interruptedChart) return show('chart')
@@ -673,6 +679,7 @@ export function passageControl({
     paceUntil = trip.realSeconds + 1.6
   }
   book.onclick = (e) => {
+    if (tour.active) return
     const control = e.target.closest('[data-action]')
     const action = control?.dataset.action
     if (!action) return
@@ -684,14 +691,17 @@ export function passageControl({
       const offer = book.querySelector('.market').trade(selling ? 'sell' : 'buy')
       if (!offer || control.disabled || e.detail > 1) return
       const { error, trade } = commitTrade(trip, offer)
+      let ready
       if (trade) {
         if (trade.id === 'lark') scout.setFitted(!selling)
         scope(trip, walk)
+        ready = hardware.sync(trip, walk)
         files.checkpoint()
         audio.sound('lock', 0.59)
         audio.sound('ding', 0.7)
       }
       mountMarket(book, trip, trade, error || files.warning)
+      if (trade) tour.play(trip, trade, ready)
       return
     }
     if (page === 'pause' && action === 'collision') return toggleCollision(control, trip)
@@ -887,6 +897,11 @@ export function passageControl({
 
   function keydown(event) {
     const code = event.code
+    if (tour.active) {
+      event.preventDefault()
+      if (!event.repeat && ['Escape', 'Space', 'Enter'].includes(code)) tour.skip()
+      return true
+    }
     // A chart can be stacked above a suspended lift. It owns Escape and
     // the other controls until the captain returns to the crane.
     if (!book.open && loadingBay.keydown(event)) return true
@@ -1060,6 +1075,7 @@ export function passageControl({
     }
   }
   function beforeFrame(time) {
+    if (tour.active) tour.update(time)
     if (!trip) {
       if (import.meta.env.MODE === 'baseline')
         sail.hidden = !!(flight.active || flight.raid || walk.active)
@@ -1142,7 +1158,7 @@ export function passageControl({
     const a = trip.ship
     repairs.update(trip)
     inboundPanel(trip)
-    regulator(trip, walk.active && walk.onBridge && !trip.impact)
+    regulator(trip, (tour.mode ? tour.observer.onBridge : walk.active && walk.onBridge) && !trip.impact)
     gyroSound(trip)
     if (hadLock && !lockOf(trip) && !trip.impact) {
       audio.sound('ratchet', 1.2)
@@ -1288,12 +1304,14 @@ export function passageControl({
     hasSession: files.hasSession,
     orbitFloor,
     defence,
+    tour,
     cancelShot() {
       defence.lower(true)
       cameraRun.cancel()
       watch.cancel()
     },
     target() {
+      if (tour.mode) return tour.camera
       if (shot.active) return shot.camera
       if (loadingBay.active) return loadingBay.camera
       if (watch.target) return watch.target

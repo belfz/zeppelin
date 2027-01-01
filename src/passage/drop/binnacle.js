@@ -16,7 +16,7 @@ function approach(value, target, amount) {
 // Follow the lock, not the last key press. On restore the clutch is already
 // seated. Subsequent changes use uncompressed ticks, including manual or
 // automatic release, so a pause also holds a moving lever still.
-function movement({ lever, rotor, illuminate }, circuits) {
+function movement({ lever, rotor, counter, illuminate }, circuits) {
   const colour = lamps.Holding.clone()
   let previous, travel, speed, light
   return (r) => {
@@ -44,6 +44,7 @@ function movement({ lever, rotor, illuminate }, circuits) {
     const next = approach(speed, rate, acceleration * dt)
     const ramp = Math.abs(next - speed) / acceleration
     rotor.rotation.y = (rotor.rotation.y + next * dt + ((speed - next) * ramp) / 2) % (2 * Math.PI)
+    counter.rotation.y = -rotor.rotation.y
     speed = next
     light = approach(light, engaged, dt / (engaged ? 0.46 : 0.68))
     if (engaged) colour.lerp(lamps[p.state], 1 - Math.exp(-dt * 12))
@@ -95,11 +96,12 @@ export function binnacle(world, canvas, camera, available, toggle) {
     }
     art ??= gyrostat(world)
     drive ??= movement(art, world.deckLighting.circuits)
-    art.band.visible = grade.name === 'Mk II'
+    art.twin(r.upgrades.boreas.length > 1)
     if (!art.panel.parent) world.ship.add(art.panel)
     const angle = art.lever.rotation.z
     drive(r)
     if (canvas.classList.contains('at-clutch') && (art.lever.rotation.z !== angle || !available()))
       clear()
+    return art.panel
   }
 }

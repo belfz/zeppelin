@@ -1,0 +1,77 @@
+/* Keep the modal input boundary and its pinned inspection in place. The
+   only visible controls during the shot are the location and skip button. */
+body.installing > :not(#view,#logbook) {
+  visibility: hidden !important;
+}
+body.installing #logbook:has(.market) {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  background: transparent;
+  padding: 0;
+  animation: none;
+}
+body.installing #logbook::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+body.installing .market {
+  visibility: hidden;
+}
+#fitting-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #0c202a8c;
+  display: grid;
+  place-items: end center;
+  padding: 0 7vw clamp(28px,6vh,60px);
+}
+#fitting-reveal.playing {
+  background: linear-gradient(transparent 65%, #07172770);
+  animation: tour-in .35s ease-out;
+}
+#fitting-reveal .fitting-toast {
+  position: relative;
+  padding: 14px 28px;
+  max-width: 62vw;
+  border: 1px solid #e8c78eb3;
+  border-radius: 9px;
+  background: #0e2634ed;
+  color: #ffe6b9;
+  font: 730 clamp(15px,1.3vw,20px)/1.35 'Manrope Variable', sans-serif;
+  text-align: center;
+  box-shadow: inset 0 0 0 4px #0f202c, inset 0 0 0 5px #cdb78744;
+}
+#logbook #fitting-reveal button {
+  position: absolute;
+  bottom: clamp(28px,6vh,60px);
+  right: max(25px,4vw);
+  background: #0e2634ed;
+  border-color: #e8c78e88;
+  color: #fff3da;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 10px;
+}
+#fitting-reveal button kbd {
+  color: #ffda95;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid #dcb67178;
+  padding: 1px 5px;
+}
+#fitting-reveal button:focus-visible { outline: 2px solid #ffda95; outline-offset: 3px; }
+.installation-note { color: #ffdc99; }
+@keyframes tour-in {
+  from { background-color: #0d1b27b0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fitting-reveal.playing { animation: none; }
+}
