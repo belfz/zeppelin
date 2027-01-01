@@ -1,6 +1,7 @@
 import { damp, limits, verticalSpeed } from '../airship.js'
 import { response } from '../trim.js'
 import { fitted, liftDemand, lockOf } from './boreas.js'
+import { liftCorrection, trimPowered } from './automatic-trim.js'
 import { clamp, geographic, tick } from '../route.js'
 export { rotation } from '../chart.js'
 import { breach, rangeTo, infringement, stationLimits } from './station.js'
@@ -31,29 +32,42 @@ export const tape = (site, h) =>
 // The last point alone can miss an excursion followed by a recovery.
 // Estimate both extremes through inflation using just the current load
 // and vertical controls. A gust or loss of the lock may change the result.
-export function liftEstimate(r, item, seconds) {
-  const { altitude, climb, holdAltitude, setAltitude } = r.ship
-  const a = { altitude, climb, holdAltitude, setAltitude }
-  const lock = lockOf(r),
+export function liftEstimate(r, item, seconds, after = item ? without(r, item) : r.trim) {
+  const { altitude, climb, holdAltitude, setAltitude, gyro } = r.ship
+  const a = { altitude, climb, holdAltitude: gyro && holdAltitude, setAltitude }
+  const lock = gyro && lockOf(r),
     grade = fitted(r)
-  const load = response(item ? without(r, item) : r.trim)
-  load.heave = r.delivery.heave + (item ? releaseLift(item) : 0)
-  load.liftBias = lock?.lift ?? 0
-  let peak = altitude,
-    low = altitude
-  const frames = Math.round(seconds / tick)
-  for (let i = 0; i < frames; i++) {
+  const auto = trimPowered(r)
+  let heave = r.delivery.heave
+  const load = response(item ? r.trim : after)
+  load.liftBias = lock ? lock.lift : 0
+  function step() {
+    load.heave = auto ? heave - liftCorrection(heave) : heave
     if (lock) {
       const command = liftDemand(lock.altitude, a, load.heave)
       load.liftBias = damp(load.liftBias, clamp(command, -grade.lift, grade.lift), grade.servo, tick)
     }
     a.climb = verticalSpeed(a, 0, tick, tick, limits, load)
     a.altitude += a.climb * tick
-    load.heave = settleLift(load.heave, tick)
+    heave = settleLift(heave, tick)
+  }
+  if (item) {
+    // The catch trips after the next motion tick, still carrying the
+    // whole load. Include that tick of residual lift and servo travel.
+    step()
+    heave += releaseLift(item)
+    load.lift = response(after).lift
+  }
+  const start = a.altitude
+  let peak = start,
+    low = start
+  const frames = Math.round(seconds / tick)
+  for (let i = 0; i < frames; i++) {
+    step()
     peak = Math.max(peak, a.altitude)
     low = Math.min(low, a.altitude)
   }
-  return { peak, low, rise: peak - altitude }
+  return { peak, low, rise: peak - start }
 }
 export function forecast(r) {
   const fix = r.station
@@ -67,7 +81,7 @@ export function forecast(r) {
     altitude: altitude + seconds * climb,
   }
   const distance = rangeTo(estimate, site)
-  const staged = r.airCrane?.stage === 'staged' ? r.airCrane.item : null
+  const staged = !opening && r.airCrane?.stage === 'staged' ? r.airCrane.item : null
   const lift = opening || staged ? liftEstimate(r, staged, seconds) : null
   if (lift) {
     const sinking = lift.low < site.low || (lift.peak <= site.high && altitude - lift.low > lift.rise)

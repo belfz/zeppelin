@@ -85,13 +85,9 @@ export function instruments(plan, view, touch) {
   const weight = $('.weight strong')
   const progress = $('.load-time')
   function resize() {
-    if (desk.open)
-      view.frame(
-        field.getBoundingClientRect(),
-        innerWidth,
-        innerHeight,
-        board.card.getBoundingClientRect().width,
-      )
+    if (!desk.open) return
+    const { area, inset } = board.layout()
+    view.frame(area, innerWidth, innerHeight, inset)
   }
   const observer = new ResizeObserver(resize)
   function show() {
@@ -100,6 +96,7 @@ export function instruments(plan, view, touch) {
     desk.showModal()
     observer.observe(field)
     observer.observe(board.card)
+    observer.observe(board.gauge)
     resize()
   }
   function hide() {

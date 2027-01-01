@@ -2,6 +2,7 @@ import { damaged, needsRepair } from '../breakage.js'
 import { project } from './station.js'
 import { tick } from '../route.js'
 import { weigh } from '../trim.js'
+import { loadChanged, trimOutput } from './automatic-trim.js'
 
 // Separation is t=0. Scoring includes the final tick of inflation. Both
 // the photo camera and the instruments read this clock, never advance it.
@@ -140,11 +141,15 @@ export function advanceRelease(r) {
 export function unloadResponse(r, load, seconds) {
   const d = r.delivery
   if (!d) return load
-  const heave = d.heave
-  d.heave = settleLift(heave, seconds)
   // The departure trim is compensated at the mast. Only a new load
   // distribution needs to be balanced while making little headway.
-  const changed = r.freight.some((f) => f.location !== 'secured')
-  const leeway = changed ? load.list * 0.16 * Math.max(0, 1 - Math.abs(r.ship.airspeed) / 24) : 0
-  return { ...load, heave, leeway }
+  const changed = loadChanged(r)
+  const correction = r.upgrades?.['auto-trim'] && trimOutput(r, load.list, changed)
+  const list = load.list + (correction?.roll ?? 0)
+  const heave = d.heave - (correction?.lift ?? 0)
+  // Keep the uncorrected pulse on the ship. Damping an already reduced
+  // value here would compound the correction and hide it on power loss.
+  d.heave = settleLift(d.heave, seconds)
+  const leeway = changed ? list * 0.16 * Math.max(0, 1 - Math.abs(r.ship.airspeed) / 24) : 0
+  return { ...load, list, heave, leeway }
 }
