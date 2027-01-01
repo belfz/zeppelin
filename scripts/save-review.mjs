@@ -1,4 +1,5 @@
 import { browseTo } from './mission-fixture.mjs'
+import { market } from './market-fixture.mjs'
 import { climb } from './departure-fixture.mjs'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
@@ -30,8 +31,7 @@ await review('saves', async (page, out, errors) => {
     await receive()
     assert.equal((await record('port')).state.balance, 342)
     await action('market')
-    await page.check('[name=instrument][value=trim]')
-    await action('fit')
+    await market(page).buy('trim')
     assert.equal((await record('port')).state.balance, 62)
     await action('close')
     await action('dispatch')

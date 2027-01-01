@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { FreightRun } from '../src/passage/freight.js'
 import { catalogue } from '../src/passage/catalogue.js'
-import { atMarket, fitEquipment, marketStock, quote } from '../src/passage/fitting.js'
+import { atMarket, fitEquipment, inventory, quote } from '../src/passage/fitting.js'
 import { fitted } from '../src/passage/drop/boreas.js'
 import { ports } from '../src/passage/route.js'
 import { terrain, plan, prepared } from './dispatch-fixture.mjs'
@@ -10,10 +10,9 @@ import { larkAccount } from './lark-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 
 function stock(run, marketIds, fittedIds) {
-  const { market, equipped } = marketStock(run)
-  const id = ({ item }) => item.id
-  assert.deepEqual(market.map(id), marketIds)
-  assert.deepEqual(equipped.map(id), fittedIds)
+  const parts = inventory(run.upgrades)
+  assert.deepEqual(ids.filter((id) => !parts.get(id).installed), marketIds)
+  assert.deepEqual(ids.filter((id) => parts.get(id).active), fittedIds)
 }
 const ids = ['trim', 'boreas-1', 'boreas-2', 'sight', 'lark']
 assert.equal(new Set(catalogue.map((item) => item.id)).size, 30)

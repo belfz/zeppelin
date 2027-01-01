@@ -4,15 +4,30 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+import { market } from './market-fixture.mjs'
 import { sheet } from '../src/passage/airway.js'
 import { openFlight, patrolFlight, larkAccount } from './lark-fixture.mjs'
 import { record } from './drop-fixture.mjs'
+import { version } from '../src/save-file.js'
+import { catalogueVersion } from '../src/passage/equipment-ledger.js'
 
 const sample = (name) => readFileSync('docs/scout/freight/' + name + '.json', 'utf8').trim()
-const free = sample('02-free-flight')
-assert.equal(sample('01-workshop'), record(larkAccount(), 'port'))
-assert.equal(free, record(openFlight()))
-assert.equal(sample('03-patrol'), record(patrolFlight()))
+// These public v2 files predate the shore survey, master lighting switch
+// and trading ledger. Compare the rest of each voyage without rewriting it.
+function checkSample(name, run) {
+  const expected = JSON.parse(sample(name))
+  const paid = expected.state.upgrades.lark
+  expected.version = version
+  expected.survey = 'shore'
+  expected.cabin.lights.master = true
+  expected.state.trades = paid
+    ? [{ version: catalogueVersion, sequence: 1, id: 'lark', action: 'buy', refund: 0, ...paid }]
+    : []
+  assert.deepEqual(JSON.parse(record(run, expected.slot)), expected)
+}
+checkSample('01-workshop', larkAccount())
+checkSample('02-free-flight', openFlight())
+checkSample('03-patrol', patrolFlight())
 
 await review(
   'lark-free',
@@ -191,11 +206,10 @@ await review(
       const check = await berth(false, 'empty')
       await page.setViewportSize({ width: 1600, height: 900 })
       await press('o')
-      await click('.plate[data-item=lark]')
-      await wait('#fit-result:has-text("After fitting · 124")')
-      await shot('market')
-      await action('fit')
-      await wait('#equipped-panel .plate[data-item=lark]')
+      await market(page).buy('lark', async () => {
+        assert.equal(await page.textContent('#inspection .projected strong'), '124 ℳ')
+        await shot('market')
+      })
       await action('close')
       await page.setViewportSize({ width: 1440, height: 900 })
       await wait('#location')

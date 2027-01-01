@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { pilot } from './drop-browser.mjs'
+import { market } from './market-fixture.mjs'
 import { advance as fly } from './dispatch-fixture.mjs'
 import { rig, workshopLoad } from './boreas-fixture.mjs'
 import { record } from './drop-fixture.mjs'
@@ -16,12 +17,14 @@ await review(
   async (page, out, errors) => {
     const { press, shot, loadFlight, advance, wait, action } = await pilot(page, out, errors)
     if (shop) {
+      const { inspect, buy } = market(page)
       await action('freight')
       await action('market')
-      await page.check('[name=instrument][value=boreas-1]')
+      await inspect('boreas-1')
       await shot('short')
-      assert.ok(await page.isDisabled('[data-action=fit]'))
-      await press('Escape')
+      assert.equal(await page.textContent('#inspection .refusal'), '300 ℳ short')
+      assert.equal(await page.locator('#inspection [data-action=fit]').count(), 0)
+      await action('close')
       await action('files')
       const yard = workshopLoad()
       await page.setInputFiles('#trip-import', {
@@ -39,20 +42,15 @@ await review(
         page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.state, storageKey('port'))
       await press('o')
       for (let i = 1; i <= 2; i++) {
-        if (i > 1) await page.click('#market-tab')
-        await page.check('[name=instrument][value=boreas-' + i + ']')
-        await shot('offer-' + i)
-        await action('fit')
+        await buy('boreas-' + i, () => shot('offer-' + i))
         const state = await portState()
         assert.equal(state.upgrades.boreas.length, i)
         assert.equal(state.balance, yard.balance - (i === 1 ? 300 : 1200))
       }
       await shot('both')
-      assert.ok(await page.isDisabled('[data-action=fit]'))
-      await press('Escape')
+      await action('close')
       await action('market')
-      await page.check('[name=instrument][value=trim]')
-      await action('fit')
+      await buy('trim')
       await shot('installed')
       assert.ok((await portState()).upgrades.trim)
       return

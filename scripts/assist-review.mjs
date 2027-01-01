@@ -1,4 +1,5 @@
 import { browseTo } from './mission-fixture.mjs'
+import { market } from './market-fixture.mjs'
 import assert from 'node:assert/strict'
 import { crane } from './crane-fixture.mjs'
 import { review } from './review.mjs'
@@ -7,7 +8,7 @@ const touch = process.argv.includes('--touch')
 await review(
   touch ? 'assist-touch' : 'assist',
   async (page, out, errors) => {
-    const { depart, receive, load, action, shot, use, advance, press } = await captain(
+    const { depart, receive, load, action, click, shot, use, advance, press } = await captain(
       page,
       out,
       errors,
@@ -19,15 +20,13 @@ await review(
       await page.locator('.stamp').evaluate((seal) => Promise.all(seal.getAnimations().map((a) => a.finished)))
       await shot('invoice')
       await action('market')
-      await page.check('[name=instrument][value=trim]')
-      await shot('offer')
-      const opening = await page.evaluate(() => lounge.passage.trip.balance)
-      assert.equal(opening, 342)
-      await action('fit')
+      await market(page, click).buy('trim', async () => {
+        await shot('offer')
+        assert.equal(await page.evaluate(() => lounge.passage.trip.balance), 342)
+        assert.equal(await page.textContent('#inspection .projected strong'), '62 ℳ')
+      })
       await shot('fitted')
       assert.equal(await page.evaluate(() => lounge.passage.trip.balance), 62)
-      assert.equal(await page.locator('[data-action=fit]').isDisabled(), true)
-      assert.match(await page.innerText('.plate[data-state=installed]'), /Trim assist/)
       await action('close')
       await action('dispatch')
       await browseTo(page, action, 'machinery')

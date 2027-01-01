@@ -1,213 +1,282 @@
-import { marketStock, quote } from './fitting.js'
+import { catalogue } from './catalogue.js'
+import { inventory, quotation, specification } from './fitting.js'
 import { marks } from './readings.js'
-import { ports } from './route.js'
-import { sketch, wings } from './market-art.js'
+import { categoryButtons, drawing, heading, shipSheet } from './market-desk.js'
+import { inspection } from './market-inspection.js'
+import { layout, neighbour } from './market-tree.js'
 import './market.css'
 
 export const marketName = 'Airship Equipment Market'
 export const marketButton = `<button class="shop-link" data-action="market" aria-keyshortcuts="O">${marketName} <kbd>O</kbd></button>`
+export const marketPage = (run) => heading(marketName, run)
+const preferences = new WeakMap()
 
-function status(offer) {
-  if (offer.requires) return 'Requires ' + offer.requires
-  if (offer.short) return marks(offer.short) + ' short'
-  return offer.busy ? 'Order in progress' : offer.error || 'Available'
+// Keep active grades aboard. Superseded receipts stay inspectable on the
+// tree, where they can also explain why the current grade must be sold first.
+function fittedGrid(items) {
+  const width = Math.min(3, items.length)
+  const height = Math.ceil(items.length / 3)
+  const nodes = items.map((item, index) => ({
+    item, index, parents: [], children: [],
+    x: index % width + 0.5, level: height - Math.floor(index / width) - 1,
+  }))
+  return { width, height, nodes }
 }
 
-function plate({ item, offer, figure, resale }, selection) {
-  const title = `<strong>${item.name}</strong>
-    <span class="benefit">${item.benefit}</span>
-    <span class="instructions">${item.notes}</span>`
-  const art = `<span class="plate-no" aria-hidden="true">Fig. ${figure}</span>${sketch(item.id)}`
-  if (offer.installed) {
-    const upgrade = offer.upgradedFrom ? ' · Upgraded from ' + offer.upgradedFrom : ''
-    return `<article class="plate${selection === item.id ? ' just-fitted' : ''}" data-state="installed" data-item="${item.id}">
-      ${art}
-      <div class="plate-copy">${title}
-        <span class="fitted-at">Fitted at ${ports[offer.port].name}${upgrade}</span>
-        <span class="stock"><span class="ticket">${marks(resale.price)} paid</span>
-          <span class="availability">✓ Installed${item.grade ? ' · Active' : ''}</span></span>
-        <details class="sell-terms">
-          <summary>Resale · ${marks(resale.refund)}</summary>
-          ${resale.error || `Loss ${marks(resale.loss)} · Balance ${marks(resale.after)}
-            <button data-action="sell" data-part="${item.id}">Sell</button>`}
-        </details>
-      </div>
-    </article>`
-  }
-  return `<label class="plate" data-state="${offer.error ? 'locked' : 'available'}" data-item="${item.id}">
-    <input type="radio" name="instrument" value="${item.id}" ${selection === item.id ? 'checked' : ''}>
-    ${art}
-    <span class="plate-copy">${title}
-      <span class="stock"><span class="ticket">${marks(item.price)}</span>
-        <span class="availability">${status(offer)}</span></span>
-    </span>
-  </label>`
+function positionCard(panel, target) {
+  const work = panel.querySelector('.workshop').getBoundingClientRect()
+  const card = panel.querySelector('#inspection')
+  const rect = target.getBoundingClientRect()
+  const middle = (rect.top + rect.bottom) / 2 - work.top
+  const gap = 16
+  const right = rect.right - work.left + gap
+  const left = rect.left - work.left - gap - card.offsetWidth
+  const flip = right + card.offsetWidth > work.width && left >= 0
+  // Prefer the outside of the drawing. A cramped or scrolled tree may
+  // need the mirror position, leaving the neighbouring buttons exposed.
+  const edge = panel.querySelector('.drawing').getBoundingClientRect()
+  const x = flip ? Math.min(left, edge.left - work.left - gap - card.offsetWidth)
+    : Math.max(right, edge.right - work.left + gap)
+  const top = Math.max(0, Math.min(middle - card.offsetHeight / 2, work.height - card.offsetHeight))
+  card.style.left = Math.max(0, Math.min(x, work.width - card.offsetWidth)) + 'px'
+  card.style.top = top + 'px'
+  card.style.setProperty('--pin', Math.max(20, Math.min(middle - top, card.offsetHeight - 20)) + 'px')
+  card.classList.toggle('flipped', flip)
 }
 
-function tab(id, name) {
-  return `<button id="${id}-tab" role="tab" aria-controls="${id}-panel">${name} <span></span></button>`
+function steered(items, current, key) {
+  if (key === 'Home') return items[0]
+  if (key === 'End') return items.at(-1)
+  const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[key]
+  return delta && items[(items.indexOf(current) + delta + items.length) % items.length]
 }
 
-export function marketPage(run) {
-  return `<div class="market">
-    <div class="shop-heading">
-      ${wings}
-      <div><div class="overline">${ports[run.port].name}</div><h2>${marketName}</h2></div>
-      <span class="ruling" aria-hidden="true"></span>
-      <div class="purse"><span>Available balance</span><strong></strong></div>
-    </div>
-    <div class="market-nav">
-      <div class="market-tabs" role="tablist" aria-label="Equipment">
-        ${tab('market', 'Market')}${tab('equipped', 'Equipped')}
-      </div>
-      <p class="save-warning" role="alert" hidden></p>
-    </div>
-    <div id="market-panel" role="tabpanel" aria-labelledby="market-tab" hidden></div>
-    <div id="equipped-panel" role="tabpanel" aria-labelledby="equipped-tab" tabindex="0" hidden></div>
-    <div class="counter">
-      <button data-action="close">Back <kbd>Esc</kbd></button>
-      <div class="quotation" role="status" aria-atomic="true"></div>
-      <button class="gold" data-action="fit" aria-describedby="fit-result" disabled>Buy &amp; fit</button>
-    </div>
-  </div>`
-}
-
-function shelf(entries, equipped, selection) {
-  if (entries.length === 0) {
-    const [title, hint] = equipped
-      ? ['No equipment fitted yet', 'Choose an item in Market and select Buy &amp; fit.']
-      : ['All equipment fitted', 'Open Equipped to see what’s aboard Aurelia.']
-    return `<div class="empty-shelf"><strong>${title}</strong><span>${hint}</span></div>`
-  }
-  const group = equipped ? '' : 'role="radiogroup" aria-label="Select equipment"'
-  return `<div class="plates" ${group}>${entries.map((entry) => plate(entry, selection)).join('')}</div>`
-}
-
-// Follow the selected plate across row and height changes. The same tab
-// panels stay mounted while a purchase replaces the cards on both shelves.
-function revealSelection(shelf) {
-  const card = shelf.querySelector('.just-fitted, .plate:has(:checked)')
-  card?.scrollIntoView({ block: 'nearest' })
-}
-const layout = new ResizeObserver((entries, observer) => {
+const resize = new ResizeObserver((entries, observer) => {
   for (const { target } of entries) {
     if (!target.isConnected) observer.unobserve(target)
-    else if (!target.hidden) revealSelection(target)
+    else target.reframe?.()
   }
 })
 
-// Rebuild the shelves only on opening or purchase. Keep the drawings,
-// selection, and keyboard focus intact while comparing different items.
-export function mountMarket(book, run, boughtId, warning = '') {
+export function mountMarket(book, run, trade, warning = '') {
   const panel = book.querySelector('.market')
   const $ = (selector) => panel.querySelector(selector)
-  const { market, equipped } = marketStock(run)
-  for (const entry of equipped) entry.resale = quote(run, entry.item.id, 'sell')
-  panel.trade = (id, selling) => {
-    const entry = (selling ? equipped : market).find((row) => row.item.id === id)
-    return selling ? entry?.resale : entry?.offer
-  }
-  const selected = market.find(({ offer }) => !offer.error) || market[0]
-  const bought = equipped.find(({ item }) => item.id === boughtId)
-  const tabs = [...panel.querySelectorAll('[role=tab]')]
-  const buy = $('[data-action=fit]')
-  const receipt = $('.quotation')
+  const all = (selector) => [...panel.querySelectorAll(selector)]
+  const states = inventory(run.upgrades)
+  const offers = new Map()
+  for (const [id, state] of states)
+    offers.set(id, quotation(run, state, state.installed ? 'sell' : 'buy'))
+  const active = catalogue.filter((item) => states.get(item.id).active)
+  const prefs = preferences.get(run) ?? { category: 'propulsion', filter: 'all', last: {} }
+  preferences.set(run, prefs)
+  const tabs = all('[role=tab]')
+  const rail = $('.families')
+  const card = $('#inspection')
+  const sheet = $('.ship-specs')
+  const market = $('#market-panel')
+  const rack = $('#equipped-panel')
+  const bought = trade?.action === 'buy'
+  let pane, equipped, tree, selected, pinned, pointer
   $('.purse strong').textContent = marks(run.balance)
-  $('#market-tab span').textContent = market.length
-  $('#equipped-tab span').textContent = equipped.length
-  $('#market-panel').innerHTML = shelf(market, false, selected?.item.id)
-  $('#equipped-panel').innerHTML = shelf(equipped, true, boughtId)
+  $('#equipped-tab span').textContent = active.length
+  sheet.innerHTML = shipSheet(specification(run.upgrades))
   $('.save-warning').hidden = !warning
   $('.save-warning').textContent = warning
-
-  function preview() {
-    const choice = $('input:checked')
-    const entry = market.find(({ item }) => item.id === choice?.value)
-    const shopping = !$('#market-panel').hidden
-    buy.hidden = !shopping || !entry
-    buy.disabled = buy.hidden || !!entry?.offer.error
-    const sale = !shopping && bought
-    receipt.classList.toggle('purchased', !!sale)
-    if (sale) {
-      const paid = marks(sale.item.price) + ' paid' + (warning ? '' : ' · Port checkpoint saved')
-      receipt.innerHTML = `<span>${sale.item.name} fitted</span><strong id="fit-result">${paid}</strong>`
-    } else if (shopping && entry) {
-      const { item, offer } = entry
-      const result = offer.error
-        ? offer.busy
-          ? offer.error
-          : status(offer)
-        : 'After fitting · ' + marks(offer.after)
-      receipt.innerHTML = `<span>${item.name}</span><strong id="fit-result">${result}</strong>`
-    } else receipt.replaceChildren()
-
-    // The radio is at the top of the card. Show its price and description too.
-    revealSelection($(shopping ? '#market-panel' : '#equipped-panel'))
+  $('.quotation').innerHTML = trade ? `<span>${offers.get(trade.id).item.name} ${bought ? 'fitted' : 'sold'}</span>
+    <strong id="fit-result">${bought ? marks(trade.price) + ' paid' : marks(trade.refund) + ' returned'}${warning ? '' : ' · Port checkpoint saved'}</strong>` : ''
+  panel.trade = (action) => {
+    const offer = pinned && selection()
+    return offer?.action === action && !offer.error ? offer : null
   }
-
-  function showTab(next) {
+  const offerAt = (tile) => offers.get(tree.nodes[Number(tile.dataset.node)].item.id)
+  const selection = () => selected && offerAt(selected)
+  const cursor = () => pane?.querySelector('.part[tabindex="0"]')
+  const move = (el) => el?.focus({ preventScroll: true })
+  function follow(tile) {
+    if (!tile) return
+    const box = tile.getBoundingClientRect()
+    const frame = pane.getBoundingClientRect()
+    const pad = equipped ? 48 : 25
+    if (box.bottom + pad > frame.bottom) pane.scrollTop += box.bottom + pad - frame.bottom
+    else if (box.top < frame.top + 10) pane.scrollTop += box.top - frame.top - 10
+    if (box.left < frame.left + 12) pane.scrollLeft += box.left - frame.left - 12
+    else if (box.right + 14 > frame.right) pane.scrollLeft += box.right + 14 - frame.right
+  }
+  panel.reframe = () => {
+    follow(selected || cursor())
+    if (selected) positionCard(panel, selected)
+  }
+  function hide() {
+    if (selected) {
+      selected.setAttribute('aria-pressed', 'false')
+      selected.removeAttribute('aria-describedby')
+      selected.classList.remove('inspected')
+    }
+    selected = null
+    pinned = false
+    card.hidden = true
+    card.replaceChildren()
+    sheet.hidden = false
+    $('.market-hint').textContent = equipped ? 'Select a fitting to see its receipt.' : 'Fit parts from the bottom up.'
+  }
+  function inspect(tile, pin) {
+    if (tile === selected && pinned === pin) return
+    const offer = offerAt(tile)
+    hide()
+    if (!offer.revealed) {
+      $('.market-hint').textContent = 'Fit every part connected below to reveal this fitting.'
+      return
+    }
+    selected = tile
+    pinned = pin
+    tile.classList.add('inspected')
+    tile.setAttribute('aria-pressed', String(pin))
+    tile.setAttribute('aria-describedby', 'inspection')
+    sheet.hidden = true
+    card.innerHTML = inspection(offer, pin, equipped)
+    card.hidden = false
+    card.scrollTop = 0
+    card.classList.toggle('pinned', pin)
+    positionCard(panel, tile)
+    $('.market-hint').textContent = pin ? 'Esc closes the inspection.' : 'Select to pin this card.'
+  }
+  panel.dismiss = () => {
+    if (!selected) return false
+    const target = selected
+    // Restore the exact keyboard stop without opening the same preview again.
+    if (card.contains(document.activeElement)) move(target)
+    hide()
+    return true
+  }
+  function setCursor(tile) {
+    const last = cursor()
+    if (last) last.tabIndex = -1
+    tile.tabIndex = 0
+    prefs.last[equipped ? 'equipped' : prefs.category] = offerAt(tile).id
+    follow(tile)
+  }
+  function draw(id) {
+    hide()
+    const group = equipped ? prefs.filter : prefs.category
+    const items = (equipped ? active : catalogue).filter((i) => group === 'all' || i.category === group)
+    tree = equipped ? fittedGrid(items) : layout(items)
+    for (const el of rail.children) {
+      const current = el.dataset.category === group
+      el.tabIndex = current ? 0 : -1
+      el.setAttribute('aria-checked', String(current))
+    }
+    pane.innerHTML = drawing(tree, offers, equipped)
+    pane.scrollTop = equipped ? 0 : pane.scrollHeight
+    pane.scrollLeft = 0
+    const key = id || prefs.last[equipped ? 'equipped' : group]
+    const node = tree.nodes.find((n) => n.item.id === key)
+    const tile = pane.querySelector('[data-node="' + (node?.index || 0) + '"]')
+    if (tile) setCursor(tile)
+    return tile
+  }
+  function showTab(aboard, id) {
+    equipped = aboard
+    pane = equipped ? rack : market
     for (const tab of tabs) {
-      const active = tab === next
-      tab.setAttribute('aria-selected', String(active))
-      tab.tabIndex = active ? 0 : -1
-      const shelf = $('#' + tab.getAttribute('aria-controls'))
-      shelf.hidden = !active
-      if (active) layout.observe(shelf)
-      else layout.unobserve(shelf)
+      const current = tab.getAttribute('aria-controls') === pane.id
+      tab.tabIndex = current ? 0 : -1
+      tab.setAttribute('aria-selected', String(current))
     }
-    preview()
+    market.hidden = equipped
+    rack.hidden = !equipped
+    const inactive = equipped ? market : rack
+    inactive.replaceChildren()
+    const whole = `<button role="radio" data-category="all">All fittings<span>${active.length}</span></button>`
+    rail.innerHTML = (equipped ? whole : '') + categoryButtons(states, equipped)
+    return draw(id)
   }
-  for (const tab of tabs) {
-    tab.onclick = () => {
-      showTab(tab)
-      tab.focus({ preventScroll: true })
+  // Use capture so focus on a button reaches the desk in all engines.
+  if (panel.focusPart) panel.removeEventListener('focus', panel.focusPart, true)
+  panel.focusPart = (e) => {
+    const tile = e.target.closest('.part')
+    if (tile) {
+      setCursor(tile)
+      if (!pinned || selected !== tile) inspect(tile, false)
+    } else if (!pinned) hide()
+  }
+  panel.addEventListener('focus', panel.focusPart, true)
+  panel.onpointerover = (e) => {
+    const tile = e.target.closest('.part')
+    if (!tile || tile === pointer) return
+    pointer = tile
+    if (!pinned) inspect(tile, false)
+  }
+  panel.onpointerout = (e) => {
+    if (!pointer || (e.relatedTarget instanceof Node && pointer.contains(e.relatedTarget))) return
+    pointer = null
+    if (!pinned && document.activeElement !== selected) hide()
+  }
+  panel.onclick = (e) => {
+    const button = e.target.closest('button')
+    if (!button) return
+    if (button.matches('.part')) {
+      setCursor(button)
+      inspect(button, true)
+      move(button)
+    } else if (tabs.includes(button)) {
+      showTab(button === tabs[1])
+      move(button)
+    } else if (button.dataset.category) {
+      prefs[equipped ? 'filter' : 'category'] = button.dataset.category
+      draw()
+      move(button)
+    } else if (button.matches('.unpin')) panel.dismiss()
+    else if (button.matches('.find-tile')) {
+      const { item } = selection()
+      prefs.category = item.category
+      const tile = showTab(false, item.id)
+      move(tile)
+      inspect(tile, true)
     }
   }
-  panel.onkeydown = (event) => browse(panel, tabs, event)
-  panel.onchange = preview
-  // The second click of a double-click can land on the newly displayed
-  // receipt. Keep keyboard navigation on the Equipped tab in that case.
-  receipt.onmousedown = (event) => event.preventDefault()
-  // Follow the new fitting onto the ship. A repeat click cannot buy
-  // another item, even if it just became available.
-  const shopping = !bought && market.length > 0
-  showTab(shopping ? $('#market-tab') : $('#equipped-tab'))
-  $(shopping ? 'input:checked' : '#equipped-tab').focus({ preventScroll: true })
-}
-
-function browse(panel, tabs, event) {
-  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
-  // Keep the tabs and cash desk reachable on systems where Tab skips buttons.
-  if (event.code === 'Tab') {
-    event.preventDefault()
-    const stops = [
-      ...panel.querySelectorAll('input:checked, #equipped-panel, summary, button:enabled:not([tabindex="-1"])'),
-    ].filter((el) => {
-      if (el.closest('[hidden]') || el.matches('details:not([open]) button')) return false
-      // Equipped has no radio buttons. Let the player scroll it with the keyboard.
-      return el.id !== 'equipped-panel' || el.scrollHeight > el.clientHeight
-    })
-    const i = stops.indexOf(document.activeElement)
-    const next = stops[(i + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]
-    next.focus({ preventScroll: true })
-    next.closest('.plate')?.scrollIntoView({ block: 'nearest' })
-    return
+  panel.onkeydown = (e) => {
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.repeat && ['Space', 'Enter'].includes(e.code)) {
+      e.preventDefault()
+      return
+    }
+    const key = e.code
+    const target = e.target
+    if (key === 'Tab') {
+      e.preventDefault()
+      const stops = all('button:enabled:not([tabindex="-1"])')
+        .filter((el) => !el.closest('[hidden]') && !el.matches('.unpin'))
+      const i = stops.indexOf(target)
+      move(stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length])
+      return
+    }
+    if (target.matches('.part')) {
+      const next = neighbour(tree.nodes, tree.nodes[Number(target.dataset.node)], key)
+      if (next) {
+        e.preventDefault()
+        move(pane.querySelector('[data-node="' + next.index + '"]'))
+      }
+    } else if (tabs.includes(target) || rail.contains(target)) {
+      const next = steered(tabs.includes(target) ? tabs : [...rail.children], target, key)
+      if (next) {
+        e.preventDefault()
+        next.click()
+      }
+    }
   }
-  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.code]
-  if (tabs.includes(event.target)) {
-    const i = tabs.indexOf(event.target)
-    const end = { Home: 0, End: tabs.length - 1 }[event.code]
-    if (!step && end == null) return
-    event.preventDefault()
-    tabs[end ?? (i + step + tabs.length) % tabs.length].click()
-    return
+  for (const p of [market, rack]) p.onscroll = () => {
+    if (selected && p === pane) positionCard(panel, selected)
   }
-  // WebKit's native radio navigation stops at the end of the row.
-  if (!step || !event.target.matches('input[name=instrument]')) return
-  event.preventDefault()
-  const choices = [...panel.querySelectorAll('input[name=instrument]')]
-  const index = choices.indexOf(event.target)
-  const next = choices[(index + step + choices.length) % choices.length]
-  next.focus({ preventScroll: true })
-  next.click()
+  resize.observe(panel)
+  if (trade) {
+    const { item } = offers.get(trade.id)
+    prefs.category = item.category
+    prefs.filter = 'all'
+    const tile = showTab(bought, trade.id)
+    move(tile)
+    if (bought) inspect(tile, true)
+  } else {
+    showTab(false)
+    move(tabs[0])
+  }
 }

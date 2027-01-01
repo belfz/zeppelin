@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
+import { market } from './market-fixture.mjs'
 
 // Import the walkthrough's real files one after another. Each load replaces
 // a live game, including an office stop and the two matched Ridge watches.
@@ -23,9 +24,10 @@ export async function playFiles(page) {
     if (index) await action('open-record')
     if (name.includes('workshop')) {
       await action('market')
-      await page.check('[name=instrument][value=boreas-1]')
-      await wait('[data-action=fit]:enabled')
-      await press('Escape')
+      await market(page).inspect('boreas-1')
+      await wait('#inspection [data-action=fit]:enabled')
+      await action('close')
+      await wait('.dispatch-title')
       await action('close')
       await wait('#route-card')
       continue
