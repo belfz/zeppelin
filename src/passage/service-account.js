@@ -3,10 +3,11 @@ import { legOrder, loadId } from './itinerary.js'
 
 // Compute the same invoice from the signed leg and its measurements,
 // both at the winch and when checking a journal read back from disk.
-export function portCall(job, { departed, captured, utc, kg, fuse }) {
+export function portCall(job, { departed, captured, utc, kg, fuse, field }) {
   const { at, end, lots, terms, id } = job
   const received = lots.filter((lot) => captured != null && lot.to === end)
   const fee = received.reduce((n, lot) => n + lot.fee, 0)
+  const airdrop = field?.cases.reduce((sum, item) => sum + item.earned, 0) ?? 0
   return {
     at,
     end,
@@ -14,10 +15,13 @@ export function portCall(job, { departed, captured, utc, kg, fuse }) {
     captured,
     utc,
     fuse,
+    ...(field ? { field: { paidAt: field.paidAt, cases: field.cases, fee: airdrop } } : {}),
     manifest: received.map((lot) => loadId(id, lot)),
     fee,
     opening: terms.opening,
-    ...metered(terms, kg, fuse, fee),
+    // Opening predates the field payment. Reconcile from it, never add
+    // the field fee again to the captain's current balance.
+    ...metered(terms, kg, fuse, fee + airdrop),
   }
 }
 
@@ -63,6 +67,9 @@ export function serviceReceipt(
     complete,
     opening: first.opening,
     fee: sum('fee'),
+    ...(route.stops.some((s) => s.site)
+      ? { airdrop: calls.reduce((n, c) => n + (c.field?.fee ?? 0), 0) }
+      : {}),
     kg: sum('kg'),
     bunker: sum('bunker'),
     parts: sum('parts'),

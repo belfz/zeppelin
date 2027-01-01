@@ -100,7 +100,37 @@ export function legOrder(route, at) {
   }
 }
 
+// The same two field packs and sealed instrument skid can be booked
+// without the passengers and onward climb of the longer service.
+function medicalLoads() {
+  return [
+    ...outposts.valley.lots.slice(1).map((pack) => ({
+      ...pack,
+      from: 0,
+      to: 1,
+      name: 'Medical supplies',
+    })),
+    {
+      from: 0,
+      to: 2,
+      name: 'Survey instruments',
+      form: 'instruments',
+      asset: 'P01-A',
+      mass: 420,
+      fee: 480,
+    },
+  ]
+}
+
 export const services = {
+  courier: publish({
+    key: 'courier',
+    title: 'Valley courier',
+    client: 'Alpine Medical Service',
+    stops: ['seeburg', 'valley', 'valdora'],
+    loads: medicalLoads(),
+    risk: 0.1,
+  }),
   relay: publish({
     key: 'relay',
     title: 'Mountain relay',

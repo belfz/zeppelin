@@ -1,16 +1,22 @@
 import { missionTime } from '../../voyage-clock.js'
 import { split } from '../breakage.js'
 import { tick } from '../route.js'
-import { matches, matchesLot, quotation } from '../logistics.js'
-import { earned, latestDrop, riskSeconds, riskTicks } from './release.js'
+import { legOrder, services } from '../itinerary.js'
+import { cargoIds, matchesLot, quotation } from '../logistics.js'
+import { earned, fieldLot, latestDrop, riskSeconds, riskTicks } from './release.js'
 
-// The original cargo destination stays on each seal, even if the captain
-// chooses a different airport. Check the same manifest in flight and in port.
+// Check every seal, including the loads that stay aboard. A standalone
+// order can divert, but a service has a fixed receiving mast for this leg.
 export function validAirbill(run) {
   const j = run.job
-  const offer = quotation(j.key, j.origin)
+  const service = services[j.key]
+  if (service && !service.stops[j.at + 1]?.site) return false
+  const offer = service ? legOrder(service, j.at) : quotation(j.key, j.origin)
+  const signed = { ...offer, manifest: cargoIds(j.id, offer) }
   return (
     run.delivery &&
+    !!j.route === !!service &&
+    (!service || (j.origin === offer.origin && j.end === offer.end && run.to === offer.destination)) &&
     j.destination === offer.destination &&
     j.bonus === offer.bonus &&
     offer.site &&
@@ -18,19 +24,18 @@ export function validAirbill(run) {
     j.manifest.length === offer.lots.length &&
     j.lots.length === offer.lots.length &&
     run.freight.length === j.manifest.length &&
-    j.manifest.every((code, i) => {
-      const item = run.freight[i],
-        lot = offer.lots[i]
+    j.manifest.every((_, i) => {
+      const item = run.freight[i]
       if (
-        code !== j.id + '-' + (i + 1) ||
         !matchesLot(j, item, i) ||
-        j.lots[i].fee !== lot.fee ||
-        item.mass !== lot.mass ||
-        item.asset !== lot.asset
+        !matchesLot(signed, item, i) ||
+        fieldLot(j, i) !== fieldLot(offer, i) ||
+        j.lots[i].fee !== offer.lots[i].fee ||
+        item.suspension
       )
         return false
-      if (!item.drop) return matches(j, item, i)
-      return item.bay === null && !item.suspension && ['delivered', 'lost'].includes(item.location)
+      if (!item.drop) return !!item.bay && item.location === 'secured'
+      return fieldLot(offer, i) && item.bay === null && ['delivered', 'lost'].includes(item.location)
     }) &&
     coherentDrops(run)
   )
@@ -47,10 +52,12 @@ export function paymentTime(run) {
 export function payDrops(run, paidAt = missionTime(run.clock)) {
   if (
     !run.delivery ||
-    split(run) ||
+    // An ordinary broken crate is repairable at the mast. It cannot
+    // hold up the field's separate account once the last chute clears.
+    (split(run) && !run.job.route) ||
     run.delivery.paidAt != null ||
     run.balance !== run.job.terms.opening ||
-    !run.freight.every((f) => f.drop?.end != null) ||
+    run.freight.some((f, i) => fieldLot(run.job, i) && f.drop?.end == null) ||
     !validAirbill(run)
   )
     return false
@@ -72,7 +79,8 @@ export function line(job, index, state, failure = null) {
   }
 }
 export function statement(run) {
-  return run.freight.map(({ location, drop }, i) => {
+  return run.freight.flatMap(({ location, drop }, i) => {
+    if (!fieldLot(run.job, i)) return []
     const fault = drop?.failure
     const reason = fault
       ? {
@@ -81,7 +89,7 @@ export function statement(run) {
           ticks: fault.step - drop.start,
         }
       : null
-    return line(run.job, i, location === 'secured' ? 'returned' : location, reason)
+    return [line(run.job, i, location === 'secured' ? 'returned' : location, reason)]
   })
 }
 
@@ -95,6 +103,8 @@ export function coherentDrops(run) {
   for (const item of history) {
     const d = item.drop
     if (
+      !item.rig ||
+      !fieldLot(run.job, run.freight.indexOf(item)) ||
       item.location !== (d.failure ? 'lost' : 'delivered') ||
       !(
         Number.isSafeInteger(d.start) &&

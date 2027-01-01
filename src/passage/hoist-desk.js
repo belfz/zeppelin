@@ -146,7 +146,7 @@ export function instruments(plan, view, touch) {
       el.classList.toggle('wrong', !!(id === aim && bay && goal.error))
       el.classList.toggle('advised', best)
       el.classList.toggle('dim', !!tip && !valid && !stored && !source)
-      const number = h.airborne && stored ? h.run.freight.findIndex((f) => f.bay === id) + 1 : 0
+      const number = h.airborne && stored ? h.run.freight.findIndex((f) => f.bay === id && f.rig) + 1 : 0
       const mark = source
         ? '↓'
         : stored

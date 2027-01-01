@@ -2,12 +2,13 @@ import { damaged, needsRepair } from '../breakage.js'
 import { Handling, stroke } from '../handling.js'
 import { matches } from '../logistics.js'
 import { preview } from '../stowage.js'
-import { clamp, ramp } from '../route.js'
+import { clamp, ports, ramp } from '../route.js'
 import { stationLimits } from './station.js'
 import {
   requestRelease,
   interlock,
   dropFloor,
+  fieldLot,
   remaining,
   secure,
   suspend,
@@ -63,7 +64,16 @@ export class AirCrane extends Handling {
   get pickup() {
     const { job, freight } = this.run
     const here = this.bay
-    return here && freight.find((item, i) => item.bay === here && item.rig && matches(job, item, i))
+    return (
+      here && freight.find((item, i) => item.bay === here && fieldLot(job, i) && matches(job, item, i))
+    )
+  }
+  get throughNotice() {
+    const { job, freight } = this.run
+    if (!job.route || this.stage !== 'idle') return ''
+    const here = this.bay
+    const load = here && freight.find((item, i) => item.bay === here && !fieldLot(job, i))
+    return load ? 'Keep aboard for ' + ports[load.destination].name + '.' : ''
   }
   get moving() {
     return super.moving || ['staging', 'raising', 'reeling', 'watching'].includes(this.stage)
@@ -83,13 +93,16 @@ export class AirCrane extends Handling {
       if (damaged(this.run, this.pickup)) return { trim: this.run.trim, error: needsRepair(this.pickup) }
       return { trim: without(this.run, this.pickup) }
     }
+    const notice = this.throughNotice
+    if (notice) return { trim: this.run.trim, error: notice }
     return super.goal
   }
   operate() {
     if (this.moving || this.pending) return 'Wait for the hook.'
     if (this.stage === 'staged') return requestRelease(this.run)
     if (this.stage === 'idle' && damaged(this.run, this.pickup)) return needsRepair(this.pickup)
-    if (this.stage === 'idle' && !this.pickup) return 'Move to a marked parachute case.'
+    if (this.stage === 'idle' && !this.pickup)
+      return this.throughNotice || 'Move to a marked parachute case.'
     if (this.stage === 'raised' && this.atHatch) {
       if (!fieldWork(this.run) || this.run.clearance < 85)
         return 'Return to the field at a safe altitude.'

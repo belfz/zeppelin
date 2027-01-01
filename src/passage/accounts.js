@@ -88,7 +88,7 @@ export function estimate(
   // Keep the historic through-fare estimate on the two original drop
   // sheets. From the basin, price the saddle and default return to port.
   const legs =
-    offer.site && from.id === 'falkenau'
+    offer.site && (offer.route || from.id === 'falkenau')
       ? [...plot(from, offer.site).legs, ...plot(offer.site, to).legs]
       : plot(from, to).legs
   let hours = 0

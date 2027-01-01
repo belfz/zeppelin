@@ -93,6 +93,7 @@ export class FreightRun extends Crossing {
     return this.delivery?.direct ? masts[this.to] : undefined
   }
   toggleTarget() {
+    if (this.job?.route) return false
     if (!this.delivery || this.phase !== 'cruise' || !remaining(this).length) return
     disengage(this)
     this.delivery.direct = !this.delivery.direct
@@ -102,6 +103,7 @@ export class FreightRun extends Crossing {
   selectPort(id) {
     if (
       !this.delivery ||
+      this.job.route ||
       this.phase !== 'cruise' ||
       !Object.hasOwn(masts, id) ||
       (this.airCrane && this.delivery.paidAt == null)
@@ -230,11 +232,13 @@ export class FreightRun extends Crossing {
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this)))
         return 'Gyropilot offline. Descend by hand.'
+    } else if (this.dropTarget && this.job.route && (action === 'line' || action === 'wave')) {
+      return 'Finish the drops at ' + this.dropTarget.name + ' first.'
     } else if (action === 'line') {
       if (this.dropTarget) return 'Choose Return early on the chart. Undropped cases earn zero.'
       // A captain flying by sight can take a valid line even if the
       // chart still shows a different airport. Keep every capture limit.
-      if (this.delivery) {
+      if (this.delivery && !this.job.route) {
         const { id } = nearestMast(a)
         if (id !== this.to && !refusal(approach(a, id, this.wind, this.rate))) this.selectPort(id)
       }

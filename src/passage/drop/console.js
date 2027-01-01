@@ -19,10 +19,12 @@ export function craneBrief(ui, h, detail, keys) {
   if (paid) paymentNote($('#drop-account'), r)
   const goal = h.goal
   const blocked = !attached && !!goal.error
+  const through = h.throughNotice
   const outlook = ui.board.update(r)
   ui.track(h, goal)
   ui.place(h, null, null, goal)
-  print($('.cargo-title small'), 'S04 · ' + count + ' aboard' + (item ? ' · ' + earned(r) + ' ℳ' : ''))
+  const task = r.job.route ? r.job.site.name + ' · ' + count + ' to drop' : count + ' aboard'
+  print($('.cargo-title small'), 'S04 · ' + task + (item ? ' · ' + earned(r) + ' ℳ' : ''))
   print($('.cargo-title strong'), item ? 'Case ' + choice + ' · ' + units(item.mass) : r.job.title)
   print($('.cargo-title span'), item ? item.id + ' · ' + feeFor(r.job, item.id) + ' ℳ' : feeStatus(r))
   print(
@@ -52,6 +54,9 @@ export function craneBrief(ui, h, detail, keys) {
   } else if (h.leaving) {
     title = pose.label || 'Securing S04'
     hint = 'Returning the case and closing the doors.'
+  } else if (through) {
+    title = through
+    hint = 'Only parachute cases go to ' + r.job.site.name + '.'
   } else if (blocked && !moving) {
     title = goal.error
     hint =

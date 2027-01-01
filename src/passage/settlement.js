@@ -20,7 +20,7 @@ export function delivered(run, job) {
     const candidates = run.freight.filter((item) => item.id === id)
     if (candidates.length !== 1) return false
     const [item] = candidates
-    return job.site ? item.location === 'delivered' && matchesLot(job, item, i) : matches(job, item, i)
+    return job.lots[i].rig ? item.location === 'delivered' && matchesLot(job, item, i) : matches(job, item, i)
   })
 }
 
@@ -43,7 +43,8 @@ function validate(run, id) {
     const valid =
       !run.airCrane &&
       validAirbill(run) &&
-      paid === run.freight.every((f) => f.drop?.end != null) &&
+      (!j.route || (paid && run.port === j.destination)) &&
+      paid === run.freight.every((f) => !f.rig || f.drop?.end != null) &&
       run.balance === j.terms.opening + (paid ? earned(run) : 0)
     return valid ? '' : 'The parachute record does not match the order.'
   }
@@ -107,6 +108,7 @@ function settleService(run, recovery = false) {
       utc,
       kg: Math.round(j.terms.fuel - run.fuel),
       fuse: run.gyropilot.state,
+      ...(run.delivery?.paidAt == null ? {} : { field: { paidAt: run.delivery.paidAt, cases: statement(run) } }),
     }))
   }
   const call = calls.at(-1)
