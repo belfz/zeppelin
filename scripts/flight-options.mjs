@@ -163,10 +163,10 @@ try {
             await page.dispatchEvent('body', 'keydown', { key, code: 'IntlBackslash' })
             await at(label)
           }
-          await press('t')
+          await press('m')
           await page.waitForSelector('#chart-watch')
           await press('Shift+Comma')
-          await press('t')
+          await press('m')
           await page.waitForTimeout(100)
           await at('20×')
         }

@@ -114,7 +114,7 @@ async function check(offline) {
     return shots[label]
   }
   const sky = async (preset) => {
-    await press('t')
+    await click('#clock-toggle')
     await page.selectOption('#sky-preset', preset)
     await press('Escape')
     await page.waitForSelector('#voyage', { state: 'hidden' })

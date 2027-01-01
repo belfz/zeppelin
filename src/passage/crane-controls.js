@@ -15,7 +15,6 @@ const actions = {
   KeyH: 'bridge',
   KeyR: 'rotate',
   KeyF: 'suggest',
-  KeyM: 'mute',
   KeyP: 'pause',
   Space: 'skip',
   Escape: 'close',

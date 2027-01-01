@@ -39,7 +39,11 @@ async function run(url, kind) {
   }
   async function series(view) {
     const levels = (brightness[view] = {})
-    await page.keyboard.press('t')
+    if (await page.evaluate(() => !!document.pointerLockElement)) {
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(() => !document.pointerLockElement)
+    }
+    await page.click('#clock-toggle')
     for (const [i, name] of presets.entries()) {
       await page.selectOption('#sky-preset', { index: i + 1 })
       await capture(view, name)
@@ -83,7 +87,7 @@ async function run(url, kind) {
   await go('Seating bay')
   await capture('lounge', 'moonlit')
   await page.keyboard.press('1')
-  await page.keyboard.press('t')
+  await page.click('#clock-toggle')
   await page.selectOption('#sky-preset', { index: 2 })
   await page.selectOption('#rate', '3600')
   await page.click('#pause')

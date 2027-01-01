@@ -150,11 +150,11 @@ await review('lark-orbit', async (page, out, errors) => {
 
   // Interrupt a captured drag before releasing the pointer. Neither the
   // chart nor the pause menu should let it resume behind the player's back.
-  for (const key of ['t', 'Escape']) {
+  for (const key of ['m', 'Escape']) {
     await drag(705, 330)
     const before = await view()
     await press(key)
-    await page.waitForSelector(key === 't' ? '#scout-map[open]' : '.flight-menu')
+    await page.waitForSelector(key === 'm' ? '#scout-map[open]' : '.flight-menu')
     await mouse.move(760, 420)
     await mouse.wheel(0, 600)
     await press(key)

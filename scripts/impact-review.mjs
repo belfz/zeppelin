@@ -44,7 +44,7 @@ await review(
       await shot(name + '-warning')
       assert.ok(await page.evaluate((r) => !!r.warning, run))
       if (name === 'drift') {
-        await press('t')
+        await press('m')
         await shot('drift-chart')
       }
       await fly(20)

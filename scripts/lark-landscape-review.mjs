@@ -101,13 +101,13 @@ await review('lark-landscape', async (page, out, errors) => {
   // The actual marker must remain ahead even when its mesh has clipped.
   const marker = await page.locator('#sortie [data-instrument=hook]').boundingBox()
   assert.ok(Math.abs(marker.x + marker.width / 2 - page.viewportSize().width / 2) < 3)
-  await press('t')
+  await press('m')
   const compass = await page.waitForSelector('#scout-map[open] .scout-compass')
   assert.equal(await page.locator('#scout-map .scout-reading').count(), 2)
   const { width, height } = await compass.boundingBox()
   assert.ok(width >= 120 && Math.abs(width - height) < 1)
   await shot('valdora-chart')
-  await press('t')
+  await press('m')
   await page.waitForSelector('#scout-map', { state: 'hidden' })
   await advance(2)
   const moving = await page.evaluate(() => {
@@ -142,7 +142,7 @@ await review('lark-landscape', async (page, out, errors) => {
     [121, false],
   ]) {
     await advance(seconds, { lark: { boost: true } })
-    await press('t')
+    await press('m')
     await page.waitForSelector('#scout-map[open] canvas')
     const wind = await page.evaluate(() => {
       const {
@@ -167,7 +167,7 @@ await review('lark-landscape', async (page, out, errors) => {
     assert.notEqual(wind.pilot.s, wind.ship.s)
     assert.equal(wind.west, west)
     assert.equal(wind.south, !west)
-    await press('t')
+    await press('m')
     await page.waitForSelector('#scout-map', { state: 'hidden' })
   }
   console.log('Verified independent wind at the Lark, Aurelia and Adlergrat.')

@@ -56,7 +56,7 @@ await review('watch', async (page, output, errors) => {
   await shot('section')
   await page.keyboard.press('3')
   // Kill ordinary supply in the test build. Reserve inserts have no main circuit.
-  await page.keyboard.press('m')
+  await page.locator('#sound').evaluate((button) => button.click())
   await page.evaluate(() => {
     const {
       voyage,

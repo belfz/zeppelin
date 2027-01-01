@@ -207,7 +207,7 @@ export async function airmail({
   await press('3')
   await press('h')
   await wait('#quadrant')
-  await press('t')
+  await press('m')
   await wait('.drop-tally')
   assert.match(await read('.drop-tally'), /660 ℳ paid/)
   await wait('[data-action=port-seeburg][aria-pressed=true]')
@@ -217,7 +217,7 @@ export async function airmail({
     await wait('[data-action=port-valdora][aria-pressed=true]')
   }
   await shot('chart')
-  await press('t')
+  await press('m')
   await event('Cruise to ' + port)
   await press('v')
   await press('c')

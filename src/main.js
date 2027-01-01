@@ -119,7 +119,7 @@ async function start() {
         ? 'Unmute interior sound'
         : 'Mute interior sound'
     sound.disabled = volume.disabled = ambience.failed
-    sound.title = ambience.failed ? action : action + ' (M)'
+    sound.title = action
     sound.setAttribute('aria-label', action)
     sound.innerHTML = silent ? '<i data-lucide="volume-x"></i>' : '<i data-lucide="volume-2"></i>'
     volume.value = silent ? 0 : Math.round(100 * ambience.volume)
@@ -504,12 +504,9 @@ async function start() {
     if (dial.active || encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (title?.keydown(e)) return
     if (e.code === 'Digit5' || e.key === '5') return passage.quicksave(e)
-    if (flight.active) {
-      if (!flight.campaign && e.code === 'KeyT' && !e.repeat) return editClock()
-      return scout.keydown(e)
-    }
+    if (e.code === 'KeyM' || e.code === 'KeyT') return passage.navigationShortcut(e)
+    if (flight.active) return scout.keydown(e)
     if (passage.keydown(e)) return
-    if (e.code === 'KeyT' && !e.repeat) panel.toggle()
     if (!$('#voyage').hidden && e.key !== 'Escape') return
     if (e.code === 'KeyB') {
       if (!e.repeat && firstPerson() && !e.target.closest?.('input, textarea, select, [contenteditable]'))
@@ -536,7 +533,6 @@ async function start() {
       }
       if (['1', '2'].includes(e.key)) setView(modes[Number(e.key) - 1])
       if (e.code === 'KeyR') reset()
-      if (e.code === 'KeyM' && !sound.disabled) ambience.toggle()
       if (e.code === 'KeyE') interact()
       if (e.code === 'KeyF') $('#full').click()
     }

@@ -62,7 +62,7 @@ await review('passage', async (page, out, errors) => {
   await press('v')
   await press('j')
   await press('c')
-  await press('t')
+  await press('m')
   await shot('chart')
   await press('Escape')
   await press('p')

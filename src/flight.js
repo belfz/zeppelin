@@ -128,8 +128,6 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
       e.preventDefault()
       return action(flight.paused ? 'resume' : 'pause')
     }
-    if (flight.campaign && e.code === 'KeyT') return action('chart')
-    if (e.code === 'KeyM') action('mute')
     if (flight.phase === 'crash' && e.code === 'KeyR') return action('retry')
     if (flight.paused) return
     if (e.code === 'KeyV') return chase()

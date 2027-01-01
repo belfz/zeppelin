@@ -33,7 +33,7 @@ await review(
       await page.waitForFunction(
         () => lounge.passage.trip?.balance > 1000 && !document.querySelector('#logbook[open]'),
       )
-      await press('t')
+      await press('m')
       await shot('yard')
       const portState = () =>
         page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.state, storageKey('port'))

@@ -79,5 +79,5 @@ export function voyagePanel(clock, release) {
     clock.rate = 1
     populate()
   }
-  return { close, toggle, refresh }
+  return { close, refresh }
 }

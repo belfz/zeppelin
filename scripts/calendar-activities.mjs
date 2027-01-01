@@ -5,7 +5,7 @@ import { review } from './review.mjs'
 
 // Two saved scenes. Advance only the lift, window, all-clear and launch.
 await review('calendar-activities', async (page, out, errors) => {
-  const { action, advance, click, press, stop } = await captain(page, out, errors)
+  const { action, advance, click, press, shot, stop } = await captain(page, out, errors)
   page.setDefaultTimeout(12000)
   const wait = (selector) => page.waitForSelector(selector)
   async function load(name, ready) {
@@ -49,21 +49,26 @@ await review('calendar-activities', async (page, out, errors) => {
     })
   async function edit(activity) {
     const before = await read()
-    const chart = activity === 'scout'
-    if (chart) await press('t')
+    // Consecutive edits on the same saved scene must each change the clock.
+    const minute = new Date(before.utc).getUTCMinutes() === 47 ? 48 : 47
+    const chart = activity === 'scout chart'
+    if (chart) {
+      await press('m')
+      await wait('#scout-map[open]')
+    }
     for (const apply of [false, true]) {
-      if (chart) await click('#scout-map[open] [data-action=date-time]')
+      if (chart && apply) await click('#scout-map[open] [data-action=date-time]')
       else await press('t')
       await wait('#chronometer[open]')
-      for (const key of ['w', 'r', 'e', 't', 'p', '5']) await press(key)
+      for (const key of ['w', 'r', 'e', 't', 'm', 'p', '5']) await press(key)
       await page.fill('#chronometer [name=hour]', '23')
-      await page.fill('#chronometer [name=minute]', '46')
+      await page.fill('#chronometer [name=minute]', String(minute - 1))
       await press('ArrowUp')
       assert.deepEqual(await read(), before)
       if (apply) await click('#chronometer [data-action=apply]')
       else await press('Escape')
       await page.waitForSelector('#chronometer', { state: 'hidden' })
-      if (chart) await wait('#scout-map[open]')
+      assert.equal(await page.isVisible('#scout-map[open]'), chart)
       if (activity === 'rifle') {
         await page.waitForFunction(() => {
           const { walk } = lounge
@@ -72,11 +77,11 @@ await review('calendar-activities', async (page, out, errors) => {
       }
       if (apply) {
         const selected = new Date(before.utc)
-        before.utc = selected.setUTCHours(23, 47, 0, 0)
+        before.utc = selected.setUTCHours(23, minute, 0, 0)
       }
       assert.deepEqual(await read(), before)
     }
-    if (chart) await press('t')
+    if (chart) await press('m')
     assert.ok(await page.evaluate(() => !lounge.passage.trip.paused && !lounge.flight.paused))
     console.log('Clock applied and cancelled without disturbing', activity)
   }
@@ -88,6 +93,22 @@ await review('calendar-activities', async (page, out, errors) => {
   await wait('#loading-desk[open]')
   await crane(page, false, advance).raise()
   const { x, y } = (await read()).crane[2]
+  const suspended = await read()
+  await press('m')
+  await wait('#logbook[open] canvas.strip')
+  assert.ok(await page.evaluate(() => lounge.passage.trip.paused))
+  assert.equal(await page.locator('#logbook [data-action=bridge]').count(), 0)
+  await shot('crane-chart')
+  for (const key of ['w', 'e', 'h', 'p']) await press(key)
+  await press('t')
+  await wait('#chronometer[open]')
+  await press('Escape')
+  await wait('#logbook[open] canvas.strip')
+  await press('m')
+  await page.waitForSelector('#logbook', { state: 'detached' })
+  await wait('#loading-desk[open]')
+  assert.deepEqual(await read(), suspended)
+  assert.ok(!(await page.evaluate(() => lounge.passage.trip.paused)))
   await press('d') // A pending motor nudge must not move the load on return.
   await edit('crane')
   await advance(0.25)
@@ -111,6 +132,12 @@ await review('calendar-activities', async (page, out, errors) => {
   await wait('#ladder:has-text("Raise rifle")')
   await press('e')
   await wait('#bead:not(.blocked)')
+  const rifle = await read()
+  await press('m')
+  await wait('#logbook[open] .live-chart')
+  await press('m')
+  await page.waitForFunction(() => lounge.walk.looking && !lounge.passage.trip.paused)
+  assert.deepEqual(await read(), rifle)
   await edit('rifle')
   await wait('#bead:not(.blocked)')
   await page.mouse.click(640, 400)
@@ -131,6 +158,7 @@ await review('calendar-activities', async (page, out, errors) => {
   await advance(11)
   assert.equal((await read()).scout[0], 'flying')
   await edit('scout')
+  await edit('scout chart')
   const position = (await read()).scout[2]
   await advance(0.25)
   assert.notDeepEqual((await read()).scout[2], position)
