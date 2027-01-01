@@ -6,6 +6,8 @@ import { driveFor } from '../src/passage/drive.js'
 import { route, tick } from '../src/passage/route.js'
 import { advance, nav } from './dispatch-fixture.mjs'
 import { driveLeg, driveWorkshop } from './drive-fixture.mjs'
+import { install } from './defence-fixture.mjs'
+import { marketAccount } from './market-career-fixture.mjs'
 
 const mk2 = ['engine-1', 'tank-1', 'engine-2']
 const kestrel = [...mk2, 'kestrel']
@@ -132,6 +134,20 @@ for (const [initial, ordered] of [[route.cruise, fast], [fast, route.cruise]]) {
   run.ship.setAltitude += 100
   launch(run)
   recover(run, { changeOrder: initial })
+}
+
+// Test pilots can fly a prototype, even though neither frame can be
+// bought over the public counter. Both must still catch the fastest ship.
+for (const frame of ['light-frame', 'armoured-frame']) {
+  for (const manual of [true, false]) {
+    const yard = install(marketAccount(), 'lark', ...kestrel, 'clutch', frame)
+    const run = driveLeg(yard, { speed: fast, rate: 20, scenario: 'wind' })
+    const plane = launch(run)
+    assert.equal(plane.turnRadius, frame === 'light-frame' ? 0.8 : 1.1)
+    advance(run, manual ? 30 : 2)
+    recover(run, { manual })
+    assert.equal(plane.turnRadius, 1)
+  }
 }
 
 // The old half-kilometre forecast ended too soon at full Kestrel speed.

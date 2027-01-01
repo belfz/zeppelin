@@ -4,9 +4,12 @@ import { frameFinish, larkFrame } from '../defence/frames.js'
 // Ship-local metres, Y up. The Lark hangs at [17.25, -12.46, 0].
 const frameShots = [
   [[11.7, -10.52, 5.85], [17.04, -12.16, 0], 40],
-  [[13.36, -11.98, 3.54], [15.82, -12.39, 0.33], 33],
+  [[13.36, -11.48, 5.6], [16.12, -12.26, 0.33], 36],
+  // Pass the wingtip wide of the interplane struts. Keeping the lens
+  // tight between the cowling and tail views would fill it with rigging.
+  [[16.4, -11.88, 6.46], [17.38, -12.15, 0], 34],
+  [[18.1, -11.7, 5.49], [17.85, -12.24, 0.14], 32],
   [[19.36, -11.53, 4.19], [17.96, -12.35, 0.24], 31],
-  [[22.84, -10.6, 5.88], [17.39, -12.09, 0], 44],
 ]
 export const defenceShots = {
   armour: [

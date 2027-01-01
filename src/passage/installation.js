@@ -3,6 +3,8 @@ import { itemById } from './catalogue.js'
 import { inventory } from './fitting.js'
 import { missionFittings, missionShots } from './mission-fittings.js'
 import { propulsionFittings, propulsionShots } from './propulsion-fittings.js'
+import { trimInstruments, trimShots } from './drop/trim-instruments.js'
+import { defenceFittings, defenceShots } from './defence-fittings.js'
 import './installation.css'
 
 // In ship coordinates, eye, point of interest, and vertical field of view.
@@ -31,7 +33,7 @@ const originalShots = {
 }
 
 export const installations = {
-  ...originalShots, ...missionShots, ...propulsionShots,
+  ...originalShots, ...missionShots, ...propulsionShots, ...trimShots, ...defenceShots,
 }
 
 function nacelle(id) {
@@ -40,6 +42,9 @@ function nacelle(id) {
 
 function location(id) {
   if (id === 'lark') return 'Your Lark is ready in the cargo bay.'
+  if (id === 'armour') return 'Bridge armour fitted to the pilots’ cabin.'
+  if (id === 'auto-trim' || id === 'gauge') return itemById(id).name + ' fitted at the S04 controls.'
+  if (itemById(id).release === 'airframes') return itemById(id).name + ' fitted to the Lark in the cargo bay.'
   if (nacelle(id)) return itemById(id).name + ' fitted to all four engine cars.'
   const site = itemById(id).family === 'tank' ? 'starboard service bay' :
     ['cradle', 'winch', 'sling'].includes(id) ? 'cargo bay' : 'pilots’ cabin'
@@ -49,7 +54,9 @@ function location(id) {
 // Hardware stays aboard independently of the inspection. Each optional
 // assembly owns its own loading, reuse and clean removal on a later sale.
 export function shipFittings(world, scout, scope, regulator) {
-  const modules = [missionFittings(world), propulsionFittings(world)]
+  const modules = [
+    missionFittings(world), propulsionFittings(world), trimInstruments(world), defenceFittings(world, scout),
+  ]
   function sync(run, buyer) {
     if (run?.kind !== 'freight') {
       for (const hardware of modules) hardware.clear()
@@ -147,7 +154,7 @@ export function installationTour(book, hardware, pauseClock) {
       const model = hardware.subject(id, run)
       if (!model?.parent || !installations[id]) return finish(true)
       shot.pose = path(installations[id])
-      shot.mode = nacelle(id) ? 'exterior' : 'interior'
+      shot.mode = nacelle(id) || id === 'armour' ? 'exterior' : 'interior'
     } catch (e) {
       console.warn('Installation view unavailable', e)
       if (shot === visit) finish(true)

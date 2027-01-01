@@ -1,43 +1,11 @@
 import assert from 'node:assert/strict'
-import { build } from 'vite'
 import { review } from './review.mjs'
 import { pilot } from './drop-browser.mjs'
 import { fieldRun, gaugeParts, assisted } from './trim-fixture.mjs'
-import { releases } from '../src/passage/catalogue.js'
 import { trimShots } from '../src/passage/drop/trim-instruments.js'
-
-// Before the controls shelf ships, exercise the standalone installation
-// against the real pedestal and deck lighting in the measurement build.
-// Released builds must supply the hardware through the normal registry.
-async function workshop(page) {
-  if (releases.controls) return
-  const [bundle] = await build({
-    configFile: false, logLevel: 'error',
-    build: {
-      lib: { entry: 'src/passage/drop/trim-instruments.js', name: 'trimBench', formats: ['iife'] },
-      write: false,
-      rolldownOptions: { external: ['three'], output: { globals: { three: 'lounge.T' } } },
-    },
-  })
-  await page.addScriptTag({ content: bundle.output[0].code })
-  await page.evaluate(() => {
-    const { ship, lighting: deckLighting, passage } = lounge
-    const shop = trimBench.trimInstruments({ ship, deckLighting })
-    let previous
-    lounge.beginRender = () => {
-      const r = passage.trip
-      if (r !== previous) {
-        shop.sync(new Set(Object.keys(r?.upgrades ?? {})))
-        previous = r
-      }
-      shop.update(r)
-    }
-  })
-}
 
 await review('parachute/trim', async (page, out, errors) => {
   const { press, shot, loadFlight, wait, advance } = await pilot(page, out, errors)
-  await workshop(page)
   const read = () => page.evaluate(() => {
     const { ship, passage } = lounge
     const part = (name) => ship.getObjectByName('S04 ' + name)

@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { catalogue, releases } from '../src/passage/catalogue.js'
-import { recordTrade } from '../src/passage/equipment-ledger.js'
-import { commitTrade, inventory, quotation } from '../src/passage/fitting.js'
+import { commitTrade, quote } from '../src/passage/fitting.js'
 import { atField, restore } from './drop-fixture.mjs'
 import { advance } from './dispatch-fixture.mjs'
 
@@ -15,12 +13,8 @@ export const boreasParts = ['boreas-1', 'boreas-2']
 export const assisted = [...gaugeParts, ...boreasParts, 'auto-trim']
 
 export function buy(r, id) {
-  const state = inventory(r.upgrades, catalogue, { ...releases, controls: true }).get(id)
-  const offer = quotation(r, state, 'buy')
-  assert.equal(offer.error, '')
-  if (!releases.controls && state.item.release === 'controls')
-    recordTrade(r, id, 'buy', offer.price)
-  else assert.equal(commitTrade(r, offer).error, '')
+  const offer = quote(r, id)
+  assert.equal(commitTrade(r, offer).error, '')
   assert.equal(r.balance, offer.after)
 }
 

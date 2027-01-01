@@ -6,12 +6,12 @@ Freight pirates attack Aurelia. The Lark has no damage meter for incoming fire. 
 
 ## Try all three
 
-1. From the project root with Node 24, run `npm ci` and `node scripts/defence-fixture.mjs`.
-2. Run `npm run dev`. Export any save you want to keep. Choose **Load Game → Import JSON** and open a file from `artifacts/lounge/defence-trials/`.
+1. Download a 1 January 2027 trial flight with the [standard frame](standard.json), [light frame](light-frame.json) or [armoured frame](armoured-frame.json). On GitHub, use **Download raw file**.
+2. Open the game in a separate browser profile or export the career you want to keep. Choose **Load Game → Import JSON** and open the downloaded file. The same flights work offline.
 3. Press **E** to leave the wheel, then **Tab → Scout bay**. Press **E** beside the Lark. Bank with **A/D**, yaw with **Q/E** and drag to orbit. Press **R** for return assist, then hold **S** on the brake cue.
 4. To try the same patrol, choose **Help → 1 plane → Pirate attack** before leaving the helm. Hold **X** to track, fire on green with **Space**, or return early and finish with the [rifle](../../raid/rifle.md).
 
-Each save starts the same optics flight with the same cargo, wind, [bridge armour and helium](../../raid/armour/README.md). The [fixture](../../../scripts/defence-fixture.mjs) earns the balance through deliveries, pays for each fitting and reloads the result through the regular save validator. Only the fixture can issue an unavailable part. It uses the game’s ledger and changes no stock flags. Sell the current frame before changing branches or selling the aircraft.
+Each save starts the same optics flight with the same cargo, wind, [bridge armour and helium](../../raid/armour/README.md). Run `node scripts/defence-fixture.mjs` to recreate them under `artifacts/lounge/defence-trials/`. The [fixture](../../../scripts/defence-fixture.mjs) earns the balance through deliveries, pays for each fitting and reloads the result through the regular save validator. Only the fixture can issue an unavailable part. It uses the game’s ledger and changes no stock flags. Sell the current frame before changing branches or selling the aircraft.
 
 ## Turn radius
 

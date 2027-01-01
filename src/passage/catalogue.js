@@ -20,12 +20,13 @@ export const releases = Object.freeze({
   rescue: false,
   photography: false,
   propulsion: true,
-  controls: false,
-  defence: false,
+  controls: true,
+  defence: true,
   airframes: false,
   maintenance: false,
 })
 export const unavailable = {
+  airframes: 'Raider fire currently targets Aurelia alone. Frame protection is still in trials.',
   rescue: 'Rescue work is not available yet.',
   photography: 'Survey assignments are not available yet.',
 }
