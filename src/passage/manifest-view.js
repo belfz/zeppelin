@@ -10,6 +10,7 @@ import { clockTime, distance, duration, marks } from './readings.js'
 import { button, dateButton, map } from './book.js'
 import { outposts, fieldBrief } from './drop/outposts.js'
 import { stowageProblem } from './logistics.js'
+import { balance } from './trim.js'
 import { ports, tick } from './route.js'
 import { masts } from './mooring.js'
 import { breakdown } from './journey.js'
@@ -33,7 +34,8 @@ export function dispatchPage(trip) {
       `
     <div class="dispatch-bottom">
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
-      <p>Parachute fees are paid together when the last canopy clears. An early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ. There are no penalties. Fuel estimates use the route wind, load and 108 km/h cruise. Round consumption to the nearest kg and charges to the nearest mark.</p>
+      <p>Parachute fees are paid together when the last canopy clears. An early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ. There are no penalties.</p>
+      <p>Freight and fuel share a ${kg(balance.maxMass - balance.tare)} allowance. The yard reserves space for every case before filling the tanks. Estimates use the route wind, load and 108 km/h cruise. You pay only for fuel burned, rounded to the nearest kg and then the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
     <div class="foot">${inspect}</div></div>`
     )
@@ -53,7 +55,8 @@ export function dispatchPage(trip) {
      <div><small>${request.client} &nbsp; · &nbsp; ${request.id}</small>
        <strong>${request.title} · ${kg(request.mass)}</strong></div>
      <b>${marks(request.fee)} ${request.site ? 'max' : 'fee'}</b>
-     <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${kg(request.terms.expected.kg)} fuel &nbsp; · &nbsp; ${request.site ? fieldBrief(request.site) : request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : 'One case'}</span>
+     <span>Est. net ${marks(request.terms.expected.net)} &nbsp; · &nbsp; ${request.site ? fieldBrief(request.site) : request.bonus ? '+' + marks(request.bonus) + ' pair bonus' : 'One case'}</span>
+     <span>Departure fuel ${kg(request.terms.fuel)} &nbsp; · &nbsp; Est. burn ${kg(request.terms.expected.kg)}</span>
      ${trip.freight.map((f, i) => '<span>' + f.id + ' &nbsp; · &nbsp; ' + kg(f.mass) + ' &nbsp; · &nbsp; ' + (f.bay || 'Quay') + (request.site ? ' · ' + marks(request.lots[i].fee) : '') + '</span>').join('')}
     </article>
     <p>${passages[trip.scenario].name} · ${stage}</p></div></div>

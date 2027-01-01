@@ -1,7 +1,7 @@
 import { missionTime } from '../voyage-clock.js'
 import { brokenCase, needsRepair, split } from './breakage.js'
 import { invoice } from './accounts.js'
-import { balance } from './trim.js'
+import { specification } from './fitting.js'
 import { equip } from './airship.js'
 import { dockService } from './gyropilot.js'
 import { observerAt, otherPort, ports, tick } from './route.js'
@@ -70,7 +70,7 @@ function unload(run, job) {
   delete run.ship.slip
   delete run.airCrane
   dockService(run)
-  run.fuel = balance.fuel
+  run.fuel = specification(run.upgrades).capacity
   run.from = run.port
   run.to = otherPort(run.from)
   run.miss = ''

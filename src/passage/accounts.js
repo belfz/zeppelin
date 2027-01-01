@@ -2,13 +2,13 @@ import { limits, winds } from './airship.js'
 import { airway } from './airway.js'
 import { route, clamp, ports } from './route.js'
 import { balance } from './trim.js'
+import { specification } from './fitting.js'
 import { passages } from './gyropilot.js'
 
 // Fictional tariff. Money is always integral marks. The meter integrates
 // kilograms continuously. Bill the nearest kg, then the nearest mark once
 // per invoice line. No up-front deposit, interest or time penalty.
 export const tariff = Object.freeze({ fuelPer100: 18, cartridge: 18, bench: 12 })
-const tank = balance.fuel
 export const reserveKg = 500
 export function flow(rpm, payload) {
   const propeller = clamp(rpm, 0, 1)
@@ -17,7 +17,21 @@ export function flow(rpm, payload) {
 export function fuelCharge(kg, rates = tariff) {
   return Math.round((Math.round(kg) * rates.fuelPer100) / 100)
 }
-export function estimate(offer, scenario, rates = tariff, plot = airway) {
+function cruiseFlow(offer, upgrades) {
+  return flow(route.cruise / limits.ahead, offer.mass, upgrades)
+}
+
+// Reserve the whole manifest, including parachute gear, before filling.
+// The still-air range keeps that load aboard and stops at the reserve.
+export function fuelPlan(offer, upgrades) {
+  const { capacity } = specification(upgrades)
+  const room = balance.maxMass - balance.tare - offer.mass
+  const fuel = clamp(room, 0, capacity)
+  const hours = Math.max(0, fuel - reserveKg) / cruiseFlow(offer, upgrades)
+  return { capacity, fuel, headroom: room - fuel, rangeKm: hours * route.cruise * 3.6 }
+}
+
+export function estimate(offer, scenario, rates = tariff, plot = airway, upgrades) {
   const passage = passages[scenario]
   const wind = winds[passage.weather]
   const from = ports[offer.origin],
@@ -33,7 +47,7 @@ export function estimate(offer, scenario, rates = tariff, plot = airway) {
     const speed = Math.sqrt(route.cruise ** 2 - cross ** 2) + leg.s * wind.s + leg.t * wind.t
     return time + leg.distance / speed / 3600
   }, 0)
-  const kg = Math.round(hours * flow(route.cruise / limits.ahead, offer.mass))
+  const kg = Math.round(hours * cruiseFlow(offer, upgrades))
   const fuel = fuelCharge(kg, rates)
   // Preserve agreed costs on older scripted voyages. New orders only bill actual repairs.
   const parts = passage.tripAfter ? rates.cartridge : 0
@@ -44,9 +58,9 @@ export function agreement(offer, run, plot = airway) {
   return {
     rates: { ...tariff },
     opening: run.balance,
-    fuel: tank,
+    fuel: fuelPlan(offer, run.upgrades).fuel,
     scenario: run.scenario,
-    expected: estimate(offer, run.scenario, tariff, plot),
+    expected: estimate(offer, run.scenario, tariff, plot, run.upgrades),
   }
 }
 export function consume(run, voyage) {
