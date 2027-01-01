@@ -3,6 +3,8 @@ import { beacons, beaconUniforms, redSweep } from './beacons.js'
 import * as T from 'three'
 import { bridgeContact, bridgeShade } from './bridge-contact.js'
 import { bridgeNatural, bridgeUniforms, reflectLamps } from './bridge-light.js'
+import { saloonContact, saloonShade } from './saloon-contact.js'
+import { saloonNatural, saloonUniforms } from './saloon-light.js'
 import { bridgeDay, mapDisplay } from './exposure.js'
 import { Circuits } from './circuits.js'
 import { fixtureLight, fixtureUniforms, electric } from './fixture-light.js'
@@ -124,6 +126,10 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     bridgeShade: { value: bridgeShade() },
     bridgeGain: { value: 1 },
   }
+  const deckNight = {
+    watchLight: { value: new T.Vector4(0, 0, 1, 0) },
+    saloonShade: { value: saloonShade() },
+  }
   const uniforms = {
     daylight: { value: settings.daylight / 100 },
     burnAge: { value: -1 },
@@ -138,6 +144,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     const region = projections[zone] ?? projections.hull
     Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms, wired && emergency.uniforms)
     if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms)
+    if (deck) Object.assign(shader.uniforms, deckNight)
     if (zone === 'bridge') Object.assign(shader.uniforms, helm)
     if (shader.defines.DIFFUSER) {
       shader.vertexShader =
@@ -168,11 +175,12 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     shader.fragmentShader =
       declarations +
       (zone === 'bridge' ? bridgeUniforms + bridgeContact : '') +
+      (deck ? saloonUniforms + saloonContact : '') +
       (wired ? fixtureUniforms + workVisibility + beaconUniforms : '') +
       shader.fragmentShader
         .replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n' + (deck ? lighting : shipLight) + (wired ? electric + redSweep : firelight),
+          '#include <lights_fragment_end>\n' + (deck ? lighting + saloonNatural : shipLight) + (wired ? electric + redSweep : firelight),
         )
         .replace('#include <tonemapping_fragment>', mapDisplay)
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
@@ -215,6 +223,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
           }
         }
         if (diffuser) finish.defines.DIFFUSER = 1
+        if (zone === 'deck') finish.defines.SALOON = 1
         if (zone === 'inside') finish.defines.ENCLOSED = 1
         if (zone === 'bridge') {
           finish.defines.HELM = 1
@@ -236,8 +245,11 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     if (!sampled) return
     const { light, color, sun, moon, walk } = sampled
     const natural = walk && settings.automatic && !settings.override
+    const night = natural ? 1 - bridgeDay(light.diffuse) : 0
+    deckNight.watchLight.value.x = night
+    deckNight.watchLight.value.y = light.lunar
     helm.bridgeNight.value.set(
-      natural ? 1 - bridgeDay(light.diffuse) : 0,
+      night,
       light.lunar,
       circuits.level('instruments'),
       circuits.level('bridge'),
@@ -293,6 +305,7 @@ export function createDeckLighting(renderer, ship, plan, invalidate) {
     follow,
     settings,
     bridgeGain: helm.bridgeGain,
+    watchLight: deckNight.watchLight,
     emergency,
     burnAge: uniforms.burnAge,
     circuits,

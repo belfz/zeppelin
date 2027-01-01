@@ -5,6 +5,15 @@ import { naturalLight } from './natural-light.js'
 // a cabin switch in darkness must leave the terrain beyond the glass alone.
 export const bridgeDay = (diffuse) => M.smoothstep(diffuse, 0.02, 0.3)
 
+// A Deck has two independent lamp circuits beside the windows. The
+// serving pantry is just inboard of the starboard dining room.
+function saloon(walk) {
+  if (walk.level || walk.x < 64 || walk.x >= 94) return null
+  if (Math.abs(walk.y) >= 5.7) return walk.y < 0 ? 'lounge' : 'dining'
+  if (walk.x > 90.4 && walk.y >= 2) return 'dining'
+  return null
+}
+
 // Estimate the broad field of view from the deck plan. A bulb, passing
 // mullion or the crosshair never becomes a metering sample. Positive EV
 // brightens. The HUD is DOM and never passes through this transform.
@@ -22,7 +31,10 @@ export function meter(mode, walk, sky, circuits, openAir = 0) {
   const window = M.smoothstep(Math.abs(y), 5.5, 12)
   const facing = M.smoothstep(Math.sign(y) * Math.cos(yaw) * Math.cos(pitch), -0.35, 0.85)
   const glazing = window * (0.41 + 0.59 * facing)
-  const room = 0.23 + night - diffuse * (0.11 + glazing * 0.57)
+  const daylightEV = 0.23 + night - diffuse * (0.11 + glazing * 0.57)
+  // Hold the view outside the windows at the same brightness as from
+  // the wheel. The slower response below belongs to shaded interiors.
+  const room = M.lerp(outside, daylightEV, bridgeDay(diffuse))
   const hold = circuits.powered ? circuits.litRows / circuits.cargoRows.length : 0
   const power =
     x < 64 ? circuits.level('forward') : M.lerp(circuits.level('keel'), hold, M.smoothstep(x, 100, 108))
@@ -51,23 +63,31 @@ export class Eyes {
     return 2 ** (this.ev + M.clamp(this.offset, -0.5, 0.5))
   }
 
-  // Local to the shaded surfaces in the control car. Meter broad sources
-  // using their actual power, including a cut master or an emergency trip.
   bridgeGain(onBridge, sky, circuits, seconds) {
+    return this.watchGain(onBridge ? { onBridge } : null, sky, circuits, seconds)
+  }
+
+  // One running value follows the player between rooms. Small bright
+  // objects, glances at the windows and clock compression don't drive it.
+  watchGain(walk, sky, circuits, seconds) {
+    const room = walk && !walk.onBridge && saloon(walk)
+    const aboard = walk?.onBridge || room
     const dt = M.clamp(seconds, 0, 0.1)
-    if (this.mode === 'fixed' || (!onBridge && this.bridgeEV < 0.0001)) {
+    if (this.mode === 'fixed' || (!aboard && this.bridgeEV < 0.0001)) {
       this.bridgeEV = 0
       return 1
     }
-    if (!onBridge) {
+    if (!aboard) {
       // A glance outside preserves some adaptation. A longer absence clears
-      // it. Never apply the cabin gain itself to an exterior or deck view.
+      // it. Never apply that gain to the world outside.
       this.bridgeEV = M.damp(this.bridgeEV, 0, 0.7, dt)
       return 1
     }
     const { diffuse, lunar } = naturalLight(sky)
     const dark = 1 - bridgeDay(diffuse)
-    const available = (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
+    const available = walk.onBridge
+      ? (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
+      : 1 - circuits.level(room)
     const target = 2 * dark * (1 - 0.42 * lunar) * available
     // One stop after four real seconds in full darkness, nearly two by
     // twenty seconds. Restoring the lamps takes about a second to settle.
