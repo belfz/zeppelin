@@ -1,6 +1,7 @@
 import { chartEdge, voyagePath } from './airway.js'
 import { chartPosition, height, metresPerPixel, width } from './chart.js'
 import { altitudeASL, degrees, distance } from './readings.js'
+import { chartService } from './itinerary.js'
 import { bearing, vector } from './route.js'
 import './scout-chart.css'
 
@@ -105,6 +106,7 @@ export function drawScoutChart(root, run, chart) {
   </div>`
   chart(root.querySelector('canvas'), voyagePath(run), {
     site: run.job?.site,
+    ...chartService(run),
     returning: run.delivery?.direct,
     wind: run.windAt(scout),
   })

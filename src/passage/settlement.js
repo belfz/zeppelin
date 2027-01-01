@@ -1,11 +1,14 @@
 import { missionTime } from '../voyage-clock.js'
 import { brokenCase, needsRepair, split } from './breakage.js'
-import { invoice } from './accounts.js'
+import { agreement, invoice } from './accounts.js'
 import { specification } from './fitting.js'
 import { equip } from './airship.js'
 import { dockService } from './gyropilot.js'
 import { observerAt, otherPort, ports, tick } from './route.js'
-import { matches, matchesLot } from './logistics.js'
+import { legInventory, matches, matchesLot } from './logistics.js'
+import { legOrder } from './itinerary.js'
+import { portCall, serviceReceipt } from './service-account.js'
+import { station } from './drop/station.js'
 import { statement, validAirbill } from './drop/tally.js'
 import { earned } from './drop/release.js'
 import { alongside } from './mooring.js'
@@ -45,6 +48,7 @@ function validate(run, id) {
     return valid ? '' : 'The parachute record does not match the order.'
   }
   const count = delivered(run, j).length
+  if (j.route && count !== j.lots.length) return 'Missing through cargo or delivery.'
   // A genuinely missing case can earn a partial fee. A conflicting
   // destination, duplicate lot, broken seal or incorrect ID needs review.
   const cargo = run.freight.filter(
@@ -83,9 +87,55 @@ export function settle(run, id) {
   if (previous) return { receipt: previous }
   const error = validate(run, id)
   if (error) return { error }
+  if (run.job.route) return settleService(run)
   const receipt = closeAccount(run)
   unload(run, run.job)
   return { receipt }
+}
+
+// A port call is atomic. Only the due lots leave, then the new waybill,
+// tank fill, hoist queue, target and balance all change together.
+function settleService(run, recovery = false) {
+  const j = run.job
+  const { id, route, booked, timings, step, away } = j
+  const utc = missionTime(run.clock)
+  const calls = [...j.calls]
+  if (j.departed != null) {
+    calls.push(portCall(j, {
+      departed: j.departed,
+      captured: recovery ? null : j.captured,
+      utc,
+      kg: Math.round(j.terms.fuel - run.fuel),
+      fuse: run.gyropilot.state,
+    }))
+  }
+  const call = calls.at(-1)
+  if (recovery || j.end === route.stops.length - 1) {
+    const receipt = serviceReceipt(route, calls, {
+      id, booked, utc, timings, seconds: (run.steps - step) * tick, away: run.openDeckSeconds - away,
+      metres: run.distance, passes: run.passes, scenario: run.scenario,
+    })
+    run.receipts.push(receipt)
+    run.balance = receipt.balance
+    unload(run, j)
+    return { receipt }
+  }
+  const order = legOrder(route, j.end)
+  const freight = legInventory(run.cargoPlan, id, order, run.freight)
+  const terms = agreement(order, { balance: call.balance, scenario: run.scenario, upgrades: run.upgrades })
+  const repair = run.breakage
+  unload(run, j)
+  run.job = {
+    ...order, id, terms, calls, booked, timings, step, away, manifest: freight.map((item) => item.id),
+  }
+  run.balance = call.balance
+  run.freight = freight
+  run.to = order.destination
+  run.fuel = terms.fuel
+  if (repair?.stage === 'patched' && freight.some((item) => item.id === repair.id))
+    run.breakage = repair
+  run.delivery = order.site ? station(run.cargoPlan) : null
+  return { exchange: call }
 }
 
 // Reconcile against the original opening balance. For a paid field job
@@ -132,6 +182,7 @@ function closeAccount(run, recovered = false) {
 export function surrender(run) {
   if (split(run) || !run.port || run.phase !== 'secured' || !run.job || !validate(run, run.job.id))
     return false
+  if (run.job.route) return returnToOrigin(run)
   unload(run, run.job)
   return true
 }
@@ -142,9 +193,17 @@ export function recover(run) {
   const j = run.job
   if (!j || run.receipts.some((r) => r.id === j.id) || ['secured', 'hauling'].includes(run.phase))
     return false
+  return returnToOrigin(run)
+}
+
+function returnToOrigin(run) {
+  const j = run.job
   run.port = j.origin
-  if (run.delivery?.paidAt != null) closeAccount(run, true)
-  unload(run, j)
+  if (j.route && (j.calls.length || run.delivery?.paidAt != null)) settleService(run, true)
+  else {
+    if (run.delivery?.paidAt != null) closeAccount(run, true)
+    unload(run, j)
+  }
   run.ship = equip(alongside(run.from), 0)
   run.resetContact()
   run.clock.setObserver(observerAt(run.ship))

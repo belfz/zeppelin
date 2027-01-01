@@ -204,10 +204,10 @@ export class FreightRun extends Crossing {
     if (!this.sealed) return 'Seal the boarding and freight doors.'
     this.port = null
     this.transition('casting')
-    this.passes = 0
+    if (!this.job.at) this.passes = 0
     this.job.departed = missionTime(this.clock)
-    this.breakage = appointment(this)
-    this.pirateDue = pirateWatch(this)
+    if (!this.breakage) this.breakage = appointment(this)
+    this.pirateDue = this.job.at ? null : pirateWatch(this)
     return ''
   }
 

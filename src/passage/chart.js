@@ -1,4 +1,5 @@
 import { bergtor, chartEdge, highlands, joins, sheet } from './airway.js'
+import { journeys, nameOf } from './itinerary.js'
 import { angle, chartCoordinates, clamp, deg, geographic, ports } from './route.js'
 
 // A centred, equal-scale projection shared by the paper, the physical
@@ -220,15 +221,85 @@ function station(p, mark, dx, dy, size, colour = ink) {
   circle(p, x, y, size * 0.24, paper, colour, 4)
   label(p, mark.name, x + dx, y + dy, size, colour)
 }
-function print(p, path, site, returning, compact) {
-  const colour = returning ? blue : vermilion
+
+// Check for a shared stretch, including a partial retrace after a drop.
+// A pair of parallel but disjoint legs should stay on their centre lines.
+function sharedTrack(leg, { start, distance, s, t }) {
+  const ds = leg.start.s - start.s,
+    dt = leg.start.t - start.t
+  if (Math.abs(s * leg.t - t * leg.s) > 0.02 || Math.abs(ds * t - dt * s) > 4 * metresPerPixel)
+    return false
+  const a = ds * s + dt * t
+  const b = a + leg.distance * (leg.s * s + leg.t * t)
+  return Math.min(a, b) < distance - metresPerPixel && Math.max(a, b) > metresPerPixel
+}
+
+// Print the surveyed airways, leaving a second track beside the solid
+// course so a return doesn't disappear underneath it.
+function onward(p, path, route, next) {
+  p.save()
+  p.setLineDash([16, 10])
+  for (const future of journeys(route).slice(next)) {
+    for (const leg of future.legs) {
+      // Anchor dashes to the paper rather than the point of departure.
+      // Two later visits following the same valley should read as one line.
+      const direction = (leg.s || leg.t) < 0 ? -1 : 1
+      const { x, y } = chartPosition(direction > 0 ? leg.start : leg.end)
+      const tip = chartPosition(direction > 0 ? leg.end : leg.start)
+      p.lineDashOffset = direction * (x * leg.s + y * leg.t)
+      const shared = path.legs.some((active) => sharedTrack(leg, active))
+      const dx = shared ? -leg.t * 11 * direction : 0
+      const dy = shared ? leg.s * 11 * direction : 0
+      rule(p, x + dx, y + dy, tip.x + dx, tip.y + dy, paper, 8)
+      rule(p, x + dx, y + dy, tip.x + dx, tip.y + dy, blue, 5)
+    }
+  }
+  p.restore()
+}
+
+// Keep badges off the track and next to the name. A return to a mast
+// gets a second number on the same label, never a second pin.
+function stopLabel(p, name, x, y, { visits, colour }, next, size = 44) {
+  p.font = 'bold ' + size + 'px Georgia, serif'
+  const span = visits.length * 52
+  const half = (p.measureText(name).width + span) / 2
+  const centre = clamp(x, half + 30, width - half - 30)
+  label(p, name, centre + span / 2, y, size, colour)
+  for (const [j, i] of visits.entries()) {
+    const px = centre - half + 21 + j * 52
+    const py = y - size * 0.34
+    const rim = i === next ? vermilion : i < next ? ink : blue
+    circle(p, px, py, 23, rim, paper, 4)
+    if (i !== next) circle(p, px, py, 17, paper, rim, 1)
+    p.font = 'bold 31px Georgia, serif'
+    p.fillStyle = i === next ? paper : rim
+    p.fillText(String(i + 1), px, py + 10)
+  }
+}
+
+function print(p, path, site, returning, compact, route, next) {
+  const colour = returning && !route ? blue : vermilion
   const northbound = path.points.includes(bergtor)
+  const calls = new Map()
+  const fields = new Map()
+  if (route) {
+    for (const [i, stop] of route.stops.entries()) {
+      if (i < next - 1) continue
+      const name = nameOf(stop)
+      if (!calls.has(name)) calls.set(name, { visits: [], colour: ink })
+      const call = calls.get(name)
+      call.visits.push(i)
+      if (i === next) call.colour = vermilion
+      if (i > next && call.colour === ink) call.colour = blue
+      if (stop.site) fields.set(name, stop.site)
+    }
+  } else if (site) fields.set(site.name, site)
   if (!compact) {
     for (const [i, lake] of highlands.entries()) {
       const { x, y } = chartPosition(lake)
       label(p, lake.name, x + [-46, 36, 185][i], y + [57, 34, -17][i], 34, i === 1 ? ink : blue)
     }
-    if (!site && !northbound) {
+    if (!fields.size && !northbound && !route) {
       // Set water names beside the basins, without a station dot over them.
       const twins = chartPosition({ s: 74000, t: 0 })
       const verde = chartPosition({ s: 223000, t: 0 })
@@ -236,6 +307,7 @@ function print(p, path, site, returning, compact) {
       label(p, 'Lago Verde', verde.x, verde.y - 31, 27, blue)
     }
   }
+  if (route && next + 1 < route.stops.length) onward(p, path, route, next)
   routeLine(p, path, colour)
   if (northbound) {
     // A small open ring marks the change of course without obscuring
@@ -246,29 +318,41 @@ function print(p, path, site, returning, compact) {
       circle(p, x, y, 6, paper, colour, 3)
     }
     station(p, bergtor, -124, 5, 34, colour)
-    if (path.points.includes(joins.seeburg)) station(p, joins.seeburg, 28, 93, 34, colour)
-    if (path.points.includes(joins.valdora)) station(p, joins.valdora, -103, 107, 34, colour)
+    if (path.points.includes(joins.seeburg) && (!route || !fields.size))
+      station(p, joins.seeburg, 28, 93, 34, colour)
+    if (path.points.includes(joins.valdora) && fields.size < 2)
+      station(p, joins.valdora, -103, 107, 34, colour)
   }
-  if (!site) station(p, { s: 151000, t: 0, name: 'Silver Pass' }, 0, 69, compact ? 34 : 32)
+  if (!fields.size) station(p, { s: 151000, t: 0, name: 'Silver Pass' }, 0, 69, compact ? 34 : 32)
   for (const [mark, dx, dy] of [
-    [ports.seeburg, 29, -58],
+    [ports.seeburg, 29, calls.has(ports.falkenau.name) ? -96 : -58],
     [ports.falkenau, 0, -44],
     [ports.valdora, -26, 66],
   ]) {
     const { x, y } = chartPosition(mark)
-    const active = path.points.includes(mark)
-    const ring = active ? colour : ink
+    const call = calls.get(mark.name)
+    const active = call || path.points.includes(mark)
+    const ring = call?.colour ?? (active ? colour : ink)
     circle(p, x, y, active ? 11 : 9, paper, ring, 3.5)
     circle(p, x, y, active ? 5 : 3.5, ring, ring, 1)
-    label(p, mark.name, x + dx, y + dy, active || compact ? 46 : 37, active ? colour : ink)
+    if (call) stopLabel(p, mark.name, x + dx, y + dy, call, next)
+    else label(p, mark.name, x + dx, y + dy, active || compact ? 46 : 37, ring)
   }
-  if (site) {
-    const { x, y } = chartPosition(site)
-    rule(p, x, y, x, y + 80, vermilion, 4)
-    circle(p, x, y, 20, paper, vermilion, 5)
-    rule(p, x - 11, y, x + 11, y, vermilion, 6)
-    rule(p, x, y - 11, x, y + 11, vermilion, 6)
-    label(p, site.name, x, y + 96, 40, vermilion)
+  // The field names sit together below the valley, west to east. Their
+  // crosshairs stay at the surveyed coordinates even on a crowded sheet.
+  const sites = [...fields.values()].sort((a, b) => a.s - b.s)
+  for (const [i, field] of sites.entries()) {
+    const { name } = field
+    const { x, y } = chartPosition(field)
+    const call = calls.get(name)
+    const ring = call?.colour ?? vermilion
+    const centre = sites.length > 1 ? 30 + ((i + 0.5) * 750) / sites.length : x
+    rule(p, x, y, centre, y + 80, ring, 4)
+    circle(p, x, y, 20, paper, ring, 5)
+    rule(p, x - 11, y, x + 11, y, ring, 6)
+    rule(p, x, y - 11, x, y + 11, ring, 6)
+    if (call) stopLabel(p, name, centre, y + 96, call, next, sites.length > 2 ? 32 : 44)
+    else label(p, name, x, y + 96, 40, ring)
   }
 }
 
@@ -280,12 +364,14 @@ export function regionalChart(relief, pixels) {
   inked.width = width
   inked.height = height
   let last
-  return (canvas, path, { ship, ground, wind, site, returning = false, compact = false } = {}) => {
-    const key = [...path.points.map((m) => m.name), returning, compact].join('/')
+  return (canvas, path, options = {}) => {
+    const { ship, ground, wind, site, route, next = 1, returning = false, compact = false } = options
+    const calls = route ? route.stops.map(nameOf).join(',') + '@' + next : ''
+    const key = [...path.points.map((m) => m.name), site?.name, returning, compact, calls].join('/')
     if (last !== key) {
       const p = inked.getContext('2d')
       p.drawImage(page, 0, 0)
-      print(p, path, site, returning, compact)
+      print(p, path, site, returning, compact, route, next)
       last = key
     }
     if (canvas.width !== width || canvas.height !== height) {

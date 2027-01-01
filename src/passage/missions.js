@@ -5,16 +5,19 @@ import { rigMass } from './drop/outposts.js'
 import { driveFor } from './drive.js'
 import { winds } from './airship.js'
 import { passages } from './gyropilot.js'
-import { forecastFor, offers, officeKeys, quotation } from './logistics.js'
+import { itineraryKinds, nameOf } from './itinerary.js'
+import { serviceSheet } from './service-sheet.js'
+import { boardKeys, forecastFor, offers, quotation } from './logistics.js'
 import { missionArt } from './mission-art.js'
 import { masts } from './mooring.js'
 import { kmh, marks } from './readings.js'
 import { airway } from './airway.js'
 import { otherPort, ports, route } from './route.js'
 import './missions.css'
+import './service-sheet.css'
 
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
-const kind = (q) => (q.site ? 'Airdrop' : 'Mast-to-mast cargo')
+const kind = (q) => q.route ? itineraryKinds(q.route).join(' · ') : q.site ? 'Airdrop' : 'Freight'
 
 export const missionDesk = `
   <div class="dispatch-tools">
@@ -117,6 +120,7 @@ function ledger(q, scenario, trip) {
 }
 
 function sheet(q, scenario, trip) {
+  if (q.route) return serviceSheet(q, scenario, trip, map)
   const saddle = [q.origin, q.destination].includes('falkenau') ? 'High saddle · ' : ''
   const risks = saddle + 'Pirates ' + Math.round(100 * risk[q.key]) + '%'
   return `<article class="mission-sheet" aria-labelledby="freight-title">
@@ -137,8 +141,8 @@ export function missionStack(book, audio) {
     keys,
     selected
   function display(trip, chart, turn = 0) {
-    keys = officeKeys(trip.port)
-    const mast = !offers[keys[index]].site
+    keys = boardKeys(trip.port)
+    const mast = offers[keys[index]] && !offers[keys[index]].site
     const to = selected && selected !== trip.port ? selected : otherPort(trip.port)
     const q = quotation(keys[index], trip.port, mast ? to : undefined)
     const receivers = book.querySelector('.freight-bound')
@@ -153,9 +157,11 @@ export function missionStack(book, audio) {
           )
           .join('')
       : ''
-    const destination = q.site?.name || ports[q.destination].name
+    const destination = q.route ? nameOf(q.route.stops.at(-1)) : q.site?.name || ports[q.destination].name
     const pile = book.querySelector('.mission-stack')
-    book.querySelector('.dispatch-title h2').textContent = 'Freight for ' + destination
+    book.querySelector('.dispatch-title h2').textContent = q.route
+      ? ports[q.origin].name + ' → ' + destination
+      : 'Freight for ' + destination
     book.querySelector('.leaf-counter').innerHTML =
       `${index + 1} of ${keys.length}<span> · ${q.title} · ${kind(q)} to ${destination}</span>`
     const forecast = forecastFor(q)
@@ -177,6 +183,7 @@ export function missionStack(book, audio) {
       site: q.site,
       wind: winds[forecast],
       compact: true,
+      route: q.route,
     })
     if (turn) {
       pile.querySelector('.mission-sheet').classList.add(turn > 0 ? 'forward' : 'backward')
@@ -214,11 +221,12 @@ export function missionStack(book, audio) {
     keydown,
     load(trip) {
       if (trip.job) return trip.job.mass
-      keys = officeKeys(trip.port)
+      keys = boardKeys(trip.port)
       return quotation(keys[index], trip.port, this.destination).mass
     },
     get destination() {
-      return offers[keys[index]].site ? undefined : selected
+      const offer = offers[keys[index]]
+      return offer && !offer.site ? selected : undefined
     },
     reset() {
       selected = undefined

@@ -20,8 +20,8 @@ export function impactSheet(run, last) {
   const port = ports[run.from].name
   const freight = run.kind === 'freight'
   const result =
-    run.delivery?.paidAt != null
-      ? 'Your drop payout stands. Recover at ' + port + ' to settle fuel and service costs.'
+    run.delivery?.paidAt != null || run.job?.calls?.length
+      ? 'You keep your earnings. Recover at ' + port + ' to settle fuel and service costs.'
       : freight
         ? 'Order ' +
           run.job.id +

@@ -24,7 +24,7 @@ const forecasts = {
   ridge: 'crosswind',
 }
 assert.deepEqual(Object.keys(offers), Object.keys(forecasts))
-assert.deepEqual(missionWinds, forecasts)
+assert.deepEqual(Object.fromEntries(Object.keys(offers).map((k) => [k, missionWinds[k]])), forecasts)
 for (const from of ['seeburg', 'valdora', 'falkenau']) {
   for (const [key, forecast] of Object.entries(forecasts)) {
     if (!officeKeys(from).includes(key)) continue

@@ -125,34 +125,35 @@ export function consume(run, voyage) {
 }
 export function invoice(run, accepted) {
   const { job, gyropilot: part } = run
-  const { rates, expected, opening, fuel } = job.terms
+  const { rates, expected, opening } = job.terms
   const count = accepted.length
   const complete = count === job.lots.length
-  const kg = Math.round(fuel - run.fuel)
-  const bunker = fuelCharge(kg, rates)
   const fee = job.site
     ? job.lots.reduce((sum, lot, i) => sum + (accepted.includes(job.manifest[i]) ? lot.fee : 0), 0)
     : Math.round((job.fee * count) / job.lots.length)
   const bonus = complete ? job.bonus : 0
-  const yard = !['healthy', 'powered'].includes(part.state)
-  // A replacement fitted but not yet energized still needs only one
-  // cartridge. A manual arrival with an intact spare needs yard labour.
-  const parts = part.used || yard ? rates.cartridge : 0
-  const labour = yard ? rates.bench : 0
-  const net = fee + bonus - bunker - parts - labour
-  const relief = Math.max(0, -(opening + net))
   return {
     rates: { ...rates },
     expected: { ...expected },
     opening,
     agreed: job.fee,
     complete,
-    kg,
-    bunker,
-    parts,
-    labour,
     fee,
     bonus,
+    ...metered(job.terms, Math.round(job.terms.fuel - run.fuel), part.state, fee + bonus),
+  }
+}
+
+// The yard charges exactly one replacement for every blown fuse. Only
+// a machine still awaiting power needs a mechanic as well.
+export function metered({ rates, opening }, kg, fuse, gross) {
+  const bunker = fuelCharge(kg, rates)
+  const parts = fuse === 'healthy' ? 0 : rates.cartridge
+  const labour = ['healthy', 'powered'].includes(fuse) ? 0 : rates.bench
+  const net = gross - bunker - parts - labour
+  const relief = Math.max(0, -(opening + net))
+  return {
+    kg, bunker, parts, labour,
     net,
     relief,
     balance: opening + net + relief,

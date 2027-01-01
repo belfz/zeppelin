@@ -4,6 +4,7 @@ import { feeStatus, portChoices, updatePorts } from './drop/return.js'
 import { fitted } from './drop/boreas.js'
 import { remaining } from './drop/release.js'
 import { infringement } from './drop/station.js'
+import { serviceManifest } from './service-sheet.js'
 import { chartWatch } from './pilotage.js'
 import { currentFlow, fuelCharge } from './accounts.js'
 import { airKmh, clockTime, degrees, distance, duration, print, side, paceReading } from './readings.js'
@@ -88,6 +89,8 @@ function chartNotes(trip) {
         : 'Payment waits for the repair.'
     return action + ' ' + status
   }
+  if (trip.job?.route)
+    return 'Follow the solid line to the next stop. The dashed line shows the rest of the service.'
   if (trip.delivery) return routing(trip)
   return 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'
 }
@@ -106,7 +109,7 @@ function chartTitle(trip) {
 export function craneChart(trip) {
   return `<div class="overline with-clock">Crane paused${dateButton}</div>
     <h2>${chartTitle(trip)}</h2>
-    ${map}
+    ${trip.job?.route ? '<div class="map-spread">' + map + serviceManifest(trip) + '</div>' : map}
     <div class="foot">${button('close', 'Back to crane &nbsp; M', 'gold')}</div>`
 }
 
@@ -119,8 +122,8 @@ export function chartPage(trip) {
     </div><div>
     <div id="chart-watch" class="sailing-note"><b></b><span></span></div>
     <div class="numbers" id="chart-fix"></div>
-    ${trip.delivery ? '' : '<canvas class="profile" aria-label="Elevation profile along the plotted route, in metres above sea level"></canvas>'}
-    ${trip.delivery ? airbill(trip) : trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
+    ${trip.delivery || trip.job?.route ? '' : '<canvas class="profile" aria-label="Elevation profile along the plotted route, in metres above sea level"></canvas>'}
+    ${trip.job?.route ? serviceManifest(trip) : trip.delivery ? airbill(trip) : trip.job ? '<p class="terms">Order ' + trip.job.id + ' · ' + trip.job.title + ' · ' + trip.job.terms.expected.net + ' ℳ estimated net</p>' : ''}
     ${trip.delivery?.direct && trip.phase === 'cruise' ? portChoices(trip, 'action') : ''}
     <p class="chart-key">${chartNotes(trip)}${trip.port ? '' : ' Travel continues while the chart is open.'}</p></div></div>
     <div class="foot">${button('close', 'Fold chart')}
@@ -131,7 +134,7 @@ export function chartPage(trip) {
 }
 export function chartReadings(book, trip, nav = trip.fix, touch = false) {
   if (trip.delivery?.direct) updatePorts(book, trip)
-  if (trip.delivery?.paidAt != null) print(book.querySelector('.drop-tally > b'), feeLabel(trip))
+  if (!trip.job?.route && trip.delivery?.paidAt != null) print(book.querySelector('.drop-tally > b'), feeLabel(trip))
   const leg = book.querySelector('.chart-line')
   print(leg, nav.target.name + ' · ' + distance(nav.legRange) + ' · ' + degrees(nav.course))
   const fix = book.querySelector('#chart-fix')
@@ -250,7 +253,7 @@ export function pausePage(trip) {
         : retry
           ? button(
               'abandon',
-              end || trip.delivery?.paidAt != null ? 'Recover at port' : 'Release order',
+              end || trip.delivery?.paidAt != null || trip.job.calls?.length ? 'Recover at port' : 'Release order',
               end ? 'gold' : '',
             )
           : ''
@@ -265,7 +268,7 @@ export function pausePage(trip) {
     <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
     ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
     ${trip.delivery && !trip.port && !trip.impact ? airbill(trip) : ''}
-    ${retry && end && trip.delivery?.paidAt == null ? '<p>Return to the departure mast for a fresh order and full tanks at no charge.</p>' : ''}
+    ${retry && end && !trip.job.calls?.length && trip.delivery?.paidAt == null ? '<p>Return to the departure mast for a fresh order and full tanks at no charge.</p>' : ''}
     ${
       end
         ? ''

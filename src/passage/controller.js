@@ -46,6 +46,7 @@ import { landscapeMaps } from './highlands.js'
 import { countryside } from './terrain.js'
 import { winds } from './airship.js'
 import { legHint } from './pilotage.js'
+import { chartService } from './itinerary.js'
 import { regionalChart } from './chart.js'
 import { drawScoutChart } from './scout-chart.js'
 import { activeProfile } from './profile.js'
@@ -368,6 +369,7 @@ export function passageControl({
       wind: trip.wind,
       site: trip.job?.site,
       returning: trip.delivery?.direct,
+      ...chartService(trip),
     })
     activeProfile(book.querySelector('.profile'), path, trip.ship, relief)
   }
@@ -731,7 +733,7 @@ export function passageControl({
     if (action === 'receipt' || action === 'dispatch') return show(action)
     if (action === 'pause' || action === 'abandon') return show(action)
     if (action === 'recover') {
-      const paid = trip.delivery?.paidAt != null
+      const paid = trip.delivery?.paidAt != null || trip.job?.calls?.length
       const afterImpact = !!trip.impact
       if (!recover(trip)) return
       clearIncident()
@@ -1139,15 +1141,15 @@ export function passageControl({
         report('Line secure · Welcome to ' + ports[trip.port].name, 2)
       } else {
         gearArt.dock(true)
-        const { error } = settle(trip, trip.job.id)
+        const { error, exchange } = settle(trip, trip.job.id)
         if (!error) {
-          access.delivery(false)
+          access.delivery(!!trip.delivery)
           gearArt.sync(trip.freight)
           audio.sound('stamp')
         }
         standDown()
-        if (!error) files.checkpoint()
-        show(error ? 'refusal' : 'receipt')
+        if (!error && !exchange) files.checkpoint()
+        show(error ? 'refusal' : exchange ? 'dispatch' : 'receipt')
       }
     }
     if (['arrived', 'outside', 'stranded'].includes(trip.phase) && (!page || page === 'chart'))
@@ -1217,7 +1219,7 @@ export function passageControl({
     print(clock, clockTime(trip.clock.utcMs) + ' UTC')
     print(speed, paceReading(trip))
     print(task, trip.phase === 'berth' ? ' · Freight' : ' · Chart')
-    dropPaid.hidden = trip.delivery?.paidAt == null
+    dropPaid.hidden = trip.delivery?.paidAt == null && !trip.job?.calls?.length
     if (!dropPaid.hidden) print(dropPaid, marks(trip.balance) + ' balance')
     routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
     const caution =

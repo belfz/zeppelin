@@ -3,6 +3,7 @@ import { earned } from './drop/release.js'
 import { infringement } from './drop/station.js'
 import { marketButton } from './market.js'
 import { tariff } from './accounts.js'
+import { serviceManifest, serviceLines } from './service-sheet.js'
 import { missionDesk } from './missions.js'
 import './accounts.css'
 import { passages } from './gyropilot.js'
@@ -45,6 +46,13 @@ export function dispatchPage(trip) {
     (trip.sealed
       ? 'Doors sealed · Ready to undock'
       : 'Freight aboard · Stow the stairs and close the freight hatch')
+  if (request.route)
+    return header + `<div class="map-spread">${map}<div>
+        ${serviceManifest(trip)}
+        <p class="service-ready">${kg(request.terms.fuel)} fuel · ${stage}</p>
+      </div></div>
+      <div class="foot">${inspect}${!trip.sealed ? button('hatch', 'Freight hatch', problem ? 'gold' : '') : ''}
+        ${!problem ? button('bridge', 'Take the helm', 'gold') : ''}</div>`
   return (
     header +
     '<div class="map-spread">' +
@@ -128,6 +136,12 @@ export function receiptPage(trip) {
      <div><small>Off helm</small><strong>${duration(r.timings ? r.timings.offHelm * tick : r.away)}</strong></div>
      <div><small>Go-arounds</small><strong>${r.passes}</strong></div>
     </div>`
+  if (r.calls)
+    return `<div class="overline">${destination} · ${stamp(r.utc)} UTC</div>
+      <div class="receipt-title"><h2>${r.complete ? 'Service complete' : 'Recovery account'}</h2>${marketButton}</div>
+      ${serviceLines(r)}${logEntries(r, stamp, numbers)}
+      <div class="foot">${button('close', 'Stay in port')}${!trip.sealed ? button('apron', 'Walk outside') : ''}
+        ${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
   const row = (name, amt, style = '') =>
     `<tr class="${style}"><th colspan="${r.cases ? 2 : 1}">${name}</th><td>${marks(amt)}</td></tr>`
   return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${stamp(r.utc)} UTC</div>
@@ -156,6 +170,11 @@ export function receiptPage(trip) {
       ${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
 }
 export function abandonPage(trip) {
+  if (trip.job.route && (trip.job.calls.length || trip.delivery?.paidAt != null))
+    return `<div class="overline">${trip.job.title} · ${trip.job.id}</div>
+      <h2>End service at ${ports[trip.from].name}?</h2>
+      <p>You keep all payments so far. The yard takes back the remaining cargo and settles any outstanding fuel and service costs.</p>
+      <div class="foot">${button('pause', 'Keep order')}${button('recover', 'End service', 'gold')}</div>`
   if (trip.delivery?.paidAt != null)
     return `<div class="overline">Alpine Express · ${trip.job.id}</div>
     <h2>Recover at ${ports[trip.from].name}?</h2>
