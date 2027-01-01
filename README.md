@@ -136,13 +136,13 @@ The [lounge lighting study](docs/lounge/lighting/README.md) includes the three o
 
 ## Interior sound
 
-Enter **Interior** to start the ambience. Listen near the promenade windows, move into a cabin, then visit the cargo hold and turn toward the engines. Airflow is strongest by the glass and in the pilots’ cabin. The passenger cabins muffle engine noise and the exposed frame creaks more prominently in the working areas.
+Enter **Interior** to start the ambience. Listen near the promenade windows, move into a cabin, then visit the cargo hold and turn toward the engines. Airflow is strongest by the promenade glass. The passenger cabins muffle engine noise and the exposed frame creaks more prominently in the working areas.
 
 Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. In inspection, leaving the interior fades the mix out. In flight, outside views have their own mix. Hiding the tab pauses the sound.
 
 The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. Inspection uses steady cruise.
 
-In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Listen for a passing locomotive at the windows, the yard waking up at dawn and the line winding in. The [gyropilot bell](docs/passage/maintenance.md) and the two approach chimes also have visible cues. The [crate recording](public/audio/crate.mp3) combines splintering wood, a spill, the tool latch and four hammer sounds. A strike plays as each nail seats. The mute button and volume setting cover the entire passage.
+In the Alps, engine pitch tracks the tachometer. Wind follows airspeed inside Aurelia during flight and fades out in **Exterior** and **Cutaway**. At the mast, listen for birds and the clatter of the yard. A passing locomotive can whistle as you fly over the railway. The [gyropilot bell](docs/passage/maintenance.md) and the two approach chimes also have visible cues. The [crate recording](public/audio/crate.mp3) combines splintering wood, a spill, the tool latch and four hammer sounds. A strike plays as each nail seats. The mute button and volume setting cover the entire passage.
 
 ## Model and scope
 

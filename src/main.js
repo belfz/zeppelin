@@ -619,7 +619,9 @@ async function start() {
       if (import.meta.env.MODE === 'baseline') window.lounge.beforeStep?.(dt)
       const label = walk.update(camera, passage.blocked ? 0 : dt)
       const exteriorEar = passage.belowHatch ? passage.target().position : onField() ? camera.position : null
-      ambience.update(walk, passage.trip?.ship, exteriorEar, world.nav.access.moored)
+      // Stowing the stairs closes access before the ship actually leaves the mast.
+      const moored = passage.trip ? !!passage.trip.port : world.nav.access.moored
+      ambience.update(walk, passage.trip?.ship, exteriorEar, moored)
       if ($('#location span').textContent !== label) $('#location span').textContent = label
       const ready = available()
       if (touch) {
@@ -642,7 +644,8 @@ async function start() {
       controls.update()
       if (mode === 'exterior') avoidHull()
       passage.orbitFloor()
-      if (passage.trip) ambience.update(walk, passage.trip.ship, camera.position)
+      // A sandbox raid can keep the mixer awake outside a voyage.
+      ambience.update(walk, passage.trip?.ship, camera.position)
       centerShip()
       if (mode === 'cutaway') updatePins()
     }

@@ -84,6 +84,30 @@ function rig() {
   return { audio, context, sources, buffers, base }
 }
 
+// Changing cameras should remove the wind without retuning the four engines.
+{
+  const { audio, context, base } = rig()
+  audio.hubs = []
+  const ear = { x: 76, y: 12, yaw: 0 }
+  const ship = { rpm: 1, airspeed: 34 }
+  audio.update(ear, ship, null)
+  const glass = audio.wind.target[0]
+  assert.ok(glass > 0.5)
+  context.currentTime += 0.1
+  audio.update(ear, ship, new Vector3(190, 0, 0))
+  assert.equal(audio.wind.target[0], 0)
+  assert.equal(base.rate.target[0], 1.07)
+  assert.equal(base.gain.target[0], 0.41)
+  assert.equal(audio.filter.frequency.target[0], 1820)
+  context.currentTime += 0.1
+  audio.update(ear, ship, null)
+  assert.equal(audio.wind.target[0], glass)
+  context.currentTime += 0.1
+  audio.update(ear, { rpm: 0, airspeed: 0 }, null, true)
+  assert.equal(audio.wind.target[0], 0)
+  assert.equal(base.gain.target[0], 0)
+}
+
 // A kit adds one source on demand. A stopped car is silent. The stock
 // recording and original pitch come back when a specialisation is sold.
 {

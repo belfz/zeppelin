@@ -218,13 +218,15 @@ export class Ambience {
     if (now < this.nextUpdate) return
     this.nextUpdate = now + 0.05
     const mix = exterior
-      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .5, frame: 0 }
+      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: 0, frame: 0 }
       : cabinMix(listener, this.hubs)
     const load = moored ? 0 : (ship?.rpm ?? 1)
     this.motor(this.tune, load, mix.engine, now, !!ship)
     this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)
     this.direction.pan.setTargetAtTime(mix.pan, now, 0.09)
-    this.wind.setTargetAtTime(mix.wind * (ship ? .1 + .9 * Math.abs(ship.airspeed)/30 : 1), now, 0.38)
+    // Fade the cabin airflow out promptly when stepping outside or docking.
+    const wind = moored ? 0 : mix.wind * (ship ? 0.1 + 0.9 * Math.abs(ship.airspeed) / 30 : 1)
+    this.wind.setTargetAtTime(wind, now, wind ? 0.38 : 0.06)
     if (!exterior && now >= this.nextCue) {
       this.creak(mix.frame)
       this.nextCue = now + 9 + Math.random() * 14
