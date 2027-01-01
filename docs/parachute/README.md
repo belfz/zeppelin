@@ -63,9 +63,9 @@ The [load gauge and automatic trim](trim/README.md) are optional. The first comp
 
 ## Flying with Boreas
 
-| Market at Seeburg | Equipped after fitting Mk I |
+| Market at Seeburg | Controls after fitting Mk I |
 | --- | --- |
-| ![The Airship Equipment Market previews a 1,180 ℳ balance after fitting](catalogue.jpg) | ![Equipped shows the active Mk I and confirms the port checkpoint](fitted.jpg) |
+| ![The Airship Equipment Market previews a 1,180 ℳ balance after fitting](catalogue.jpg) | ![The Controls tree shows Mk I fitted and confirms the port checkpoint](fitted.jpg) |
 
 Look just to the **right of the compass** on the forward wheel stand. The red grip under the glass drum points up on standby. Both grades use the same mount. Mk II has a second brass band around the base.
 

@@ -7,7 +7,7 @@ Use **Download raw file** on a save below. In the full game choose **Load Game �
 | Save | What to try |
 | --- | --- |
 | [Seeburg yard · 55,648 ℳ](yard.json) | Start with the stock ship and press **O**. Try the propulsion route below or build your own ship. |
-| [Flagship · 5,518 ℳ](flagship.json) | Open [Equipped](equipped.webp). Look for 17 active parts, 192.4 km/h, 5,300 kg capacity and 140 HP. Try selling the engine or the spare cabinet. Both have equipment relying on them. |
+| [Flagship · 5,518 ℳ](flagship.json) | Open [Propulsion](flagship.webp) and check the ship’s 192.4 km/h top speed, 5,300 kg capacity and 140 HP. Across the five trees, 17 parts are in use and four are marked **Earlier grade**. Try selling the engine or the spare cabinet. Both have equipment relying on them. |
 | [Broken case · P03](press.json) | Click the cargo task and press **E** to inspect. Click the task again and press **E** at P04 to run the press. Return to the case and hold **E** for 2.55 s. Use **Tab** for the cursor as needed. [Compare with the aft locker](../../passage/service-fittings/README.md#pick-up-a-patch-at-p04). |
 | [Open circuit · in flight](meter.json) | Check the dial left of the wheel. Press **N** to silence the warning and **I** for the panel. Press **E** at each successive prompt to isolate, replace the fuse and restore power. Return to the helm with **H**. |
 | [Ridge Clinic · on station](ridge.json) | Boreas is already holding station. **E** leaves the wheel. Choose **Freight hatch** from the location menu, then press **E**. Compare the predicted loads as you move a case. [Try the release](../../parachute/trim/README.md). |
@@ -49,12 +49,12 @@ Measured on 1 January 2027 with Chromium 159.0.8154.113 at 1440 × 900 on an App
 
 | Build | First open, old → new (ms) | Median of six more (ms) | First tank wait (ms) | Frames per shot | Longest gap (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Hosted | 32.5 → 30.7 | 26.4 → 26.1 | 134.4 | 241, 241, 241 | 16.8 |
-| Standalone | 34.4 → 34.3 | 25.6 → 26.4 | 128.9 | 241, 241, 241 | 16.8 |
+| Hosted | 34.3 → 33.3 | 27.6 → 23.9 | 161.8 | 241, 241, 241 | 16.8 |
+| Standalone | 40.8 → 39.7 | 25.1 → 25.6 | 178.8 | 241, 241, 241 | 16.8 |
 
 Opening includes a visible frame. The first draw of the new fitting happens behind the receipt. The wait column includes that preparation. The shot then runs for four real seconds. Three purchases and sales in each build reused one tank and returned to 1,268 geometries, 121 textures and 186 shader programs after each sale. The old market had no tank or reveal to time.
 
-The hosted game added 49,802 bytes of startup resources in this run. Browsing downloaded neither optional model. Buying the first tank fetched [the propulsion set](../../../public/propulsion.glb) once (4,641,544 bytes). The standalone file grew from 68,759,089 to 72,567,477 bytes. The rescue and survey set stayed compressed and all network counts stayed at zero.
+The hosted game added 49,086 bytes of startup resources in this run. Browsing downloaded neither optional model. Buying the first tank fetched [the propulsion set](../../../public/propulsion.glb) once (4,641,544 bytes). The standalone file grew from 68,759,089 to 72,564,993 bytes. The rescue and survey set stayed compressed and all network counts stayed at zero.
 
 The ten fixed rendering scenes each measured 60 fps at device pixel ratios 1 and 2, with automatic 3D resolution capped at 1.5 on the high-density display. Those readings cover this machine and graphics configuration. Slow networks can delay a first purchase. After 3.5 seconds without a model, the captain sees a receipt and the fitting location. The fitting stays in the account. These frame gaps are for the tank sequence only. A separate installation run had one 33 ms gap on the armour shot.
 

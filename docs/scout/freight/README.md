@@ -18,7 +18,7 @@ Download a JSON file and use **Load Game → Import JSON**. Export any save you 
 
 ### At the mast
 
-Open the **Airship Equipment Market** at any airport between jobs. Choose **Defence → Lark scout → Buy & fit**. The **4,200 ℳ** price includes the biplane, guns, winches, cables and trapeze. The receipt appears under **Equipped**. The automatic port checkpoint remembers the purchase. Selling the plane returns **2,940 ℳ** and clears the berth. [Two test airframes](../frames/README.md) stay out of stock until aircraft protection has a use.
+Open the **Airship Equipment Market** at any airport between jobs. Choose **Defence → Lark scout → Buy & fit**. The **4,200 ℳ** price includes the biplane, guns, winches, cables and trapeze. Select the fitted Lark on the Defence tree to see its receipt. The automatic port checkpoint remembers the purchase. Selling the plane returns **2,940 ℳ** and clears the berth. [Two test airframes](../frames/README.md) stay out of stock until aircraft protection has a use.
 
 | Before purchase | After fitting |
 | --- | --- |

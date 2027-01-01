@@ -11,7 +11,7 @@ At any of the three masts, press **O** for the Airship Equipment Market. You can
 1. Deliver [Survey optics](../passage/delivery.md). The first fee covers a useful instrument. For easier loading, try **Controls → Trim assist** (280 ℳ). To see the ground under the hatch, try **Missions → S04 Drop Sight** (240 ℳ).
 2. Start at the bottom of the tree. Hover to compare a part with your ship. Click to hold the card open. Check the price, the effect on the ship and the balance that will remain. Only **Buy & fit** spends marks.
 3. For a physical installation the camera shows the fitting aboard for four seconds. **Esc** skips the view. The part is already fitted. With reduced motion the view is still. The [S04 sight](reveal/sight.webp) is beside the helm. Trim assist adds a star to the cargo plan.
-4. **Equipped** lists what is in use. **Show on tree** returns to the selected part. **Esc** closes its card, then takes you back to the screen you came from.
+4. Your receipt stays open on the same tree. A check mark and **Fitted** show which parts are in use. Select a fitted part to see its receipt or sell it. **Esc** closes the card. Press it again to leave the market.
 
 With the keyboard, **Tab** moves between sections. Use the **arrow keys** to move within a section and **Enter** to select a part. **Tab** to the price button and press **Enter** to confirm.
 

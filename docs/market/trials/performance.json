@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T14:12:48.097Z",
+  "at": "2027-01-01T15:06:08.641Z",
   "browser": "chromium 159.0.8154.113",
   "save": "docs/scout/freight/01-workshop.json",
   "viewport": {
@@ -11,7 +11,7 @@
       "build": "baseline",
       "mode": "hosted",
       "documentBytes": 655,
-      "readyMs": 2337.4,
+      "readyMs": 2638.3,
       "startup": {
         "bytes": 81270946,
         "requests": 16,
@@ -21,16 +21,16 @@
         "embedded": []
       },
       "opening": {
-        "firstMs": 32.5,
+        "firstMs": 34.3,
         "repeatMs": [
-          49.8,
-          29.3,
-          26.1,
-          26.7,
-          22.3,
-          25.8
+          61.6,
+          21.2,
+          31.4,
+          24.6,
+          28,
+          27.2
         ],
-        "medianMs": 26.4
+        "medianMs": 27.6
       },
       "officeBytes": 12496540,
       "marketBytes": 604850,
@@ -44,9 +44,9 @@
       "build": "current",
       "mode": "hosted",
       "documentBytes": 655,
-      "readyMs": 2184.7,
+      "readyMs": 2456,
       "startup": {
-        "bytes": 81320748,
+        "bytes": 81320032,
         "requests": 16,
         "models": [
           "/aurelia.glb"
@@ -54,51 +54,51 @@
         "embedded": []
       },
       "opening": {
-        "firstMs": 30.7,
+        "firstMs": 33.3,
         "repeatMs": [
-          26.5,
+          22.3,
+          24,
+          23.5,
+          23.7,
           24.9,
-          25.6,
-          27.7,
-          25.2,
-          26.9
+          26.3
         ],
-        "medianMs": 26.1
+        "medianMs": 23.9
       },
       "cycles": [
         {
-          "waitMs": 134.4,
-          "tourMs": 4016.4,
-          "frames": 241,
-          "p95GapMs": 16.7,
-          "maxGapMs": 16.8,
-          "saleMs": 30.1,
-          "afterSale": {
-            "textures": 121,
-            "geometries": 1268,
-            "programs": 186
-          }
-        },
-        {
-          "waitMs": 29,
-          "tourMs": 4016.4,
-          "frames": 241,
-          "p95GapMs": 16.8,
-          "maxGapMs": 16.8,
-          "saleMs": 24.1,
-          "afterSale": {
-            "textures": 121,
-            "geometries": 1268,
-            "programs": 186
-          }
-        },
-        {
-          "waitMs": 29.2,
+          "waitMs": 161.8,
           "tourMs": 4016.6,
           "frames": 241,
           "p95GapMs": 16.7,
           "maxGapMs": 16.8,
-          "saleMs": 30.8,
+          "saleMs": 30.3,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        },
+        {
+          "waitMs": 29.8,
+          "tourMs": 4016.5,
+          "frames": 241,
+          "p95GapMs": 16.7,
+          "maxGapMs": 16.8,
+          "saleMs": 29.1,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        },
+        {
+          "waitMs": 30.4,
+          "tourMs": 4016.5,
+          "frames": 241,
+          "p95GapMs": 16.7,
+          "maxGapMs": 16.8,
+          "saleMs": 30,
           "afterSale": {
             "textures": 121,
             "geometries": 1268,
@@ -119,7 +119,7 @@
           {
             "path": "/propulsion.glb",
             "bytes": 4641544,
-            "durationMs": 35.9
+            "durationMs": 38.9
           }
         ],
         "embeddedLeft": [],
@@ -130,7 +130,7 @@
       "build": "baseline",
       "mode": "offline",
       "documentBytes": 68759089,
-      "readyMs": 2584.7,
+      "readyMs": 2817.4,
       "startup": {
         "bytes": 0,
         "requests": 0,
@@ -138,16 +138,16 @@
         "embedded": []
       },
       "opening": {
-        "firstMs": 34.4,
+        "firstMs": 40.8,
         "repeatMs": [
-          32.2,
-          20.3,
-          25.6,
-          25.9,
-          25.7,
-          20.7
+          31.1,
+          23.3,
+          24,
+          25.1,
+          25.2,
+          25
         ],
-        "medianMs": 25.6
+        "medianMs": 25.1
       },
       "officeBytes": 0,
       "marketBytes": 0,
@@ -156,8 +156,8 @@
     {
       "build": "current",
       "mode": "offline",
-      "documentBytes": 72567477,
-      "readyMs": 2580.6,
+      "documentBytes": 72564993,
+      "readyMs": 2824.8,
       "startup": {
         "bytes": 0,
         "requests": 0,
@@ -168,25 +168,25 @@
         ]
       },
       "opening": {
-        "firstMs": 34.3,
+        "firstMs": 39.7,
         "repeatMs": [
-          30.5,
-          24.9,
-          26.6,
-          27,
-          26.2,
-          25.9
+          23.7,
+          24.6,
+          29.8,
+          26.5,
+          25.6,
+          25.6
         ],
-        "medianMs": 26.4
+        "medianMs": 25.6
       },
       "cycles": [
         {
-          "waitMs": 128.9,
+          "waitMs": 178.8,
           "tourMs": 4016.5,
           "frames": 241,
           "p95GapMs": 16.8,
           "maxGapMs": 16.8,
-          "saleMs": 30.7,
+          "saleMs": 30.9,
           "afterSale": {
             "textures": 121,
             "geometries": 1268,
@@ -194,12 +194,12 @@
           }
         },
         {
-          "waitMs": 28.9,
+          "waitMs": 29.5,
           "tourMs": 4016.5,
           "frames": 241,
-          "p95GapMs": 16.7,
+          "p95GapMs": 16.8,
           "maxGapMs": 16.8,
-          "saleMs": 30.1,
+          "saleMs": 29.4,
           "afterSale": {
             "textures": 121,
             "geometries": 1268,
@@ -207,12 +207,12 @@
           }
         },
         {
-          "waitMs": 29.1,
+          "waitMs": 28.4,
           "tourMs": 4016.5,
           "frames": 241,
           "p95GapMs": 16.7,
           "maxGapMs": 16.8,
-          "saleMs": 27.8,
+          "saleMs": 29.8,
           "afterSale": {
             "textures": 121,
             "geometries": 1268,
