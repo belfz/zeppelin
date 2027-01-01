@@ -39,7 +39,7 @@ async function exercise(format, url) {
   const wait = (selector) => page.waitForSelector(selector, { state: 'visible' })
   const click = (selector) => page.click(selector)
   const action = (id) => click('[data-action=' + id + ']')
-  const shop = () => wait('#market-tab[aria-selected=true]')
+  const shop = () => wait('#market-panel .part')
   const slot = (id = 'port') => page.evaluate((k) => localStorage.getItem(k), storageKey(id))
   const funds = async (label) => assert.equal(await page.textContent('.purse strong'), marks(label))
   const parts = page.locator('#market-panel .part')
@@ -66,8 +66,10 @@ async function exercise(format, url) {
   }
   async function sell(id) {
     await inspect(id)
+    const before = await positions()
     await action('sell')
-    await wait('#market-tab[aria-selected=true]')
+    await wait('#market-panel [data-item="' + id + '"]:not([data-state=fitted]):focus')
+    assert.deepEqual(await positions(), before)
     await unavailable()
   }
   async function boot() {
@@ -103,8 +105,8 @@ async function exercise(format, url) {
   }
   async function finishShot() {
     if (await page.isVisible('#fitting-reveal')) await press('Escape')
-    await wait('#equipped-tab[aria-selected=true]')
     await page.waitForSelector('#fitting-reveal', { state: 'hidden' })
+    await wait('#market-panel [data-state=fitted][aria-pressed=true]:focus')
   }
   const positions = () => parts.evaluateAll(els => els.map(el => [el.offsetLeft, el.offsetTop]))
   const account = marketAccount(30000, 'falkenau')
@@ -143,7 +145,6 @@ async function exercise(format, url) {
     const layout = await positions()
     await capture('stock')
     await buy('engine-1')
-    await click('#market-tab')
     assert.equal(await part('engine-2').count(), 0)
     await buy('tank-1')
     await inspect('engine-2')
@@ -195,7 +196,6 @@ async function exercise(format, url) {
     await capture('laptop')
     if (extended) {
       async function trial(id, fit = false) {
-        await click('#market-tab')
         await part(id).click()
         if (fit) {
           await action('fit')
@@ -213,7 +213,6 @@ async function exercise(format, url) {
       assert.match(await details(), /Sell Trial sprint/)
       await unavailable()
       await trial('test-top', true)
-      await click('.find-tile')
       await capture('new-tier')
       const visible = await page.evaluate(() => {
         const pane = document.querySelector('#market-panel').getBoundingClientRect()
@@ -282,6 +281,8 @@ async function exercise(format, url) {
     await funds(1480)
     assert.equal(await page.textContent('.market h2'), 'Airship Equipment Market')
     assert.equal(await page.textContent('.market .overline'), 'Seeburg')
+    assert.equal(await page.locator('.market [role=tab], .market [role=tabpanel]').count(), 0)
+    assert.equal(await page.getAttribute('#market-panel', 'aria-labelledby'), 'category-propulsion')
     assert.equal(await parts.count(), 8)
     for (const id of ['engine-2', 'kestrel', 'governor', 'tank-2']) assert.equal(await part(id).count(), 0)
     const hidden = page.locator('#market-panel .part[data-state=unknown]')
@@ -293,7 +294,6 @@ async function exercise(format, url) {
     await capture('first-visit')
     // Keyboard-only inspection and deliberate purchase. Traverse a hidden
     // tile first, then reach Controls, climb to Mk II and reject a repeat.
-    await press('Tab')
     await wait('[data-category=propulsion]:focus')
     await press('Tab')
     await wait('[data-item=engine-1]:focus')
@@ -310,13 +310,15 @@ async function exercise(format, url) {
     await unavailable()
     await press('Enter')
     await capture('offer')
+    const controls = await positions()
     await press('Tab')
     await wait('[data-action=fit]:focus')
     await press('Enter')
     await finishShot()
     await funds(1180)
     await capture('receipt-fitted')
-    await click('.find-tile')
+    assert.equal(await page.getAttribute('#market-panel', 'aria-labelledby'), 'category-controls')
+    assert.deepEqual(await positions(), controls)
     await wait('#market-panel [data-item=boreas-1]:focus')
     await press('ArrowUp')
     await wait('[data-item=boreas-2]:focus')
@@ -342,7 +344,13 @@ async function exercise(format, url) {
     await reloaded()
     await inspect('boreas-2')
     assert.match(await details(), /Fitted at Seeburg/)
+    // The trade confirmation beside the balance must leave the tree in place.
+    await page.setViewportSize({ width: 1152, height: 864 })
+    const height = () => page.locator('#market-panel').evaluate(el => el.clientHeight)
+    const beforeSale = await height()
     await sell('boreas-2')
+    assert.equal(await height(), beforeSale)
+    await page.setViewportSize({ width: 1440, height: 900 })
     await funds(910)
     assert.equal(await part('boreas-1').getAttribute('data-state'), 'fitted')
     await inspect('camera')

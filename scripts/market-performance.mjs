@@ -113,7 +113,11 @@ function observe() {
     'click',
     (e) => {
       const action = e.target.closest('[data-action]')?.dataset.action
-      if (action === 'sell') afterPaint(performance.now(), '#market-tab[aria-selected=true]', probe.sales)
+      if (action === 'sell') {
+        // The panel persists. Time the first paint of the newly unowned tank.
+        const sold = '#market-panel [data-item="tank-1"]:is([data-state=available], [data-state=short])'
+        afterPaint(performance.now(), sold, probe.sales)
+      }
       if (action !== 'fit') return
       const start = performance.now()
       probe.bought ??= start
@@ -150,7 +154,7 @@ async function trade(page, i) {
   await page.click('#market-panel [data-item="tank-1"]')
   await page.click('#inspection [data-action=fit]')
   await page.waitForFunction((i) => marketProbe.purchases.length > i, i)
-  await page.waitForSelector('#equipped-panel [data-item="tank-1"][aria-pressed=true]')
+  await page.waitForSelector('#market-panel [data-item="tank-1"][data-state=fitted][aria-pressed=true]')
   const purchase = await page.evaluate((i) => marketProbe.purchases[i], i)
   assert.ok(purchase.frames > 2 && purchase.tourMs > 3500, 'Missing full installation reveal')
   const fitted = await page.evaluate(() => marketProbe.sample())

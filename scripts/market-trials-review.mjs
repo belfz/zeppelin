@@ -91,7 +91,7 @@ async function tour(url, offline) {
     assert.equal(await page.textContent('.receipt-title h2'), 'Delivery complete')
     await shot('first-receipt')
     await press('o')
-    await wait('#market-tab')
+    await wait('#market-panel .part')
     const balance = () => page.locator('.purse strong').evaluate(el =>
       Number(el.textContent.replace(/\D/g, '')))
     const fee = await balance()
@@ -117,7 +117,7 @@ async function tour(url, offline) {
     await wait('#quadrant')
     await checkShip(['Helm_Boreas'], kit)
     await press('o')
-    await wait('#market-tab')
+    await wait('#market-panel .part')
     assert.equal(await balance(), fee - 300)
     await market(page).inspect('boreas-1')
     assert.match(await page.innerText('#inspection'), /Fitted at Valdora/)
@@ -131,24 +131,37 @@ async function tour(url, offline) {
     if (process.argv.includes('--arrival')) return await firstFee()
     await load('yard', true)
     await press('o')
-    await wait('#market-tab')
+    await wait('#market-panel .part')
     assert.match(await page.innerText('.purse'), /55,648/)
     await checkShip([], kit)
     await action('close')
     await load('flagship', true)
     await checkShip([...kit, 'Wheelhouse_armour', 'S04_load_gauge', 'S04_automatic_trim'], [])
     await press('o')
-    await wait('#market-tab')
+    await wait('#market-panel .part')
     assert.match(await page.innerText('.purse'), /5,518/)
     assert.match(await page.innerText('.ship-specs'), /192.4 km\/h[\s\S]*5,300 kg[\s\S]*140 HP/)
-    await page.click('#equipped-tab')
-    const tile = page.locator('#equipped-panel .part')
-    assert.equal(await tile.count(), 17)
-    await tile.last().click()
-    await wait('#inspection.pinned')
-    await shot('equipped')
-    await page.click('.find-tile')
-    await wait('#market-panel [data-item=bench][aria-pressed=true]')
+    assert.equal(await page.locator('.market [role=tab]').count(), 0)
+    const active = {
+      propulsion: ['clutch', 'engine-2', 'kestrel', 'tank-2'],
+      defence: ['armour', 'lark', 'rifle'],
+      controls: ['auto-trim', 'boreas-2', 'gauge', 'trim'],
+      missions: ['sight'],
+      miscellaneous: ['bench', 'helium', 'meter', 'repair-kit', 'spares'],
+    }
+    const earlier = []
+    for (const [category, expected] of Object.entries(active)) {
+      await page.click('.market [data-category=' + category + ']')
+      const tiles = await page.locator('#market-panel .part').evaluateAll(nodes =>
+        nodes.map(({ dataset }) => [dataset.item, dataset.state]))
+      const ids = (...states) => tiles.filter(([, state]) => states.includes(state)).map(([id]) => id)
+      assert.deepEqual(ids('standard', 'fitted').sort(), expected, category)
+      earlier.push(...ids('earlier'))
+      if (category === 'propulsion') await shot('flagship')
+    }
+    assert.deepEqual(earlier.sort(), ['boreas-1', 'engine-1', 'hydrogen', 'tank-1'])
+    await market(page).inspect('bench')
+    await wait('#market-panel [data-item=bench][data-state=fitted][aria-pressed=true]')
     await shot('bench')
     await market(page).inspect('kestrel')
     assert.match(await page.innerText('#inspection'), /Sell Quick clutch/)

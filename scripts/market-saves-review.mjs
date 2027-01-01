@@ -126,7 +126,8 @@ try {
     await page.keyboard.press('o')
     await inspect('trim')
     await action('sell')
-    await page.waitForSelector('#market-tab[aria-selected=true]')
+    await page.waitForSelector('#market-panel [data-item=trim][data-state=short]')
+    assert.match(await page.textContent('#fit-result'), /196 ℳ returned/)
     const sold = await slot('port')
     const yard = JSON.parse(upgraded.get(office)).state
     const { trades: history, balance } = JSON.parse(sold).state

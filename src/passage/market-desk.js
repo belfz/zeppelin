@@ -13,14 +13,14 @@ const motifs = {
   miscellaneous: '<path d="M-10-5H10V9H-10ZM-4-5V-9H4V-5M-10 1H-2M2 1H10M-2-1H2V3H-2Z"/>',
 }
 
-export function categoryButtons(states, equipped) {
+export function categoryButtons(states) {
   return Object.entries(categories).map(([id, name]) => {
     const group = [...states.values()].filter((s) => s.item.category === id)
-    const aboard = group.filter((s) => s.active).length
-    return `<button role="radio" data-category="${id}" aria-checked="false" tabindex="-1">
+    return `<button role="radio" id="category-${id}" data-category="${id}" aria-checked="false"
+      aria-controls="market-panel" tabindex="-1">
       <svg viewBox="-13 -13 26 26" aria-hidden="true" fill="none" stroke="currentColor"
         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${motifs[id]}</svg>
-      ${name}<span>${equipped ? aboard : group.length}</span></button>`
+      ${name}<span>${group.length}</span></button>`
   }).join('')
 }
 
@@ -29,21 +29,14 @@ export function heading(name, run) {
     ${wings}
     <div><div class="overline">${ports[run.port].name}</div><h2>${name}</h2></div>
     <div class="ruling" aria-hidden="true"></div>
+    <div class="quotation" role="status" aria-atomic="true"></div>
     <div class="purse"><span>Available balance</span><strong></strong></div>
     </div>
-    <div class="market-nav">
-      <div class="market-tabs" role="tablist" aria-label="Equipment">
-        <button id="market-tab" role="tab" aria-controls="market-panel">Market</button>
-        <button id="equipped-tab" role="tab" aria-controls="equipped-panel">Equipped <span></span></button>
-      </div>
-      <p class="save-warning" role="alert" hidden></p>
-      <div class="quotation" role="status" aria-atomic="true"></div>
-    </div>
+    <p class="save-warning" role="alert" hidden></p>
     <div class="workshop">
       <div class="families" role="radiogroup" aria-label="Equipment category"></div>
       <div class="drawing">
-        <div id="market-panel" role="tabpanel" aria-labelledby="market-tab" hidden></div>
-        <div id="equipped-panel" role="tabpanel" aria-labelledby="equipped-tab" hidden></div>
+        <div id="market-panel" role="group"></div>
       </div>
       <div class="ship-specs"></div>
       <div id="inspection" role="region" aria-label="Fitting details" hidden></div>
@@ -92,24 +85,23 @@ const badges = {
   excluded: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 9V6a5 5 0 0 1 10 0v3M3 9H17V18H3Z"/></svg>',
 }
 
-function tile(n, offer, equipped) {
+function tile(n, offer) {
   const { item, revealed } = offer
   const label = status(offer)
   const title = revealed ? item.name + ' · ' + condition[label] : condition.unknown
   const attributes = revealed ? `data-item="${item.id}"` : ''
   const badge = badges[label] ? `<span class="part-badge">${badges[label]}</span>` : ''
-  const caption = revealed ? `<span class="caption">${equipped ? item.name : condition[label]}</span>` : ''
+  const caption = revealed ? `<span class="caption">${condition[label]}</span>` : ''
   return `<button class="part" ${attributes} data-node="${n.index}" data-state="${label}"
     aria-label="${title}" aria-pressed="false" tabindex="-1"
     style="--column:${n.x};--level:${n.level}">
     ${pictogram(revealed ? item.art : '?')}${badge}${caption}</button>`
 }
 
-export function drawing(tree, offers, equipped) {
+export function drawing(tree, offers) {
   const { nodes, width, height } = tree
-  if (!nodes.length) return '<div class="empty-case">No fittings in this category yet.</div>'
   return `<div class="drawing-sheet"><div class="routing" style="--columns:${width};--levels:${height}">
-    ${equipped ? '' : wiring(tree, offers)}
-    ${nodes.map((n) => tile(n, offers.get(n.item.id), equipped)).join('')}
+    ${wiring(tree, offers)}
+    ${nodes.map((n) => tile(n, offers.get(n.item.id))).join('')}
   </div></div>`
 }

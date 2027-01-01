@@ -102,7 +102,7 @@ function rangeNote({ item, beforeStats, afterStats }, payload) {
     <strong>${km(beforeStats)} → ${km(afterStats)} km</strong></div>`
 }
 
-export function inspection(offer, pinned, equipped, payload) {
+export function inspection(offer, pinned, payload) {
   const { item, installed, replacedBy } = offer
   const needs = item.requires.map((id) => `<span>✓ ${itemById(id).name}</span>`).join('')
   const changes = differences(offer)
@@ -121,6 +121,5 @@ export function inspection(offer, pinned, equipped, payload) {
       ${rangeNote(offer, payload)}
       ${needs && !installed ? `<div class="needs"><span>Requires</span>${needs}</div>` : ''}
       ${bill(offer, pinned)}
-      ${equipped && pinned ? '<button class="find-tile">Show on tree ↗</button>' : ''}
     </div>`
 }
