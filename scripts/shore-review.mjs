@@ -230,6 +230,9 @@ function footprints({ grid, railway, towpath, crossings, posts, masts }) {
   const { waterline } = passage.trip.terrain
   const box = new T.Box3()
   const transform = new T.Matrix4()
+  // The roof shader changes the ridge direction and extends the eaves
+  // beyond the indexed templates. Enclose every variant at either angle.
+  const eaves = new T.Box3(new T.Vector3(-0.56, -0.9, -0.56), new T.Vector3(0.56, 1.12, 0.56))
   const lots = {
     buildings: 0,
     firs: 0,
@@ -251,9 +254,10 @@ function footprints({ grid, railway, towpath, crossings, posts, masts }) {
     for (const mesh of sector.children) {
       if (mesh === sector.userData.shade || mesh === sector.userData.roads) continue
       mesh.geometry.computeBoundingBox()
+      const envelope = mesh.geometry.attributes.piece ? eaves : mesh.geometry.boundingBox
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, transform)
-        box.copy(mesh.geometry.boundingBox).applyMatrix4(transform)
+        box.copy(envelope).applyMatrix4(transform)
         const { min, max } = box
         const east = samples(-sector.position.x - max.x, -sector.position.x - min.x, grid.s)
         const south = samples(-max.z, -min.z, grid.t)

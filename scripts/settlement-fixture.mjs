@@ -38,7 +38,7 @@ export function settlementFixture() {
   const streets = [],
     squares = [],
     candidates = [...civicSquares]
-  const plots = lanes()
+  const plots = lanes(terrain.survey)
   const uniforms = { grain: { value: { image: { data: bytes } } }, basin: {} }
   for (const [name, records] of [
     ['street', streets],

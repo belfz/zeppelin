@@ -520,7 +520,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   root.name = 'Alpine districts'
   scene.add(root)
   let lastMinute
-  const plots = lanes()
+  const plots = lanes(relief.survey)
   const uniforms = {
     ...maps,
     ...plots.uniforms,

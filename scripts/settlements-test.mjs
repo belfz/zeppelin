@@ -59,7 +59,7 @@ for (const [n, { origin, data, mesh }] of batches.entries()) {
       r = 0.56 * Math.hypot(w, d)
     footprint(s, t, 0.56 * w, 0.56 * d, Math.atan2(-data[i + 2], data[i]), true)
     const base = height(s, t)
-    homes.push({ s, t, r, top: base + 1.116 * h })
+    homes.push({ s, t, r, h, top: base + 1.116 * h })
     const nearCity = Math.abs(s - ports.falkenau.s) < 6800 && Math.abs(t - ports.falkenau.t) < 6000
     if (!nearCity && data[i + 13] < 1750)
       assert.ok(fieldEdge(bytes, s, t, r) >= 0, 'roof on cart track')
@@ -91,6 +91,25 @@ for (const [n, { origin, data, mesh }] of batches.entries()) {
   }
 }
 assert.ok(homes.length > 10000)
+
+// Independent of the selected camera. Locate the busiest comparison site
+// from the accepted roofs on a 25 m grid across the inhabited basin.
+if (process.argv.includes('--density')) {
+  const local = homes.filter(
+    ({ s, t }) => Math.abs(s - ports.falkenau.s) < 2400 && Math.abs(t - ports.falkenau.t) < 2100,
+  )
+  let peak = { count: 0 }
+  for (let s = 149000; s <= 153000; s += 25) {
+    const strip = local.filter((p) => Math.abs(p.s - s) < 325)
+    for (let t = -121750; t <= -118300; t += 25) {
+      let count = 0
+      for (const p of strip) if (Math.abs(p.t - t) < 325) count++
+      if (count > peak.count) peak = { count, s, t }
+    }
+  }
+  console.log('Peak roofs in a 650 m square', peak)
+}
+
 footprints.sort((a, b) => a.s - a.r - (b.s - b.r))
 for (const [i, p] of footprints.entries()) {
   for (let j = i + 1; j < footprints.length; j++) {
@@ -107,6 +126,10 @@ for (const [i, p] of footprints.entries()) {
     }
 }
 
+// The last 356 m of the 6.5 km display can reach the 192 m terrain
+// ring. Coarse triangles can raise even a well-grounded house above
+// its nominal survey height. Shell origins are two metres above ground.
+const farSurface = [48, 96, 192].map((step) => groundSurface(terrain.survey, step).height)
 const sites = launchSites(terrain.survey, candidates, batches)
 const nearCapital = sites.filter(({ t }) => Math.abs(t - ports.falkenau.t) < 2000)
 assert.ok(sites.length > 200)
@@ -125,6 +148,11 @@ for (const { s, t, large, ground, roofline } of sites) {
     const margin = Math.hypot(p.s - s, p.t - t) - p.r
     if (margin > 141) continue
     assert.ok(p.top < Math.min(base, ground) + roofline, 'falling sparks reach ' + p.s + ',' + p.t)
+    for (const sample of farSurface)
+      assert.ok(
+        sample(p.s, p.t) + 1.116 * p.h < ground + 2 + roofline,
+        'distant spark inside roof at ' + p.s + ',' + p.t,
+      )
     // At roof height the tilted rocket has moved 15u² metres. The
     // trailing sparks extend another 4*sqrt(.5) in any direction.
     const u =

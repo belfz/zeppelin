@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { Group, Vector4 } from 'three'
+import { falkenau } from '../src/passage/falkenau.js'
 import { terrain } from './dispatch-fixture.mjs'
 import { capital } from '../src/passage/basin.js'
 import { buildable, randomStream } from '../src/passage/parishes.js'
@@ -131,4 +133,40 @@ for (const [, x, y, w, , d, yaw] of roofs) {
   assert.ok(Math.abs(x - 476) > 87 + a || Math.abs(y - 253) > 102 + b)
   assert.ok(Math.abs(x - 1000) > 300 + a || Math.abs(y + 94) > 32 + b)
 }
-console.log('Verified repeatable Falkenau streets, market squares and', fronts.length, 'frontages.')
+// Looking at the cathedral from +X, clock hands point up (+Y) and
+// right (-Z) at 03:00. Reopening at 09:00 must reverse both hour hands.
+const root = new Group()
+const parishClock = { value: new Vector4(0, 1, 1, 0) }
+const skyline = falkenau(root, terrain.survey, { parishClock, day: { value: 1 } })
+const here = { ...f, altitude: 1470 }
+skyline(here, 2)
+const rods = root.children
+  .find((group) => group.name.startsWith('Falkenau'))
+  .children.find(
+    (mesh) => mesh.isInstancedMesh && mesh.geometry.type === 'CylinderGeometry',
+  ).instanceMatrix
+function checkDials(hour) {
+  assert.equal(rods.updateRanges.length, 4)
+  let minutes = 0
+  for (const { start, count } of rods.updateRanges) {
+    assert.equal(count, 16)
+    const up = rods.array[start + 5],
+      right = -rods.array[start + 6]
+    if (Math.abs(up - 4.5) < 1e-5 && Math.abs(right) < 1e-5) minutes++
+    else assert.ok(Math.abs(up) < 1e-5 && Math.abs(right - hour * 3.1) < 1e-5)
+  }
+  assert.equal(minutes, 2)
+}
+checkDials(1)
+const version = rods.version
+skyline(here, 3)
+assert.equal(rods.version, version)
+parishClock.value.set(0, 1, -1, 0)
+skyline(here, 4)
+assert.equal(rods.version, version + 1)
+checkDials(-1)
+console.log(
+  'Verified repeatable Falkenau streets, market squares, clocks and',
+  fronts.length,
+  'frontages.',
+)

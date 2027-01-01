@@ -50,9 +50,9 @@ export function launchSites(relief, squares, roofs) {
       if (ground > 1930) continue
       const seed = Math.imul(Math.round(s), 257) ^ Math.round(t)
       const period = (city ? 16 : big ? 9 : 18) + sample(seed, 0, 0) * 4
-      // Allow for the finer terrain under both the launch and the
-      // eaves as the local window crosses the site.
-      const roofline = Math.max(0, top - ground) + 10
+      // Allow for both local relief and the lift of roofs on coarser
+      // triangles at the far end of the display's 6.5 km range.
+      const roofline = Math.max(0, top - ground) + 14
       sites.push({ s, t, ground, seed, period, large: !!(city || big), roofline })
       break
     }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { clearBank } from './field-edges.js'
 import { rightOfWay } from './parishes.js'
 import { railway, towpath } from './relief.js'
 
@@ -45,7 +46,50 @@ function index(pages, s, t, w, d, a, type, tint = 0) {
   }
 }
 
-function layOut(pages, { roads, squares, big }, houses) {
+// A field can leave one or two bends without front doors. Preserve a
+// short link between occupied streets, but don't extend a dead end into
+// a distant field, a cliff, the railway or the river.
+function inhabitedLanes(roads, houses, survey) {
+  const kept = new Set(),
+    served = new Set(),
+    gaps = new Map()
+  function edge(a, b, road) {
+    if (!gaps.has(a)) gaps.set(a, [])
+    gaps.get(a).push([b, road])
+  }
+  for (const road of roads) {
+    const [x, z, u, v, width] = road
+    const s = (x + u) / 2,
+      t = (z + v) / 2
+    const a = x + ',' + z,
+      b = u + ',' + v
+    if (houses.some((h) => (h[1] - s) ** 2 + (h[2] - t) ** 2 < 72 ** 2)) {
+      kept.add(road)
+      served.add(a)
+      served.add(b)
+      continue
+    }
+    const length = Math.hypot(u - x, v - z)
+    if (Math.abs(survey.elevation(x, z) - survey.elevation(u, v)) > 0.18 * length) continue
+    const radius = (length + width) / 2
+    if (!rightOfWay(s, t, radius) || !clearBank(survey, s, t, radius, 42)) continue
+    edge(a, b, road)
+    edge(b, a, road)
+  }
+  function link(start, at, path) {
+    if (path.length && served.has(at)) {
+      if (at !== start) for (const road of path) kept.add(road)
+      return
+    }
+    if (path.length === 3) return
+    for (const [next, road] of gaps.get(at) ?? [])
+      if (!path.includes(road)) link(start, next, [...path, road])
+  }
+  for (const node of gaps.keys()) if (served.has(node)) link(node, node, [])
+  return kept
+}
+
+function layOut(pages, { roads, squares, big }, houses, survey) {
   // A rear garden should yield to its neighbour's farmyard. A path
   // leads back to the exact bend that supplied the house's frontage.
   for (const [, s, t, , , , , , bed] of houses) {
@@ -64,11 +108,9 @@ function layOut(pages, { roads, squares, big }, houses) {
     index(pages, s, t, w * 0.55 + 1, d * 0.56 + 3, a, 1, kind === 4 ? 0.66 : 0.88)
   }
   if (houses.length === 1) return
-  for (const [x, z, u, v, width] of roads) {
+  for (const [x, z, u, v, width] of inhabitedLanes(roads, houses, survey)) {
     const s = (x + u) / 2,
       t = (z + v) / 2
-    // Omit empty streets on the other side of a river or a steep cut.
-    if (!houses.some((h) => (h[1] - s) ** 2 + (h[2] - t) ** 2 < 72 ** 2)) continue
     index(pages, s, t, Math.hypot(u - x, v - z) / 2, width / 2, Math.atan2(z - v, u - x), 0)
     if (big && width >= 6) index(pages, x, z, 0, 9, 0, 3)
   }
@@ -144,7 +186,7 @@ function capacity(pages) {
   return max
 }
 
-export function lanes() {
+export function lanes(survey) {
   const pages = new Map()
   const uniforms = { villageIndex: { value: null }, villageLots: { value: null } }
   function finish(renderer) {
@@ -193,7 +235,7 @@ export function lanes() {
       if (upload) lots.needsUpdate = true
     }
   }
-  return { uniforms, village: (plan, houses) => layOut(pages, plan, houses), finish }
+  return { uniforms, village: (plan, houses) => layOut(pages, plan, houses, survey), finish }
 }
 
 export const laneSurface = /* glsl */ `
