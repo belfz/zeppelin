@@ -16,7 +16,7 @@ import { contactWatch } from './contact.js'
 import { groundSurface } from './surface.js'
 import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.js'
 import { agreement, invoice } from './accounts.js'
-import { equipment, instruments } from './catalogue.js'
+import { equipmentLedger, legacyTrades } from './equipment-ledger.js'
 import { quotation, offers, matches, forecastFor } from './logistics.js'
 import { assignCargo, preview, marks } from './stowage.js'
 import { balance, weigh } from './trim.js'
@@ -108,6 +108,7 @@ const sailing = [
   'fuel',
   'ballast',
   'receipts',
+  'trades',
   'upgrades',
   'job',
   'delivery',
@@ -351,39 +352,16 @@ function signedTerms(offer, run, expected, distance = offer.site?.distance) {
   return agreement(offer, run, originalAirway)
 }
 
-// Rebuild every invoice and pay for equipment between the right orders.
-// Captains can fit several instruments at the same port and clock tick.
-// Their successive opening balances give the order of those transactions.
+// Rebuild each invoice with the equipment and cash available at booking.
+// Apply purchases and sales in sequence between the right orders.
 function validateBooks(r) {
-  const { receipts, upgrades } = r
-  check(Array.isArray(receipts) && receipts.length <= r.serial && isObject(upgrades), 'accounts')
-  const purchases = []
-  const expected = { trim: upgrades.trim }
-  if (upgrades.trim !== null) purchases.push({ record: upgrades.trim, price: equipment.trim })
-  // Older saves omit optional equipment. When present it must have a
-  // matching, fully paid receipt in the same ledger as the other fittings.
-  for (const id of ['sight', 'lark']) {
-    if (!Object.hasOwn(upgrades, id)) continue
-    expected[id] = upgrades[id]
-    purchases.push({ record: upgrades[id], price: equipment[id] })
-  }
-  if (Object.hasOwn(upgrades, 'boreas')) {
-    const parts = upgrades.boreas
-    check(Array.isArray(parts) && whole(parts.length, 1, instruments.length), 'Boreas drives')
-    expected.boreas = parts
-    parts.forEach((record, i) => purchases.push({ record, price: instruments[i].price, grade: i + 1 }))
-  }
-  check(
-    same(upgrades, expected) && purchases.every((p) => isObject(p.record) && whole(p.record.opening)),
-    'equipment',
-  )
-  purchases.sort((a, b) => b.record.opening - a.record.opening)
+  const { receipts } = r
+  check(Array.isArray(receipts) && receipts.length <= r.serial && isObject(r.upgrades), 'accounts')
+  const ledger = equipmentLedger(r.trades, missionTime(r.clock))
   let cash = 0,
     last = 0,
     previousTime = -Infinity,
-    port = null,
-    installed = 0,
-    grade = 0
+    port = null
   for (const d of receipts) {
     check(
       isObject(d) &&
@@ -479,33 +457,14 @@ function validateBooks(r) {
       valid.timings = d.timings
     }
     check(same(d, valid), 'invoice')
-    cash = totals.balance
+    const account = ledger.after(valid)
+    cash = account.balance
     port = valid.destination
-    previousTime = d.utc
+    previousTime = account.utc
     last = n
-    for (const { record: purchase, price, grade: next } of purchases) {
-      if (purchase.after !== d.id) continue
-      if (next) check(next === ++grade, 'Boreas installation order')
-      check(
-        date(purchase.utc, missionTime(r.clock)) &&
-          purchase.utc >= previousTime &&
-          cash >= price &&
-          same(purchase, {
-            after: d.id,
-            price,
-            port,
-            utc: purchase.utc,
-            opening: cash,
-            balance: cash - price,
-          }),
-        'upgrade payment',
-      )
-      installed++
-      cash = purchase.balance
-      previousTime = purchase.utc
-    }
   }
-  check(installed === purchases.length, 'equipment purchases')
+  check(ledger.complete() && same(r.upgrades, ledger.upgrades), 'equipment history')
+  r.upgrades = ledger.upgrades
   if (port) check(r.from === port, 'last port')
   check(!r.job || r.serial > last, 'active order number')
   return { last: previousTime, cash }
@@ -827,6 +786,10 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
     if (!Object.hasOwn(r, 'delivery')) r.delivery = null
     if (!Object.hasOwn(r, 'breakage')) r.breakage = null
     if (!Object.hasOwn(r, 'pirateDue')) r.pirateDue = null
+    if (packet.version < 3) {
+      check(!Object.hasOwn(r, 'trades'), 'legacy equipment')
+      r.trades = legacyTrades(r)
+    }
   }
   check(
     ['voyage', 'port'].includes(slot) &&

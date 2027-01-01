@@ -12,8 +12,12 @@ function open(name) {
   const { trip, cabin, slot, savedAt } = decode(raw, { plan, nav, elevation })
   const expected = JSON.parse(raw)
   // These files predate the pause-menu switch, including the 1× finals.
-  expected.version = 2
+  expected.version = 3
   expected.survey = 'shore'
+  const trim = expected.state.upgrades.trim
+  expected.state.trades = trim
+    ? [{ version: 1, sequence: 1, id: 'trim', action: 'buy', refund: 0, ...trim }]
+    : []
   const { ship, clock } = expected.state
   ship.heading = wrap(ship.heading - 32)
   ship.setHeading = wrap(ship.setHeading - 32)

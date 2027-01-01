@@ -565,3 +565,12 @@ label.plate:hover {
     }
   }
 }
+.plate .sell-terms {
+  font-size: 13px;
+  margin-top: 6px;
+  font-weight: 750;
+}
+#logbook .plate .sell-terms summary {
+  cursor: pointer;
+  color: #234449;
+}

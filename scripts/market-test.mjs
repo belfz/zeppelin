@@ -15,8 +15,8 @@ function stock(run, marketIds, fittedIds) {
   assert.deepEqual(market.map(id), marketIds)
   assert.deepEqual(equipped.map(id), fittedIds)
 }
-const ids = catalogue.map(({ id }) => id)
-assert.equal(new Set(ids).size, ids.length)
+const ids = ['trim', 'boreas-1', 'boreas-2', 'sight', 'lark']
+assert.equal(new Set(catalogue.map((item) => item.id)).size, 30)
 assert.equal(atMarket(null), false)
 const inFlight = prepared()
 assert.equal(atMarket(inFlight), false)

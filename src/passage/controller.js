@@ -9,7 +9,7 @@ import { outboard } from './apron.js'
 import { passages as decks } from '../boarding.js'
 import { cabinState } from './resume.js'
 import { saveDesk } from './files.js'
-import { atMarket, fitEquipment } from './fitting.js'
+import { atMarket, commitTrade } from './fitting.js'
 import { marketName, marketPage, mountMarket } from './market.js'
 import { gyroDrive } from './drop/whirr.js'
 import { dropSight } from './drop/sight.js'
@@ -676,18 +676,20 @@ export function passageControl({
     if (action === 'close') return cancel()
     if (action === 'date-time') return editClock()
     if (action === 'market') return visitMarket()
-    if (page === 'market' && action === 'fit') {
-      const choice = book.querySelector('input:checked')
-      if (!choice || control.disabled) return
-      const problem = fitEquipment(trip, choice.value)
-      if (!problem) {
-        if (choice.value === 'lark') scout.setFitted(true)
+    if (page === 'market' && (action === 'fit' || action === 'sell')) {
+      const selling = action === 'sell'
+      const id = selling ? control.dataset.part : book.querySelector('input:checked')?.value
+      const offer = book.querySelector('.market').trade(id, selling)
+      if (!offer || control.disabled || e.detail > 1) return
+      const { error, trade } = commitTrade(trip, offer)
+      if (trade) {
+        if (id === 'lark') scout.setFitted(!selling)
         scope(trip, walk)
         files.checkpoint()
         audio.sound('lock', 0.59)
         audio.sound('ding', 0.7)
       }
-      mountMarket(book, trip, !problem && choice.value, files.warning)
+      mountMarket(book, trip, trade?.action === 'buy' && id, error || files.warning)
       return
     }
     if (page === 'pause' && action === 'collision') return toggleCollision(control, trip)
