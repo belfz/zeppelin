@@ -1,0 +1,215 @@
+{
+  "commit": "dccb4efa927d42d50e4383df362d1a3803fffd6f",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "firstView": 2223.2999999523163,
+  "rows": {
+    "survey": {
+      "width": 1536,
+      "min": 64,
+      "max": 255,
+      "codes": 144
+    },
+    "samples": [
+      {
+        "id": "grove",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 13.086,
+          "p95": 27.424,
+          "p99": 56.758
+        },
+        "residual": {
+          "rms": 5.116,
+          "p95": 7.668,
+          "p99": 24.572
+        },
+        "increment": {
+          "rms": 4.382,
+          "p95": 3.14,
+          "p99": 14.563
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "grove-7",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 9.095,
+          "p95": 16.422,
+          "p99": 42.435
+        },
+        "residual": {
+          "rms": 3.572,
+          "p95": 4.227,
+          "p99": 18.226
+        },
+        "increment": {
+          "rms": 2.923,
+          "p95": 1.928,
+          "p99": 5.697
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "grove-orbit",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 12.668,
+          "p95": 17.853,
+          "p99": 55.617
+        },
+        "residual": {
+          "rms": 4.68,
+          "p95": 4.288,
+          "p99": 18.069
+        },
+        "increment": {
+          "rms": 4.105,
+          "p95": 2,
+          "p99": 6.43
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "dense-7",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 15.278,
+          "p95": 30.871,
+          "p99": 74.76
+        },
+        "residual": {
+          "rms": 6.757,
+          "p95": 10.286,
+          "p99": 34.854
+        },
+        "increment": {
+          "rms": 5.476,
+          "p95": 2.856,
+          "p99": 17.703
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "dense-stand",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 5.903,
+          "p95": 11.639,
+          "p99": 16.354
+        },
+        "residual": {
+          "rms": 0.95,
+          "p95": 1.814,
+          "p99": 3.161
+        },
+        "increment": {
+          "rms": 1.022,
+          "p95": 1.928,
+          "p99": 2.928
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "forest-return",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 13.46,
+          "p95": 25.278,
+          "p99": 60.508
+        },
+        "residual": {
+          "rms": 4.888,
+          "p95": 5.775,
+          "p99": 22.398
+        },
+        "increment": {
+          "rms": 4.214,
+          "p95": 3.928,
+          "p99": 10.349
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "forest-floor",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 14.883,
+          "p95": 15.501,
+          "p99": 93.954
+        },
+        "residual": {
+          "rms": 6.532,
+          "p95": 3.178,
+          "p99": 30.799
+        },
+        "increment": {
+          "rms": 5.607,
+          "p95": 1.715,
+          "p99": 4.769
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "west-7",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 6.456,
+          "p95": 9.214,
+          "p99": 32.283
+        },
+        "residual": {
+          "rms": 2.834,
+          "p95": 2.182,
+          "p99": 12.722
+        },
+        "increment": {
+          "rms": 2.356,
+          "p95": 1.213,
+          "p99": 6.643
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      }
+    ]
+  }
+}

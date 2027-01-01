@@ -48,29 +48,30 @@ async function fly({ poses, id }) {
     buffer = {}
   const frame = () => new Promise(requestAnimationFrame)
   const before = w.passage.beforeFrame
-  // Three resets info for the main camera. Include the optional point
-  // draw that updates anchors on moving frames, separately from triangles.
-  let extra = 0,
-    updates = 0,
+  // The replay resets renderer.info once per frame, before all passes.
+  // The total already includes the anchor draw. Isolate its point count
+  // to distinguish that work from the stars or other point sprites.
+  let updates = 0,
     peakPoints = 0
   const render = renderer.render
   renderer.render = function (scene, camera) {
+    if (this.getRenderTarget()?.texture.name !== 'Alpine root heights')
+      return render.call(this, scene, camera)
+    const { points } = this.info.render
     const result = render.call(this, scene, camera)
-    if (this.getRenderTarget()?.texture.name === 'Alpine root heights') {
-      extra += this.info.render.calls
-      peakPoints = Math.max(peakPoints, this.info.render.points)
-    }
+    updates++
+    peakPoints = Math.max(peakPoints, this.info.render.points - points)
     return result
   }
   let start
   w.passage.beforeFrame = (t) => {
-    extra = 0
     start = performance.now()
     return before(t)
   }
   w.endRender = () => costs.push(performance.now() - start)
   let last = await frame()
   costs.length = 0
+  updates = peakPoints = 0
   const programs = renderer.info.programs.length
   // Each camera fix is presented for one display frame on the 60 Hz test
   // machine. Attribute its interval to the submission, including the last one.
@@ -79,8 +80,7 @@ async function fly({ poses, id }) {
     const time = await frame()
     intervals.push(time - last)
     const work = renderer.info.render
-    calls.push(work.calls + extra)
-    if (extra) updates++
+    calls.push(work.calls)
     triangles.push(work.triangles)
     const size = gl.drawingBufferWidth + 'x' + gl.drawingBufferHeight
     buffer[size] = (buffer[size] || 0) + 1
