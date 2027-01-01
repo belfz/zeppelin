@@ -1,0 +1,275 @@
+// Chapter two of the scenery replay. The camera moves through world metres
+// on a fixed clock, never relative to the terrain of the build under test.
+// Ship and Lark take separate pages so both start with the correct flight rig.
+import { observerAt } from '../src/passage/route.js'
+
+export const alpine = {
+  window: 3,
+  'window-7': 3,
+  orchard7: 3,
+  crops: 3,
+  sward: 3,
+  cliff: 3,
+  'field-pan': 7,
+  grove: 3,
+  'grove-7': 3,
+  'grove-orbit': 5,
+  'rail-bed': 3,
+  'customs-road': 3,
+  'rail-crossing': 3,
+  'cliff-night': 3,
+  'cliff-morning': 3,
+  'over-farms': 3,
+  'rail-7': 3,
+  'wheel-track': 3,
+  shoreline: 4,
+  'rocky-cut': 3,
+  'lark-rail': 4,
+  'lark-bend': 4,
+  'raise-glasses': 4,
+  'pass-20': 3,
+  hayfield: 3,
+  folds: 3,
+  'north-dusk': 3,
+  'white-rock': 3,
+  'lark-river': 4,
+  'lark-grass': 3,
+  'lark-slope': 3,
+  'lark-snow': 3,
+  'lark-forest': 3,
+  'lark-water': 3,
+  'lark-face': 3,
+}
+export const crew = (name) =>
+  !(name in alpine) ? null : name.startsWith('lark-') ? 'lark' : 'voyage'
+
+export function alpinePose(id, u) {
+  const scale = id === 'pass-20' ? 20 : 1
+  const seconds = alpine[id] * u
+  const time = seconds * scale
+  const ship = {
+    s: 129838.3058391452 + time * 30,
+    t: 0,
+    altitude: 2050,
+    heading: 90,
+    pitch: 0,
+    roll: 0,
+  }
+  let utc = Date.UTC(1936, 5, 1, 5, 43, 9, 836)
+  let eye, aim, walk, plane
+  let zoom = 1,
+    fov = 69
+  function move(s, t, altitude, lens, origin, target, minute) {
+    Object.assign(ship, { s, t, altitude })
+    eye = origin
+    aim = target
+    fov = lens
+    utc = Date.UTC(1936, 5, 1, 0, minute)
+  }
+  // Companion continues east at 108 km/h. Transform both fixes through
+  // the carrier frame with its axes exactly aligned with the survey.
+  function pass(s, t, altitude, yaw, pitch, bank, minute) {
+    Object.assign(ship, { s: 42498.53 + time * 30, t: -631, altitude: 2052 })
+    plane = { s, t, altitude, yaw, pitch, bank, seconds }
+    utc = Date.UTC(1936, 5, 2, 0, minute)
+    fov = 54
+  }
+  switch (id) {
+    case 'window':
+    case 'window-7':
+    case 'raise-glasses':
+      // Same saved seat and angular path for both magnifications.
+      walk = {
+        x: 76.72,
+        y: 11.93,
+        level: null,
+        onBridge: false,
+        yaw: 0.055 - 0.068 * u,
+        pitch: -0.37 + 0.042 * u,
+      }
+      zoom = id === 'window-7' ? 7 : 1
+      break
+    case 'orchard7':
+    case 'crops':
+      ship.s = 36080 + time * 30
+      ship.t = 710
+      ship.altitude = 897
+      walk = {
+        x: 76.72,
+        y: 11.93,
+        level: null,
+        onBridge: false,
+        yaw: 0.032 - 0.16 * u,
+        pitch: -0.47 + 0.025 * u,
+      }
+      zoom = id === 'orchard7' ? 7 : 1
+      utc = Date.UTC(1936, 5, 1, 9, 50)
+      break
+    case 'field-pan': {
+      // Continuous approach through the former 510 m and 165 m fades,
+      // then pull back while raising the optics over the same plot.
+      const distance = 374 + 264 * Math.cos(Math.PI * 2 * u)
+      const k = Math.max(0, Math.min(1, (u - 0.61) * 5))
+      move(
+        36200,
+        1710,
+        518 + 0.6 * distance + 50,
+        44,
+        [distance * 0.8, -50, 0],
+        [0, -50 - 0.6 * distance, 46 * Math.sin(u * Math.PI * 2)],
+        590,
+      )
+      zoom = 1 + 6 * k * k * (3 - 2 * k)
+      break
+    }
+    case 'grove':
+    case 'grove-7':
+      move(15000 + 65 * u, -682, 757, 44, [-25, -51, 36], [-450, -270, 162], 765)
+      zoom = id === 'grove' ? 1 : 7
+      break
+    case 'grove-orbit': {
+      const arc = Math.PI * u
+      move(15442, -830, 594, 49, [74 * Math.cos(arc), -79, 74 * Math.sin(arc)], [0, -103, 0], 765)
+      break
+    }
+    case 'customs-road': {
+      const m = 269 + 32 * u,
+        x = 43.7 + 32 * Math.sin(0.02 * m)
+      move(x, -m, 490, 47, [3, -68, -3], [x - 43.7 - 32 * Math.sin(0.02 * (m - 25)), -74, -25], 543)
+      break
+    }
+    case 'rail-crossing':
+      move(36740 + 24 * u, 1797 - u * 7, 575, 58, [4, -64, -3], [-57, -60, 14], 577)
+      break
+    case 'over-farms':
+      move(17716 + 74 * u, 1870, 620, 51, [0, -123, 0], [-4, -195, 1], 557)
+      break
+    case 'cliff-morning':
+    case 'cliff-night':
+      move(
+        150620 + 130 * u,
+        2580,
+        2400,
+        51,
+        [-5, -69, 0],
+        [-134, -10, -219],
+        id === 'cliff-night' ? 1290 : 275,
+      )
+      break
+    case 'rail-bed':
+    case 'wheel-track': {
+      const track = id === 'rail-bed'
+      const t = 2013 - u * 24 - (track ? 0 : 59)
+      move(36150 + 62 * u, t, 570, 48, [-6, track ? -62.3 : -63, -3], [-38, -65.7, 15], 590)
+      break
+    }
+    case 'rail-7':
+      move(35850 + 65 * u, 2250, 770, 57, [0, -46, 0], [-400, -266, 244], 590)
+      zoom = 7
+      break
+    case 'shoreline':
+      move(2790 + 169 * u, 2522 - 22 * u, 486, 47, [0, -90, -8], [-59, -93.3, 16], 410)
+      break
+    case 'rocky-cut':
+      move(299745 + 86 * u, -9446, 911, 49, [-3, -104, -5], [-37, -110, -54], 780)
+      break
+    case 'lark-rail':
+      pass(36060 + 45 * time, 2058 - 17.5 * time, 522, -0.371, -0.048, -0.11 + 0.15 * u, 551)
+      break
+    case 'lark-bend':
+      pass(
+        2620 + 49 * time,
+        2488 - 14 * u - 17 * u * u,
+        411,
+        -0.057 - 0.18 * u,
+        -0.026,
+        -0.23 * Math.sin(Math.PI * u),
+        471,
+      )
+      break
+    case 'sward':
+      move(17657 + 94 * u, 1800, 478, 52, [-153, -46, 3], [-236, -52, -42 + 72 * u], 534)
+      break
+    case 'cliff':
+      move(150620 + 130 * u, 2580, 2400, 51, [-5, -69, 0], [-134, -10, -219], 468)
+      break
+    case 'pass-20':
+      move(149920 + time * 30, -160, 2050, 49, [-94, -57, 8], [-1270, -306, -640 + 120 * u], 310)
+      break
+    case 'hayfield':
+      move(36112 + 120 * u, 710, 903, 53, [-87, -57, 55], [-512, -271, -361 + 165 * u], 590)
+      break
+    case 'folds':
+      move(150470 + 94 * u, 1920 + 420 * u, 2550, 50, [0, -67, 12], [-250, -212, -520], 391)
+      break
+    case 'white-rock':
+      move(151080 + 178 * u, 4380, 3330, 52, [5, -52, 8], [-238, -292, -300], 485)
+      break
+    case 'north-dusk':
+      move(151000, -114700 - time * 30, 1800, 52, [70, -35, 96], [-26, -610, 4050], 1115)
+      break
+    case 'lark-river':
+      pass(36520 + 51 * time, 2048 - time * 6, 535, -0.118, 0, -0.12 + 0.16 * u, 542)
+      break
+    case 'lark-grass':
+      pass(17710 + 46 * time, 1800, 462, 0, -0.02, 0.1 * u, 556)
+      break
+    case 'lark-slope':
+      pass(150500 + 50 * time, 2750, 2452, 0.02, 0.065, -0.19 * Math.sin(Math.PI * u), 471)
+      break
+    case 'lark-snow':
+      pass(151870 + 48 * time, 3970 + 3 * time, 2737, 0.062, -0.022, -0.16, 558)
+      break
+    case 'lark-forest':
+      pass(15345 + 46 * time, -826 - 1.6 * time, 510, -0.035, -0.05, 0.14 - 0.18 * u, 723)
+      break
+    case 'lark-face':
+      pass(154700 + 49 * time, 2400 + 2.6 * time, 1988, 0.053, -0.015, 0.15, 483)
+      break
+    case 'lark-water':
+      pass(2858 + 49 * time, 2500 - 11 * time, 420, -0.22, -0.062, 0.05, 452)
+      break
+    default:
+      throw Error('Unknown Alpine view ' + id)
+  }
+  return {
+    ship,
+    eye,
+    aim,
+    fov,
+    zoom,
+    walk,
+    plane,
+    observer: observerAt(ship),
+    utcMs: utc + Math.round(1000 * time),
+    elapsed: 4389.836 + time,
+    realSeconds: 326.7 + seconds,
+  }
+}
+
+export async function aboard(page, handle, rig) {
+  const lark = rig === 'lark'
+  const save = lark ? 'scout/freight/02-free-flight' : 'passage/bookmarks/02-silver-pass'
+  await page.evaluate(() => lounge.passage.enter('load'))
+  await page.setInputFiles('#trip-import', 'docs/' + save + '.json')
+  await page.waitForSelector(lark ? '#quadrant' : '#route-card', { timeout: 45000 })
+  await page.evaluate(() => {
+    lounge.passage.trip.clock.frameDelta = () => 0
+    lounge.walk.releaseMouse()
+  })
+  if (!lark) return
+  await handle.press('e')
+  await page.evaluate(() => lounge.walk.releaseMouse())
+  await handle.stop('Scout bay')
+  await page.waitForSelector('#ladder:has-text("Launch the Lark")')
+  await handle.press('e')
+  await page.waitForSelector('body.flying #sortie')
+  await handle.advance(11)
+  await page.evaluate(() => {
+    const f = lounge.flight
+    if (f.phase !== 'flying' || f !== lounge.passage.trip.sortie)
+      throw Error('Expected free flight')
+    f.carrier.toChart.identity()
+    f.speed = 46.4
+  })
+}
