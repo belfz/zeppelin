@@ -55,6 +55,14 @@ Hold **↓** to pull through a vertical loop or **↑** for an outside loop. Com
 | ![Approaching](final.jpg) | ![Matching speed](approach.jpg) |
 | ![On the bar](caught.jpg) | ![Hoisting](hoist.jpg) |
 
+## Wheels and skyhook
+
+From the Scout bay, walk around the main wheels to see the brake drums and the hoses running up the rear struts. Look under the fin for the smaller wheel on its leaf spring. On launch the hook pivots back, clears the bar and returns to the ready position.
+
+![Close view of the jaw releasing the crossbar at half speed](gear/release.webp)
+
+[Compare the wheels and hook from five angles](gear/README.md). In [Lark.blend](../../model/Lark.blend), choose **Main wheel**, **Tailwheel** or **Skyhook**. Scrub frames 150–176 to see the jaw open and close on the lowered trapeze.
+
 ## Flight controls up close
 
 ![Control check with the camera fixed behind the Lark](controls.gif)
@@ -83,7 +91,7 @@ The [Smithsonian aircraft record](https://www.si.edu/object/curtiss-f9c-2-sparro
 - The 6.14 × 7.74 × 3.38 m scout has a 2.43 m propeller disc. The blade tips, tail and gear all stay inside the swept box. The nose and tail have about 0.75 m and 1.11 m longitudinal margins. The wheels clear the floor by 2.21 m, leaving 55 cm above the walking camera.
 - The upper hook seats on the crossbar at station 142.25, 1.87 m above the aircraft datum. Four falls pay out 20 m. The floor drops 34 cm and slides apart fore and aft. The outer leaves reuse the ship's cloth UVs and hinge outboard. Walking is disabled until the well is closed. The outer skin, backing, three stringers, diagonal bracing, markings and lamp at 143 were adjusted. Rings, gas cells, engines, service pipes and HOLD + AFT stay in place.
 - Four of 32 nominal skid positions are reserved. The 23 sample loads still fit. P07-A machinery moved to P03-A, S07-A mail to S06-A and S08-A trunks to P05-B. P08-A was vacant. S04 keeps its independent docked loading hatch. The two hatches cannot operate in the same mode.
-- Assume helium, ventilation and a pre-fuelled scout with no fuel transfer aboard. Releasing a mass aft of station 125 removes a stern-down mass moment of 17.25 m times that mass. Recovery restores it. Crew trim, dynamic hook loads, structural reinforcement, fire safety and real service clearances have not been engineered. The trapeze is a visual suspension rig with a simplified latch.
+- Assume helium, ventilation and a pre-fuelled scout with no fuel transfer aboard. Releasing a mass aft of station 125 removes a stern-down mass moment of 17.25 m times that mass. Recovery restores it. Crew trim, dynamic hook loads, structural reinforcement, fire safety and real service clearances have not been engineered. The hook moves on its own pin. The approach limits below still determine when it catches the bar.
 
 ## Simulation and review
 
@@ -101,6 +109,7 @@ The same review pose at 23:00 UTC on 1 June 1936 uses the voyage sky and navigat
 - Run `npm test` for the swept-volume intersection against the GLB including transformed open doors, the boarding position, assisted and manual recovery, missed approach, impact, abort and practice course. Run `npm run build`, `npm run test:browser` and `node scripts/scout-offline.mjs` for the standalone viewer. The last test uses real time and no network.
 - Run `node scripts/lark-orbit-review.mjs` for mouse orbit, zoom, chase reset, pilot inputs, gunsight visibility and clearance above terrain and below the hull.
 - Run `node scripts/pilot-review.mjs` to inspect six views of the cockpit, and `node scripts/pilot-flight-review.mjs` to check the scarf through the flight phases in both modes. Add `--record` to the flight check to save the Freight sequence at 24 frames per second.
+- Run `node scripts/lark-gear-review.mjs` to capture the wheels, axle, suspension and hook. Add `--record` for the release sequence at 48 samples per second.
 - Run `node scripts/scout-details.mjs` for the close-ups and checks on hinge direction and head movement. Run `node scripts/scout-review.mjs` for the flight sequence and pixel checks of the artificial horizon at six attitudes. The review advances the same flight simulation between shots and uses a fixed formation pose for the last three light comparisons. Run `npm run test:working` for the hold walk and visibility comparisons.
 - Run `node scripts/scout-sound.mjs` to render the procedural radial engine through Web Audio and compare start, cruise, boost, braking and pause. The exhaust and propeller run on the same simulated shaft. Exhaust follows engine load, propeller speed lags the throttle and airflow follows airspeed.
 - Run `node scripts/scout-performance.mjs` to measure a straight approach, a sustained bank at 75% stick travel and a continuous full roll in Chromium. Each sample covers 180 frame intervals at 1512 × 900 CSS pixels, 2× display density and automatic rendering. Compare the median and 95th percentile frame times alongside the drawing buffer scale. The overlay uses separate canvases for each instrument so the browser can reuse unchanged gauges.
