@@ -207,7 +207,7 @@ export function periscope(world) {
   let scope
   return (run, buyer) => {
     const installed = !!run?.upgrades?.sight
-    if (installed === !!scope?.parent) return
+    if (installed === !!scope?.parent) return installed ? scope : null
     if (installed) {
       scope ??= build(world)
       world.ship.add(scope)
@@ -219,5 +219,6 @@ export function periscope(world) {
       bridge.walls = bridge.walls.filter((w) => w !== foot)
     }
     world.deckLighting.geometryChanged()
+    return installed ? scope : null
   }
 }

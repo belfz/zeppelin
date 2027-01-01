@@ -19,6 +19,7 @@ if [ ! -x "$blender" ]; then blender=blender; fi
 # The pilot and the rifle gloves share the kid leather maps.
 bash scripts/rifle.sh
 "$blender" --background --factory-startup --python-exit-code 1 --python scripts/airship.py
+"$blender" --background --factory-startup --python-exit-code 1 --python scripts/equipment.py
 "$blender" --background --factory-startup --python-exit-code 1 --python scripts/scout-study.py
 "$blender" --background --factory-startup --python-exit-code 1 --python scripts/traffic.py
 .venv/bin/python scripts/pack_model.py

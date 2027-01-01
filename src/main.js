@@ -186,7 +186,7 @@ async function start() {
   }
   ladder.onclick = interact
   ladder.querySelector('kbd').hidden = touch
-  let mode, homeDistance, exteriorSession, passage, title, fieldView = false
+  let mode, homeDistance, exteriorSession, passage, title, fieldView = false, previousTour = null
   let titleDirty = true
   const resolution = new RenderScale()
   const quality = $('#render-scale')
@@ -602,7 +602,11 @@ async function start() {
       switches.update(dt)
       doors.update(dt, walk)
     }
-    if (encounter.lost) {
+    const tour = passage.tour
+    if (tour.active) {
+      // Both the walking pose and the orbit remain exactly where the
+      // captain left them while the purchase camera borrows the renderer.
+    } else if (encounter.lost) {
       // The loss sequence owns the camera until retry or exit.
     } else if (flight.active) {
       scout.update(dt, sky)
@@ -654,12 +658,14 @@ async function start() {
     if (walkLabel.textContent !== nextLabel) walkLabel.textContent = nextLabel
     const ashore = walk.active && foot && walk.level !== 'boarding'
     // Let the eyes and skylight adjust during the walk down the steps.
-    const openAir = walk.active && foot
+    const openAir = !tour.mode && walk.active && foot
       ? T.MathUtils.smoothstep(-walk.y, -world.nav.access.threshold[1], -world.nav.access.foot)
       : 0
     const fieldCamera = ashore || passage.belowHatch
-    const view = outside || fieldCamera ? 'exterior' : mode
-    if (fieldView !== fieldCamera) {
+    const view = tour.mode || (outside || fieldCamera ? 'exterior' : mode)
+    if (fieldView !== fieldCamera || previousTour !== tour.mode) {
+      if (previousTour !== tour.mode) resetExposure = true
+      previousTour = tour.mode
       fieldView = fieldCamera
       world.configure(view)
     }
@@ -671,7 +677,8 @@ async function start() {
       preparedBridge = true
     }
     world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir, aurora)
-    renderer.toneMappingExposure = eyes.update(meter(view, walk, sky, circuits, openAir), dt, resetExposure)
+    const observerPose = tour.mode ? tour.observer : walk
+    renderer.toneMappingExposure = eyes.update(meter(view, observerPose, sky, circuits, openAir), dt, resetExposure)
     resetExposure = false
     renderer.render(world.scene, frameCamera)
     passage.renderSight(glasses.active)

@@ -183,6 +183,6 @@ export function flightDeck(world, walk, camera, ambience, voyage, touch, restore
   }
   return {
     flight, board, finish, input, clearInput, update, keydown, action,
-    setFitted: rig.setFitted, launchPreview: rig.launchPreview,
+    airframe: rig.parts.airframe, setFitted: rig.setFitted, launchPreview: rig.launchPreview,
   }
 }
