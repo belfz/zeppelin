@@ -1,4 +1,4 @@
-// node scripts/scenery-review.mjs <tag> stills|film|time|entry|lenses|clip|gpu|detail [scene ...]
+// node scripts/scenery-review.mjs <tag> stills|film|time|entry|lenses|clip|gpu|detail|woods [scene ...]
 // Run against a frozen Vite baseline build. No readbacks or video encoders
 // in the timing run. The shipping game does not expose a camera interface.
 import assert from 'node:assert/strict'
@@ -12,7 +12,9 @@ import { aboard, crew } from './alpine-paths.mjs'
 import { sample, stops, reel } from './scenery-paths.mjs'
 
 const [, , tag, action, ...args] = process.argv
-assert.ok(['stills', 'film', 'time', 'entry', 'lenses', 'clip', 'gpu', 'detail'].includes(action))
+assert.ok(
+  ['stills', 'film', 'time', 'entry', 'lenses', 'clip', 'gpu', 'detail', 'woods'].includes(action),
+)
 const out = 'artifacts/lounge/scenery/' + tag
 const commit = readFileSync(out + '/commit.txt', 'utf8').trim()
 const port = process.env.PORT_ID || 'seeburg'
@@ -28,7 +30,7 @@ assert.ok(
   'Use a separate run for each starting save',
 )
 const rate = 30
-const timed = ['time', 'entry', 'lenses', 'gpu'].includes(action)
+const timed = ['time', 'entry', 'lenses', 'gpu', 'woods'].includes(action)
 const viewport = timed ? { width: 1440, height: 900 } : { width: 1600, height: 900 }
 mkdirSync(out + '/' + action, { recursive: true })
 const server = await preview({
@@ -280,6 +282,9 @@ try {
       JSON.stringify({ commit, ...metadata, rows }, null, 2),
     )
     await page.close()
+  } else if (action === 'woods') {
+    const { inspectWoods } = await import('./scenery-woods.mjs')
+    await inspectWoods({ setup, scenes, out, commit, version: browser.version() })
   } else if (action === 'gpu') {
     const { timeGpu } = await import('./scenery-gpu.mjs')
     await timeGpu({ setup, scenes, out, port, commit, version: browser.version(), viewport })
@@ -288,7 +293,10 @@ try {
     const { page } = await setup('native', 1)
     const data = await inspectPatches(page, port, scenes)
     const log = { commit, port, version: browser.version(), ...data }
-    writeFileSync(out + '/clip/' + (process.env.RUN || port) + '.json', JSON.stringify(log, null, 2))
+    writeFileSync(
+      out + '/clip/' + (process.env.RUN || port) + '.json',
+      JSON.stringify(log, null, 2),
+    )
     await page.close()
     assert.ok(data.result.every((r) => r.changed === 0))
   } else if (action === 'lenses') {

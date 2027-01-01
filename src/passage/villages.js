@@ -5,11 +5,15 @@ import { capital, districts } from './basin.js'
 import { ports } from './route.js'
 import { railway, towpath } from './relief.js'
 import { fruitTrees } from './hedgerows.js'
+import { fieldEdge } from './field-edges.js'
+import { stand } from './woodlots.js'
+import { canopy, nearMatrix, transition, handover } from './canopy.js'
 import { alpineAir, crown, needles, woodland } from './highlands.js'
 import { outposts } from './drop/outposts.js'
 import { crossings } from './wayside.js'
 import { lanes } from './lanes.js'
 import { localGround } from './local-window.js'
+import { anchorLookup, groundAnchors } from './ground-anchors.js'
 import { maxDisplacement } from './local-relief.js'
 import { newYear } from './fireworks.js'
 
@@ -91,19 +95,27 @@ const paint = /* glsl */ `
   varying vec4 vHaze;
   #ifdef FIR
     varying vec2 vPrint;
+    flat varying float fine;
+    uniform float focalLength;
+    #ifdef BOUGH
+      uniform highp sampler2D nearTrees;
+    #endif
     uniform sampler2D groves;
   #endif
 `
 
-function material(uniforms, trees, urban = false) {
+function material(uniforms, trees, urban = false, nearTrees = false) {
   return new T.ShaderMaterial({
-    uniforms,
+    uniforms: trees ? { ...uniforms, focalLength: { value: 0 } } : uniforms,
     side: trees ? T.DoubleSide : T.FrontSide,
-    defines: trees ? { FIR: 1 } : urban ? { URBAN: 1 } : {},
+    // Preserve partial coverage along the tips of individual branches.
+    // These are still opaque depth-writing draws, even on single-sample GPUs.
+    alphaToCoverage: nearTrees,
+    defines: nearTrees ? { FIR: 1, BOUGH: 1 } : trees ? { FIR: 1 } : urban ? { URBAN: 1 } : {},
     vertexShader: /* glsl */ `
       ${paint}
       ${alpineAir}
-      ${localGround}
+      ${anchorLookup}
       uniform vec3 here;
       #ifdef FIR
         attribute vec3 spray;
@@ -111,7 +123,16 @@ function material(uniforms, trees, urban = false) {
         attribute float roof;
       #endif
       void main() {
+        #ifdef BOUGH
+          ${nearMatrix}
+        #else
+          int siteIndex = firstSite + gl_InstanceID;
+        #endif
         mat3 basis = mat3(instanceMatrix);
+        // Sample at the root, never the individual eave or branch.
+        vec3 base = modelMatrix[3].xyz*mat3(modelMatrix) + instanceMatrix[3].xyz;
+        vec3 point = here+base*vec3(-1.,1.,-1.);
+        float lift=anchorY(siteIndex)-instanceMatrix[3].y;
         vec3 tint = instanceColor.rgb;
         vLocal=position;
         type = vec2(0.);
@@ -127,15 +148,11 @@ function material(uniforms, trees, urban = false) {
           tint = mix(mix(vec3(.81,.645,.47),vec3(.96,.91,.816),clay),tint,roof);
           vTint.a = roof;
         #else
+          ${transition}
           ${woodland}
         #endif
         vTint.rgb = tint * (vec3(.048,.074,.125) + lunar*.27 + diffuse*vec3(.44,.49,.61)
           + beam*solar*mix(vec3(1.,.51,.24),vec3(1.,.96,.81),day));
-        // Sample at the root, never the individual eave or branch.
-        // Shift the rigid model after applying its own scale and yaw.
-        vec3 base = modelMatrix[3].xyz*mat3(modelMatrix) + instanceMatrix[3].xyz;
-        vec3 point = here+base*vec3(-1.,1.,-1.);
-        float lift=groundLift(point.xz);
         vec4 placed=instanceMatrix*vec4(vLocal,1.);
         placed.y+=lift;
         point.y+=lift;
@@ -151,6 +168,7 @@ function material(uniforms, trees, urban = false) {
     fragmentShader: /* glsl */ `
       ${paint}
       void main() {
+        float coverage = 1.;
         vec3 colour = vTint.rgb;
         #ifndef FIR
           #ifdef URBAN
@@ -200,9 +218,10 @@ function material(uniforms, trees, urban = false) {
           }
         #else
           ${needles}
+          ${handover}
         #endif
         colour = mix(colour,vHaze.rgb,vHaze.a);
-        gl_FragColor = sRGBTransferEOTF(vec4(clamp(colour,0.,1.),1.));
+        gl_FragColor = sRGBTransferEOTF(vec4(clamp(colour,0.,1.),coverage));
         ${mapDisplay}
         #include <colorspace_fragment>
       }
@@ -225,11 +244,14 @@ function shade(uniforms) {
       uniform vec3 lamp; uniform float cellStart;
       uniform vec4 atlas;
       uniform sampler2D relief;
+      ${anchorLookup}
       varying vec2 uv0;
       varying float stand;
       varying float range;
       void main(){
         vec3 p = instanceMatrix[3].xyz;
+        vec2 root=vec2(cellStart,0.)-p.xz;
+        float correction=anchorY(firstSite+gl_InstanceID)-p.y-groundLift(root);
         // modelMatrix already contains the ship attitude and heading.
         // Reconstruct geographic coordinates in the sector before them.
         float size = length(instanceMatrix[0].xyz);
@@ -237,11 +259,12 @@ function shade(uniforms) {
         stand=instanceColor.r;
         vec2 shift = lamp.xz * height / max(.45,lamp.y);
         vec2 axis = normalize(lamp.xz + .00001);
-        vec2 footprint=mix(vec2(1.72,1.64),vec2(1.12,1.171),stand);
+        vec2 footprint=mix(vec2(1.72,1.64),vec2(1.23,1.26),stand);
         vec2 v = position.xy * (size*footprint+vec2(length(shift),0.));
         p.xz += shift*mix(.42,.52,stand) + mat2(axis,vec2(-axis.y,axis.x))*v;
         vec2 st = vec2(cellStart,0.) - p.xz;
-        p.y = texture2D(relief,(st-atlas.xy)*atlas.zw).r+groundLift(st)+.72;
+        float gap=mix(.11,.72,smoothstep(220.,920.,distance(st,highFocus.xz)));
+        p.y = texture2D(relief,(st-atlas.xy)*atlas.zw).r+groundLift(st)+gap+correction;
         vec4 mv = modelViewMatrix * vec4(p,1.);
         range = length(mv.xyz);
         uv0 = position.xy*2.;
@@ -258,10 +281,13 @@ function shade(uniforms) {
         float alpha = (1.-smoothstep(.19,1.,dot(uv0,uv0))) * (.26+.33*solar);
         if(stand>.5){
           vec2 uv=vec2(uv0.y,-uv0.x)*.5+.5;
-          float canopies=texture2D(groves,vec2((uv.x+1.)*.25,(uv.y*2.+1.)/3.)).a;
-          alpha*=.33+canopies*.501;
+          float canopies=texture2D(groves,vec2((uv.x+1.)*.25,(uv.y*2.+1.)*.25)).a;
+          // Layered shadows leave soft skylight between the trunks.
+          alpha*=mix(.22+canopies*.42,.72,smoothstep(490.,5600.,range));
         }
-        gl_FragColor = vec4(.03,.052,.082,alpha*(1.-smoothstep(3100.,7600.,range)));
+        vec3 hue=mix(vec3(.03,.052,.082),vec3(.048,.084,.043),stand);
+        float fade=mix(smoothstep(3100.,7600.,range),smoothstep(6400.,10700.,range),stand);
+        gl_FragColor=vec4(hue,alpha*(1.-fade));
       }
     `,
     side: T.BackSide,
@@ -330,7 +356,8 @@ function batch() {
   }
 }
 
-export function villages(root, relief, uniforms) {
+export function villages(root, relief, maps, sites, renderer) {
+  const uniforms = { ...maps, anchors: { value: null }, firstSite: { value: 0 } }
   let seed = 77598
   function rand() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
@@ -347,7 +374,7 @@ export function villages(root, relief, uniforms) {
   const shadow = new T.PlaneGeometry()
   const streetGrid = new T.PlaneGeometry(1, 1, 24, 24)
   const brick = [0x904635, 0xab6850, 0x6a4841, 0x734939, 0x47474a, 0x73605a]
-  const pine = [0x335439, 0x3e5a36, 0x627535, 0x647634]
+  const thickets = []
   const temp = new T.Object3D()
   const list = kit.map(batch)
   const sectors = []
@@ -377,11 +404,17 @@ export function villages(root, relief, uniforms) {
         }
         for (const [x, z, k, , left, right] of rails) {
           const q = t - z
-          if (q > left - 60 && q < right + 60 && Math.abs(s - x - k * q) < 46) return
+          if (q > left - 60 && q < right + 60 && Math.abs(s - x - k * q) < 46 + w) return
         }
       }
       const y = elevation(s, t)
       if (y > 1930 || Math.abs(y - elevation(s + 12, t + 12)) > 6) return
+      // Reserve the painted cart tracks after planting to avoid consuming
+      // any extra random draws in the surrounding village layout.
+      if (kind === 2) {
+        if (bank > 50 && y < 1750 && fieldEdge(uniforms.grain.value.image.data, s, t, 0.66 * w) < 0)
+          return
+      } else sites.house(s, t, w, d, angle)
       list[kind].add(origin - s, y, -t, w, h, d, angle, hex)
       // Falkenau is built block by block rather than around one belfry.
       if (kind === 3 && list[kind].length % 31 === 0) squares.push({ s, t, city: true })
@@ -414,9 +447,11 @@ export function villages(root, relief, uniforms) {
             yaw - 0.15 * Math.cos(row * 0.024),
             brick[Math.floor(rand() * brick.length)],
           )
-          if (rand() < 0.52) plant(2, x + 10, z + 10, 9, 21, 9, yaw, pine[1])
+          if (rand() < 0.52)
+            plant(2, x + 2.5 * c + 12 * k, z + 12 * c - 2.5 * k, 6, 13, 6, yaw, 0x3e5a36)
         }
       if (list[0].length > count + 1) {
+        sites.village(s, t, n, yaw)
         squares.push({ s, t, big })
         temp.position.set(origin - s, elevation(s, t), -t)
         temp.rotation.y = yaw
@@ -425,7 +460,7 @@ export function villages(root, relief, uniforms) {
         plots.push(temp.matrix.clone())
       }
     }
-    if (central) capital(uniforms, plant, rand)
+    if (central) capital(uniforms, plant, rand, sites)
     if (!across)
       for (const [s] of landmarks)
         if (Math.round(s / 12000) === origin / 12000) {
@@ -444,27 +479,7 @@ export function villages(root, relief, uniforms) {
       const s = origin + (rand() - 0.5) * 12000,
         t = across + rand() * 8400 - 4200
       if (central && Math.abs(s - origin) < 2040 && Math.abs(t - across) < 1680) continue
-      // Preserve the five original draws per tree so changing a grove
-      // never moves the houses in the next sector. A ragged stand has
-      // two nuclei, a neck and younger trees around its outer fringe.
-      const turn = s * 0.018 + t * 0.04,
-        co = Math.cos(turn),
-        si = Math.sin(turn)
-      const dry = elevation(s, t) > 1320
-      const breadth = 46 + Math.abs(co) * 33
-      for (let j = 0; j < 68; j++) {
-        const vigour = rand(),
-          a = rand() * 6.28318,
-          r = rand(),
-          angle = rand() * Math.PI,
-          family = rand()
-        const u = (j % 4 === 0 ? 66 : -19) + Math.cos(a) * r * (breadth + 24 * Math.cos(3 * a))
-        const v = Math.sin(a) * r * breadth * 0.86 + u * 0.185 + 13 * Math.cos(u * 0.028)
-        const form = family < 0.37 ? 0 : family < 0.69 ? 1 : dry || family < 0.82 ? 2 : 3
-        const height = (14 + 18 * vigour) * (1 - 0.33 * r * r) * (form === 3 ? 0.67 : 1)
-        const width = height * [0.393, 0.492, 0.566, 0.818][form]
-        plant(2, s + u * co - v * si, t + u * si + v * co, width, height, width, angle, pine[form])
-      }
+      stand(s, t, relief, rand, plant)
     }
     if (!central) fruitTrees(origin, across, uniforms.grain.value.image.data, plots, relief, plant)
     const mat = shade({ ...uniforms, cellStart: { value: origin } })
@@ -476,19 +491,25 @@ export function villages(root, relief, uniforms) {
     ground.instanceColor = new T.InstancedBufferAttribute(new Uint8Array(ground.count * 3), 3, true)
     ground.boundingSphere = new T.Sphere()
     let start = 0
-    list.forEach((instances, i) => {
-      if (!instances.length) return
+    // Put the crowns and their contact prints last for the cross-district pass.
+    for (const i of [0, 1, 3, 2]) {
+      const instances = list[i]
+      if (!instances.length) continue
       const mesh = new T.InstancedMesh(
         kit[i],
         i === 2 ? leaves : i === 3 ? town : walls,
         instances.length,
       )
       instances.write(mesh, ground, start)
+      mesh.userData.firstSite = start
       if (i !== 2) roofs.push({ origin, data: mesh.instanceMatrix.array })
-      if (i === 2) ground.instanceColor.array.fill(255, start * 3, (start + mesh.count) * 3)
+      if (i === 2) {
+        thickets.push({ origin, mesh, ground, start })
+        ground.instanceColor.array.fill(255, start * 3, (start + mesh.count) * 3)
+      }
       start += mesh.count
       group.add(mesh)
-    })
+    }
     if (plots.length) {
       const roads = lanes(uniforms, streetGrid, origin, plots)
       group.add(roads)
@@ -500,15 +521,19 @@ export function villages(root, relief, uniforms) {
     blocks.add(group)
     sectors.push(group)
   }
+  const crowns = canopy(blocks, thickets, sites, leaves, () => material(uniforms, true, false, true))
+  const anchors = groundAnchors(renderer, uniforms, sectors)
   const celebrate = newYear(root, relief, squares, roofs, uniforms)
   return (ship, run) => {
+    crowns(ship)
     celebrate(ship, run)
     blocks.position.set(ship.s, -ship.altitude, ship.t)
     for (const sector of sectors) {
       const range = Math.hypot(ship.s + sector.position.x, ship.t - sector.userData.across)
       sector.visible = range < 19500
-      sector.userData.shade.visible = range < 14000
+      sector.userData.shade.visible = range < 18700
       if (sector.userData.roads) sector.userData.roads.visible = range < 11200
     }
+    anchors()
   }
 }
