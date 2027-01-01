@@ -29,7 +29,7 @@ A voyage save keeps any pending [pirate attack](../raid/rifle.md) on the same sc
 Both slots remember the [Lark purchase](../scout/freight/README.md) with its price, airport and time. An earlier save without the purchase restores the empty berth. You can save again once the Lark is secured on deck and any raid has ended. The chart and pause controls still work in the air.
 
 - **Voyage save** keeps the order, cargo, position, wind, controls, equipment, repair and fuel. It also tracks where you stood, the cabin doors and the electrical circuits. A saved interior position obstructed by a fitting returns you to the pilots’ cabin. Orbit views open at the usual camera angle. A held key or finger is always released.
-- **Port checkpoint** opens the freight office with the ship safely docked. An empty checkpoint slot records the initial port before the first acceptance. Delivery, fitting equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
+- **Port checkpoint** opens the freight office with the ship safely docked. An empty checkpoint slot records the initial port before the first acceptance. Delivery, buying or selling equipment and releasing an order update this slot. Loading it replaces the passage including the entire ledger. Payments and purchases are never replayed into another balance.
 - **Switching devices** works through [a file transfer from the lightweight viewer](../viewer/transfer/README.md). Use the same browser and site address that held the original save.
 - **Export JSON** makes a portable copy of the active game or either save. Use **Import JSON** after moving to another browser, another serving address or the offline file. Loading while already sailing asks before replacing current progress. To keep an imported voyage in your browser, save it after opening.
 - **Storage blocked or full** leaves a session copy in the current tab. Export before closing or reloading. The existing local checkpoint survives a failed write. A damaged slot can be bypassed with the other slot or a file. Invalid files never replace the active game.
@@ -41,6 +41,8 @@ A [crate accident](repair/README.md) pauses the flight until you close the alert
 At an open berth you can also save on the stairs, on the ramp or anywhere inside the airport ropes. The voyage slot restores your position and viewing direction, even if you switched to an orbit view while ashore. Select **On foot** to return to the same spot. The automatic port checkpoint still opens at the office. Ground positions require the ship docked at that airport with its stairs down.
 
 ## Checks
+
+The [equipment ledger](../market/trials/saves.md) remembers each purchase and sale in order, even when two trades have the same timestamp. Version 3 keeps earlier paid prices, including both Boreas grades. Sales use the price on the original receipt. Importing an older ship does not charge for or install anything new.
 
 The versioned format is plain JSON. The reader validates the forecast, chart, clock, motion, circuit state, signed terms, measured cargo positions, accounts and equipment before restoring the scene. The maximum file size is 4 MiB. This local game has no cloud sync or access to other players’ data.
 

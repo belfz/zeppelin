@@ -13,6 +13,7 @@ import { market } from './market-fixture.mjs'
 import { browseTo } from './mission-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
 import { releases } from '../src/passage/catalogue.js'
+import { fitEquipment } from '../src/passage/fitting.js'
 import { marks } from '../src/passage/readings.js'
 
 const { browser, name } = await passageBrowser()
@@ -107,6 +108,35 @@ async function exercise(format, url) {
   }
   const positions = () => parts.evaluateAll(els => els.map(el => [el.offsetLeft, el.offsetTop]))
   const account = marketAccount(30000, 'falkenau')
+  // Import actual earlier-edition receipts into a larger catalogue. Include
+  // both single parents and an incompatible tune beside the new branch.
+  async function expansionImports() {
+    const engine = ['engine-1', 'tank-1', 'engine-2']
+    for (const ids of [[], engine, ['tank-1', 'tank-2'], [...engine, 'tank-2', 'kestrel']]) {
+      const earlier = marketAccount(30000, 'falkenau')
+      for (const id of ids) assert.equal(fitEquipment(earlier, id), '')
+      const old = await slot()
+      await load(file(earlier))
+      await enter()
+      await funds(earlier.balance)
+      assert.equal(await parts.count(), 12)
+      const both = ids.includes('engine-2') && ids.includes('tank-2')
+      assert.equal(await part('test-drive').count(), Number(both))
+      for (const name of ['test-short', 'test-long', 'test-top']) assert.equal(await part(name).count(), 0)
+      if (both) {
+        assert.equal(await part('test-drive').getAttribute('data-state'), 'available')
+        assert.equal(await part('albatross').getAttribute('data-state'), 'excluded')
+        await part('test-drive').click()
+        assert.match(await details(), /6% less time to accelerate/)
+        await capture('new-join')
+      }
+      assert.equal(await slot(), old)
+      assert.equal(await page.evaluate(() => window.installationsSeen), 0)
+      await action('close')
+    }
+    console.log('Earlier edition · Zero, either and both parents, locked sibling, no charges or reveals.')
+  }
+
   async function propulsion(extended) {
     await stock('propulsion')
     const start = account.balance
@@ -172,7 +202,12 @@ async function exercise(format, url) {
           await finishShot()
         }
       }
+      const prior = JSON.parse(await slot()).state
+      const seen = await page.evaluate(() => window.installationsSeen)
       await trial('test-drive', true)
+      await inspect('tank-2')
+      await unavailable()
+      assert.match(await details(), /Sell Trial drive/)
       await trial('test-short', true)
       await trial('test-long')
       assert.match(await details(), /Sell Trial sprint/)
@@ -186,9 +221,22 @@ async function exercise(format, url) {
         return box.y >= pane.y && box.bottom <= pane.bottom && box.x >= pane.x && box.right <= pane.right
       })
       assert.ok(visible)
+      const expanded = JSON.parse(await slot()).state
+      assert.equal(expanded.balance, prior.balance - 1020)
+      assert.equal(expanded.trades.length, prior.trades.length + 3)
+      assert.equal(await page.evaluate(() => window.installationsSeen), seen)
       await reloaded()
+      await funds(expanded.balance)
       await trial('test-top')
       await capture('release')
+      assert.equal(await page.evaluate(() => window.installationsSeen), 0)
+      assert.deepEqual(JSON.parse(await slot()).state.trades, expanded.trades)
+      await trial('test-long')
+      assert.match(await details(), /Sell Trial sprint/)
+      await unavailable()
+      await trial('test-short')
+      assert.match(await details(), /Sell Trial booster/)
+      await unavailable()
     }
     await action('close')
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -209,8 +257,16 @@ async function exercise(format, url) {
     console.log(format, 'Stable layout, exact engine prices, blocked sales, fork reversal, new choice and reload.')
   }
   try {
+    if (format === 'future') await page.addInitScript(() => {
+      window.installationsSeen = 0
+      new MutationObserver(records => {
+        for (const record of records) for (const el of record.addedNodes)
+          if (el.id === 'fitting-reveal') window.installationsSeen++
+      }).observe(document, { subtree: true, childList: true })
+    })
     await openGame(page, url)
     await boot()
+    if (format === 'future') await expansionImports()
     if (format === 'future' || format === 'prototype') {
       await load(file(account))
       await enter()
@@ -294,7 +350,7 @@ async function exercise(format, url) {
     assert.match(await details(), /Survey assignments are not available yet/)
     assert.equal(await part('lens').count(), 0)
     await capture('survey')
-    await buy('sight')
+    await buy('sight', () => capture('sight-offer'))
     await inspect('winch')
     await unavailable()
     assert.match(await details(), /Rescue work is not available yet/)
@@ -307,7 +363,7 @@ async function exercise(format, url) {
     console.log(format, 'Freight office, controls, stock, reveal and receipt after Continue verified.')
     await load('docs/scout/freight/01-workshop.json')
     await enter()
-    await buy('lark')
+    await buy('lark', () => capture('lark-offer'))
     await funds(124)
     await capture('lark')
     await inspect('armoured-frame')

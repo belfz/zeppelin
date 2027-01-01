@@ -1,0 +1,236 @@
+{
+  "at": "2027-01-01T14:12:48.097Z",
+  "browser": "chromium 159.0.8154.113",
+  "save": "docs/scout/freight/01-workshop.json",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "results": [
+    {
+      "build": "baseline",
+      "mode": "hosted",
+      "documentBytes": 655,
+      "readyMs": 2337.4,
+      "startup": {
+        "bytes": 81270946,
+        "requests": 16,
+        "models": [
+          "/aurelia.glb"
+        ],
+        "embedded": []
+      },
+      "opening": {
+        "firstMs": 32.5,
+        "repeatMs": [
+          49.8,
+          29.3,
+          26.1,
+          26.7,
+          22.3,
+          25.8
+        ],
+        "medianMs": 26.4
+      },
+      "officeBytes": 12496540,
+      "marketBytes": 604850,
+      "marketResources": [
+        "/audio/rail.mp3",
+        "/audio/yard.mp3",
+        "/mark.svg"
+      ]
+    },
+    {
+      "build": "current",
+      "mode": "hosted",
+      "documentBytes": 655,
+      "readyMs": 2184.7,
+      "startup": {
+        "bytes": 81320748,
+        "requests": 16,
+        "models": [
+          "/aurelia.glb"
+        ],
+        "embedded": []
+      },
+      "opening": {
+        "firstMs": 30.7,
+        "repeatMs": [
+          26.5,
+          24.9,
+          25.6,
+          27.7,
+          25.2,
+          26.9
+        ],
+        "medianMs": 26.1
+      },
+      "cycles": [
+        {
+          "waitMs": 134.4,
+          "tourMs": 4016.4,
+          "frames": 241,
+          "p95GapMs": 16.7,
+          "maxGapMs": 16.8,
+          "saleMs": 30.1,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        },
+        {
+          "waitMs": 29,
+          "tourMs": 4016.4,
+          "frames": 241,
+          "p95GapMs": 16.8,
+          "maxGapMs": 16.8,
+          "saleMs": 24.1,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        },
+        {
+          "waitMs": 29.2,
+          "tourMs": 4016.6,
+          "frames": 241,
+          "p95GapMs": 16.7,
+          "maxGapMs": 16.8,
+          "saleMs": 30.8,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        }
+      ],
+      "officeBytes": 12502408,
+      "marketBytes": 604850,
+      "marketResources": [
+        "/audio/rail.mp3",
+        "/audio/yard.mp3",
+        "/mark.svg"
+      ],
+      "trades": {
+        "newResourceBytes": 4641544,
+        "resources": [
+          {
+            "path": "/propulsion.glb",
+            "bytes": 4641544,
+            "durationMs": 35.9
+          }
+        ],
+        "embeddedLeft": [],
+        "distinctTankRoots": 1
+      }
+    },
+    {
+      "build": "baseline",
+      "mode": "offline",
+      "documentBytes": 68759089,
+      "readyMs": 2584.7,
+      "startup": {
+        "bytes": 0,
+        "requests": 0,
+        "models": [],
+        "embedded": []
+      },
+      "opening": {
+        "firstMs": 34.4,
+        "repeatMs": [
+          32.2,
+          20.3,
+          25.6,
+          25.9,
+          25.7,
+          20.7
+        ],
+        "medianMs": 25.6
+      },
+      "officeBytes": 0,
+      "marketBytes": 0,
+      "marketResources": []
+    },
+    {
+      "build": "current",
+      "mode": "offline",
+      "documentBytes": 72567477,
+      "readyMs": 2580.6,
+      "startup": {
+        "bytes": 0,
+        "requests": 0,
+        "models": [],
+        "embedded": [
+          "equipment",
+          "propulsion"
+        ]
+      },
+      "opening": {
+        "firstMs": 34.3,
+        "repeatMs": [
+          30.5,
+          24.9,
+          26.6,
+          27,
+          26.2,
+          25.9
+        ],
+        "medianMs": 26.4
+      },
+      "cycles": [
+        {
+          "waitMs": 128.9,
+          "tourMs": 4016.5,
+          "frames": 241,
+          "p95GapMs": 16.8,
+          "maxGapMs": 16.8,
+          "saleMs": 30.7,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        },
+        {
+          "waitMs": 28.9,
+          "tourMs": 4016.5,
+          "frames": 241,
+          "p95GapMs": 16.7,
+          "maxGapMs": 16.8,
+          "saleMs": 30.1,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        },
+        {
+          "waitMs": 29.1,
+          "tourMs": 4016.5,
+          "frames": 241,
+          "p95GapMs": 16.7,
+          "maxGapMs": 16.8,
+          "saleMs": 27.8,
+          "afterSale": {
+            "textures": 121,
+            "geometries": 1268,
+            "programs": 186
+          }
+        }
+      ],
+      "officeBytes": 0,
+      "marketBytes": 0,
+      "marketResources": [],
+      "trades": {
+        "newResourceBytes": 0,
+        "resources": [],
+        "embeddedLeft": [
+          "equipment"
+        ],
+        "distinctTankRoots": 1
+      }
+    }
+  ]
+}

@@ -22,6 +22,8 @@ The main menu opens at sunrise. Use **↑ / ↓** and **Enter**, or click an ite
 
 Choose **New Game → Seeburg → Freight office**. Use **← / →** or **Previous / Next** to compare the [five missions](docs/passage/delivery.md#choose-a-mission). Pick **Survey optics** for a calm first trip to Valdora and click **Accept mission**. A routine crossing takes about 12 minutes. While docked, press **O** for the [Airship Equipment Market](docs/passage/delivery.md#airship-equipment-market). Spend 280 ℳ on Trim assist and try a heavier load on the return. The bearings come with a crosswind. A [gyropilot fuse](docs/passage/maintenance.md) can blow on any freight trip.
 
+**[Browse the five equipment trees](docs/market/README.md)** at any mast. Buy a faster drive, improve the drop controls or prepare for a raid. Each visible installation gets a four-second view aboard. Sell from the top of a branch to recover 70% of the original price. [Try the market, a fully equipped ship or a repair](docs/market/trials/README.md) with a downloadable checkpoint in a separate browser profile.
+
 For a mountain crossing, select **Falkenau** above either freight card. [Fly the northern route](docs/passage/falkenau/README.md) through Bergtor, slow before the paired beacons and descend into the city. The chart, office and moving bridge plotter all have north at the top.
 
 For a [parachute delivery](docs/parachute/README.md), choose **Valley supplies** at the freight office. Load three cases, bring the ship to a stop over Auenhof and walk back to S04. The optional [S04 Drop Sight](docs/parachute/sight/README.md) shows the ground under the hatch during the last kilometre. Taking the crane opens the guarded hatch. Each catch starts a 5.2-second window until the canopy fills. The last result pays all successful drops. Choose any airport on the slip or chart and settle operating costs there. Spend the proceeds on the Boreas Gyrostat or try the next job by hand. [Nine practice saves](docs/parachute/README.md#nine-practice-files) let you start at the field or recover a partial delivery.
@@ -38,7 +40,7 @@ While steering, **1** moves the camera outside and **3** returns to the wheel. *
 
 Press **5** on the number row to [quicksave](docs/passage/saves.md) without pausing or leaving fullscreen. **Voyage saved** confirms the write. This replaces the voyage slot and leaves your port checkpoint intact.
 
-If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
+If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** or [your workshop at P04](docs/passage/service-fittings/README.md) and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
 
 An incoming pirate attack pauses the flight and lists your available defenses. Choose **Resume flight** to start the encounter. Watch the **red skulls** on the overhead map. The bow points up.
 
@@ -157,6 +159,7 @@ In the Alps, engine pitch tracks the tachometer and wind follows airspeed. Liste
 
 - `npm run build` produces the static site in dist plus the portable HTML file. Serve the static site at the web root.
 - `npm test` checks GLB dimensions, texture embedding, rotors, cells and the connected walking area, including all four bathrooms and showers and every cabin. It also checks flight, mooring, loading, fuse work, accounts and saves.
+- [Market verification](docs/market/trials/README.md#repeat-the-checks) covers old saves, both builds, the installation movie, new catalogue branches and [career balance](docs/market/balance/README.md).
 - After building, `node scripts/sight-review.mjs` checks the market, bridge, three drop fields and crane in both builds. Add `--profile` to [compare frame times](docs/parachute/sight/README.md#rendering-cost).
 - `node scripts/freight-trial.mjs --airdrop` flies a [complete three-case contract](docs/parachute/trials/README.md) with a walk to S04 and a save between drops. Add `--home` to return to the departure airport.
 - `node scripts/freight-trial.mjs` takes two orders in the offline game at normal speed. Use `--served` for the production site or `--wave` for a separate missed approach. See the [run sheet](docs/passage/trials.md).
