@@ -10,7 +10,7 @@ export const bridgeDay = (diffuse) => M.smoothstep(diffuse, 0.02, 0.3)
 const cabins = Array.from({ length: 12 }, (_, i) => 'cabin-' + String(i + 1).padStart(2, '0'))
 function localCircuit(walk) {
   if (walk.level === 'galley') return 'galley'
-  if (walk.level === 'stair' || walk.level === 'landing') return 'aisle'
+  if (walk.level === 'stair' || walk.level === 'landing' || walk.level === 'boarding') return 'aisle'
   if (walk.level) return null
   if (walk.x < 64) return 'forward'
   if (walk.x >= 94) return walk.x < 100 ? 'keel' : 'cargo'
@@ -107,6 +107,12 @@ export class Eyes {
     const window =
       walk.onBridge || room === 'lounge' || room === 'dining' || (room === 'cargo' && walk.x >= 162)
     let availableDark = (window ? 1 - 0.42 * lunar : 1) * available
+    if (walk.level === 'boarding') {
+      // The shore supply stays on. Recover over the seven metres of
+      // treads from the B Deck door to the lit platform, in either direction.
+      const { threshold, foot } = walk.nav.access
+      availableDark *= M.smoothstep(walk.y, foot, threshold[1])
+    }
     if (walk.climb) {
       // Match the eased vertical part of Walk.climbFrame in both directions.
       const rise = M.smoothstep(walk.climb.time, 0.68, 2.85)
