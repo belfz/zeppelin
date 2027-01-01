@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector2 } from 'three'
 import { roomDoors } from '../src/room-doors.js'
 import { Walk, canStand, locationName } from '../src/walk.js'
+import { floorMaterial } from '../src/footsteps.js'
 
 export function verifyBathrooms(nav, gltf) {
   const rooms = nav.passengerRooms
@@ -75,6 +76,7 @@ export function verifyBathrooms(nav, gltf) {
       action.use()
     }
     Object.assign(walk, { x: x - 0.12, y: bank * 0.15, yaw: inward })
+    assert.equal(floorMaterial(walk), 'carpet')
     use('Close ·')
     advance(60)
     assert.equal(d.open, 0)
@@ -90,6 +92,7 @@ export function verifyBathrooms(nav, gltf) {
     assert.equal(d.open, 1)
     assert.ok(!controls.focus(camera, walk))
     advance(34, 'KeyW')
+    assert.equal(floorMaterial(walk), rooms[d.number - 1].assignable ? 'carpet' : 'linoleum')
     walk.yaw = outward
     use('Close and latch')
     advance(60)

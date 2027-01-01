@@ -1,5 +1,6 @@
 import { topSpeed } from './sortie.js'
 import { engineNote } from './engine-note.js'
+import { footsteps } from './footsteps.js'
 import { bakeRadial, radialBuffers, radialEngine } from './radial.js'
 
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
@@ -109,6 +110,10 @@ export class Ambience {
   }
 
   async load(context) {
+    // A missing optional effect must never silence the engines.
+    decode(context, '/audio/footsteps.mp3')
+      .then((buffer) => { this.steps = footsteps(context, buffer, this.master) })
+      .catch((error) => console.warn('Footsteps unavailable', error))
     const [engine, wind, frame, relayOn, relayOff] = await Promise.all([
       decode(context, '/audio/engine.mp3'),
       decode(context, '/audio/wind.mp3'),
@@ -127,6 +132,10 @@ export class Ambience {
     this.relayOn = relayOn
     this.relayOff = relayOff
     this.nextCue = context.currentTime + 3.5
+  }
+
+  footfall(walk, speed, kind) {
+    if (this.audible && walk.active) this.steps?.(walk, speed, kind)
   }
 
   async sync() {
@@ -218,13 +227,15 @@ export class Ambience {
     if (now < this.nextUpdate) return
     this.nextUpdate = now + 0.05
     const mix = exterior
-      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .5, frame: 0 }
+      ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: 0, frame: 0 }
       : cabinMix(listener, this.hubs)
     const load = moored ? 0 : (ship?.rpm ?? 1)
     this.motor(this.tune, load, mix.engine, now, !!ship)
     this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)
     this.direction.pan.setTargetAtTime(mix.pan, now, 0.09)
-    this.wind.setTargetAtTime(mix.wind * (ship ? .1 + .9 * Math.abs(ship.airspeed)/30 : 1), now, 0.38)
+    // Fade the cabin airflow out promptly when stepping outside or docking.
+    const wind = moored ? 0 : mix.wind * (ship ? 0.1 + 0.9 * Math.abs(ship.airspeed) / 30 : 1)
+    this.wind.setTargetAtTime(wind, now, wind ? 0.38 : 0.06)
     if (!exterior && now >= this.nextCue) {
       this.creak(mix.frame)
       this.nextCue = now + 9 + Math.random() * 14

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector2 } from 'three'
 import { boarding, boardingStep, arrivals, passages, rigPosition } from '../src/boarding.js'
 import { Walk, canStand } from '../src/walk.js'
+import { floorMaterial } from '../src/footsteps.js'
 import { apron, clearApron, fieldName } from '../src/passage/apron.js'
 
 export function verifyAccess(data, gltf) {
@@ -25,6 +26,11 @@ export function verifyAccess(data, gltf) {
     stick: new Vector2(),
     phase: 0,
   })
+  const surfaces = []
+  p.onFootfall = () => {
+    const surface = floorMaterial(p)
+    if (surfaces.at(-1) !== surface) surfaces.push(surface)
+  }
   const pace = (key, n) => {
     p.keys.add(key)
     for (let i = 0; i < n; i++) {
@@ -47,6 +53,7 @@ export function verifyAccess(data, gltf) {
   pace('KeyA', 24)
   pace('KeyW', 257)
   assert.equal(p.level, 'galley')
+  assert.deepEqual(surfaces, ['carpet', 'metal', 'linoleum'])
   pace('KeyA', 60)
   assert.ok(Math.abs(p.x - 88.65) < 0.01)
   pace('KeyW', 40)
@@ -186,6 +193,7 @@ export function verifyAccess(data, gltf) {
   }
   p.go('Saloon stairs')
   p.update(camera, 0)
+  surfaces.length = 0
   function to(axis, target) {
     const delta = target - p[axis]
     const keys = axis === 'x' ? ['KeyA', 'KeyD'] : ['KeyS', 'KeyW']
@@ -199,6 +207,7 @@ export function verifyAccess(data, gltf) {
   assert.ok(Math.abs(camera.position.y - 1.66 - plan.ground - apron.surface / 2) < 0.03)
   to('y', -23)
   assert.equal(p.level, 'apron')
+  assert.deepEqual(surfaces, ['carpet', 'metal', 'wood', 'metal', 'concrete'])
   assert.ok(!p.canJump)
   assert.ok(!access.apply(false, 5, p))
   assert.ok(Math.abs(camera.position.y - 1.66 - plan.ground - apron.surface) < 0.03)

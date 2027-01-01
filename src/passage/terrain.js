@@ -630,7 +630,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     const [mx, my, mz] = shipDirection(sky.moon.azimuth, sky.moon.elevation, route.course)
     uniforms.moonbeam.value.set(-mx, my, -mz)
     uniforms.sailing.value = voyage % 65536
-    fields(here, clock.utcMs, seconds, sealed ? null : port, ship)
+    const airport = fields(here, clock.utcMs, seconds, sealed ? null : port, ship)
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
@@ -641,7 +641,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     root.quaternion
       .copy(attitude(ship))
       .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
-    return locomotive
+    return { airport, locomotive }
   }
   // Render the same triangles through S04. Its orthographic frustum
   // clips the outer rings and still reaches the widest 650 m field.

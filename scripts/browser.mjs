@@ -27,8 +27,10 @@ try {
     window.creaks = 0
     window.clicks = 0
     window.relays = []
+    window.footfalls = []
     AudioBufferSourceNode.prototype.start = function (...args) {
       if (this.loop) window.loops++
+      else if (args[2] === 0.4) window.footfalls.push(args[1])
       else if (this.buffer?.duration < 0.1) window.clicks++
       else if (this.buffer?.duration < 1) window.relays.push(this.buffer.duration)
       else window.creaks++
@@ -148,6 +150,7 @@ try {
   assert.equal(await location.textContent(), 'Scout bay')
   assert.deepEqual(await tips(page), [])
   const prompt = page.locator('#ladder')
+  assert.deepEqual(await page.evaluate(() => window.footfalls), [], 'Station changes must be silent')
   // The boarding prompt is available only while grounded. Holding Space
   // through landing must not bounce or launch the scout.
   await prompt.waitFor()
@@ -158,6 +161,9 @@ try {
   await page.keyboard.down('Space')
   await page.waitForTimeout(120)
   assert.ok(await prompt.isVisible())
+  const landings = await page.evaluate(() => window.footfalls)
+  assert.equal(landings.length, 1)
+  assert.ok(landings[0] >= 4.8 && landings[0] < 7.2, 'The scout bay has a metal deck')
   await page.keyboard.up('Space')
   await page.keyboard.press('Space')
   await prompt.waitFor({ state: 'hidden', timeout: 1500 })
@@ -242,6 +248,10 @@ try {
   await page.keyboard.up('Shift')
   await page.keyboard.press('e')
   await page.waitForFunction(() => document.querySelector('#location span').textContent === 'Pilots’ cabin')
+  const steps = await page.evaluate(() => window.footfalls.slice(1))
+  assert.ok(steps[0] < 2.4, 'The cabin aisle is carpeted')
+  assert.ok(steps.slice(-6, -1).every((time) => time >= 4.8 && time < 7.2), 'Metal ladder')
+  assert.ok(steps.at(-1) >= 2.4 && steps.at(-1) < 4.8, 'Timber floor in the control car')
   // Start on the actual landing. A valid standing point behind the ladder
   // would pass an isolated pose test but be impossible to reach on foot.
   await expectAction('Climb to forward service')

@@ -3,32 +3,37 @@ import { outboard } from './apron.js'
 import { decode, loopBuffer } from '../ambience.js'
 import { nearestMast } from './mooring.js'
 import { clamp, ramp, rangeToPort } from './route.js'
+import { airfieldAudio } from './airfield-audio.js'
+
+const outdoors = (walk) => !walk.active || outboard(walk.level)
 
 // Windows admit more of the valley than an enclosed cabin or the hold.
 // Filter and pan only the valley sources, leaving bell and motor cues alone.
 export function aperture(w) {
-  if (!w.active || outboard(w.level)) return 1
+  if (outdoors(w)) return 1
   if (w.onBridge) return 0.6
   if (w.x >= 64 && w.x < 94) return 0.12 + 0.72 * ramp(5.5, 12, Math.abs(w.y))
   return 0.16
 }
-export function birds(ship, sun) {
+export function airportLevels(ship, sun) {
   const mast = nearestMast(ship)
-  return (
-    ramp(-5, 5, sun) *
+  const proximity =
     (1 - ramp(320, 1250, rangeToPort(ship, mast))) *
     (1 - ramp(50, 460, ship.altitude - mast.altitude))
-  )
+  const daylight = ramp(-5, 5, sun)
+  return { proximity, daylight, birds: daylight * proximity }
 }
 export function valleyAudio(ambience, walk, camera) {
   const offset = new Vector3(),
     view = new Vector3(),
     inverse = new Quaternion()
   let yard,
+    airfield,
     rail,
     near,
     whistle,
     loading,
+    requestedAirfield,
     last,
     lastTime = -1
   function load(ctx) {
@@ -39,7 +44,16 @@ export function valleyAudio(ambience, walk, camera) {
       decode(ctx, '/audio/yard.mp3').then((wav) => (yard = loopBuffer(ctx, wav, 1.35))),
     ])
   }
-  function play(ctx, buffer, repeat) {
+  function loadAirfield(ctx) {
+    // Decode the longer recording only on the first visit to an airport.
+    requestedAirfield = true
+    decode(ctx, '/audio/airfield.mp3')
+      .then((buffer) => {
+        airfield = airfieldAudio((cue) => play(ctx, buffer, false, cue), stop)
+      })
+      .catch((error) => console.warn('Airfield sound unavailable', error))
+  }
+  function play(ctx, buffer, repeat, cue) {
     const source = ctx.createBufferSource(),
       gain = ctx.createGain(),
       filter = ctx.createBiquadFilter()
@@ -52,32 +66,37 @@ export function valleyAudio(ambience, walk, camera) {
     const pan = repeat ? null : ctx.createStereoPanner()
     const out = pan ? gain.connect(pan) : gain
     out.connect(ambience.master)
+    const voice = { source, gain: gain.gain, cutoff: filter.frequency, pan: pan?.pan }
     source.onended = () => {
+      voice.ended = true
       out.disconnect()
       if (whistle?.source === source) whistle = null
     }
-    source.start()
-    return { source, gain: gain.gain, cutoff: filter.frequency, pan: pan?.pan }
+    if (cue) source.start(0, cue.start, cue.length)
+    else source.start()
+    return voice
   }
   function stop(voice) {
-    if (!voice) return
+    if (!voice || voice.ended) return
     const time = ambience.context.currentTime
     voice.gain.setTargetAtTime(0, time, 0.03)
     voice.source.stop(time + 0.23)
   }
   function reset() {
+    airfield?.reset()
     stop(near)
     stop(whistle)
     near = whistle = last = null
     lastTime = -1
   }
-  function update(run, sky, locomotive) {
+  function update(run, sky, { airport, locomotive }) {
     const ctx = ambience.context
     if (run.paused) return
     if (ambience.muted) {
       // Mute suspends the audio clock while the train keeps moving.
       // Let the pass go by without replaying it on the next unmute.
       if (near || whistle) reset()
+      else airfield?.reset()
       if (locomotive && Math.abs(run.ship.s - locomotive.s) < 2400) last = locomotive.s
       return
     }
@@ -88,11 +107,15 @@ export function valleyAudio(ambience, walk, camera) {
     lastTime = now
     const a = run.ship
     const open = aperture(walk)
-    const yardLevel = birds(a, sky.sun.geometric)
-    if (yard && yardLevel > 0) {
+    const levels = airportLevels(a, sky.sun.geometric)
+    const site = levels.proximity && !run.sortie ? airport : undefined
+    const outside = outdoors(walk)
+    if (site && outside && !requestedAirfield) loadAirfield(ctx)
+    airfield?.update(site, outside ? camera : null, now, levels)
+    if (yard && levels.birds > 0) {
       near ??= play(ctx, yard, true)
       near.cutoff.setTargetAtTime(850 + 6500 * open, now, 0.22)
-      near.gain.setTargetAtTime(0.57 * open * yardLevel, now, 0.21)
+      near.gain.setTargetAtTime(0.57 * open * levels.birds, now, 0.21)
     } else if (near) {
       stop(near)
       near = null
