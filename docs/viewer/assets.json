@@ -1,13 +1,13 @@
 {
   "desktop": {
-    "bytes": 77646488,
-    "textureBytes": 20286989,
-    "geometryBytes": 56554350,
-    "textureMiB": 422.93,
-    "images": 66,
+    "bytes": 78033004,
+    "textureBytes": 20343886,
+    "geometryBytes": 56878422,
+    "textureMiB": 423.93,
+    "images": 69,
     "nodes": 511,
-    "primitives": 1704,
-    "triangles": 1855453
+    "primitives": 1709,
+    "triangles": 1865957
   },
   "exterior": {
     "triangles": 246118,

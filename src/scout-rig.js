@@ -4,6 +4,7 @@ import { practiceMarkers } from './practice.js'
 import * as T from 'three'
 import { slipstream } from './slipstream.js'
 import { scoutOrbit } from './scout-orbit.js'
+import { scoutScarf } from './scout-scarf.js'
 const { smoothstep, lerp, damp } = T.MathUtils
 const V = T.Vector3
 export function scoutRig(world) {
@@ -26,6 +27,10 @@ export function scoutRig(world) {
   airframe.attach(propeller)
   airframe.attach(pilot)
   pilot.attach(helmet)
+  const scarf = scoutScarf(pilot)
+  const seat = pilot.position.clone(),
+    grip = new V(0.3, 0.44, 0.105),
+    pivot = new V()
   // The hatch, its frame and the outer skin belong to Aurelia. Detach the
   // whole launch kit so the ship's obstruction rays also see an empty berth.
   const kit = [airframe, trapeze]
@@ -91,7 +96,12 @@ export function scoutRig(world) {
     for (const { part, axis, hinge, angle } of hinges) {
       part.quaternion.setFromAxisAngle(axis, f[hinge] * angle)
     }
+    // Let the shoulders follow the pilot's glance. The pivot between the
+    // gloves keeps both hands in contact with the throttle and stick.
+    pilot.rotation.set(-0.032 * f.look, 0, 0.017 * f.elevator, 'YZX')
+    pilot.position.copy(seat).add(grip).sub(pivot.copy(grip).applyQuaternion(pilot.quaternion))
     helmet.rotation.set(-0.09 * f.look, -0.58 * f.look, -0.13 * f.elevator, 'YZX')
+    scarf(f, dt)
     rotor = f.active ? (rotor + dt * 2 * Math.PI * shaftHz * f.rpm) % (2 * Math.PI) : 0
     propeller.rotation.x = rotor
     blur.visible = f.rpm > 0.25
