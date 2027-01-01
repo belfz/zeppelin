@@ -2,6 +2,7 @@ import { CatmullRomCurve3, MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import { itemById } from './catalogue.js'
 import { inventory } from './fitting.js'
 import { missionFittings, missionShots } from './mission-fittings.js'
+import { propulsionFittings, propulsionShots } from './propulsion-fittings.js'
 import './installation.css'
 
 // In ship coordinates, eye, point of interest, and vertical field of view.
@@ -30,20 +31,25 @@ const originalShots = {
 }
 
 export const installations = {
-  ...originalShots, ...missionShots,
+  ...originalShots, ...missionShots, ...propulsionShots,
+}
+
+function nacelle(id) {
+  return Object.hasOwn(propulsionShots, id) && itemById(id).family !== 'tank'
 }
 
 function location(id) {
   if (id === 'lark') return 'Your Lark is ready in the cargo bay.'
-  const site = ['cradle', 'winch', 'sling'].includes(id) ? 'cargo bay' : 'pilots’ cabin'
+  if (nacelle(id)) return itemById(id).name + ' fitted to all four engine cars.'
+  const site = itemById(id).family === 'tank' ? 'starboard service bay' :
+    ['cradle', 'winch', 'sling'].includes(id) ? 'cargo bay' : 'pilots’ cabin'
   return `${itemById(id).name} fitted in the ${site}.`
 }
 
 // Hardware stays aboard independently of the inspection. Each optional
 // assembly owns its own loading, reuse and clean removal on a later sale.
 export function shipFittings(world, scout, scope, regulator) {
-  const mission = missionFittings(world)
-  const modules = [mission]
+  const modules = [missionFittings(world), propulsionFittings(world)]
   function sync(run, buyer) {
     if (run?.kind !== 'freight') {
       for (const hardware of modules) hardware.clear()
@@ -71,7 +77,10 @@ export function shipFittings(world, scout, scope, regulator) {
       if (root) return root
     }
   }
-  return { sync, subject }
+  function update(run) {
+    for (const hardware of modules) hardware.update?.(run)
+  }
+  return { sync, subject, update }
 }
 
 export const orbitSeconds = 4
@@ -138,7 +147,7 @@ export function installationTour(book, hardware, pauseClock) {
       const model = hardware.subject(id, run)
       if (!model?.parent || !installations[id]) return finish(true)
       shot.pose = path(installations[id])
-      shot.mode = 'interior'
+      shot.mode = nacelle(id) ? 'exterior' : 'interior'
     } catch (e) {
       console.warn('Installation view unavailable', e)
       if (shot === visit) finish(true)

@@ -384,7 +384,7 @@ export function passageControl({
       looking: walk.active && walk.looking,
     }
     show('market')
-    mountMarket(book, trip)
+    mountMarket(book, trip, missions.load(trip))
     audio.sound('paper', 0.6)
   }
   function leaveMarket(key) {
@@ -700,7 +700,7 @@ export function passageControl({
         audio.sound('lock', 0.59)
         audio.sound('ding', 0.7)
       }
-      mountMarket(book, trip, trade, error || files.warning)
+      mountMarket(book, trip, missions.load(trip), trade, error || files.warning)
       if (trade) tour.play(trip, trade, ready)
       return
     }
@@ -1165,7 +1165,8 @@ export function passageControl({
       if (trip.delivery && !trip.delivery.direct) report('Boreas released · Manual control', 2.6)
     }
     hadLock = !!lockOf(trip)
-    rig(a)
+    rig(a, trip)
+    hardware.update(trip)
     table.update(trip)
     const locomotive = terrain.update(trip, sky)
     const loads = canopies(trip, terrain.root)

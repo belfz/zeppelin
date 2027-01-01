@@ -3,6 +3,7 @@ import { Sortie, wrap } from '../sortie.js'
 import { fly } from '../passage/airship.js'
 import { chartEdge } from '../passage/airway.js'
 import { split } from '../passage/breakage.js'
+import { driveFor } from '../passage/drive.js'
 import { project } from '../passage/drop/station.js'
 import { bearing, deg, observerAt, route } from '../passage/route.js'
 import { response } from '../passage/trim.js'
@@ -22,16 +23,17 @@ export function larkReason(run) {
   if (run.warning || run.assisting) return 'Clear the terrain warning first'
   const { ship } = run
   if (ship.airspeed < 8 || ship.order < 8) return 'Keep Aurelia at 29 km/h airspeed or more'
-  // Only the last half-kilometre can be reached in the ten-second launch.
-  // Play the standing orders forward on a copy, including turns. The Lark
-  // stays within 50 m of the ship's centre until the pilot takes over.
-  if (chartEdge(ship) <= 500) {
+  // Play the standing orders forward on a copy, including turns. Allow
+  // for full power and wind throughout the ten seconds, plus the 50 m
+  // around the ship in which the Lark is lowered and released.
+  const drive = driveFor(run)
+  const wind = run.wind
+  if (chartEdge(ship) <= 50 + 10 * (drive.ahead + Math.hypot(wind.s, wind.t))) {
     const projected = { ...ship }
     const load = response(run.trim)
-    const wind = run.wind
     for (let t = 0; t <= 10; t += 0.25) {
       if (chartEdge(projected) <= 50) return 'Turn back from the chart edge before launch'
-      fly(projected, {}, wind, 0.25, 0.25, undefined, load)
+      fly(projected, {}, wind, 0.25, 0.25, drive, load)
     }
   }
   return ''
@@ -162,6 +164,7 @@ export class MovingCarrier {
       opposite = -Math.sign(delta)
     }
     const { run } = this
+    const drive = driveFor(run)
     const load = response(run.trim)
     const windAt = (point) => run.windAt(point)
     const heightAt = (s, t) => run.heightAt(s, t)
@@ -192,7 +195,7 @@ export class MovingCarrier {
       }
       let gap = Infinity
       for (let time = 0; time < (far ? 7 : 36); time += dt) {
-        fly(ship, {}, windAt(ship), dt, dt, undefined, load)
+        fly(ship, {}, windAt(ship), dt, dt, drive, load)
         deck.follow(pilot, dt)
         pilot.step(dt, input)
         if (pilot.phase === 'crash') return -1

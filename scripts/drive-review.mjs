@@ -18,6 +18,16 @@ import { openGame, passageBrowser } from './passage-browser.mjs'
 const { browser, name } = await passageBrowser()
 const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' })
 page.setDefaultTimeout(15000)
+// Inspect the upgraded exhaust at the output of the real offline mixer.
+// Nothing is added to the shipped page to expose or control its audio.
+await page.addInitScript(() => {
+  const start = AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (this.loop && this.buffer.sampleRate === 22050 && this.buffer.duration === 3)
+      window.exhaust = this
+    return start.apply(this, args)
+  }
+})
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 const action = (id) => page.click('[data-action=' + id + ']')
@@ -82,6 +92,15 @@ try {
       return Math.min(reading.left - left.right, right.left - reading.right)
     })
     assert.ok(gap > 0)
+    await page.waitForFunction(fast => window.exhaust?.context.state === 'running' &&
+      (fast ? exhaust.playbackRate.value >= 1.18 : exhaust.playbackRate.value < 1.09),
+      yard === race)
+    if (yard === race) {
+      await page.click('#sound')
+      await page.waitForFunction(() => exhaust.context.state === 'suspended')
+      await page.click('#sound')
+      await page.waitForFunction(() => exhaust.context.state === 'running')
+    }
     await press('5')
     await page.waitForSelector('#save-toast[data-state=saved] span')
     const saved = restore(await page.evaluate((k) => localStorage[k], storageKey('voyage')))

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { Ambience } from '../src/ambience.js'
+import { engineNote } from '../src/engine-note.js'
 import { raidSound } from '../src/raid-sound.js'
 
 // Reference loops at 16 bits so tiny differences in Math functions across
@@ -75,11 +76,32 @@ function rig() {
     frame: {},
     relayOn: {},
     wind: param(),
-    engine: param(),
     direction: node(),
     filter: node(),
   })
-  return { audio, context, sources, buffers }
+  const base = { gain: param(), rate: param() }
+  audio.motor = engineNote(context, base, audio.filter)
+  return { audio, context, sources, buffers, base }
+}
+
+// A kit adds one source on demand. A stopped car is silent. The stock
+// recording and original pitch come back when a specialisation is sold.
+{
+  const { audio, sources, base } = rig()
+  const kit = { grade: 2, ahead: 192.4 / 3.6, kit: 'kestrel' }
+  audio.motor(kit, 0, 0.9, 0, true)
+  assert.equal(sources.length, 0)
+  audio.motor(kit, 1, 0.9, 1, true)
+  audio.motor(kit, 1, 0.9, 2, true)
+  assert.equal(sources.length, 1)
+  assert.ok(base.rate.target[0] > 1.2 && sources[0].output.gain.target[0] > 0)
+  audio.motor(kit, 0, 0.9, 3, true)
+  assert.equal(base.gain.target[0], 0)
+  assert.equal(sources[0].output.gain.target[0], 0)
+  audio.motor({ grade: 0 }, 1, 0.9, 4, true)
+  assert.equal(sources[0].stopped, 4.2)
+  assert.equal(base.rate.target[0], 1.07)
+  assert.equal(base.gain.target[0], 0.9)
 }
 
 const quiet = { phase: 'launch', rpm: 0, power: 0, speed: 0, distance: 0 }

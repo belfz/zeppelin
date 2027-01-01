@@ -1,6 +1,7 @@
 import { itemById } from './catalogue.js'
 import { sketch } from './market-art.js'
 import { marks } from './readings.js'
+import { fullPowerRange, plannedRange, reserveKg } from './accounts.js'
 import { ports } from './route.js'
 import { resaleRate } from './equipment-ledger.js'
 
@@ -89,7 +90,19 @@ function bill(offer, pinned) {
   return `${paid}<div class="terms-slip">${value}${result}${action}</div>`
 }
 
-export function inspection(offer, pinned, equipped) {
+// Compare the load actually open at the freight office. A heavier
+// manifest can leave no room to make use of the larger reservoirs.
+function rangeNote({ item, beforeStats, afterStats }, payload) {
+  if (item.category !== 'propulsion' || !afterStats || !Number.isFinite(payload)) return ''
+  const cruise = beforeStats.cruiseBurn !== afterStats.cruiseBurn
+  const km = stats => number(Math.round((cruise ? plannedRange : fullPowerRange)(stats, payload)))
+  const setting = cruise ? 'Cruise' : 'Full power'
+  return `<div class="range-note" title="Still air, keeping ${reserveKg} kg in reserve">
+    <span>${setting} · ${number(payload)} kg cargo</span>
+    <strong>${km(beforeStats)} → ${km(afterStats)} km</strong></div>`
+}
+
+export function inspection(offer, pinned, equipped, payload) {
   const { item, installed, replacedBy } = offer
   const needs = item.requires.map((id) => `<span>✓ ${itemById(id).name}</span>`).join('')
   const changes = differences(offer)
@@ -105,6 +118,7 @@ export function inspection(offer, pinned, equipped) {
       <p class="instructions">${item.notes}</p>
       ${grade ? `<div class="prior-grade">${grade}</div>` : ''}
       ${effects ? `<div class="modifiers">${installed ? 'If sold' : offer.stocked ? 'If fitted' : 'Planned'}</div><ul>${effects}</ul>` : ''}
+      ${rangeNote(offer, payload)}
       ${needs && !installed ? `<div class="needs"><span>Requires</span>${needs}</div>` : ''}
       ${bill(offer, pinned)}
       ${equipped && pinned ? '<button class="find-tile">Show on tree ↗</button>' : ''}

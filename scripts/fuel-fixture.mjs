@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fuelCharge } from '../src/passage/accounts.js'
-import { releases } from '../src/passage/catalogue.js'
-import { recordTrade } from '../src/passage/equipment-ledger.js'
 import { commitTrade, quote, specification } from '../src/passage/fitting.js'
 import { alongside, fromYard, masts, pin } from '../src/passage/mooring.js'
 import { settle } from '../src/passage/settlement.js'
@@ -13,13 +11,7 @@ import { restore } from './drop-fixture.mjs'
 const workshop = readFileSync('docs/scout/freight/01-workshop.json', 'utf8')
 export function tradeFitting(r, id, action = 'buy') {
   const offer = quote(r, id, action)
-  if (releases.propulsion) assert.equal(commitTrade(r, offer).error, '')
-  else {
-    // Exercise the real receipts before these parts go on sale. The yard
-    // services the empty ship before writing its port checkpoint.
-    recordTrade(r, id, action, offer.price, offer.refund)
-    r.fuel = specification(r.upgrades).capacity
-  }
+  assert.equal(commitTrade(r, offer).error, '')
 }
 
 export function fuelWorkshop(grade) {

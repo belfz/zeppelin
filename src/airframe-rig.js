@@ -1,5 +1,12 @@
 const deg = Math.PI / 180
 export const fullAhead = 34 // metres per second
+// Faster cars drive a coarser propeller. Only part of the airspeed gain
+// comes from faster shaft rotation. The endurance kit is geared lower.
+export function gearing(tune) {
+  if (!tune?.grade) return 1
+  const increase = tune.ahead / fullAhead - 1
+  return 1 + increase * (tune.kit === 'albatross' ? 0.18 : 0.39)
+}
 export const hingeLimits = { yaw: 24 * deg, pitch: 22 * deg }
 
 // Blender places both hinges of each pair in the same ship basis. +X

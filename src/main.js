@@ -2,6 +2,7 @@ import { binoculars } from './binoculars.js'
 import { inspectionPoints } from './inspection-points.js'
 import { titleScreen, titleFrame } from './title.js'
 import { passageControl } from './passage/controller.js'
+import { driveFor } from './passage/drive.js'
 import { encounters } from './raid-control.js'
 import { flightDeck } from './flight.js'
 import { boardPrompt } from './sortie.js'
@@ -603,6 +604,8 @@ async function start() {
       doors.update(dt, walk)
     }
     const tour = passage.tour
+    const tune = driveFor(passage.trip)
+    ambience.tune = tune
     if (tour.active) {
       // Both the walking pose and the orbit remain exactly where the
       // captain left them while the purchase camera borrows the renderer.
@@ -676,7 +679,7 @@ async function start() {
       world.configure(view)
       preparedBridge = true
     }
-    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir, aurora)
+    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir, aurora, tune)
     const observerPose = tour.mode ? tour.observer : walk
     renderer.toneMappingExposure = eyes.update(meter(view, observerPose, sky, circuits, openAir), dt, resetExposure)
     resetExposure = false

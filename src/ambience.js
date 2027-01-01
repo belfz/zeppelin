@@ -1,4 +1,5 @@
 import { topSpeed } from './sortie.js'
+import { engineNote } from './engine-note.js'
 import { bakeRadial, radialBuffers, radialEngine } from './radial.js'
 
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
@@ -120,9 +121,7 @@ export class Ambience {
     this.filter.Q.value = -3
     this.direction = context.createStereoPanner()
     this.filter.connect(this.direction).connect(this.master)
-    const motor = bed(context, engine, 1.6, this.filter)
-    this.engine = motor.gain
-    this.revs = motor.rate
+    this.motor = engineNote(context, bed(context, engine, 1.6, this.filter), this.filter)
     this.wind = bed(context, wind, 1.1, this.master).gain
     this.frame = frame
     this.relayOn = relayOn
@@ -198,7 +197,8 @@ export class Ambience {
     this.drive?.update(flight, now)
     const moving = flight.paused || flight.phase === 'crash' ? 0 : 1
     this.wind.setTargetAtTime(moving * (0.12 + 0.88 * (flight.speed / topSpeed) ** 2), now, 0.18)
-    this.engine.setTargetAtTime(moving * 0.42 / (1 + flight.distance / 58), now, 0.2)
+    const power = flight.campaign?.ship.rpm ?? 1
+    this.motor(this.tune, power, moving * 0.42 / (1 + flight.distance / 58), now, !!flight.campaign)
     this.direction.pan.setTargetAtTime(0, now, .15)
     this.filter.frequency.setTargetAtTime(2600, now, .3)
     if (impact) {
@@ -221,8 +221,7 @@ export class Ambience {
       ? { engine: .82 / (1 + exterior.length() / 190), cutoff: 1820, pan: 0, wind: .5, frame: 0 }
       : cabinMix(listener, this.hubs)
     const load = moored ? 0 : (ship?.rpm ?? 1)
-    this.revs.setTargetAtTime(ship ? 0.51 + load * 0.56 : 1, now, 0.23)
-    this.engine.setTargetAtTime(mix.engine * load, now, 0.28)
+    this.motor(this.tune, load, mix.engine, now, !!ship)
     this.filter.frequency.setTargetAtTime(mix.cutoff, now, 0.32)
     this.direction.pan.setTargetAtTime(mix.pan, now, 0.09)
     this.wind.setTargetAtTime(mix.wind * (ship ? .1 + .9 * Math.abs(ship.airspeed)/30 : 1), now, 0.38)

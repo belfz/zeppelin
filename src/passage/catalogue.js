@@ -19,7 +19,7 @@ export const categories = {
 export const releases = Object.freeze({
   rescue: false,
   photography: false,
-  propulsion: false,
+  propulsion: true,
   controls: false,
   defence: false,
   airframes: false,

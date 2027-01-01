@@ -134,15 +134,17 @@ export class Sortie {
   get astern() {
     return this.position.x - this.home.x
   }
-  get linedUp() {
+  get onApproach() {
     const d = this.astern
     return (
       d > 0 &&
-      d < 200 &&
       Math.abs(this.position.z) < 7 + d * 0.24 &&
       Math.abs(this.position.y - this.home.y) < 16 + d * 0.18 &&
       Math.abs(wrap(this.yaw)) < 0.46
     )
+  }
+  get linedUp() {
+    return this.astern < 200 && this.onApproach
   }
   get matched() {
     const closing = this.closure
@@ -172,10 +174,17 @@ export class Sortie {
     if (this.flash > 0) return this.notice
     if (this.course)
       return 'Gate ' + (this.course.index + 1) + ' / 5   ·   ' + this.course.time.toFixed(1) + ' s'
-    if (this.linedUp && this.armed && this.guide !== 'out' && (this.astern < 78 || this.matched))
-      return this.matched
-        ? 'Speed matched · Hold steady'
-        : 'Brake · Aim for ' + Math.round(this.brakeSpeed * 3.6) + ' km/h'
+    if (this.armed && this.guide !== 'out' && this.onApproach) {
+      if (this.carrier && this.closure < 1) {
+        if (!this.guide && !this.tracking)
+          return this.speed < this.brakeSpeed ? 'Boost · Close on Aurelia' : 'Line up with the keel'
+      } else if (this.astern < 200 && this.matched) {
+        return this.brakeSpeed > cruiseSpeed
+          ? 'Speed matched · Hold brake'
+          : 'Speed matched · Hold steady'
+      } else if (this.astern < 78)
+        return 'Brake · Aim for ' + Math.round(this.brakeSpeed * 3.6) + ' km/h'
+    }
     if (this.guide === 'home') return 'Return assist · Intercepting Aurelia'
     if (this.guide)
       return 'Return assist · ' + (this.guide === 'out' ? 'Turning astern' : 'Lining up')
@@ -368,7 +377,9 @@ export class Sortie {
       p.y = this.nav.scout.parked - this.nav.scout.drop * this.lift
       if (t >= releaseTime) {
         const u = Math.min(t - releaseTime, 1.85)
-        const acceleration = (cruiseSpeed - this.carrierSpeed) / 1.85
+        // Keep at least 11 m of forward separation at handover, even
+        // when Aurelia is already faster than the Lark's free cruise.
+        const acceleration = Math.max(12, cruiseSpeed - this.carrierSpeed) / 1.85
         this.speed = this.carrierSpeed + acceleration * u
         p.x = this.home.x - 0.5 * acceleration * u * u
         p.y -= 9 * ease(u, 0, 1.85)
@@ -433,11 +444,20 @@ export class Sortie {
     // approach repeatable, and tight turns shed a little more energy.
     const drag = 3.5 * Math.sin(this.bank) ** 2 + 1.5 * Math.abs(this.pitchRate)
     const load = assisted ? 0 : 11 * Math.sin(this.pitch) + drag
-    const target = brake
-      ? this.brakeSpeed
-      : M.clamp((boost ? topSpeed : cruiseSpeed) - load, brakeSpeed, topSpeed)
+    // On return, use enough throttle to keep the usual closing speed
+    // over a faster deck. Cancelling assist restores normal free cruise.
+    const reserve = this.guide ? Math.max(0, this.carrierSpeed - carrierSpeed) : 0
+    const cruise = Math.min(topSpeed, cruiseSpeed + reserve)
+    // A brake press in free flight mustn't double as a boost. Once
+    // closing on the hook, let the governor follow changes of order.
+    let target
+    if (brake) {
+      const matching = this.guide || (this.armed && this.linedUp && this.closure >= 1)
+      target = matching ? this.brakeSpeed : Math.min(brakeSpeed, this.brakeSpeed)
+    } else target = M.clamp((boost ? topSpeed : cruise) - load, brakeSpeed, topSpeed)
     this.speed = M.damp(this.speed, target, brake ? 1.68 : 0.87, dt)
-    const demand = brake ? 0.16 : boost ? 1 : 0.64 + 0.17 * Math.sin(this.pitch)
+    const throttle = M.lerp(0.64, 1, (cruise - cruiseSpeed) / (topSpeed - cruiseSpeed))
+    const demand = brake ? 0.16 : boost ? 1 : Math.min(1, throttle + 0.17 * Math.sin(this.pitch))
     this.power = M.damp(this.power, demand, 5, dt)
     this.rpm = M.damp(this.rpm, 0.33 + 0.49 * this.power + 0.002 * this.speed, 2.4, dt)
     if (manual) this.reframe(this.carrier.toDeck)
@@ -454,9 +474,12 @@ export class Sortie {
       return
     }
     const out = this.guide === 'out' && !final
+    // At higher matching speeds the scout crosses the centreline before
+    // its wings can level. Look farther along the keel to ease that turn.
+    const lead = final && this.carrier ? 14 + 2 * Math.max(0, this.speed - brakeSpeed) : 14
     const course = out
       ? -this.turnSide * Math.PI * 0.96
-      : Math.atan2(this.position.z, Math.max(14, d * 0.53))
+      : Math.atan2(this.position.z, Math.max(lead, d * 0.53))
     // Level off a few seconds before the hook. There is less time to
     // settle over a slow ship, particularly while she is climbing.
     const level = this.carrier ? 3 * (this.brakeSpeed - this.carrierSpeed) : 7

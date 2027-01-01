@@ -1,17 +1,17 @@
 import * as T from 'three'
-import { fullAhead } from './airframe-rig.js'
+import { fullAhead, gearing } from './airframe-rig.js'
 
 const { clamp } = T.MathUtils
 const ramp = (low, high, value) => T.MathUtils.smoothstep(value, low, high)
 
 // Visual shaft speed only. The sound and fuel meter still see the same
 // normalized engine demand. The wind never enters the transmission.
-export function shaftRpm({ rpm, airspeed, order }) {
+export function shaftRpm({ rpm, airspeed, order }, tune) {
   const power = clamp(rpm, 0, 1)
-  const speed = clamp(Math.abs(airspeed) / fullAhead, 0, 1)
+  const speed = clamp(Math.abs(airspeed) / (tune?.ahead ?? fullAhead), 0, 1)
   const drive = 0.66 * power + 0.34 * Math.sqrt(power * speed)
   const direction = order < 0 || (!order && airspeed < 0) ? -1 : 1
-  return direction * (200 * drive + 336 * drive ** 2.7)
+  return direction * gearing(tune) * (200 * drive + 336 * drive ** 2.7)
 }
 
 const radiansPerRpm = Math.PI / 30
@@ -118,8 +118,8 @@ export function propellers(rotors) {
   }
   let previous
   const inspection = { rpm: 1, airspeed: fullAhead, order: fullAhead }
-  return (dt, ship, moored) => {
-    const target = moored ? 0 : shaftRpm(ship ?? inspection)
+  return (dt, ship, moored, tune) => {
+    const target = moored ? 0 : shaftRpm(ship ?? inspection, tune)
     // Switching from inspection into a log or loading a different log
     // starts with its actual engine speed. Changing camera never resets it.
     if ((ship ?? null) !== previous) shaft.rpm = target

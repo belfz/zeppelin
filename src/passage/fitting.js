@@ -120,6 +120,9 @@ export function commitTrade(run, shown) {
       shown.price !== offer.price || shown.refund !== offer.refund)
     return { error: 'The account changed. Inspect the fitting again.' }
   const trade = recordTrade(run, id, action, offer.price, offer.refund)
+  // The unbooked ship is serviced at the mast. The next manifest
+  // determines the actual uplift. Fuel returned here is never revenue.
+  if (offer.item.family === 'tank') run.fuel = offer.afterStats.capacity
   return { error: '', trade }
 }
 

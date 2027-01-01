@@ -211,6 +211,9 @@ export function missionStack(book, audio) {
     display,
     browse,
     keydown,
+    load(trip) {
+      return trip.job?.mass ?? quotation(keys[index], trip.port, this.destination).mass
+    },
     get destination() {
       return offers[keys[index]].site ? undefined : selected
     },

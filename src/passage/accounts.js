@@ -46,9 +46,12 @@ const roomForFuel = (payload) => balance.maxMass - balance.tare - payload
 function rangeKm(speed, payload, fuel, stats) {
   return (Math.max(0, fuel - reserveKg) / flowAt(speed, payload, stats)) * speed * 3.6
 }
-export function fullPowerRange(stats, payload, fuel = stats.capacity) {
+export function plannedRange(stats, payload, speed = route.cruise, fuel = stats.capacity) {
   const fill = Math.min(fuel, stats.capacity, roomForFuel(payload))
-  return rangeKm(stats.speed / 3.6, payload, fill, stats)
+  return rangeKm(speed, payload, fill, stats)
+}
+export function fullPowerRange(stats, payload, fuel) {
+  return plannedRange(stats, payload, stats.speed / 3.6, fuel)
 }
 
 // Reserve the whole manifest, including parachute gear, before filling.

@@ -550,6 +550,18 @@
   margin-top: 11px;
   font-weight: 780;
 }
+.range-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  padding-block: 4px;
+  border-block: 1px solid #634a253b;
+  font-size: .9em;
+  color: #564626;
+}
+.range-note strong { color: #1d5c51; font-variant-numeric: tabular-nums; }
 .needs {
   display: flex;
   gap: 1px 8px;

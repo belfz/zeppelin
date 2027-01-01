@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import { clamp, deg } from './route.js'
 import { limits } from './airship.js'
 import { driveFor } from './drive.js'
+import { speedDial } from './speed-dial.js'
 import { tailRig } from '../airframe-rig.js'
 
 // Pivots and axes come from moving() in the Blender generator. Clock face
@@ -9,6 +10,7 @@ import { tailRig } from '../airframe-rig.js'
 // .2 radians for the original still, so subtract those offsets first.
 export function bridgeRig(ship) {
   const tail = tailRig(ship)
+  const speedScale = speedDial(ship)
   function pivot(part) {
     const node = ship.getObjectByName('Helm_' + part)
     const [x, y, z] = node.userData.controlAxis
@@ -33,6 +35,7 @@ export function bridgeRig(ship) {
   }
   return (a, trip) => {
     if (!a) {
+      speedScale()
       tail(0, 0)
       for (const reset of Object.values(motion)) reset(0)
       return
@@ -40,11 +43,12 @@ export function bridgeRig(ship) {
     const turn = a.turn / limits.rudder
     const lift = a.climb / limits.climb
     tail(turn, lift)
-    const order = clamp(a.order / (a.order < 0 ? -limits.astern : driveFor(trip).ahead), -1, 1)
+    const drive = driveFor(trip)
+    const order = clamp(a.order / (a.order < 0 ? -limits.astern : drive.ahead), -1, 1)
     motion.rudder(turn * 2.85)
     motion.elevator(-lift * 2.5)
-    // The engraved face stops at 160. The digital dial continues past it.
-    motion.speed((Math.min(1, (Math.abs(a.airspeed) * 3.6) / 160) - 0.5) * 270 * deg - 0.83)
+    const scale = speedScale(drive.speed)
+    motion.speed((Math.min(1, (Math.abs(a.airspeed) * 3.6) / scale) - 0.5) * 270 * deg - 0.83)
     motion.height((a.altitude / 4000 - 0.5) * 270 * deg - 0.2)
     motion.pitch((a.pitch / 20) * 135 * deg)
     motion.yaw(turn * 135 * deg)
