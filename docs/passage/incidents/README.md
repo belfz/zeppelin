@@ -43,7 +43,7 @@ In Crash mode, descend in stages to stay above the foothills. Follow the centre 
 | 15 km · G | 1,060 m ASL | 550 m ASL |
 | 1.5 km · G | 881 m ASL | 465 m ASL |
 
-Use **C** at about 2 km and once more at 1.2 km. At **550 m** from the mast, hold **↓** and release as **High** approaches zero. The bow comes back up a few metres as the ship levels. At **400 m**, choose slow ahead with **Z**. At **62 m** the same [capture limits](../delivery.md#fly-the-last-mile) apply. Wait for the prompt and press **L**.
+Use **C** at about 2 km and once more at 1.2 km. At **550 m** from the mast, hold **↓** and release as **High** approaches zero. The bow comes back up a few metres as the ship levels. Press **Z** at the [braking cue](../delivery.md#fly-the-last-mile). At cruise that is near 400 m. A faster approach may need braking before the descent. At **62 m** the same [capture limits](../delivery.md#fly-the-last-mile) apply. Wait for the prompt and press **L**.
 
 ## Checks
 

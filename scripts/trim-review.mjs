@@ -98,6 +98,10 @@ await review('parachute/trim', async (page, out, errors) => {
             (1 - point.y) * innerHeight / 2,
           ))
         }
+    const leftPanel = document.querySelector('#drop-board').getBoundingClientRect()
+    const rightPanel = document.querySelector('#load-gauge').getBoundingClientRect()
+    if (leftPanel.right > rightPanel.left)
+      throw Error('Flight instruments overlap at ' + innerWidth + '×' + innerHeight)
     for (const id of ['#drop-board', '#load-gauge', '.crane-head', '.crane-controls']) {
       const { left, right, top, bottom } = document.querySelector(id).getBoundingClientRect()
       if (bounds.intersectsBox(new T.Box2(new T.Vector2(left, top), new T.Vector2(right, bottom))))
@@ -180,7 +184,7 @@ await review('parachute/trim', async (page, out, errors) => {
   await visit(fieldRun('valley', assisted, { pads: ['P06', 'S02', 'P03'] }))
   await enter()
   for (const [width, height] of [
-    [1440, 900], [1280, 720], [1280, 800], [1024, 768], [860, 550], [768, 1024], [430, 934],
+    [1440, 900], [1280, 720], [1280, 800], [1024, 768], [860, 550], [768, 1024], [430, 934], [596, 680], [400, 600],
   ]) {
     await page.setViewportSize({ width, height })
     await shot('aft-' + width + '-' + height)

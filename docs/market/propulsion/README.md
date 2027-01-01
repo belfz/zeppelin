@@ -23,6 +23,8 @@ On the faster drives, the helm gets a 200 km/h face. The green mark is V and the
 
 ![Four full-speed readings](speed-dial.webp)
 
+On final, press **Z** at **Brake now**. At 108 km/h the call comes near 400 m. At 192.4 km/h the bow still needs about 1 km to slow safely. Watch the cue even if you have yet to lower the bow. [Taking the line](../../passage/delivery.md#fly-the-last-mile) still requires the same closing speed and alignment.
+
 ## Check the weight before buying fuel capacity
 
 **O** uses the manifest you have open at the freight office. Compare [the light optics run](range.webp) with [a heavy bearings run](heavy.webp). Standard tanks hold 4,100 kg. Mk I adds 500 L and Mk II another 1,000 L, at 0.80 kg/L. Those tanks read 4,500 and 5,300 kg at capacity.

@@ -23,7 +23,7 @@ Download one of these JSON files and use **Load Game → Import JSON**. Each is 
 2. At Bergtor turn north toward Falkenau. Use **G** for **1,940 m ASL** when the approach beacon comes in. The centre of the pass rises to **1,792 m**. The intended track is **000°**. Steer into the crosswind to keep that track.
 3. At **16 km** press **Z** for **68 km/h**. Check **C** as the ship slows. Pass between the two towers. Stay high until the ground falls away.
 4. At **6.7 km bow range**, press **G** to descend to **1,090 m**. Line up between the copper domes on the left and the hotel on the right. Check **C** near 2 km, **G** at 1.55 km for circuit height, then **C** at 1.2 km and 640 m as the wind dies.
-5. At **550 m**, hold **↓** and release near **High 0 m**. Watch the bow settle. If it rises outside the green band, use a short correction. At **400 m** press **Z** for slow ahead. Take the line with **L** when the five gauges agree and the bow is inside 62 m.
+5. At **550 m**, hold **↓** and release near **High 0 m**. Watch the bow settle. If it rises outside the green band, use a short correction. Press **Z** again at **Brake now** for slow ahead, near 400 m from the ridge speed of 68 km/h. Take the line with **L** when the five gauges agree and the bow is inside 62 m.
 6. Too high or fast? Fly straight through the clear lane. Choose **Y** when offered. The circuit brings you back on heading 000° with 1,085 m ahead of the bow and a fresh manual final.
 
 ![The pass opens onto the city](ridge.jpg)
