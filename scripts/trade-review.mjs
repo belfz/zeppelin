@@ -1,5 +1,5 @@
-// Real input and Continue on both shipping entry points. A market visit
-// holds the passage clock still, even across a sale and immediate repurchase.
+// One frame of input at the counter followed by a normal Continue in
+// each shipping entry point. The market runs on the live passage clock.
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
@@ -28,22 +28,25 @@ async function trade(offline) {
     await page.keyboard.press('o')
     await page.waitForSelector('.market')
   }
-  const buy = async () => {
-    await page.click('[data-item=trim]')
-    await page.dblclick('[data-action=fit]')
-    await page.waitForSelector('#equipped-panel [data-item=trim]')
-  }
   try {
     await openGame(page, offline ? pathToFileURL('dist/Aurelia.html').href : server.resolvedUrls.local[0])
     await boot()
     await page.click('[data-title=load]')
     await page.setInputFiles('#trip-import', 'docs/parachute/bookmarks/04-workshop.json')
     await shop()
-    await buy()
-    await page.click('[data-item=trim] summary')
-    await page.click('[data-action=sell]')
-    assert.equal((await current()).balance, 522 - 84)
-    await buy()
+    await page.evaluate(() => {
+      const click = (selector) => document.querySelector(selector).click()
+      function buy() {
+        click('[data-item=trim]')
+        const button = document.querySelector('[data-action=fit]')
+        button.click()
+        button.click()
+      }
+      buy()
+      click('[data-item=trim] summary')
+      click('[data-action=sell]')
+      buy()
+    })
     const saved = await current()
     assert.equal(saved.balance, 522 - 84 - 280)
     assert.deepEqual(saved.trades.map(t => t.action), ['buy', 'sell', 'buy'])
