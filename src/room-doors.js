@@ -8,7 +8,12 @@ export function touchesDoor(d, x, y, radius, open = d.open) {
   return dx * dx + dy * dy < radius * radius
 }
 
-export function roomDoors(ship, nav) {
+// A Deck only. The galley shares the footprint of the aft cabin below.
+export function insideRoom(d, x, y) {
+  return (y - d.y) * d.y > 0 && Math.abs(y) <= 5.7 && Math.abs(x - d.station) <= 22 / 12
+}
+
+export function roomDoors(ship, nav, captain, circuits) {
   const aim = new Vector3()
   const entries = nav.doors.map((d) => {
     const leaf = ship.children.find((n) => n.userData.slidingDoor === d.number)
@@ -18,20 +23,44 @@ export function roomDoors(ship, nav) {
     const name = (room.type === 'bathroom' ? 'WC ' : 'Cabin ') + String(d.number).padStart(2, '0')
     // Closing takes the first part of the travel. The bolt shoots only once
     // the leaf meets the jamb, and withdraws first on the return stroke.
-    return { d, leaf, bolt, offset, name, phase: 1, goal: 1 }
+    return { d, leaf, bolt, offset, name, room, phase: 1, goal: 1 }
   })
+  const cabins = entries.filter(({ room }) => room.assignable)
+  const capacity = cabins.reduce((n, { room }) => n + room.berths, 0)
+
+  // Fill the paired berths from the bow, skipping the four washrooms.
+  // The manifest owns the reservation, even across a save or a room jump.
+  function setPassengers(count) {
+    if (!Number.isInteger(count) || count < 0 || count > capacity) throw RangeError('Invalid passenger count')
+    let remaining = count
+    for (const entry of cabins) {
+      const { d, room } = entry
+      const occupied = remaining > 0
+      remaining -= room.berths
+      if (occupied === !!d.occupied) continue
+      if (occupied) {
+        const { level, onBridge, x, y } = captain
+        if (!level && !onBridge && (insideRoom(d, x, y) || touchesDoor(d, x, y, 0.28, 0))) {
+          // Boarding may happen with the captain inside or across the sill.
+          // Put them in the clear aisle facing that same door before latching.
+          captain.go('Cabins')
+          captain.x = d.station
+          captain.yaw = d.y > 0 ? 0 : Math.PI
+        }
+        entry.goal = -0.24
+        setTravel(entry, entry.goal)
+      } else if (d.occupied) entry.goal = 1
+      d.occupied = occupied
+    }
+    circuits.setPassengerService(count > 0)
+  }
+
   function update(dt, walk) {
     for (const entry of entries) {
       const { d } = entry
+      if (d.occupied) continue
       // A room jump must never leave a locked, vacant room behind.
-      if (
-        entry.goal < 0 &&
-        (walk.level ||
-          (walk.y - d.y) * d.y <= 0 ||
-          Math.abs(walk.y) > 5.7 ||
-          Math.abs(walk.x - d.station) > 22 / 12)
-      )
-        entry.goal = 0
+      if (entry.goal < 0 && (walk.level || !insideRoom(d, walk.x, walk.y))) entry.goal = 0
       if (entry.phase === entry.goal) continue
       const next = entry.phase + MathUtils.clamp(entry.goal - entry.phase, -dt * 1.65, dt * 1.65)
       const open = MathUtils.smoothstep(next, 0, 1)
@@ -59,6 +88,8 @@ export function roomDoors(ship, nav) {
   }
   function restore(states) {
     for (const [i, entry] of entries.entries()) {
+      // Reassign from the restored booking after the captain's pose is known.
+      entry.d.occupied = false
       entry.goal = states[i].goal
       setTravel(entry, states[i].phase)
     }
@@ -81,6 +112,7 @@ export function roomDoors(ship, nav) {
       // of the retracted panel. A light switch takes precedence at its plate.
       if (t > 1.85 || height < 0 || height > 2.2 || hit < -0.68 || hit > (inside && d.open ? 1.72 : 0.68))
         continue
+      if (d.occupied) return { label: name + ' · Occupied', occupied: true }
       if (entry.goal < 0 && !inside) continue
       if (d.open && Math.abs(depth) < 0.39) continue
       const verb = d.open
@@ -99,5 +131,5 @@ export function roomDoors(ship, nav) {
       }
     }
   }
-  return { focus, update, snapshot, restore }
+  return { focus, update, snapshot, restore, setPassengers }
 }

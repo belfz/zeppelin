@@ -47,6 +47,7 @@ import { countryside } from './terrain.js'
 import { winds } from './airship.js'
 import { legHint } from './pilotage.js'
 import { chartService } from './itinerary.js'
+import { passengerCount } from './passengers.js'
 import { regionalChart } from './chart.js'
 import { drawScoutChart } from './scout-chart.js'
 import { activeProfile } from './profile.js'
@@ -483,6 +484,7 @@ export function passageControl({
     if (!trip) preview = { moored: nav.access.moored, stop: nav.access.stop, fittings: cabin.fittings() }
     if (nav.access.stop !== 5) access.apply(nav.access.moored, 5, {})
     if (trip?.kind === 'freight') gearArt.sync(null)
+    doors.setPassengers(0)
     panel.mount(freight)
     missions.reset()
     trip = nextTrip
@@ -500,6 +502,7 @@ export function passageControl({
       hardware.sync(trip)
       if (saved) {
         const valid = cabin.restore(saved.cabin)
+        doors.setPassengers(passengerCount(trip.job))
         if (saved.cabin.mode === 'office') return show('dispatch')
         if (saved.cabin.mode === 'helm') {
           helm()
@@ -541,6 +544,7 @@ export function passageControl({
     displayGame(false)
     rig(null)
     access.apply(preview.moored, preview.stop, {})
+    doors.setPassengers(0)
     cabin.restoreFittings(preview.fittings)
     setMode('exterior')
     home()
@@ -727,6 +731,7 @@ export function passageControl({
         const reason = trip.book(missions.key, world.freightArt.plan, missions.destination)
         if (reason) return report(reason)
         missions.reset()
+        doors.setPassengers(passengerCount(trip.job))
         return hatch()
       }
     }
@@ -736,6 +741,7 @@ export function passageControl({
       const paid = trip.delivery?.paidAt != null || trip.job?.calls?.length
       const afterImpact = !!trip.impact
       if (!recover(trip)) return
+      doors.setPassengers(0)
       clearIncident()
       until = 0
       standDown()
@@ -748,6 +754,7 @@ export function passageControl({
       return show(paid ? 'receipt' : 'dispatch')
     }
     if (action === 'surrender' && surrender(trip)) {
+      doors.setPassengers(0)
       access.delivery(false)
       gearArt.sync(trip.freight)
       files.checkpoint()
@@ -1129,6 +1136,7 @@ export function passageControl({
       report('Field ahead · Align the bow and descend by hand')
     }
     if (trip.phase === 'secured' && !trip.paused) {
+      if (phase === 'hauling') doors.setPassengers(passengerCount(trip.job))
       if (!nav.access.moored && !access.apply(true, 5, walk)) {
         report('Clear the freight hatch to open the boarding doors.')
       } else if (split(trip)) {
@@ -1143,6 +1151,7 @@ export function passageControl({
         gearArt.dock(true)
         const { error, exchange } = settle(trip, trip.job.id)
         if (!error) {
+          doors.setPassengers(passengerCount(trip.job))
           access.delivery(!!trip.delivery)
           gearArt.sync(trip.freight)
           audio.sound('stamp')

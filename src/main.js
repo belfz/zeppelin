@@ -134,7 +134,7 @@ async function start() {
   const ladder = $('#ladder')
   const jumpButton = $('#jump')
   const { circuits } = world.deckLighting
-  const doors = roomDoors(world.ship, world.nav)
+  const doors = roomDoors(world.ship, world.nav, walk, circuits)
   const switches = shipSwitches(world.ship, circuits)
   const relay = (station, on) => ambience.relay(station, walk, on)
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
@@ -172,10 +172,12 @@ async function start() {
     }
     const target = !circuits.tripped && switches.focus(camera)
     if (target) {
+      if (circuits.serviceLight(target.id)) return
       circuits.toggle(target.id)
       ambience.click(target.position, walk, !!circuits.setting(target.id), target.id === 'master')
     } else {
       const door = doors.focus(camera, walk)
+      if (door?.occupied) return
       if (!door && passage.prompt()) {
         passage.interact()
         if (flight.active) jumpButton.hidden = ladder.hidden = true
@@ -381,12 +383,15 @@ async function start() {
       if (mode !== b.dataset.mode) setView(b.dataset.mode)
     }
   })
-  for (const stop of Object.keys({ ...fieldStops, ...stops, ...arrivals })) {
+  let cabinButton
+  for (const name of Object.keys({ ...fieldStops, ...stops, ...arrivals })) {
     const b = document.createElement('button')
-    b.textContent = stop
-    if (fieldStops[stop]) b.hidden = true
+    b.textContent = name
+    if (name === 'Cabin 01') cabinButton = b
+    if (fieldStops[name]) b.hidden = true
     b.onclick = () => {
-      if (fieldStops[stop] && !world.nav.access.field) return
+      const stop = b.textContent
+      if (!walk.stopPoint(stop)) return
       resetExposure = true
       passage?.standDown()
       walk.go(stop)
@@ -433,8 +438,9 @@ async function start() {
     list.hidden = !opening
     if (opening) ladder.hidden = true
     location.setAttribute('aria-expanded', String(!list.hidden))
+    cabinButton.textContent = walk.vacantCabin?.name ?? 'Cabin 01'
     for (const b of list.children) {
-      if (fieldStops[b.textContent]) b.hidden = !world.nav.access.field
+      b.hidden = !walk.stopPoint(b.textContent)
       b.setAttribute('aria-current', String(b.textContent === $('#location span').textContent))
     }
   }
@@ -546,7 +552,7 @@ async function start() {
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')
     window.lounge = {
-      walk, camera, renderer, voyage, aurora, controls, passage, lighting: world.deckLighting,
+      walk, camera, renderer, voyage, aurora, controls, passage, doors, lighting: world.deckLighting,
       flight, scout, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else {
@@ -631,14 +637,23 @@ async function start() {
       }
       const canInteract = ready && !walk.air && !outboard(walk.level)
       const target = canInteract && !circuits.tripped && switches.focus(camera)
-      let action = target
-        ? `Turn ${circuits.setting(target.id) ? 'off' : 'on'} · ${target.title}`
-        : (canInteract && doors.focus(camera, walk)?.label) || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
+      const door = canInteract && !target && doors.focus(camera, walk)
+      const service = circuits.serviceLight(target?.id)
+      let action = service
+        ? 'Lounge lit for passengers'
+        : target
+          ? `Turn ${circuits.setting(target.id) ? 'off' : 'on'} · ${target.title}`
+          : door?.label || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
       if (target?.id === 'instruments') {
         const setting = circuits.setting(target.id)
         action = setting === 1 ? 'Dim · Instruments' : setting ? 'Turn off · Instruments' : 'Brighten · Instruments'
       }
       ladder.hidden = !canInteract || !action
+      const readOnly = service || !!door?.occupied
+      if (ladder.disabled !== readOnly) {
+        ladder.disabled = readOnly
+        ladder.querySelector('kbd').hidden = readOnly || touch
+      }
       if (action && ladder.lastElementChild.textContent !== action)
         ladder.lastElementChild.textContent = action
     } else {

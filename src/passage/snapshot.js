@@ -5,6 +5,7 @@ import { fitted, lockOf } from './drop/boreas.js'
 import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
 import { earned, riskTicks } from './drop/release.js'
 import { coherentDrops, line, payDrops, paymentTime } from './drop/tally.js'
+import { ticketsAtMast, ticketTotal } from './passengers.js'
 import { FreightRun } from './freight.js'
 import { clearApron, outboard } from './apron.js'
 import { Passage, route, voyageRates, ports, otherPort, tick, observerAt, wrap } from './route.js'
@@ -920,7 +921,8 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   validateBreakage(r)
   if (r.pirateDue !== null)
     check(r.job?.departed != null && r.pirateDue === pirateWatch(r), 'pending pirate raid')
-  check(r.balance === books.cash + (r.delivery?.paidAt != null ? earned(r) : 0), 'balance')
+  const paid = r.delivery?.paidAt != null ? earned(r) : 0
+  check(r.balance === books.cash + paid + ticketTotal(ticketsAtMast(r.job)), 'balance')
   if (r.job?.site) check(safeSite(r.job.site, terrain ?? { elevation }), 'terrain clearance')
   validatePart(r)
   validateCabin(cabin, r, nav, slot === 'port')

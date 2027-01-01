@@ -167,3 +167,57 @@
     height: 51px;
   }
 }
+
+.ticket-coupon {
+  padding: 8px 11px;
+  margin-bottom: 12px;
+  border-block: 1px dashed #28594b8a;
+  color: #17473e;
+  background: #34746110;
+  font-size: 13px;
+  font-weight: 690;
+}
+.ticket-coupon strong {
+  display: block;
+  font:
+    bold 18px/1.3 Georgia,
+    serif;
+  margin-bottom: 2px;
+}
+.ticket-coupon span {
+  float: right;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.service-tip {
+  color: #19493e;
+  font:
+    italic 15px/1.33 Georgia,
+    serif;
+  padding: 8px 0 12px;
+  border-top: 1px solid #28594b65;
+}
+.service-party {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #a4e7d6;
+}
+.call-net span {
+  display: block;
+}
+#logbook .invoice .fare-total {
+  color: #19594c;
+  border-top: 1px solid #4861536e;
+  font-weight: 800;
+}
+@media (max-height: 790px) {
+  .ticket-coupon {
+    margin-bottom: 6px;
+    padding-block: 5px;
+  }
+  .service-tip {
+    font-size: 14px;
+    padding: 6px 0 9px;
+  }
+}

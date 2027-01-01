@@ -35,7 +35,8 @@ export function dispatchPage(trip) {
       `
     <div class="dispatch-bottom">
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
-      <p>Parachute fees are paid together when the last canopy clears. An early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ. There are no penalties.</p>
+      <p>Parachute fees are paid together when the last canopy clears. On a standalone drop, an early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ.</p>
+      <p>Tickets earn a 5% tip up to ten minutes late. The tip shrinks to zero at thirty minutes. Each full five minutes after that costs 1% of tickets, up to 10%. Freight and drop payments stay the same.</p>
       <p>Freight and fuel share a ${kg(balance.maxMass - balance.tare)} allowance. The yard reserves space for every case before filling the tanks. Estimates use the route wind, load and 108 km/h cruise. You pay only for fuel burned, rounded to the nearest kg and then the nearest mark.</p>
       <p>A failed fuse costs ${marks(tariff.cartridge)}. Repair it aboard to save ${marks(tariff.bench)} in labour. The yard refuels and restocks on arrival. No debt carries over.</p></details>
     <div class="foot">${inspect}</div></div>`

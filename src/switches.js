@@ -60,7 +60,7 @@ export function shipSwitches(ship, circuits) {
   function update(dt) {
     for (const target of targets) {
       const { id, lever, arc, mount } = target
-      const setting = circuits.setting(id)
+      const setting = circuits.serviceLight(id) ? 1 : circuits.setting(id)
       const end = id === 'instruments' && setting === .24 ? 0 : setting ? -arc : arc
       if (target.angle === end) continue
       const step = (2 * arc * dt) / 0.12
