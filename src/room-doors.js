@@ -13,7 +13,7 @@ export function insideRoom(d, x, y) {
   return (y - d.y) * d.y > 0 && Math.abs(y) <= 5.7 && Math.abs(x - d.station) <= 22 / 12
 }
 
-export function roomDoors(ship, nav, captain, circuits) {
+export function roomDoors(ship, nav, captain) {
   const aim = new Vector3()
   const entries = nav.doors.map((d) => {
     const leaf = ship.children.find((n) => n.userData.slidingDoor === d.number)
@@ -52,7 +52,6 @@ export function roomDoors(ship, nav, captain, circuits) {
       } else if (d.occupied) entry.goal = 1
       d.occupied = occupied
     }
-    circuits.setPassengerService(count > 0)
   }
 
   function update(dt, walk) {

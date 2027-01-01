@@ -134,7 +134,7 @@ async function start() {
   const ladder = $('#ladder')
   const jumpButton = $('#jump')
   const { circuits } = world.deckLighting
-  const doors = roomDoors(world.ship, world.nav, walk, circuits)
+  const doors = roomDoors(world.ship, world.nav, walk)
   const switches = shipSwitches(world.ship, circuits)
   const relay = (station, on) => ambience.relay(station, walk, on)
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
@@ -172,7 +172,6 @@ async function start() {
     }
     const target = !circuits.tripped && switches.focus(camera)
     if (target) {
-      if (circuits.serviceLight(target.id)) return
       circuits.toggle(target.id)
       ambience.click(target.position, walk, !!circuits.setting(target.id), target.id === 'master')
     } else {
@@ -638,18 +637,15 @@ async function start() {
       const canInteract = ready && !walk.air && !outboard(walk.level)
       const target = canInteract && !circuits.tripped && switches.focus(camera)
       const door = canInteract && !target && doors.focus(camera, walk)
-      const service = circuits.serviceLight(target?.id)
-      let action = service
-        ? 'Lounge lit for passengers'
-        : target
-          ? `Turn ${circuits.setting(target.id) ? 'off' : 'on'} · ${target.title}`
-          : door?.label || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
+      let action = target
+        ? `Turn ${circuits.setting(target.id) ? 'off' : 'on'} · ${target.title}`
+        : door?.label || (passage.trip ? passage.prompt() : boardPrompt(walk)) || walk.ladderAction
       if (target?.id === 'instruments') {
         const setting = circuits.setting(target.id)
         action = setting === 1 ? 'Dim · Instruments' : setting ? 'Turn off · Instruments' : 'Brighten · Instruments'
       }
       ladder.hidden = !canInteract || !action
-      const readOnly = service || !!door?.occupied
+      const readOnly = !!door?.occupied
       if (ladder.disabled !== readOnly) {
         ladder.disabled = readOnly
         ladder.querySelector('kbd').hidden = readOnly || touch
