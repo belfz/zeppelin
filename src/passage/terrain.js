@@ -134,13 +134,14 @@ const fragmentShader = /* glsl */ `
     // locally to retain precision even at the opposite end of the map.
     vec3 px = -dFdx(vView), py = -dFdy(vView);
     float footprint = max(length(px),length(py));
-    vec3 resolve = 1.-smoothstep(vec3(.12,.83,3.),vec3(.49,3.8,11.),vec3(footprint));
+    vec3 resolve = 1.-smoothstep(vec3(.17,.69,3.),vec3(.84,3.8,11.),vec3(footprint));
     mat2 bearing = mat2(.96,-.28,.28,.96);
     vec2 warp = wide.xy*391. + fold.gb*39. + (tuft.rg-.5)*2.1;
     vec2 plotDx = bearing*px.xz + dFdx(warp);
     vec2 plotDy = bearing*py.xz + dFdy(warp);
     float stratum = height + p.x*.09 - p.y*.13 + 36.*fold.a + 9.*tuft.r;
-    vec2 beds = vec2(p.x-p.y*.48 + 14.*tuft.g,3.8*stratum+3.1*detail.z);
+    vec2 beds = vec2(p.x-p.y*.48 + 22.*tuft.g+8.*detail.x,
+                     3.8*stratum + 5.4*detail.z + 1.8*speck.g);
     vec2 bedDx = dFdx(beds), bedDy = dFdy(beds);
     vec2 yard = yardFrame(p);
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
@@ -219,6 +220,13 @@ const fragmentShader = /* glsl */ `
       }
       float textureGain = mix(.51,.95,vegetation)+.33*wood-.19*field;
       ground *= 1. + textureGain*(mottle*.61 + .157*(detail.b-.5) + .11*(speck.a-.5));
+      // A broken edge on the clumps and patches of flattened grass. The
+      // metre-scale noise has its own mip hierarchy, independent of the
+      // very fine blades which drop out earlier on grazing approaches.
+      float groundCover = angle*vegetation;
+      float stubble = (speck.r-.5)*.24 + (speck.b-.5)*.19;
+      float banked = smoothstep(.44,.67,.63*detail.a+.37*speck.g)-.39;
+      ground *= 1.+resolve.y*(stubble-.16*banked)*groundCover;
       // At ground level break up the broad terrain samples with windrows,
       // cleaved stone and a finer grain. Keep them through binoculars
       // if their apparent size still warrants it.

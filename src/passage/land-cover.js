@@ -17,10 +17,10 @@ export const landCover = /* glsl */ `
     // Filter across the rows, so they can be seen end-on at low angles.
     float pitch = 16.+5.*cut;
     float span = max(abs(dot(dx,axis)),abs(dot(dy,axis))) / pitch;
-    vec2 keep = 1.-smoothstep(vec2(.12),vec2(.41),vec2(span,5.*span));
+    vec2 keep = 1.-smoothstep(vec2(.11),vec2(.34),vec2(span,5.*span));
     float cycle = fract(dot(parcel,axis)/pitch);
     vec2 bands = cos(vec2(6.2831853,31.4159265)*cycle);
-    return dot(bands*keep,vec2(.058,.073))*edge;
+    return dot(bands*keep,vec2(.052,.062))*edge;
   }
 
   // Areas of uneven grazing and dry, wind-combed turf between the fields.
@@ -38,7 +38,7 @@ export const landCover = /* glsl */ `
   // runs farther down fractures where the mountain flattens out.
   vec3 bedding(vec3 base, vec4 layer, vec4 seam, vec4 tuft, vec4 detail,
                float grade, float fan) {
-    float split = .68*layer.r+.19*seam.g+.13*detail.b;
+    float split = .59*layer.r+.2*seam.g+.21*detail.b;
     float lip = smoothstep(.38,.57,split);
     float cleave = 1.-smoothstep(.01,.13,abs(split-.35));
     vec3 rock = base*(.86+.25*lip-.24*cleave+.25*(layer.g-.5));
