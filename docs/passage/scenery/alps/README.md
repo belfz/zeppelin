@@ -6,6 +6,7 @@ Frozen directory | Game revision | Review
 ---|---|---
 `survey` | [`b8f5f52`](https://github.com/belfz/zeppelin/commit/b8f5f52b24119d7296b13fece27fda54c9f864f0) | Before the terrain series
 `contours` | [`65547cd`](https://github.com/belfz/zeppelin/commit/65547cd695d8cd0ec94e066d1ae78ce5cf32a5a2) | [Through the glass](contours/README.md)
+`folds` | [`06b50c8`](https://github.com/belfz/zeppelin/commit/06b50c87730773f0a7abb8adeeead900c5a2f6d6) | [Between the survey posts](folds/README.md)
 
 ## Repeatable views
 
