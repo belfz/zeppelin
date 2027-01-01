@@ -3,6 +3,8 @@ import * as T from 'three'
 import { terrain } from './dispatch-fixture.mjs'
 import { settlementSites } from '../src/passage/woodlots.js'
 import { villages } from '../src/passage/villages.js'
+import { ports } from '../src/passage/route.js'
+import { gate, gateCentre, gateEnd } from '../src/passage/roadbed.js'
 import { crossings } from '../src/passage/crossings.js'
 import { outposts } from '../src/passage/drop/outposts.js'
 import { railway, towpath } from '../src/passage/relief.js'
@@ -92,6 +94,33 @@ const blocks = root.getObjectByName('Valley settlements')
 const close = blocks.children.filter((q) => q.isMesh)
 const populations = [0, 0, 0, 0],
   clearings = Object.values(outposts).map((o) => o.site)
+// Check the real district output, including bell towers. A clearance
+// filter must not quietly delete the first row of houses to fit a road.
+for (const port of Object.values(ports)) {
+  const { s: a, t: b } = port.axis
+  let houses = 0
+  for (const sector of blocks.children.filter((q) => q.isGroup)) {
+    for (const mesh of sector.children) {
+      if (!mesh.isInstancedMesh || mesh === sector.userData.shade || mesh.material.defines.FIR)
+        continue
+      const data = mesh.instanceMatrix.array
+      for (let i = 0; i < mesh.count * 16; i += 16) {
+        const x = port.s + sector.position.x + data[i + 12],
+          y = port.t + data[i + 14]
+        if (Math.abs(x) >= 550 || Math.abs(y) >= 550) continue
+        houses++
+        const radius = 0.56 * Math.hypot(data[i], data[i + 2], data[i + 8], data[i + 10])
+        const across = x * a + y * b
+        const along = (y * a - x * b) * (a > 0 ? 1 : -1)
+        for (let m = gate.start; m <= gateEnd(a); m++) {
+          const lane = gateCentre(m)
+          assert.ok(Math.hypot(m - along, lane - across) > 6 + radius)
+        }
+      }
+    }
+  }
+  assert.equal(houses, { seeburg: 18, valdora: 68, falkenau: 265 }[port.id])
+}
 const sources = new Set()
 const search = process.argv.includes('--density') ? new Map() : null
 for (const sector of blocks.children.filter((q) => q.isGroup)) {

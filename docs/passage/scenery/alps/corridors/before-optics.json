@@ -1,0 +1,190 @@
+{
+  "commit": "4ab55b71af888052e13a9ed3650248a02b59237a",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "firstView": 2329.9000000953674,
+  "rows": {
+    "survey": {
+      "width": 1536,
+      "min": 64,
+      "max": 255,
+      "codes": 144
+    },
+    "samples": [
+      {
+        "id": "rail-bed",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 2.361,
+          "p95": 2,
+          "p99": 4.146
+        },
+        "residual": {
+          "rms": 1.09,
+          "p95": 0.715,
+          "p99": 1.573
+        },
+        "increment": {
+          "rms": 1.072,
+          "p95": 0.715,
+          "p99": 1
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rail-crossing",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 3.506,
+          "p95": 3.571,
+          "p99": 12.06
+        },
+        "residual": {
+          "rms": 1.539,
+          "p95": 0.858,
+          "p99": 4.347
+        },
+        "increment": {
+          "rms": 1.435,
+          "p95": 0.928,
+          "p99": 2.856
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rail-7",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 12.819,
+          "p95": 24.708,
+          "p99": 36.275
+        },
+        "residual": {
+          "rms": 3.539,
+          "p95": 6.258,
+          "p99": 13.973
+        },
+        "increment": {
+          "rms": 3.344,
+          "p95": 4.571,
+          "p99": 12.706
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "rail-head",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 1.047,
+          "p95": 1.928,
+          "p99": 3.643
+        },
+        "residual": {
+          "rms": 0.415,
+          "p95": 0.787,
+          "p99": 1.394
+        },
+        "increment": {
+          "rms": 0.371,
+          "p95": 0.787,
+          "p99": 1
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "wheel-track",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 0.925,
+          "p95": 1.928,
+          "p99": 2.928
+        },
+        "residual": {
+          "rms": 0.333,
+          "p95": 0.689,
+          "p99": 1.142
+        },
+        "increment": {
+          "rms": 0.307,
+          "p95": 0.715,
+          "p99": 1
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "customs-road",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 0.277,
+          "p95": 0.715,
+          "p99": 0.928
+        },
+        "residual": {
+          "rms": 0.117,
+          "p95": 0.268,
+          "p99": 0.536
+        },
+        "increment": {
+          "rms": 0.109,
+          "p95": 0.072,
+          "p99": 0.715
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      },
+      {
+        "id": "gate-seeburg",
+        "width": 1600,
+        "height": 900,
+        "contrast": {
+          "rms": 16.784,
+          "p95": 37.395,
+          "p99": 76.891
+        },
+        "residual": {
+          "rms": 3.997,
+          "p95": 8.176,
+          "p99": 19.365
+        },
+        "increment": {
+          "rms": 3.765,
+          "p95": 2.055,
+          "p99": 19.996
+        },
+        "returning": {
+          "rms": 0,
+          "p95": 0,
+          "p99": 0
+        }
+      }
+    ]
+  }
+}

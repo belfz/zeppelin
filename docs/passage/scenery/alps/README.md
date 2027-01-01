@@ -10,6 +10,7 @@ Frozen directory | Game revision | Review
 `altitude` | [`961a549`](https://github.com/belfz/zeppelin/commit/961a549b3851aae057f3d0eec4645e9ebfd71733) | [The ridge under the wing](altitude/README.md)
 `strata` | [`dccb4ef`](https://github.com/belfz/zeppelin/commit/dccb4efa927d42d50e4383df362d1a3803fffd6f) | [First light on the limestone](strata/README.md)
 `timber` | [`4ab55b7`](https://github.com/belfz/zeppelin/commit/4ab55b71af888052e13a9ed3650248a02b59237a) | [Between the trunks](timber/README.md)
+`corridors` | [`79971cf`](https://github.com/belfz/zeppelin/commit/79971cf15843f99f77f135c247c2eae69a51d518) | [Following the river line](corridors/README.md)
 
 ## Repeatable views
 

@@ -5,6 +5,89 @@ import { writeFileSync } from 'node:fs'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
 
+// Sample the running strips on both rails 300 km from the origin.
+// Read the production vertex program in a separate context with only
+// the two chart offsets retained. No changes to the game renderer.
+function railHeads() {
+  const mesh = lounge.ship.parent.getObjectByName('Valley line · permanent way')
+  const { instanceCount, attributes: a } = mesh.geometry
+  const here = mesh.material.uniforms.here.value
+  const gl = new OffscreenCanvas(2, 2).getContext('webgl2')
+  const program = gl.createProgram()
+  function attach(type, source) {
+    const sh = gl.createShader(type)
+    gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + source)
+    gl.compileShader(sh)
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
+    gl.attachShader(program, sh)
+  }
+  attach(
+    gl.VERTEX_SHADER,
+    `#define attribute in
+#define varying out
+uniform mat4 projectionMatrix, modelViewMatrix;
+in vec3 position;
+` + mesh.material.vertexShader,
+  )
+  attach(gl.FRAGMENT_SHADER, 'out vec4 colour; void main(){colour=vec4(0.);}')
+  gl.transformFeedbackVaryings(program, ['vChartOffset'], gl.INTERLEAVED_ATTRIBS)
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  gl.uniform3fv(gl.getUniformLocation(program, 'here'), here.toArray())
+  for (const [name, attr] of Object.entries(a)) {
+    const index = gl.getAttribLocation(program, name)
+    if (index < 0) continue
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, attr.array, gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(index)
+    gl.vertexAttribPointer(
+      index,
+      attr.itemSize,
+      gl.FLOAT,
+      false,
+      4 * (attr.data?.stride || 0),
+      4 * (attr.offset || 0),
+    )
+    if (attr.isInterleavedBufferAttribute) gl.vertexAttribDivisor(index, 1)
+  }
+  const stride = 2 * a.position.count
+  const data = new Float32Array(stride * instanceCount)
+  const dst = gl.createBuffer()
+  gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, dst)
+  gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, data.byteLength, gl.STREAM_READ)
+  gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, dst)
+  gl.enable(gl.RASTERIZER_DISCARD)
+  gl.beginTransformFeedback(gl.POINTS)
+  gl.drawArraysInstanced(gl.POINTS, 0, a.position.count, instanceCount)
+  gl.endTransformFeedback()
+  gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, data)
+  if (gl.getError()) throw Error('Rail feedback failed')
+  const widths = []
+  for (const sign of [-1, 1])
+    for (const end of [0, 1]) {
+      const side = []
+      for (let i = 0; i < a.face.count; i++)
+        if (a.face.getX(i) === 1 && a.position.getZ(i) === end && sign * a.position.getX(i) > 0)
+          side.push(2 * i)
+      if (side.length !== 2) throw Error('Missing iron running strip')
+      for (let i = 0; i < instanceCount; i++) {
+        const p = a.firstPost
+        if (Math.hypot(p.getX(i) - here.x, p.getY(i) - here.y, p.getZ(i) - here.z) > 175) continue
+        const x = stride * i + side[0],
+          y = stride * i + side[1]
+        widths.push(1000 * Math.hypot(data[x] - data[y], data[x + 1] - data[y + 1]))
+      }
+    }
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return {
+    here: here.toArray(),
+    samples: widths.length,
+    minMm: Math.min(...widths),
+    maxMm: Math.max(...widths),
+  }
+}
+
 function checkSurface(remote) {
   const {
     renderer,
@@ -289,6 +372,7 @@ await review('surface-feedback', async (page, out, errors) => {
     ['Orchard', 302206, -2511],
     ['Steep ridge', 150528, 4096],
     ['High chart coordinates', 300032, -12288],
+    ['Eastern line', 300032, -9650],
     ['Return after teleport', 151551.75, -8192.25],
   ]) {
     await page.evaluate(
@@ -310,6 +394,13 @@ await review('surface-feedback', async (page, out, errors) => {
       { s, t },
     )
     await advance(0)
+    if (label === 'Eastern line') {
+      const rail = await page.evaluate(railHeads)
+      console.log(label, rail)
+      assert.ok(rail.samples > 100 && rail.minMm > 127.95 && rail.maxMm < 128.05)
+      writeFileSync(out + '/rail.json', JSON.stringify(rail, null, 2) + '\n')
+      continue
+    }
     const fix = await measure(label)
     assert.ok(Math.hypot(fix.s - s, fix.t - t) < 0.001)
     if (label === 'Sapling') assert.ok(Math.abs(fix.anchors.recovered - 591.0553) < 0.15)

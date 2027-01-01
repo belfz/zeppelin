@@ -22,7 +22,8 @@ import { lakes } from './lake.js'
 import { landCover } from './land-cover.js'
 import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
-import { grid, railway, towpath } from './relief.js'
+import { grid } from './relief.js'
+import { corridorInk, corridorVertex, riverLines } from './corridors.js'
 import { localGround, localWindows } from './local-window.js'
 
 function grainMap() {
@@ -52,13 +53,36 @@ const common = /* glsl */ `
   varying vec3 vPoint;
   varying vec3 vView;
   varying float vShadow;
-  varying vec2 vDetailSlope;
+  varying vec2 vDetailSlope, vChartOffset;
   varying float vFoldHeight;
   vec2 texel(vec2 st) { return (st - atlas.xy) * atlas.zw; }
   float land(vec2 st) { return textureLod(relief, texel(st), 0.).r; }
 `
-const vertexShader = /* glsl */ `
+const projection = /* glsl */ `
   ${common}
+  void projectGround(vec2 st,float h,vec2 offset){
+    // A broad terrain shadow softens across the alpine valleys as the sun rises.
+    float slope = 0.;
+    vec2 toward = lamp.xz / max(.001, length(lamp.xz));
+    float reach = 265.;
+    for(int i=0;i<8;i++){
+      slope = max(slope, (land(st + reach * toward) - h - 10.) / reach);
+      reach *= 1.82;
+    }
+    vShadow = smoothstep(-.06,.08,lamp.y - slope*length(lamp.xz));
+    vChartOffset=offset;
+    vPoint = vec3(st.x, h, st.y);
+    vec3 local = vec3(-offset.x,h-here.y,-offset.y);
+    // Work in the local survey frame, even a whole chart from the ship.
+    vec3 eye = -modelViewMatrix[3].xyz * mat3(modelViewMatrix);
+    vView = (eye-local) * vec3(-1.,1.,-1.);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(local,1.);
+    // The final few depth units belong to the celestial sphere.
+    gl_Position.z = min(gl_Position.z,gl_Position.w*.9999994);
+  }
+`
+const vertexShader = /* glsl */ `
+  ${projection}
   ${tiledPosition}
   ${localGround}
   ${groundPosts}
@@ -88,23 +112,7 @@ const vertexShader = /* glsl */ `
     }
     vFoldHeight=foldShape.x;
     vDetailSlope=foldShape.yz;
-    // A broad terrain shadow softens across the alpine valleys as the sun rises.
-    float slope = 0.;
-    vec2 toward = lamp.xz / max(.001, length(lamp.xz));
-    float reach = 265.;
-    for(int i=0;i<8;i++){
-      slope = max(slope, (land(st + reach * toward) - h - 10.) / reach);
-      reach *= 1.82;
-    }
-    vShadow = smoothstep(-.06,.08,lamp.y - slope*length(lamp.xz));
-    vPoint = vec3(st.x, h, st.y);
-    vec3 local = (vPoint - here) * vec3(-1.,1.,-1.);
-    // Work in the local survey frame, even a whole chart from the ship.
-    vec3 eye = -modelViewMatrix[3].xyz * mat3(modelViewMatrix);
-    vView = (eye-local) * vec3(-1.,1.,-1.);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(local,1.);
-    // The final few depth units belong to the celestial sphere.
-    gl_Position.z = min(gl_Position.z,gl_Position.w*.9999994);
+    projectGround(st,h,st-here.xz);
   }
 `
 
@@ -112,7 +120,6 @@ const fragmentShader = /* glsl */ `
   ${common}
   ${yardSample}
   ${townSurface}
-  ${serviceYard}
   uniform float diffuse, solar, sunset, lunar, day, time;
   uniform sampler2D pasture;
   ${alpineAir}
@@ -132,6 +139,8 @@ const fragmentShader = /* glsl */ `
   ${lakes}
   ${landCover}
   ${bridgeShade}
+  ${corridorInk}
+  ${serviceYard}
   void main() {
     vec2 p = vPoint.xz;
     float distanceM = length(vView);
@@ -171,7 +180,8 @@ const fragmentShader = /* glsl */ `
     vec2 beds = vec2(p.x-p.y*.48 + 22.*tuft.g+8.*detail.x,
                      3.8*stratum + 5.4*detail.z + 1.8*speck.g);
     vec2 bedDx = dFdx(beds), bedDy = dFdy(beds);
-    vec2 yard = yardFrame(p);
+    vec2 axis = fieldSite.zw;
+    vec2 yard = yardFrame(here.xz)-vec2(dot(axis,vChartOffset),dot(vec2(-axis.y,axis.x),vChartOffset));
     bool atField = dot(fieldSite.zw,fieldSite.zw)>.5;
     float cliff = 0., shelter = 0.;
     vec2 slope = vec2(0.);
@@ -330,18 +340,14 @@ const fragmentShader = /* glsl */ `
           float belt=smoothstep(1.,6.,water-wash*.55)*(1.-smoothstep(11.,33.,water));
           ground=mix(ground,mix(vec3(.096,.169,.071),vec3(.391,.41,.154),moss)*meadowGrain,belt*hedge*.73);
         }
-        // The dry offsets leave room for both tracks, even at grazing angles.
-        float path = stroke(water-${towpath}.-(tuft.g-.5)*17.,6.,max(pixel,5.));
-        float rail = stroke(water-${railway}.,4.,max(pixel,4.));
-        ground = mix(ground,vec3(.82,.745,.58),path*angle*.74);
-        // Weathered ballast near the water. As the line becomes
-        // subpixel, leave just enough contrast to keep the route legible.
-        vec3 ballast=vec3(.248,.214,.18)*(.68+.74*speck.z)*meadowGrain;
-        ground=mix(ground,ballast,rail*angle*.78);
+        ground=corridors(ground,p,px.xz,py.xz,water,grade,pixel,speck,detail,roughness);
       }
       ${streets}
       if(atField && abs(yard.x)<405. && abs(yard.y)<505.)
-        ground=serviceRoads(ground,yard,detail,speck,distanceM);
+        ground=serviceRoads(ground,yard,detail,speck,distanceM,px.xz,py.xz);
+      #ifdef EARTHWORK
+        fasteners(ground,n,roughness,speck,px,py,v);
+      #endif
       // Paint the pennants onto the actual relief, including ring seams.
       // The white perimeter is the surveyed limit. The orange disc is a
       // fixed-size aiming reference even on the introductory 350 m field.
@@ -496,6 +502,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   )
   surface.renderOrder = 20
   root.add(surface)
+  const lines = riverLines(surface, uniforms, projection + corridorVertex, fragmentShader, relief)
   prepare(surface)
   // Upload the small maps now. Keep the large survey off the GPU
   // until the first frame of an actual flight.
@@ -530,6 +537,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     const here = sortie?.carrier.observer ?? ship
     uniforms.here.value.set(here.s, here.altitude, here.t)
     follow(here, ship)
+    lines(here)
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
     settlements(here, run)
