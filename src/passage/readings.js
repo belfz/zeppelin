@@ -1,4 +1,4 @@
-import { route, wrap } from './route.js'
+import { wrap } from './route.js'
 
 export const degrees = (value) =>
   value == null
@@ -8,8 +8,9 @@ export const degrees = (value) =>
         .padStart(5, '0') + '°'
 export const marks = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-GB') + ' ℳ'
 export const kmh = (value) => Math.round(value * 3.6)
-// Show the exact full-power ratings without flicker at the mast.
-export const airKmh = (value) => (value > route.cruise ? Math.round(value * 36) / 10 : kmh(value))
+// Keep tenths on the telegraph, even at whole speeds. Round first so
+// residual astern motion at the mast reads 0.0 instead of -0.0.
+export const airKmh = (value) => (Math.round(value * 36) / 10).toFixed(1)
 export const altitudeASL = (metres) => Math.round(metres) + ' m ASL'
 // Resolve tenths near the field and roll straight from 99.9 to 100.
 export const aglReading = (metres) => (metres < 99.95 ? metres.toFixed(1) : String(Math.round(metres)))

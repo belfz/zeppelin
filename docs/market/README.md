@@ -19,7 +19,7 @@ With the keyboard, **Tab** moves between sections. Use the **arrow keys** to mov
 
 In [Valdora on the Alpine Express](../express/saves/express/pickup.json), you have 1,534 ℳ and one copper drum aboard. Press **O** to buy Trim assist for 280 ℳ and the Load gauge for 450 ℳ. You can even open the market with a drum on the hook. Close the market to resume the lift.
 
-The captain leaves with 804 ℳ. The [final receipt](orders/deductions.jpg) shows 2,175 ℳ in earnings for the whole trip, 730 ℳ spent on equipment along the way and 1,445 ℳ left. The yard has already taken payment for the parts.
+You leave with 804 ℳ. Our [test flight receipt](orders/deductions.jpg) shows 2,175 ℳ in earnings for the whole trip, 730 ℳ spent on equipment along the way and 1,445 ℳ left. The yard has already taken payment for the parts.
 
 ## What to buy next
 

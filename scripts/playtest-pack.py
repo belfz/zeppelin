@@ -52,19 +52,24 @@ deliver the instruments and take two copper drums to Falkenau.
 
 To try a particular moment, choose Load Game → Import JSON.
 Use a fresh browser profile or export your current saves first.
-Finishing a contract updates your port checkpoint. Pressing 5 replaces
-your voyage save. The flight continues while the chart is open.
+Buying equipment or finishing a contract updates your port checkpoint.
+Pressing 5 replaces your voyage save. The flight continues with the chart open.
 
 On time
-  loaded       Inspect the hold, cabins and lounge. H to take the helm.
+  loaded       Press 3 to walk. Use E at the lounge switch or the master in
+               Forward service by the fuses. H takes the helm. K seals the hatch,
+               then K starts departure. Controls light up at the handover bell.
   parked       E to walk. Choose Freight hatch from the location list.
                E operates the hook. Carry P03 and S05 to S04 in turn.
   one-down     S05 is left to drop. The instruments stay in P05.
   dropped      Check the 480 ℳ payment. M opens the onward chart.
   schedule     Compare the forecast at the wheel, outside (1) and on foot (E).
+               The telegraph and chart (M) should both read 108.0 km/h.
   line         Press L promptly to take the line at Valdora.
   exchange     M opens the Valdora waybill. Collect both drums at S04.
-  pickup       One drum is stowed. Load the second in S05.
+  pickup       One drum is stowed. O opens the market, even during a lift.
+               Buy Trim assist and the Load gauge, then load the second drum
+               in S05. Our test delivery ended with 1,445 ℳ after fuel.
   last-line    Press L promptly for the Falkenau receipt and return offers.
 
 Detour

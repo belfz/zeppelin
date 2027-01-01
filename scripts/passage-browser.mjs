@@ -39,12 +39,12 @@ export async function openGame(page, address, touch) {
 // Read the telegraph itself. Airspeed can keep changing after a lost key.
 export async function checkHeldOrder(page, key, switchCamera) {
   const selector = '#quadrant [data-value=order]'
-  const order = async () => parseInt(await page.textContent(selector), 10)
+  const order = async () => parseFloat(await page.textContent(selector))
   const view = () => page.getAttribute('nav [aria-pressed=true]', 'data-mode')
   const moving = (from) =>
     page.waitForFunction(
       ({ selector, from, sign }) =>
-        sign * (parseInt(document.querySelector(selector).textContent, 10) - from) >= 3,
+        sign * (parseFloat(document.querySelector(selector).textContent) - from) >= 3,
       { selector, from, sign: key === 'w' ? 1 : -1 },
       { timeout: 3000 },
     )

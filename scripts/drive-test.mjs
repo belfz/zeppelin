@@ -47,6 +47,13 @@ for (const ids of [mk2, ['tank-1', 'engine-1', 'engine-2'], ['tank-1', 'tank-2',
   assert.deepEqual(driveFor(restore(record(r, 'port'))), driveFor(r))
 }
 
+// The telegraph keeps its decimal place when crossing whole speeds, the
+// cruise detent and zero. The same formatter feeds the voyage chart.
+for (const kmh of [121.1, 121, 120.9, 108.1, 108, 107.9, 18, 0.1, 0, -0.1, -8]) {
+  assert.equal(airKmh(kmh / 3.6), kmh.toFixed(1))
+}
+assert.equal(airKmh(-0.001), '0.0')
+
 // Preserve the stock curve all the way to 122.4 km/h. The governor has
 // a flat detent around V and blends back into the ordinary curve.
 for (const [ids, speed, factor, range] of builds) {
@@ -56,7 +63,7 @@ for (const [ids, speed, factor, range] of builds) {
   assert.equal(drive.speed, speed)
   assert.equal(drive.grade, !ids.length ? 0 : ids.includes('engine-2') ? 2 : 1)
   assert.equal(drive.kit, ids.find((id) => id === 'kestrel' || id === 'albatross'))
-  assert.equal(airKmh(drive.ahead), speed)
+  assert.equal(airKmh(drive.ahead), speed.toFixed(1))
   if (range) assert.equal(Math.round(fullPowerRange(stats, 420)), range)
   assert.equal(fullPowerRange(stats, 420, 480), 0)
   for (const payload of [0, 420, 2600]) {
