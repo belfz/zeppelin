@@ -61,6 +61,23 @@
 #route-speed {
   color: #a4e6d9;
 }
+#route-card #schedule {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 750;
+  color: #ffe1a6;
+}
+/* Both lines can appear at once after a successful field delivery.
+   Leave the shortcuts and incident controls accessible below the card. */
+#underway:has(#schedule:not([hidden])) {
+  --schedule-height: 20px;
+}
+#underway:has(#drop-paid:not([hidden])) {
+  --balance-height: 20px;
+}
+#underway :is(#to-helm, #to-market, #watch-loads, #gyro-alert, #cargo-duty) {
+  margin-top: calc(var(--schedule-height, 0px) + var(--balance-height, 0px));
+}
 #route-card.pace-change {
   border-color: #efc285;
   box-shadow: 0 0 0 2px #efc28552, var(--shadow);

@@ -46,8 +46,9 @@ import { landscapeMaps } from './highlands.js'
 import { countryside } from './terrain.js'
 import { winds } from './airship.js'
 import { legHint } from './pilotage.js'
-import { chartService } from './itinerary.js'
-import { passengerCount } from './passengers.js'
+import { chartService, nextStop } from './itinerary.js'
+import { passengerCount, passengerGroups } from './passengers.js'
+import { scheduleForecast } from './forecast.js'
 import { regionalChart } from './chart.js'
 import { drawScoutChart } from './scout-chart.js'
 import { activeProfile } from './profile.js'
@@ -118,6 +119,7 @@ export function passageControl({
     <div id="underway" hidden>
       <button id="route-card" title="Chart (M)" aria-keyshortcuts="M"><strong></strong>
         <span><time></time> · <b id="route-speed"></b><span id="route-task"></span></span>
+        <span id="schedule" hidden></span>
         <span id="drop-paid" hidden></span>
       </button>
       <button id="to-helm" title="Return to the helm (H)">Helm <kbd>H</kbd></button>
@@ -213,11 +215,34 @@ export function passageControl({
     clock = $('#route-card time'),
     speed = $('#route-speed'),
     task = $('#route-task'),
+    schedule = $('#schedule'),
     dropPaid = $('#drop-paid'),
     notice = $('#orders')
   const shortcuts = $('#to-helm')
   const market = $('#to-market')
   const routeCard = $('#route-card')
+  // Keep the last reading local to this HUD. A reload must start with
+  // the restored ship and passage clock, never a previous captain's ETA.
+  let forecast, service, phaseAtReading, target, readAgain
+  function updateSchedule() {
+    const { job, phase, delivery, realSeconds } = trip
+    if (!job?.route?.passengers.length) {
+      if (!schedule.hidden) schedule.hidden = true
+      service = forecast = null
+      return
+    }
+    const next = nextStop(job, delivery)
+    if (service !== job) forecast = null
+    else if (target === next && phaseAtReading === phase && realSeconds < readAgain) return
+    service = job
+    phaseAtReading = phase
+    target = next
+    readAgain = realSeconds + 0.25
+    const party = passengerGroups(job).sort((a, b) => a.to - b.to)[0]
+    forecast = scheduleForecast(trip, job.route.stops, next, party, forecast)
+    schedule.hidden = !forecast
+    if (forecast) print(schedule, forecast.text)
+  }
   const quay = $('#quay')
   const help = $('#guide')
   const trigger = $('#break-crate')
@@ -1228,6 +1253,7 @@ export function passageControl({
     print(clock, clockTime(trip.clock.utcMs) + ' UTC')
     print(speed, paceReading(trip))
     print(task, trip.phase === 'berth' ? ' · Freight' : ' · Chart')
+    updateSchedule()
     dropPaid.hidden = trip.delivery?.paidAt == null && !trip.job?.calls?.length
     if (!dropPaid.hidden) print(dropPaid, marks(trip.balance) + ' balance')
     routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
