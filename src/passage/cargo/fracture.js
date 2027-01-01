@@ -23,7 +23,7 @@ export function aperture(item, face) {
 // outside of each half-space as we go, clipping only the remaining polygon.
 // Interpolate the Blender atlas UVs and normals at each new cut edge.
 export function cutPanel(original, { angle, width, sill, top, front }) {
-  const { position, normal, uv } = original.attributes
+  const { position, normal, uv, color } = original.attributes
   const indices = original.index
   const x = Math.round(Math.cos(angle)),
     z = Math.round(Math.sin(angle))
@@ -43,14 +43,17 @@ export function cutPanel(original, { angle, width, sill, top, front }) {
     normal.getZ(i),
     uv.getX(i),
     uv.getY(i),
+    ...(color ? [color.getX(i), color.getY(i), color.getZ(i)] : []),
   ])
   const positions = [],
     normals = [],
-    uvs = []
+    uvs = [],
+    colors = []
   function append(p) {
     positions.push(p[0], p[1], p[2])
     normals.push(p[3], p[4], p[5])
     uvs.push(p[6], p[7])
+    if (color) colors.push(p[8], p[9], p[10])
   }
   function keep(poly) {
     for (let i = 2; i < poly.length; i++) {
@@ -88,5 +91,6 @@ export function cutPanel(original, { angle, width, sill, top, front }) {
   hole.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   hole.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
   hole.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  if (color) hole.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   return hole
 }

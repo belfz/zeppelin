@@ -128,7 +128,8 @@ export function repairArt(ship, registry, lighting) {
       if (!item?.bay) return
       const node = registry.get(item.asset).node
       const locker = ship.children.find((c) => c.userData.inspectionStation === 152)
-      building = { incident: b, model: outfit(node, locker, b, item, r.job.key, lighting) }
+      const contents = item.form === 'instruments' ? 'optics' : r.job.key
+      building = { incident: b, model: outfit(node, locker, b, item, contents, lighting) }
       if (b.stage === 'alert') return
     }
     // A quick dismissal or a restore must see the finished prop on its
