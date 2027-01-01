@@ -112,11 +112,12 @@ Lark · Low passes
   You start by the plane in the cargo bay. Press E to launch.
   Left-drag to orbit the Lark. Scroll to zoom in, V to return behind it.
   Up arrow dives. Down arrow climbs. A and D bank, S slows the plane.
-  Aurelia keeps flying. R starts return assist. Watch your clearance.
+  Expect a low altitude warning below 140 m. Climb before looking around.
+  Aurelia keeps flying. R starts return assist.
 
   01 Silver Pass    Look right for the first bands of bare rock above
                     the snow. Allow enough room for a turn.
-  02 Canopy         Descend toward the stand, then bank over the edge
+  02 Canopy         Follow the meadow, then bank over the forest edge
                     to see the same trees from the other side.
   03 Railway        Follow the river. Pass over the lower line and look
                     for the independent track across the viaduct.
