@@ -152,7 +152,79 @@ function checkSurface(remote) {
         if (test(at(0), at(1), at(2))) triangles++
       }
   }
+  // Probe each district's actual anchor pixels against index-buffer
+  // triangles captured above. Check both orientations and collapsed cells,
+  // independent of the height shader's choice of ring or diagonal.
+  function rootContact() {
+    const blocks = ship.parent.getObjectByName('Valley settlements')
+    const visible = blocks.children.filter((q) => q.isGroup && q.visible)
+    const target = blocks.children.find((q) => q.material?.defines?.BOUGH).material.uniforms.anchors
+      .value.renderTarget
+    const rgb = new Uint8Array(4 * target.width * target.height)
+    renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, rgb)
+    const cross = (a, b, c, d) => a * d - b * c
+    function height(s, t) {
+      for (let i = 0; i < addresses.length; i += 3) {
+        const span = addresses[i + 2]
+        const x = Math.floor(s / span) - Math.floor(focus.x / span) - addresses[i] + 16
+        const z = Math.floor(t / span) - Math.floor(focus.z / span) - addresses[i + 1] + 16
+        if (x < -1 || x >= 32 || z < -1 || z >= 32) continue
+        for (let u = Math.max(0, x); u < 32 && u <= x + 1; u++) {
+          for (let v = Math.max(0, z); v < 32 && v <= z + 1; v++) {
+            for (const tri of [0, 3]) {
+              const face = 6 * (v * 32 + u) + tri
+              const offset = (j) => i * position.count + 3 * index.getX(face + j)
+              const a = offset(0),
+                b = offset(1),
+                c = offset(2)
+              const x = output[a],
+                y = output[a + 2]
+              const ux = output[b] - x,
+                uy = output[b + 2] - y
+              const vx = output[c] - x,
+                vy = output[c + 2] - y
+              const area = cross(ux, uy, vx, vy)
+              if (!area) continue
+              const l = cross(s - x, t - y, vx, vy) / area
+              const r = cross(ux, uy, s - x, t - y) / area
+              if (Math.min(l, r, 1 - l - r) < -1e-7) continue
+              return (1 - l - r) * output[a + 1] + l * output[b + 1] + r * output[c + 1]
+            }
+          }
+        }
+      }
+      throw Error('Open triangle under tree at ' + [s, t])
+    }
+    let count = 0,
+      max = 0,
+      worst = null,
+      recovered
+    for (const sector of visible) {
+      const shade = sector.userData.shade
+      const data = shade.instanceMatrix.array
+      const offset = shade.material.uniforms.firstSite.value
+      for (let i = 0; i < shade.count; i++) {
+        const s = Math.fround(-sector.position.x - data[16 * i + 12])
+        const t = -data[16 * i + 14]
+        const sapling = Math.abs(s - 2427.2395) < 0.004 && Math.abs(t + 2542.28345) < 0.004
+        if (!sapling && i % 4 !== 0 && Math.max(Math.abs(s - focus.x), Math.abs(t - focus.z)) > 256)
+          continue
+        const at = (offset + i) * 4
+        const drawn = (rgb[at] + rgb[at + 1] * 256 + rgb[at + 2] * 65536) / 4096
+        const ground = height(s, t)
+        if (sapling) recovered = drawn
+        count++
+        const delta = Math.abs(drawn - ground)
+        if (delta > max) {
+          max = delta
+          worst = { s, t, ground, drawn }
+        }
+      }
+    }
+    return { count, max, worst, recovered }
+  }
   return {
+    anchors: remote ? null : rootContact(),
     s: focus.x,
     t: focus.z,
     rate: trip.rate,
@@ -178,6 +250,7 @@ await review('surface-feedback', async (page, out, errors) => {
     writeFileSync(out + '/feedback.json', JSON.stringify(samples, null, 2) + '\n')
     assert.ok(sample.vertices > 7000 && sample.triangles > 14000 && sample.joints > 1000)
     assert.ok(sample.seam < 0.001 && sample.max < 0.1)
+    if (!remote) assert.ok(sample.anchors.count > 100 && sample.anchors.max < 0.01)
     return sample
   }
   await page.evaluate(() => {
@@ -212,6 +285,8 @@ await review('surface-feedback', async (page, out, errors) => {
   for (const [label, s, t] of [
     ['Wrap SW', 151551.75, -8192.25],
     ['Wrap NE', 151552.25, -8191.75],
+    ['Sapling', 6267.24, -2542.28],
+    ['Orchard', 302206, -2511],
     ['Steep ridge', 150528, 4096],
     ['High chart coordinates', 300032, -12288],
     ['Return after teleport', 151551.75, -8192.25],
@@ -236,7 +311,9 @@ await review('surface-feedback', async (page, out, errors) => {
     )
     await advance(0)
     const fix = await measure(label)
-    assert.ok(Math.hypot(fix.s - s, fix.t - t) < 0.001 && fix.relief > 5)
+    assert.ok(Math.hypot(fix.s - s, fix.t - t) < 0.001)
+    if (label === 'Sapling') assert.ok(Math.abs(fix.anchors.recovered - 591.0553) < 0.15)
+    else if (label !== 'Orchard') assert.ok(fix.relief > 5)
     if (label === 'Wrap NE') assert.ok((await measure('Remote carrier', true)).relief > 5)
   }
 })

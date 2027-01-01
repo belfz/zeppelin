@@ -48,6 +48,21 @@ async function fly({ poses, id }) {
     buffer = {}
   const frame = () => new Promise(requestAnimationFrame)
   const before = w.passage.beforeFrame
+  // The replay resets renderer.info once per frame, before all passes.
+  // The total already includes the anchor draw. Isolate its point count
+  // to distinguish that work from the stars or other point sprites.
+  let updates = 0,
+    peakPoints = 0
+  const render = renderer.render
+  renderer.render = function (scene, camera) {
+    if (this.getRenderTarget()?.texture.name !== 'Alpine root heights')
+      return render.call(this, scene, camera)
+    const { points } = this.info.render
+    const result = render.call(this, scene, camera)
+    updates++
+    peakPoints = Math.max(peakPoints, this.info.render.points - points)
+    return result
+  }
   let start
   w.passage.beforeFrame = (t) => {
     start = performance.now()
@@ -56,6 +71,7 @@ async function fly({ poses, id }) {
   w.endRender = () => costs.push(performance.now() - start)
   let last = await frame()
   costs.length = 0
+  updates = peakPoints = 0
   const programs = renderer.info.programs.length
   // Each camera fix is presented for one display frame on the 60 Hz test
   // machine. Attribute its interval to the submission, including the last one.
@@ -70,6 +86,7 @@ async function fly({ poses, id }) {
     buffer[size] = (buffer[size] || 0) + 1
     last = time
   }
+  renderer.render = render
   w.passage.beforeFrame = before
   w.endRender = null
   intervals.shift()
@@ -82,6 +99,7 @@ async function fly({ poses, id }) {
     over50: intervals.filter((t) => t > 50.01).length,
     buffer,
     calls: dist(calls),
+    anchors: { updates, peakPoints },
     triangles: dist(triangles),
     submit: dist(costs),
     addedPrograms: renderer.info.programs.length - programs,

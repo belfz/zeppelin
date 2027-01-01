@@ -143,8 +143,12 @@ def parcels():
             split([a, b, c, d], 5, dice.random() < 0.27)
             tracks.extend([(a, b), (a, d)])
     hedge = []
+    edges = []
     for a, b in tracks:
         kind = dice.random()
+        # The same borders guide low scrub and keep it out of farm lanes.
+        edge = [round(v - border / scale) for v in (*a, *b)]
+        edges.append([*edge, int(kind < 0.37)])
         rows.line([xy(a), xy(b)], fill=255, width=2)
         draw.line(
             [xy(a), xy(b)], dice.choice([(84, 102, 51), (72, 88, 45), (102, 111, 58)]), width=2
@@ -153,7 +157,7 @@ def parcels():
             draw.line([xy(a), xy(b)], (177, 154, 107))
         else:
             if 0.56 < kind < 0.73:
-                hedge.append([round(v - border / scale) for v in (*a, *b)])
+                hedge.append(edge)
             for i in range(95):
                 u = i / 95
                 if math.sin(14 * u + kind * 20) + dice.random() < 0.32:
@@ -163,6 +167,7 @@ def parcels():
                 draw.ellipse(
                     [x - r, y - r, x + r, y + r], fill=tint((62, 82, 41), dice.uniform(0.68, 1.4))
                 )
+    Path("src/passage/farm-lines.json").write_text(json.dumps(edges) + "\n")
     # Wrap the pieces outside the tile onto the opposite edge.
     field = Image.new("RGB", (extent, extent))
     occupied = pixels.convert("L").point(lambda n: 255 if n else 0)
@@ -175,12 +180,102 @@ def parcels():
     Path("src/passage/hedges.json").write_text(json.dumps(hedge) + "\n")
 
 
+def spray(form):
+    """Project one leafy branch onto a folded surface, with a bare stem at
+    the left. Channels match the survey silhouettes in the same texture."""
+    dice = Random(6215 + 137 * form)
+    tile = Image.new("RGBA", (768, 768))
+    draw = ImageDraw.Draw(tile)
+    bark = (99, 0, 94, 255)
+
+    def xy(x, y):
+        return 768 * x, 768 * y
+
+    def colour(light):
+        return (max(34, min(250, int(light))), 255, dice.randint(116, 209), 255)
+
+    if form == 3:
+        # Rounded sprays, with room between the twigs to see other clumps.
+        for j in range(84):
+            a = j * 2.4
+            r = dice.uniform(0.055, 0.39) * (0.91 + 0.09 * math.cos(5 * a))
+            x, y = 0.495 + r * math.cos(a), 0.5 + r * math.sin(a)
+            draw.line([xy(0.045, 0.5), xy(x * 0.89, (y + 0.5) * 0.5), xy(x, y)], bark, 2)
+            for _ in range(95):
+                dx, dy = dice.uniform(-0.109, 0.109), dice.uniform(-0.109, 0.109)
+                if dx * dx + dy * dy > 0.011:
+                    continue
+                angle = a + dice.gauss(0, 0.79)
+                u, v = 0.018 * math.cos(angle), 0.018 * math.sin(angle)
+                p, q = x + dx, y + dy
+                light = dice.uniform(46, 124) + r * 203 + dx * 280 - dy * 206
+                draw.polygon(
+                    [
+                        xy(p - u, q - v),
+                        xy(p + v * 0.5, q - u * 0.5),
+                        xy(p + u, q + v),
+                        xy(p - v * 0.5, q + u * 0.5),
+                    ],
+                    colour(light),
+                )
+    else:
+        draw.line([xy(0.01, 0.5), xy(0.47, 0.5), xy(0.934, 0.5)], bark, 6)
+        for side in (-1, 1):
+            # The blue spruce hangs in dense curtains. The larch leaves
+            # wider notches with the fine bare axes of its sprays visible.
+            forks = (16, 15, 11)[form]
+            for j in range(forks):
+                t = (j + dice.random()) / forks
+                x = 0.092 + 0.755 * t
+                h = (1 - 0.86 * t) ** 0.58
+                width = side * h * dice.uniform(0.265, 0.437)
+                tip = (x + (1 - t) * 0.082 + dice.uniform(0.046, 0.112), 0.5 + width)
+                draw.line([xy(x, 0.5), xy(*tip)], bark, 3)
+                for k in range(13):
+                    u = (k + dice.random()) / 13
+                    p, q = point((x, 0.5), tip, u)
+                    span = (1.08 - u * 0.79) * (0.036 + 0.047 * h)
+                    dx = dice.uniform(0.48, 1.13) * span * (1 if k % 2 else -0.62)
+                    dy = side * dice.uniform(0.24, 0.94) * span
+                    draw.line([xy(p, q), xy(p + dx, q + dy)], colour(64 + u * 50), 6)
+                    for n in range(19):
+                        f = n / 19
+                        a = p + dx * f + dice.uniform(-0.008, 0.008)
+                        b = q + dy * f + dice.uniform(-0.009, 0.009)
+                        light = 25 + t * 58 + 76 * u + 43 * f + dice.uniform(-31, 52)
+                        draw.line(
+                            [
+                                xy(a, b),
+                                xy(
+                                    a + dice.uniform(-0.019, 0.021),
+                                    b + side * dice.uniform(-0.017, 0.026),
+                                ),
+                            ],
+                            colour(light),
+                            dice.randint(2, 6),
+                        )
+        # Fine buds rise above the main stem and bridge the central crease.
+        for j in range(92):
+            x = 0.07 + 0.878 * j / 92
+            for _ in range(7):
+                dx, dy = dice.uniform(-0.002, 0.033), dice.uniform(-0.044, 0.044)
+                draw.line(
+                    [xy(x, 0.5), xy(x + dx, 0.5 + dy)], colour(72 + 31 * x + abs(dy) * 1240), 4
+                )
+    tile = tile.resize((256, 256), Image.Resampling.LANCZOS)
+    # Barely inset the prints so neighbouring columns don't meet at mip 2.
+    cell = Image.new("RGBA", (256, 256))
+    cell.paste(tile.resize((248, 248), Image.Resampling.LANCZOS), (4, 4))
+    return cell
+
+
 def boughs():
     """Grow branch sprays in three dimensions. Pack side and overhead
     projections together for the instanced trees, including their colour
     variation and self-shade. No alpha blending or view-facing planes."""
-    atlas = Image.new("RGBA", (1024, 768))
+    atlas = Image.new("RGBA", (1024, 1024))
     for k in range(4):
+        atlas.paste(spray(k), (k * 256, 0))
         dice = Random(945 + 17 * k)
         branches = []
 
@@ -288,7 +383,7 @@ def boughs():
                         width=2,
                     )
             half = frame.resize((256, 256 if overhead else 512), Image.Resampling.LANCZOS)
-            atlas.paste(half, (k * 256, 512 if overhead else 0))
+            atlas.paste(half, (k * 256, 768 if overhead else 256))
     atlas.save(PUBLIC / "groves.webp", quality=91, method=6)
 
 

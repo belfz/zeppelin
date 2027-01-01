@@ -1,19 +1,16 @@
 import * as T from 'three'
 import { mapDisplay } from '../exposure.js'
-import { grid, railway, towpath } from './relief.js'
-import { outposts } from './drop/outposts.js'
-import { ports } from './route.js'
-import { crossings } from './wayside.js'
+import { railway, towpath } from './relief.js'
+import { clearMargin, fieldEdge } from './field-edges.js'
+import { undergrowth } from './undergrowth.js'
 
-const fields = Object.values(outposts).map((job) => job.site)
-const centres = Object.values(ports)
 const stride = 32,
   block = 8,
   half = 48,
   reach = (half - block) * stride
 const capacity = (half * 2 + 1) ** 2
 
-// A small common kit, rooted below the nearby 12 m terrain triangles.
+// A small common kit, rooted below the nearby riverside terrain triangles.
 // Thin gold seed heads, low willow scrub and flat, broken glacial erratics.
 function thicket() {
   const pos = [],
@@ -79,7 +76,7 @@ function thicket() {
     }
   }
   // The lower half of a willow disappears into the cutting. Reuse
-  // the orchard spray as three sprays and one sloping cap per plant.
+  // the orchard spray in a flared whorl around a sloping cap.
   for (let i = 0; i < 4; i++) {
     const x = Math.sin(2.83 * i) * 1.94,
       z = Math.cos(2.64 * i) * 0.82
@@ -87,11 +84,14 @@ function thicket() {
     const h = 0.92 * (r + 0.18 * Math.sin(5.1 * i)) + 0.38
     const stalk = [0.153, 0.219, 0.087]
     const lit = i % 2 ? [0.349, 0.449, 0.163] : [0.292, 0.394, 0.154]
-    for (let j = 0; j < 3; j++) {
-      const a = (j * Math.PI) / 3 + i
+    for (let j = 0; j < 5; j++) {
+      const a = (j * Math.PI * 2) / 5 + i
+      const c = Math.cos(a),
+        s = Math.sin(a)
       const p = (u, v) => {
-        const w = r * (2 * u - 1)
-        point(x + w * Math.cos(a), v ? h : -h * 0.46, z + w * Math.sin(a), v ? lit : dark, u, v)
+        const w = r * (2 * u - 1) * 0.66
+        const reach = r * (v ? 0.55 : 0.13)
+        point(x + w * c - reach * s, v ? h : -h * 0.46, z + w * s + reach * c, v ? lit : dark, u, v)
       }
       p(0, 0)
       p(1, 0)
@@ -104,12 +104,12 @@ function thicket() {
       const a = ((j + 0.5) * Math.PI) / 2,
         u = Math.cos(a),
         v = Math.sin(a)
-      point(x + u * r, h * 0.35, z + v * r, stalk, 0.5 + u * 0.706, 2.5 + v * 0.706)
+      point(x + u * r, h * 0.45, z + v * r, stalk, 0.5 + u * 0.706, 2.5 + v * 0.706)
     }
     for (let j = 0; j < 4; j++) {
       rim(j)
       rim(j + 1)
-      point(x, h * 0.465, z, stalk, 0.5, 2.5)
+      point(x, h * 0.605, z, stalk, 0.5, 2.5)
     }
   }
   const geo = new T.InstancedBufferGeometry()
@@ -120,39 +120,16 @@ function thicket() {
     'patchSite',
     new T.InstancedBufferAttribute(new Float32Array(4 * capacity), 4).setUsage(T.DynamicDrawUsage),
   )
+  geo.setAttribute(
+    'grade',
+    new T.InstancedBufferAttribute(new Float32Array(2 * capacity), 2).setUsage(T.DynamicDrawUsage),
+  )
   return geo
 }
 
-function keepClear(s, t) {
-  for (const port of centres)
-    if (Math.abs(s - port.s) < 730 && Math.abs(t - port.t) < 780) return false
-  for (const site of fields)
-    if ((s - site.s) ** 2 + (t - site.t) ** 2 < (site.radius + 17) ** 2) return false
-  for (const [x, z, k, , left, right] of crossings) {
-    const v = t - z
-    if (v > left - 35 && v < right + 35 && Math.abs(s - x - k * v) < 48) return false
-  }
-  return true
-}
-
-// Test the whole cluster footprint. Bilinear extrema are at the corners
-// of each patch, including any survey rows or columns inside the square.
-function clearBank(relief, s, t) {
-  const x = s - 5.5,
-    y = t - 5.5
-  const u = grid.s + Math.ceil((x - grid.s) / grid.step) * grid.step
-  const v = grid.t + Math.ceil((y - grid.t) / grid.step) * grid.step
-  const clear = (a, b) => {
-    const d = relief.waterline(a, b)
-    return d > 0 && Math.abs(railway - d) > 6 && Math.abs(towpath - d) > 15
-  }
-  const row = (b) => clear(x, b) && clear(x + 11, b) && (u >= x + 11 || clear(u, b))
-  return row(y) && row(y + 11) && (v >= y + 11 || row(v))
-}
-
-// Index the same 32 m cells on every visit. The extra four cells on either
+// Index the same 32 m cells on every visit. The extra eight cells on either
 // side are a guard band. Nothing at the refresh boundary has a visible size.
-export function bankSites(relief, centreS, centreT, point) {
+export function bankSites(relief, centreS, centreT, point, sites, bytes) {
   for (let i = centreS - half; i <= centreS + half; i++) {
     for (let j = centreT - half; j <= centreT + half; j++) {
       let k = Math.imul(i, 0x431d67cb) ^ Math.imul(j, 0x2ad918ad)
@@ -162,10 +139,22 @@ export function bankSites(relief, centreS, centreT, point) {
       const d = relief.waterline(s, t)
       const hedge = d > railway + 12 && d < towpath - 30
       const beach = d > 9 && d < 31 && ((k >>> 17) & 3) !== 0
-      if ((!hedge && !beach) || !keepClear(s, t) || !clearBank(relief, s, t)) continue
+      if ((!hedge && !beach) || !clearMargin(relief, s, t)) continue
+      if (sites && !sites.clear(s, t, 6)) continue
+      if (bytes && fieldEdge(bytes, s, t, 6) < 0) continue
       const level = relief.elevation(s, t)
-      if (Math.abs(level - relief.elevation(s + 6, t - 5)) > 0.52) continue
-      point(s, level, t, (k >>> 20) / 4096)
+      // Fit the patch to its true slope. Skip creases too sharp to
+      // support the whole willow clump on a single tangent plane.
+      const nw = relief.elevation(s - 6, t - 6),
+        ne = relief.elevation(s + 6, t - 6)
+      const sw = relief.elevation(s - 6, t + 6),
+        se = relief.elevation(s + 6, t + 6)
+      const ds = (ne + se - nw - sw) / 24,
+        dt = (sw + se - nw - ne) / 24
+      const bend =
+        Math.abs((nw + ne + sw + se) * 0.25 - level) + Math.abs((nw - ne + se - sw) * 0.25)
+      if (bend > 0.055 || ds * ds + dt * dt > 0.14 ** 2) continue
+      point(s, level, t, (k >>> 20) / 4096, ds, dt)
     }
   }
 }
@@ -178,15 +167,16 @@ const placement = /* glsl */ `
         vec3 offset=position;
         offset.xz=mat2(c,s,-s,c)*position.xz;
         offset.xz*=.86+1.16*fract(phase*.1);
-        offset.y*=.67+1.29*fract(phase*.3);
+        offset.y=offset.y*(.67+1.29*fract(phase*.3))-dot(grade,offset.xz);
 `
 
 // The same instance buffer drives a wide, soft contact on the relief.
-// Sample the corners at their actual elevation. The player can look down
+// Give the shade the same tilt as the clump. The player can look down
 // onto this ground through the hatches and side windows at high power.
-function contact(parent, uniforms, sites) {
+function contact(parent, uniforms, geoSites) {
   const geo = new T.InstancedBufferGeometry()
-  geo.setAttribute('patchSite', sites)
+  geo.setAttribute('patchSite', geoSites.patchSite)
+  geo.setAttribute('grade', geoSites.grade)
   geo.setAttribute(
     'position',
     new T.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3),
@@ -201,15 +191,12 @@ function contact(parent, uniforms, sites) {
     polygonOffsetUnits: -1,
     vertexShader: /* glsl */ `
       attribute vec4 patchSite;
-      uniform sampler2D relief;
-      uniform vec4 atlas;
+      attribute vec2 grade;
       uniform vec3 here;
       varying vec2 uv0;
       void main(){
         ${placement}
-        vec2 st=patchSite.xz-grow*offset.xz*vec2(2.73);
-        float h=texture2D(relief,(st-atlas.xy)*atlas.zw).r;
-        vec3 p=(vec3(st.x,h+.024,st.y)-here)*vec3(-1.,1.,-1.);
+        vec3 p=local+grow*offset*2.73+vec3(0.,.024,0.);
         uv0=position.xz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }
@@ -230,9 +217,10 @@ function contact(parent, uniforms, sites) {
   return mesh
 }
 
-export function margins(parent, uniforms, relief) {
+export function margins(parent, uniforms, relief, plots) {
+  const close = undergrowth(parent, uniforms, relief, plots)
   const geo = thicket()
-  const shadow = contact(parent, uniforms, geo.attributes.patchSite)
+  const shadow = contact(parent, uniforms, geo.attributes)
   const mat = new T.ShaderMaterial({
     uniforms,
     side: T.DoubleSide,
@@ -241,6 +229,7 @@ export function margins(parent, uniforms, relief) {
       uniform float diffuse, solar, sunset, lunar;
       attribute vec2 spray;
       attribute vec4 patchSite;
+      attribute vec2 grade;
       attribute vec3 albedo;
       varying vec3 vPaint;
       varying vec2 uv0;
@@ -261,8 +250,8 @@ export function margins(parent, uniforms, relief) {
       void main(){
         vec3 paint = vPaint;
         if(uv0.x>-.5){
-          float h = uv0.y>1.5 ? (uv0.y-2.)/3.: (1.+uv0.y*2.)/3.;
-          vec4 leaf = texture2D(groves,vec2(.75+.25*uv0.x,h));
+          float h = uv0.y>1.5 ? 1.+(uv0.y-2.)*254.: 257.+uv0.y*510.;
+          vec4 leaf = texture2D(groves,vec2(769.+254.*uv0.x,h)/1024.);
           if(leaf.a<.45) discard;
           paint *= (.385+1.195*leaf.r)*(.84+.23*leaf.b);
         }
@@ -282,6 +271,7 @@ export function margins(parent, uniforms, relief) {
     low = Infinity,
     high = -Infinity
   return ({ s, t, altitude }) => {
+    close(s, t, altitude)
     const a = Math.round(s / (stride * block)) * block,
       b = Math.round(t / (stride * block)) * block
     if (a !== x || b !== z) {
@@ -289,19 +279,28 @@ export function margins(parent, uniforms, relief) {
       z = b
       low = Infinity
       high = -Infinity
-      const sites = geo.attributes.patchSite
+      const { patchSite, grade } = geo.attributes
       let count = 0
-      bankSites(relief, a, b, (u, h, v, seed) => {
-        low = Math.min(low, h)
-        high = Math.max(high, h)
-        sites.setXYZW(count++, u, h, v, seed)
-      })
+      bankSites(
+        relief,
+        a,
+        b,
+        (u, h, v, seed, ds, dt) => {
+          low = Math.min(low, h)
+          high = Math.max(high, h)
+          grade.setXY(count, ds, dt)
+          patchSite.setXYZW(count++, u, h, v, seed)
+        },
+        plots,
+        uniforms.grain.value.image.data,
+      )
       shadow.geometry.instanceCount = geo.instanceCount = count
-      sites.clearUpdateRanges()
-      if (count) {
-        sites.addUpdateRange(0, count * 4)
-        sites.needsUpdate = true
-      }
+      if (count)
+        for (const attribute of [patchSite, grade]) {
+          attribute.clearUpdateRanges()
+          attribute.addUpdateRange(0, count * attribute.itemSize)
+          attribute.needsUpdate = true
+        }
     }
     shadow.visible = batch.visible = altitude > low - reach && altitude < high + reach
   }

@@ -14,8 +14,9 @@ import { outpostArt } from './drop/field.js'
 import { alpineAir } from './highlands.js'
 import { margins } from './margins.js'
 import { villages } from './villages.js'
+import { settlementSites } from './woodlots.js'
 import { cloudbank } from './cloudbank.js'
-import { gridPatch, groundPatches, tiledPosition } from './ground-patches.js'
+import { gridPatch, groundPatches, groundPosts, tiledPosition } from './ground-patches.js'
 import { bridgeShade } from './bridge.js'
 import { lakes } from './lake.js'
 import { landCover } from './land-cover.js'
@@ -60,17 +61,7 @@ const vertexShader = /* glsl */ `
   ${common}
   ${tiledPosition}
   ${localGround}
-  // The regional texture is RG16F. On nearby triangles interpolate
-  // decoded posts explicitly to avoid half-precision sampler rounding.
-  float surveyPost(vec2 st){
-    vec2 p=(st-atlas.xy)/${grid.step}. - .5;
-    ivec2 i=ivec2(floor(p));
-    vec2 uv=fract(p);
-    return mix(
-      mix(texelFetch(relief,i,0).r,texelFetch(relief,i+ivec2(1,0),0).r,uv.x),
-      mix(texelFetch(relief,i+ivec2(0,1),0).r,texelFetch(relief,i+ivec2(1,1),0).r,uv.x),
-      uv.y);
-  }
+  ${groundPosts}
   // Ground height and the two components of a slope normal. The normal
   // is sampled in metres, so it remains stable at different mesh steps.
   vec3 localPost(sampler2D heightMap,vec2 st,float spanM){
@@ -85,21 +76,14 @@ const vertexShader = /* glsl */ `
     vec3 address=chartCell();
     float stepSize = address.z;
     vec2 cell = floor(here.xz / stepSize) + address.xy;
-    vec2 d = abs(cell - here.xz / stepSize);
-    // The entire hull stays inside the unmorphed 3 m grid, including
-    // either tip at full speed on a 20× tick.
-    float seam = smoothstep(48., 62., max(d.x,d.y));
-    vec2 st = mix(cell, floor(cell / 2.) * 2., seam) * stepSize;
-    float h = land(st);
+    vec2 st = groundPost(cell, stepSize, here.xz);
+    float h = position.z==0. ? chartHeight(st, here.xz) : land(st);
     vec3 foldShape=vec3(0.);
     // The auxiliary reflection probe keeps its single broad 500 m grid.
     if(position.z==0.){
       vec2 w=groundWeights(st);
       if(w.x>0.) foldShape=w.x*localPost(highGround,st,highSpan);
       if(w.y>0.) foldShape+=w.y*localPost(carrierGround,st,carrierSpan);
-      vec2 delta=abs(st-here.xz);
-      float r=max(delta.x,delta.y);
-      if(r<330.) h=mix(surveyPost(st),h,smoothstep(174.,330.,r));
       h+=foldShape.x;
     }
     vFoldHeight=foldShape.x;
@@ -523,8 +507,9 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   station.name = 'S04 · field and ground'
   surface.add(station)
   const field = outpostArt(station, relief, uniforms)
-  const settlements = villages(surface, survey, shipFrame)
-  const detail = margins(surface, uniforms, relief)
+  const sites = settlementSites()
+  const settlements = villages(surface, survey, shipFrame, sites, renderer)
+  const detail = margins(surface, uniforms, relief, sites)
   const skyline = falkenau(surface, relief, uniforms)
   const fields = portArt(surface, uniforms, renderer, fleet)
   const traffic = wayside(surface, uniforms, fleet)
@@ -543,6 +528,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     // The highest-resolution terrain rings, cloud banks and local scenery
     // travel together. The root still anchors cargo, the crane and the ship.
     const here = sortie?.carrier.observer ?? ship
+    uniforms.here.value.set(here.s, here.altitude, here.t)
     follow(here, ship)
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
@@ -561,7 +547,6 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
-    uniforms.here.value.set(here.s, here.altitude, here.t)
     uniforms.airship.value.set(ship.s, ship.altitude, ship.t)
     uniforms.time.value = (seconds + (impact?.time ?? 0)) % 65536
     uniforms.day.value = light.daylight

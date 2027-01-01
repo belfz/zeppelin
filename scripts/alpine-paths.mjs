@@ -14,6 +14,16 @@ export const alpine = {
   grove: 3,
   'grove-7': 3,
   'grove-orbit': 5,
+  'dense-stand': 4,
+  'dense-7': 4,
+  'forest-floor': 3,
+  'west-7': 4,
+  'pine-scrub': 3,
+  'field-roses': 3,
+  'field-grass': 3,
+  scree: 3,
+  'forest-return': 4,
+  'lark-glade': 7,
   'rail-bed': 3,
   'customs-road': 3,
   'rail-crossing': 3,
@@ -132,6 +142,68 @@ export function alpinePose(id, u) {
     case 'grove-7':
       move(15000 + 65 * u, -682, 757, 44, [-25, -51, 36], [-450, -270, 162], 765)
       zoom = id === 'grove' ? 1 : 7
+      break
+    // Two high-count frusta from the 1800 px tree-population scan.
+    // The ships stay above the camera and outside the photograph.
+    case 'dense-stand':
+      move(302067, -2591, 966, 54, [0, -48, 0], [-139, -88, -118 + u * 76], 648)
+      break
+    case 'dense-7':
+      move(51838, -4619, 1176, 68, [0, -48, 0], [427 + u * 76, -338, -805], 695)
+      zoom = 7
+      break
+    // The Seeburg sapling sits where the 96 m mesh differs by 5.15 m
+    // from an elevation sample at its root.
+    case 'west-7':
+      move(
+        6267.24 + 420 * (u - 0.5),
+        -2542.28,
+        998,
+        68,
+        [0, -48, 0],
+        [3840 + 420 * (u - 0.5), -402, 0],
+        552,
+      )
+      zoom = 7
+      break
+    case 'field-roses':
+      move(17658 + 7 * u, 1857.875, 456, 59, [-1.5, -30.4, -4.1], [0, -31.4, 0], 552)
+      break
+    case 'field-grass':
+      move(15527.25 + 6 * u, 1172.125, 499, 54, [-2, -29.8, -5.3], [0, -30.9, 0], 509)
+      break
+    case 'pine-scrub':
+      move(15450.875, -875.125, 517, 66, [-5 + 9 * u, -30, -6.8], [0, -32.4, 0], 680)
+      break
+    case 'scree':
+      move(36132.875, 1746.875, 548, 60, [5, -29.7, -3 + u * 6], [0, -30.9, 0], 578)
+      break
+    case 'forest-floor':
+      move(15442 + 7 * u, -830, 550, 76, [0, -66, 0], [-18, -62, 18 - 24 * u], 552)
+      break
+    case 'forest-return': {
+      const turn = Math.PI * u
+      move(
+        302206,
+        -2511,
+        924,
+        58,
+        [84 * Math.cos(turn), -53, 65 * Math.sin(turn)],
+        [0, -65, 0],
+        752,
+      )
+      break
+    }
+    case 'lark-glade':
+      pass(
+        302085 + time * 46,
+        -2511,
+        887.5 - 10.5 * u,
+        0,
+        -0.0326,
+        -0.15 * Math.sin(Math.PI * u),
+        540,
+      )
       break
     case 'grove-orbit': {
       const arc = Math.PI * u

@@ -41,7 +41,7 @@ const plan = [
 const roof = [0x903a2b, 0x535756, 0xb15b3e, 0x6a453b, 0x884331, 0xc17b4f, 0x404c51]
 const stone = '#c32d00'
 
-export function capital(uniforms, plant, rand) {
+export function capital(uniforms, plant, rand, sites) {
   const map = document.createElement('canvas')
   map.width = map.height = 1024
   const p = map.getContext('2d')
@@ -50,6 +50,17 @@ export function capital(uniforms, plant, rand) {
   p.translate(512, 512)
   p.scale(0.2, 0.2)
   function lane(x0, y0, x1, y1, span = 14) {
+    // The paint cursor is also the placement transform for rotated blocks.
+    const { a, b, c, d, e, f: y } = p.getTransform()
+    const s = f.s + 5 * (e - 512),
+      t = f.t + 5 * (y - 512)
+    sites.street(
+      s + 5 * (a * x0 + c * y0),
+      t + 5 * (b * x0 + d * y0),
+      s + 5 * (a * x1 + c * y1),
+      t + 5 * (b * x1 + d * y1),
+      span,
+    )
     p.strokeStyle = stone
     p.lineWidth = span
     p.beginPath()

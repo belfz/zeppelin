@@ -142,3 +142,33 @@ export function groundPatches(material, survey) {
   }
   return surface
 }
+
+// Buildings and both crown representations must sample these very same
+// triangles, including the moving seam at the edge of each square ring.
+export const groundPosts = /* glsl */ `
+  // The regional texture is RG16F. On nearby triangles interpolate
+  // decoded posts explicitly to avoid half-precision sampler rounding.
+  float surveyPost(vec2 st){
+    vec2 p=(st-atlas.xy)/${grid.step}. - .5;
+    ivec2 i=ivec2(floor(p));
+    vec2 uv=fract(p);
+    return mix(
+      mix(texelFetch(relief,i,0).r,texelFetch(relief,i+ivec2(1,0),0).r,uv.x),
+      mix(texelFetch(relief,i+ivec2(0,1),0).r,texelFetch(relief,i+ivec2(1,1),0).r,uv.x),
+      uv.y);
+  }
+  vec2 groundPost(vec2 cell, float stepSize, vec2 focus){
+    vec2 d = abs(cell - focus / stepSize);
+    // The entire hull stays inside the unmorphed 3 m grid, including
+    // either tip at full speed on a 20× tick.
+    float seam = smoothstep(48., 62., max(d.x,d.y));
+    return mix(cell, floor(cell / 2.) * 2., seam) * stepSize;
+  }
+  float chartHeight(vec2 st, vec2 focus){
+    float h=textureLod(relief,(st-atlas.xy)*atlas.zw,0.).r;
+    vec2 delta=abs(st-focus);
+    float r=max(delta.x,delta.y);
+    if(r<330.) h=mix(surveyPost(st),h,smoothstep(174.,330.,r));
+    return h;
+  }
+`

@@ -143,20 +143,33 @@ export const woodland = /* glsl */ `
   // every side. Interpolate a radial normal to hide the flat print faces.
   float breadth=length(basis[0])/length(basis[1]);
   float form=step(.425,breadth)+step(.546,breadth)+step(.692,breadth);
+  #ifdef BOUGH
+  vPrint=(vec2(4.+256.*form,772.)+248.*spray.xy)/1024.;
+  #else
   vec2 scale=vec2(254.,mix(510.,254.,step(.5,spray.z)));
   vec2 start=vec2(1.+256.*form,spray.z>.5 ? 1. : 257.);
-  vPrint=(start+scale*spray.xy)/vec2(1024.,768.);
+  vPrint=(start+scale*spray.xy)/1024.;
   if(spray.z>.5 && spray.z<1.5) {
     // At low angles the side boughs should break up the tree line.
     // Keep the overhead plane inside those boughs.
     vLocal.y=position.y+step(2.5,form)*.071;
-    vLocal.xz*=mix(.81,.914,step(2.5,form));
+    vLocal.xz*=mix(.894,.914,step(2.5,form));
   }
+  #endif
   type=vec2(form,spray.z);
   vec3 normalTree=normalize(vec3(position.x, .13+position.y*.25, position.z));
-  float beam=dot(normalize(basis*normalTree),lamp*vec3(-1.,1.,-1.));
+  vec3 radial=normalize(basis*normalTree);
+  #ifdef BOUGH
+    vec3 n=normalize(basis*(normal/max(vec3(.001), vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2])))));
+    radial=normalize(mix(radial,n,spray.z>1.5?.92:.35));
+    if(spray.z<1.5)tint*=spray.z*(.875+.275*clamp(radial.y,0.,1.));
+  #endif
+  float beam=dot(radial,lamp*vec3(-1.,1.,-1.));
   beam=.074+.685*max(-.08,beam);
-  float leaf=fract(instanceMatrix[3].x*.473+instanceMatrix[3].z*.064);
+  // Width, yaw and height survive rebasing and zoom exactly. Sampling
+  // a rounded chart position here would flicker on integer grid lines.
+  float leaf=fract(dot(basis[0].xz,vec2(.473,.064))+basis[1].y*.051);
+  vLocal.xz+=vec2(leaf-.5,fract(leaf*5.31)-.5)*.064*max(0.,vLocal.y);
   tint *= vec3(.91+.25*leaf,.79+.22*leaf,.72+.25*leaf)*(.73+.493*clamp(position.y,0.,1.));
   vTint.a=.5+.5*beam;
 `
@@ -164,13 +177,27 @@ export const woodland = /* glsl */ `
 export const needles = /* glsl */ `
   if(type.y>1.5){
     colour=vec3(.317,.223,.126)*(.06+.86*diffuse+.23*lunar)*(.519+.617*vTint.a);
+    #ifdef BOUGH
+      vec4 grainBark=texture2D(grain,vec2(vLocal.x+vLocal.z*.47,vLocal.y*.67)*vec2(.98,.099));
+      colour*=(.73+.54*grainBark.r)*(.69+.57*vTint.a*solar);
+      colour*=mix(vec3(.38,.47,.29),vec3(1.),smoothstep(.0,.118,vLocal.y));
+    #endif
   } else {
     vec4 spray = texture2D(groves,vPrint,-.34);
     // Mip filtering integrates the tiny gaps between individual needles.
-    if(spray.a<.45) discard;
+    #ifdef BOUGH
+      if(spray.a<.246)discard;
+      coverage=smoothstep(.15,.63,spray.a);
+    #else
+      if(spray.a<.45) discard;
+    #endif
     float depth=.55+.626*spray.b;
     float twig=.34+1.079*spray.r;
-    float crown=1.-.33*step(.5,type.y);
+    #ifdef BOUGH
+      float crown=1.02;
+    #else
+      float crown=1.-.185*step(.5,type.y);
+    #endif
     colour *= twig*depth*crown*mix(vec3(1.21,.762,.58),vec3(1.),spray.g);
     colour += vec3(.124,.085,.021)*smoothstep(.59,.98,spray.r)*solar*vTint.a;
   }
