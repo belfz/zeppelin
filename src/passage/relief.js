@@ -1,4 +1,5 @@
 import { localRelief } from './local-relief.js'
+import { shelfEnd, withShelves } from './shore-rise.js'
 import { clamp, mix } from './route.js'
 
 import area from './region.json' with { type: 'json' }
@@ -81,6 +82,25 @@ export function readRelief(data) {
     },
     elevation: (s, t) => sample(s, t, elevation, 0),
     waterline: (s, t) => sample(s, t, water, 1),
+    // A bilinear cell never leaves the range of its signed corner
+    // distances. Skip the bank chart entirely over solid land or open water.
+    nearShore(s0, t0, s1, t1) {
+      const i = clamp(Math.floor((s0 - grid.s) / step), 0, width - 2)
+      const j = clamp(Math.floor((t0 - grid.t) / step), 0, height - 2)
+      const u = clamp(Math.ceil((s1 - grid.s) / step), 1, width - 1)
+      const v = clamp(Math.ceil((t1 - grid.t) / step), 1, height - 1)
+      let wet = false,
+        dry = false
+      for (let y = j; y <= v; y++) {
+        for (let x = i; x <= u; x++) {
+          const d = water[bytes[2 * (y * width + x) + 1]]
+          if (d < shelfEnd) wet = true
+          if (d > 7.5) dry = true
+          if (wet && dry) return true
+        }
+      }
+      return false
+    },
     // Every visible vertex is a convex combination of four chart posts.
     // Their maximum bounds every triangle in the requested rectangle.
     ceiling(s0, t0, s1, t1) {
@@ -96,10 +116,12 @@ export function readRelief(data) {
   }
 }
 
+export const alpineRelief = (bytes) => withShelves(localRelief(readRelief(bytes)))
+
 // Load on demand, leaving startup and the inspection scene alone.
 export async function fetchRelief() {
   const response = await fetch('/relief.bin')
   if (!response.ok) throw Error('Missing Alpine chart')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  return localRelief(readRelief(new Uint8Array(await new Response(stream).arrayBuffer())))
+  return alpineRelief(new Uint8Array(await new Response(stream).arrayBuffer()))
 }

@@ -47,7 +47,7 @@ function stand() {
   const kits = cover.filter((m) => m !== shade)
   assert.equal(kits.length, 3)
   const buffers = cover.map((m) => m.geometry.attributes.site)
-  return (s, t, altitude) => {
+  return (s, t, altitude, inspect) => {
     update({ s, t, altitude })
     for (let i = 0; i < cover.length; i++) {
       const geo = cover[i].geometry
@@ -70,6 +70,7 @@ function stand() {
       const u = patchSite.getX(i),
         v = patchSite.getZ(i),
         h = patchSite.getY(i)
+      if (grade.getZ(i) > 0.5) inspect?.(banks.attributes, i)
       assert.ok(plots.clear(u, v, 6) && fieldEdge(bytes, u, v, 6) >= 0)
       for (const x of [-6, 6])
         for (const z of [-6, 6]) {
@@ -115,8 +116,49 @@ assert.equal(move(...wood.slice(0, 2), 2200).size, 0)
 move(15310, -826, 510)
 assert.deepEqual(move(...wood), first)
 assert.deepEqual(stand()(...wood), first)
+
+const beaches = new Set()
+
+// Recreate the drawn plant footprint using the uploaded Float32 values.
+// The tallest shelf can lie inside an otherwise level set of corners.
+function checkBeach({ position, patchSite, grade }, i) {
+  const s = patchSite.getX(i),
+    t = patchSite.getZ(i)
+  if (beaches.has(s + ',' + t)) return
+  beaches.add(s + ',' + t)
+  const phase = patchSite.getW(i) * 40,
+    c = Math.cos(phase),
+    k = Math.sin(phase)
+  const width = 0.86 + 1.16 * ((phase * 0.1) % 1),
+    scale = 0.67 + 1.29 * ((phase * 0.3) % 1)
+  for (let j = 0; j < position.count; j++) {
+    if (position.getY(j) >= 0) continue
+    const a = position.getX(j),
+      b = position.getZ(j)
+    for (const grow of [1, 0.5, 0.1]) {
+      const x = -grow * width * (a * c - b * k),
+        z = -grow * width * (a * k + b * c)
+      const foot =
+        patchSite.getY(i) + grade.getX(i) * x + grade.getY(i) * z + position.getY(j) * scale
+      assert.ok(foot < floor.height(s + x, t + z), 'Floating shore roots at ' + [s, t, j, grow])
+    }
+  }
+}
+
+// The first Valdora site had grass suspended 31 cm above an outcrop.
+// Keep the lower, well-supported clumps on both shores.
+for (const [s, t] of [
+  [299685.57, -10740.33],
+  [299800, -9411],
+  [2790, 2522],
+  [-6900, 8730],
+])
+  move(s, t, floor.height(s, t) + 3, checkBeach)
+assert.ok(beaches.size > 10)
 console.log(
   'Verified undergrowth across the stand, meadow and rock face, including',
   first.size + alpine.size + meadow.size,
-  'root discs, a sector shift and cold reload.',
+  'root discs, a sector shift, a cold reload and',
+  beaches.size,
+  'beach clumps.',
 )

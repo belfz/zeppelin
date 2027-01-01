@@ -75,7 +75,7 @@ export function slipstream(ship) {
   const motes = Array.from({ length: 240 }, () => new T.Vector3(random() * 95, random() * 95, random() * 95))
   const cycle = (x, w) => x - w * Math.round(x / w)
   const eye = new T.Vector3(), track = new T.Vector3(), up = new T.Vector3()
-  return (flight, camera, day) => {
+  function update(flight, camera, day) {
     field.visible = flight.active
     if (!field.visible) return
     // Keep vertices within metres of the camera. In Freight, wrap in
@@ -134,4 +134,5 @@ export function slipstream(ship) {
     })
     pos.needsUpdate = true
   }
+  return { update, gust, cloud: banks[0].sprite }
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { grid, groundStep, maximumHeight } from './relief.js'
 import { maxDisplacement } from './local-relief.js'
+import { shelfLimit } from './shore-rise.js'
 
 // A single, reusable square of two triangles per cell. The diagonal must
 // agree with the floor checked by the flight and docking code. Real steps
@@ -95,12 +96,12 @@ function selectPatches(output, here, projection, modelView, nearby) {
     const near = step <= groundStep * 2
     bounds.min.set(
       (x - half) * step - 1,
-      (near ? nearby.min : 0) - here.y - maxDisplacement - 1,
+      (near ? nearby.min : 0) - here.y - maxDisplacement - shelfLimit - 1,
       (z - half) * step - 1,
     )
     bounds.max.set(
       (x + half + 2) * step + 1,
-      (near ? nearby.max : maximumHeight) + maxDisplacement + 1 - here.y,
+      (near ? nearby.max : maximumHeight) + maxDisplacement + shelfLimit + 1 - here.y,
       (z + half + 2) * step + 1,
     )
     if (!frustum.intersectsBox(bounds)) continue
@@ -145,6 +146,7 @@ export function groundPatches(material, survey) {
 
 // Buildings and both crown representations must sample these very same
 // triangles, including the moving seam at the edge of each square ring.
+export const postMorph = { start: 48, end: 62 }
 export const groundPosts = /* glsl */ `
   // The regional texture is RG16F. On nearby triangles interpolate
   // decoded posts explicitly to avoid half-precision sampler rounding.
@@ -161,7 +163,7 @@ export const groundPosts = /* glsl */ `
     vec2 d = abs(cell - focus / stepSize);
     // The entire hull stays inside the unmorphed 3 m grid, including
     // either tip at full speed on a 20× tick.
-    float seam = smoothstep(48., 62., max(d.x,d.y));
+    float seam = smoothstep(${postMorph.start}., ${postMorph.end}., max(d.x,d.y));
     return mix(cell, floor(cell / 2.) * 2., seam) * stepSize;
   }
   float chartHeight(vec2 st, vec2 focus){

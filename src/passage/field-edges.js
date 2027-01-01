@@ -69,7 +69,8 @@ function keepClear(s, t) {
 
 // Test the whole cluster footprint. Bilinear extrema are at the corners
 // of each patch, including any survey rows or columns inside the square.
-export function clearMargin(relief, s, t, r = 6) {
+// Only shoreline rock can request a shallow negative wet-side bound.
+export function clearMargin(relief, s, t, r = 6, minimum = 0) {
   if (!keepClear(s, t)) return false
   const x = s - r,
     y = t - r
@@ -88,7 +89,7 @@ export function clearMargin(relief, s, t, r = 6) {
   row(t + r)
   if (v < t + r) row(v)
   return (
-    low > 0 &&
+    low > minimum &&
     (high < railway - 6 || low > railway + 6) &&
     (high < towpath - 15 || low > towpath + 15)
   )

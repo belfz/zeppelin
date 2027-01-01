@@ -1,5 +1,5 @@
 import { topSpeed } from './sortie.js'
-import { radialBuffers, radialEngine } from './radial.js'
+import { bakeRadial, radialBuffers, radialEngine } from './radial.js'
 
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
 export function cabinMix({ x, y, yaw, onBridge }, hubs) {
@@ -162,6 +162,17 @@ export class Ambience {
     }
   }
 
+  // The Lark and the campaign raiders share one pair of loops. A raid
+  // can finish a bake left midway through an abandoned launch.
+  getRadial(immediate = true) {
+    if (!this.radial) {
+      this.bake ??= bakeRadial(this.context)
+      this.radial = immediate ? radialBuffers(this.context, this.bake) : this.bake.next().value
+      if (this.radial) this.bake = null
+    }
+    return this.radial
+  }
+
   // Split the radial engine pulses from the underlying ship rumble. Reuse
   // the existing master bus so mute, volume and tab suspension still apply.
   fly(flight, impact = false) {
@@ -171,15 +182,20 @@ export class Ambience {
     if (!flight) {
       this.drive?.stop()
       this.drive = null
+      this.winchAt = null
       this.nextUpdate = 0
       return
     }
     if (!this.audible) return
     if (!this.drive) {
-      this.radial ??= radialBuffers(ctx)
-      this.drive = radialEngine(ctx, this.radial, this.master)
+      // The first 5.6 s are silent. Leave the wind, ship and release cues
+      // running while we make one small block of engine sound per frame.
+      const winching = flight.phase === 'launch' && !flight.rpm
+      if (winching) this.winchAt ??= now
+      const buffers = this.getRadial(!winching)
+      if (buffers) this.drive = radialEngine(ctx, buffers, this.master, this.winchAt)
     }
-    this.drive.update(flight, now)
+    this.drive?.update(flight, now)
     const moving = flight.paused || flight.phase === 'crash' ? 0 : 1
     this.wind.setTargetAtTime(moving * (0.12 + 0.88 * (flight.speed / topSpeed) ** 2), now, 0.18)
     this.engine.setTargetAtTime(moving * 0.42 / (1 + flight.distance / 58), now, 0.2)

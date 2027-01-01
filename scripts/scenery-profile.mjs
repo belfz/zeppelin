@@ -114,7 +114,13 @@ export async function measure({ setup, scenes, out, port, commit, version, viewp
     const info = { commit, version, viewport, density, mode, ...metadata, laps: [] }
     // Sample between ranges so neither scene traversal nor heap inspection
     // enters a measured frame. The last sample follows garbage collection.
-    const session = process.env.MEMORY ? await page.context().newCDPSession(page) : null
+    const settleLaps = process.env.SETTLE_LAPS === '1'
+    const session =
+      process.env.MEMORY || settleLaps ? await page.context().newCDPSession(page) : null
+    async function afterCollection() {
+      await session.send('HeapProfiler.collectGarbage')
+      return usage()
+    }
     async function usage() {
       const meshes = await page.evaluate(memory)
       const { usedSize, backingStorageSize } = await session.send('Runtime.getHeapUsage')
@@ -143,12 +149,14 @@ export async function measure({ setup, scenes, out, port, commit, version, viewp
         save()
       }
       row.memory = await page.evaluate(memory)
-      console.log(lap, row.memory)
+      // For a repeated traversal, compare what is still in use at the
+      // same point on each lap. Keep the standard timing runs unchanged.
+      if (settleLaps) row.settled = await afterCollection()
+      console.log(lap, row.settled || row.memory)
       save()
     }
     if (session) {
-      await session.send('HeapProfiler.collectGarbage')
-      info.settled = await usage()
+      info.settled = info.laps.at(-1)?.settled ?? (await afterCollection())
       save()
     }
     await page.close()

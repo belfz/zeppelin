@@ -72,6 +72,18 @@ export function scoutRig(world) {
   }
   const gates = practiceMarkers(world.ship)
   const atmosphere = slipstream(world.ship)
+  // Draw both finishes once under the loading cover. Linking alone still
+  // leaves the first shader queries and texture uploads on the boarding
+  // frame. Temporary meshes keep the real pilot hidden until launch.
+  function launchPreview() {
+    const group = new T.Group()
+    for (const { node, flight, hangar } of surfaces) {
+      group.add(new T.Mesh(node.geometry, flight), new T.Mesh(node.geometry, hangar))
+    }
+    group.add(atmosphere.gust.clone(false), atmosphere.cloud.clone(false))
+    for (const mesh of group.children) mesh.frustumCulled = false
+    return group
+  }
   const aim = new V(),
     offset = new V(),
     up = new V(0, 1, 0)
@@ -121,7 +133,7 @@ export function scoutRig(world) {
     gates(f.course)
     if (f.phase !== 'flying') orbit.reset(true)
     if (f.phase !== 'flying' && f.phase !== 'crash') tracking = false
-    if (!f.active) atmosphere(f, camera, 0)
+    if (!f.active) atmosphere.update(f, camera, 0)
     camera.up.copy(up)
     camera.userData.scouting = !!(f.active && f.carrier)
     if (!f.active) return
@@ -230,7 +242,7 @@ export function scoutRig(world) {
     camera.updateProjectionMatrix()
     camera.lookAt(aim)
     camera.updateMatrixWorld()
-    atmosphere(f, camera, T.MathUtils.smoothstep(sun, -8, 18))
+    atmosphere.update(f, camera, T.MathUtils.smoothstep(sun, -8, 18))
     direction.copy(trapeze.position).applyMatrix4(camera.matrixWorldInverse)
     // A hook behind the camera belongs on its actual side of the screen.
     // The pilot's heading can differ from the view by a full half-turn.
@@ -240,5 +252,5 @@ export function scoutRig(world) {
     if (f.carrier) direction.z = Math.min(1, direction.z)
     return direction
   }
-  return { view, parts, setFitted, orbit }
+  return { view, parts, setFitted, orbit, launchPreview }
 }

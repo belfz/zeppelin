@@ -264,6 +264,7 @@ export const corridorVertex = /* glsl */ `
     fittings=vec4(face,smoothstep(.6,.9,grow),position.x,mix(firstPost.w,lastPost.w,u));
     vDetailSlope=vec2(0.);
     vFoldHeight=0.;
+    vBankLift=0.;
     projectGround(here.xz+section,h,section);
   }
 `

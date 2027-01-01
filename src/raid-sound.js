@@ -1,5 +1,4 @@
 import { Vector3, MathUtils } from 'three'
-import { radialBuffers } from './radial.js'
 import { decode, loopBuffer } from './ambience.js'
 
 // Self-contained Web Audio effects, driven by the same world positions as
@@ -139,7 +138,7 @@ export function raidSound(ambience) {
       // Through an open casement the propeller beat separates from the
       // sharper cylinder pulses. Reuse the game's baked radial samples.
       if (campaign) {
-        const { exhaust } = (ambience.radial ??= radialBuffers(c))
+        const { exhaust } = ambience.getRadial()
         for (const p of r.planes) loops[p.id].exhaust = play(exhaust, 0, 0, 1, 2400, true)
       }
       const current = bus

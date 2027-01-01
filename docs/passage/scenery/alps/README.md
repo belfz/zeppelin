@@ -1,6 +1,8 @@
 # From the passenger window to the treetops
 
-[#265](https://github.com/belfz/zeppelin/issues/265) continues [the original landscape comparison](../README.md). Every comparison starts with **survey**, the last game revision with the Bergtor bends and the original renderer. The links below identify the game code measured. Images and measurements are added in separate commits.
+[#265](https://github.com/belfz/zeppelin/issues/265) continues [the original landscape comparison](../README.md). The series begins with **survey**, the game after the Bergtor bends. The links below identify each revision measured. The main tests compare each build to the same starting point. The close tests isolate individual changes.
+
+[Watch the 27 s comparison](banks/comparison.mp4) · [See the eight shorter clips and matched views](banks/README.md) · [Compare performance](banks/series.md) · [Try four Lark launches](launches/README.md)
 
 Frozen directory | Game revision | Review
 ---|---|---
@@ -11,6 +13,7 @@ Frozen directory | Game revision | Review
 `strata` | [`dccb4ef`](https://github.com/belfz/zeppelin/commit/dccb4efa927d42d50e4383df362d1a3803fffd6f) | [First light on the limestone](strata/README.md)
 `timber` | [`4ab55b7`](https://github.com/belfz/zeppelin/commit/4ab55b71af888052e13a9ed3650248a02b59237a) | [Between the trunks](timber/README.md)
 `corridors` | [`79971cf`](https://github.com/belfz/zeppelin/commit/79971cf15843f99f77f135c247c2eae69a51d518) | [Following the river line](corridors/README.md)
+`banks` | [`b9d1803`](https://github.com/belfz/zeppelin/commit/b9d1803b52e41b5c2fdf0ee4995f6ac2c8aa7519) | [At the waterline](banks/README.md)
 
 ## Repeatable views
 

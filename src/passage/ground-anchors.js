@@ -2,10 +2,18 @@ import * as T from 'three'
 import { groundPosts } from './ground-patches.js'
 import { localGround } from './local-window.js'
 import { groundStep } from './relief.js'
+import { shelfShape } from './shelf-window.js'
 
 const rootHeight = /* glsl */ `
   ${groundPosts}
-  float postY(vec2 st){return chartHeight(st,highFocus.xz)+groundLift(st);}
+  ${shelfShape}
+  float postY(vec2 st){
+    float h=chartHeight(st,highFocus.xz)+groundLift(st);
+    vec2 d=abs(st-highFocus.xz);
+    float edge=max(d.x,d.y);
+    if(bankActive && edge<bankEnd) h+=shorePost(st,edge);
+    return h;
+  }
   float wedge(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
   bool containsRoot(vec2 p,vec2 a,vec2 b,vec2 c,out vec3 weights){
     vec2 ab=b-a, ac=c-a;

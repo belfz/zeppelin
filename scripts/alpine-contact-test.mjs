@@ -68,7 +68,7 @@ assert.equal(resumed.ship.t, a.t)
 assert.equal(resumed.ship.setAltitude, resumed.ship.altitude)
 assert.equal(resumed.balance, packet.state.balance)
 const updated = record(resumed)
-assert.equal(JSON.parse(updated).survey, 'alpine')
+assert.equal(JSON.parse(updated).survey, 'shore')
 assert.deepEqual(restore(updated).ship, resumed.ship)
 assert.throws(() => restore(JSON.stringify({ ...packet, survey: 'unknown' })), /survey/)
 
@@ -76,6 +76,37 @@ a.altitude = a.setAltitude = 3300
 clock.observer = observerAt(a)
 assert.deepEqual(restore(JSON.stringify(packet)).ship, a)
 // The playtest packs contain originals from several chart revisions.
+// A 25 cm low pass can meet the new bank for the first time on load.
+// Keep trim and check held altitude through a second export.
+const inland = { elevation: terrain.inlandElevation }
+for (const [s, t, heading, height] of [
+  [299395, -10926, 112, 823.86],
+  [-326, 10270, 120, 415.86],
+]) {
+  const draft = structuredClone(packet)
+  const a = draft.state.ship
+  Object.assign(a, { s, t, heading, pitch: 0, roll: 0, altitude: height, setAltitude: height })
+  draft.state.clock.observer = observerAt(a)
+  const before = contactWatch(inland).clearance(a)
+  const now = contactWatch(terrain).clearance(a)
+  assert.ok(Math.abs(before - 0.25) < 0.001 && now < 0)
+  for (const survey of [undefined, 'bergtor', 'alpine']) {
+    const fixed = restore(JSON.stringify({ ...draft, survey }))
+    assert.ok(Math.abs(fixed.clearance - 12) < 0.001)
+    assert.ok(fixed.ship.altitude - height < 16)
+    assert.equal(fixed.ship.setAltitude, fixed.ship.altitude)
+    assert.equal(fixed.ship.s, s)
+    assert.equal(fixed.ship.t, t)
+    assert.equal(fixed.ship.heading, heading)
+    assert.deepEqual(restore(record(fixed)).ship, fixed.ship)
+  }
+  a.altitude += 5
+  a.setAltitude = a.altitude
+  draft.state.clock.observer = observerAt(a)
+  for (const survey of [undefined, 'bergtor', 'alpine', 'shore'])
+    assert.deepEqual(restore(JSON.stringify({ ...draft, survey })).ship, a)
+}
+
 let saves = 0
 for (const path of readdirSync('docs', { recursive: true })) {
   if (!path.endsWith('.json')) continue

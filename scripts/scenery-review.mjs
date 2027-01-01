@@ -41,7 +41,7 @@ const server = await preview({
 const { browser } = await passageBrowser()
 const errors = []
 
-function install(optics) {
+function install({ optics, keepWeather, recording }) {
   const w = window.lounge,
     {
       renderer,
@@ -55,11 +55,28 @@ function install(optics) {
   )
   walk.releaseMouse()
   trip.pause(!optics)
-  trip.skySeed = 221
+  if (!keepWeather) trip.skySeed = 221
   // Feed geographic fixes to the real scenery before the sky sample, terrain
   // rings, mast shadow, exposure, smoke, windows and traffic are updated.
   renderer.info.autoReset = false
   let pose
+  // The Lark follows absolute fixes, but its chase camera damps its turn
+  // over time. Extra display frames while the encoder is busy must not
+  // advance that turn. Only picture capture uses the recorded path clock.
+  if (recording) w.cameraTrack = []
+  if (recording && w.scout) {
+    const update = w.scout.update
+    let previous
+    w.scout.update = (dt, sky) => {
+      if (pose?.plane) {
+        const { seconds } = pose.plane
+        // Settle the camera at the first pose of each independent pass.
+        dt = previous == null || seconds < previous ? 3 : seconds - previous
+        previous = seconds
+      }
+      update(dt, sky)
+    }
+  }
   const before = w.passage.beforeFrame
   w.passage.beforeFrame = (time) => {
     renderer.info.reset()
@@ -109,6 +126,7 @@ function install(optics) {
       pose = p
       w.endRender = () => {
         w.endRender = null
+        w.cameraTrack.push([...camera.matrixWorld.elements, ...camera.projectionMatrix.elements])
         const canvas = renderer.domElement
         if (canvas.width !== 1600 || canvas.height !== 900) throw Error('Drawing buffer changed')
         resolve(canvas.toDataURL('image/jpeg', 0.97).split(',')[1])
@@ -195,7 +213,11 @@ async function setup(mode, density) {
     await page.waitForFunction(() => lounge.arrival.key != null)
     await page.keyboard.up('w')
   }
-  const metadata = await page.evaluate(install, action === 'lenses')
+  const metadata = await page.evaluate(install, {
+    optics: action === 'lenses',
+    recording: action === 'film' || action === 'stills',
+    keepWeather: rig?.endsWith('-fix'),
+  })
   return { page, metadata }
 }
 
@@ -255,8 +277,11 @@ async function capture(page, id) {
       assert.equal((await exit)[0], 0)
     }
   }
+  const track = await page.evaluate(() => lounge.cameraTrack.splice(0))
+  assert.equal(track.length, action === 'stills' ? 3 : frames)
+  writeFileSync(file + '.camera.json', JSON.stringify(track) + '\n')
   assert.deepEqual(errors, [])
-  console.log(id, action === 'stills' ? 3 : frames)
+  console.log(id, track.length)
 }
 
 try {

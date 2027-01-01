@@ -54,7 +54,9 @@ function coastRings() {
     vertexShader: shader.vertexShader,
     fragmentShader: shader.fragmentShader.replace(
       '#include <colorspace_fragment>',
-      'gl_FragColor=vec4(dry,cliff,1.,1.);',
+      shader.uniforms.bankActive
+        ? 'gl_FragColor=vec4(dry,cliff,vBankLift*.25,1.);'
+        : 'gl_FragColor=vec4(dry,cliff,0.,1.);',
     ),
   })
   const { terrain } = lounge.passage.trip
@@ -62,6 +64,10 @@ function coastRings() {
   // diagnostic patch the matching chart posts, then restore the ship.
   const texture = shader.uniforms.highGround?.value
   const buffer = texture?.image.data.slice()
+  const bank = shader.uniforms.bankMap?.value
+  const bankBuffer = bank?.image.data.slice()
+  const active = shader.uniforms.bankActive
+  const enabled = active?.value
   function prepareChart(s, t) {
     if (!texture) return
     const { data, width } = texture.image
@@ -72,6 +78,18 @@ function coastRings() {
       for (let i = left; i < left + width; i++)
         data[(j & mask) * width + (i & mask)] = T.DataUtils.toHalfFloat(terrain.offset(i, j))
     texture.needsUpdate = true
+    if (bank) {
+      // The centre can move 340 m away from the aperture. Fill every
+      // address of the inspected patch, then check only that aperture.
+      active.value = false
+      const n = bank.image.width
+      const x = Math.floor(s / 3) - n / 2,
+        z = Math.floor(t / 3) - n / 2
+      for (let j = z; j < z + n; j++)
+        for (let i = x; i < x + n; i++)
+          bank.image.data[(j & (n - 1)) * n + (i & (n - 1))] = terrain.bank(3 * i, 3 * j)
+      bank.needsUpdate = true
+    }
   }
   function shoreline(s, t) {
     surface.material = diagnostic
@@ -80,6 +98,9 @@ function coastRings() {
     renderer.readRenderTargetPixels(target, 0, 0, 192, 192, data)
     surface.material = shader
     let wrong = 0,
+      wetRise = 0,
+      raised = 0,
+      maxLift = 0,
       wet = 0,
       steepness = 0
     for (let row = 0; row < 192; row++)
@@ -88,12 +109,23 @@ function coastRings() {
         const d = terrain.waterline(s + col - 95.5, t - row + 95.5)
         // Allow sub-texel filtering error on either side of the zero.
         if (Math.abs(d) > 0.34 && d > 0 !== data[i] >= 128) wrong++
+        const lift = data[i + 2]
+        if (lift > 0) raised++
+        maxLift = Math.max(maxLift, lift)
         if (d < 0) {
+          if (lift) wetRise++
           wet++
           steepness += data[i + 1] / 255
         }
       }
-    return { wrong, wet, steepness: +(steepness / wet).toFixed(3) }
+    return {
+      wrong,
+      wet,
+      wetRise,
+      raised,
+      maxLift: +((4 * maxLift) / 255).toFixed(2),
+      steepness: +(steepness / wet).toFixed(3),
+    }
   }
 
   const stats = []
@@ -145,12 +177,40 @@ function coastRings() {
         draw(65 * step, 0)
         draw(-64 * step, 64 * step)
       }
-      stats.push({ s, ...coverage, gaps, worst, changed, worstPass, passes })
+      // Keep the original colour-stability test above, then exercise the
+      // intentional displacement separately using the real rise varying.
+      const shelf = []
+      if (bank) {
+        active.value = true
+        for (const [x, z] of [
+          [0, 0],
+          [64, -64],
+          [123, 48],
+          [189, 0],
+          [195, 0],
+          [-192, 192],
+          [286, -48],
+          [337, 0],
+          [460, 0],
+          [0, 0],
+        ]) {
+          here.set(s + x, h + 150, t + z)
+          camera.position.set(x, 500, z)
+          camera.lookAt(x, 0, z)
+          shelf.push(shoreline(s, t))
+        }
+      }
+      stats.push({ s, ...coverage, gaps, worst, changed, worstPass, passes, shelf })
     }
   } finally {
     if (texture) {
       texture.image.data.set(buffer)
       texture.needsUpdate = true
+    }
+    if (bank) {
+      bank.image.data.set(bankBuffer)
+      bank.needsUpdate = true
+      active.value = enabled
     }
     here.copy(centre)
     renderer.setRenderTarget(old)
@@ -357,6 +417,17 @@ await review(
       assert.equal(patch.gaps, 0)
       // Allow subpixel shading and interpolation differences on the coarsest ring.
       assert.ok(patch.worstPass < 0.001 * 192 * 192)
+      if (!reference) {
+        assert.equal(patch.shelf.length, 10)
+        const first = patch.shelf[0]
+        assert.ok(first.raised > 230 && first.maxLift > 0.3)
+        assert.deepEqual(patch.shelf.at(-1), first)
+        assert.equal(patch.shelf.at(-2).raised, 0)
+        for (const view of patch.shelf) {
+          assert.equal(view.wrong, 0)
+          assert.equal(view.wetRise, 0)
+        }
+      }
     }
   },
   { viewport: { width: 1600, height: 1000 } },

@@ -101,7 +101,7 @@ function checkSurface(remote) {
   if (remote && !u.carrierFocus.value.z) throw Error('Expected the second height window')
   const gl = renderer.getContext()
   // Link a second program from the identical expanded shader. Neither the
-  // live program nor the three textures uploaded by the viewer are rebuilt.
+  // live program nor the four textures uploaded by the viewer are rebuilt.
   const program = gl.createProgram()
   function attach(type, source) {
     const shader = gl.createShader(type)
@@ -142,11 +142,12 @@ function checkSurface(remote) {
     gl.uniform4fv(loc('atlas'), u.atlas.value.toArray())
     gl.uniform3fv(loc('here'), focus.toArray())
     gl.uniform3fv(loc('patches[0]'), addresses)
+    gl.uniform1i(loc('bankActive'), Number(u.bankActive.value && !remote))
     for (const name of ['highFocus', 'carrierFocus', 'lamp'])
       gl.uniform3fv(loc(name), u[name].value.toArray())
     // The remote probe moves the grid only. The Lark and carrier lighting,
     // height windows and weights remain exactly as sent to the main view.
-    for (const [i, name] of ['relief', 'highGround', 'carrierGround'].entries()) {
+    for (const [i, name] of ['relief', 'highGround', 'carrierGround', 'bankMap'].entries()) {
       const texture = renderer.properties.get(u[name].value).__webglTexture
       if (!texture) throw Error('Missing GPU texture ' + name)
       gl.activeTexture(gl.TEXTURE0 + i)
@@ -373,6 +374,9 @@ await review('surface-feedback', async (page, out, errors) => {
     ['Steep ridge', 150528, 4096],
     ['High chart coordinates', 300032, -12288],
     ['Eastern line', 300032, -9650],
+    ['Dry shelf', 2950, 2499],
+    ['Ledge', 299387, -10906],
+    ['Ledge around corner', -337, 10250],
     ['Return after teleport', 151551.75, -8192.25],
   ]) {
     await page.evaluate(
@@ -384,8 +388,11 @@ await review('surface-feedback', async (page, out, errors) => {
         if (f.phase !== 'flying' || trip.raid || f !== trip.sortie)
           throw Error('Expected free flight')
         const a = trip.ship
-        a.s = 151552
-        a.t = 2688
+        // Hold the carrier over the rocky shore while the Lark visits
+        // the distant shelf. Then rejoin overhead on the next sample.
+        const shore = s === 2950 || s === 299387
+        a.s = shore ? 299387 : 151552
+        a.t = shore ? -10906 : 2688
         a.altitude = trip.heightAt(a.s, a.t) + 600
         f.position
           .set(a.s - s, trip.heightAt(s, t) + 120 - a.altitude, a.t - t)
@@ -403,7 +410,11 @@ await review('surface-feedback', async (page, out, errors) => {
     }
     const fix = await measure(label)
     assert.ok(Math.hypot(fix.s - s, fix.t - t) < 0.001)
-    if (label === 'Sapling') assert.ok(Math.abs(fix.anchors.recovered - 591.0553) < 0.15)
+    if (label === 'Dry shelf') {
+      assert.ok(fix.relief > 0.35 && fix.relief < 4 && fix.max < 0.01)
+    } else if (label.startsWith('Ledge'))
+      assert.ok(fix.relief > 2 && fix.relief < 4 && fix.max < 0.01)
+    else if (label === 'Sapling') assert.ok(Math.abs(fix.anchors.recovered - 591.0553) < 0.15)
     else if (label !== 'Orchard') assert.ok(fix.relief > 5)
     if (label === 'Wrap NE') assert.ok((await measure('Remote carrier', true)).relief > 5)
   }

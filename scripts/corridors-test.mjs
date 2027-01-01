@@ -268,7 +268,11 @@ if (process.argv.includes('--map')) {
       y = side * Math.floor(t / side) + extent
     squares.set(id(x, y), [x, y])
   }
+  // Bound the change in signed water distance across a whole strip.
+  // The maximum gradient of each bilinear cell lies at a corner.
   const { step } = grid
+  let gradient = 0,
+    dry = Infinity
   for (let j = 0; j < grid.height - 1; j++) {
     const y = grid.t + j * step
     for (let i = 0; i < grid.width - 1; i++) {
@@ -279,6 +283,13 @@ if (process.argv.includes('--map')) {
         d = waterline(x + step, y + step)
       const low = Math.min(a, b, c, d),
         high = Math.max(a, b, c, d)
+      gradient = Math.max(
+        gradient,
+        Math.hypot(
+          Math.max(Math.abs(a - b), Math.abs(c - d)),
+          Math.max(Math.abs(a - c), Math.abs(b - d)),
+        ) / step,
+      )
       if ((low <= railway + clearance && high >= railway) || (low <= towpath && high >= towpath))
         include(x, y)
     }
@@ -299,6 +310,10 @@ if (process.argv.includes('--map')) {
       // Access roads include a small skirt shared by two adjacent squares.
       if (customs && (s < x - extent || s >= x + extent || t < y - extent || t >= y + extent))
         return
+      // Bound the distance from the midpoint to either skirt, even
+      // along a bend. Include rounding at the far end of the map.
+      const reach = 3.57 + 0.5 * Math.hypot(a.s - b.s, a.t - b.t) + 0.05
+      dry = Math.min(dry, waterline(s, t) - gradient * reach)
       const i = Math.floor(s / block),
         j = Math.floor(t / block)
       const key = id(i, j)
@@ -334,6 +349,8 @@ if (process.argv.includes('--map')) {
     })
   assert.ok(railCount > 400000 && roadCount > 400000 && joined > 800000)
   assert.ok(offset < 0.05 && edge < 0.41)
+  // 44 m is the largest water edge filter width in terrain.js.
+  assert.ok(dry > 44, 'Wet road profile at ' + dry)
   // Open ends only where the two banks meet the ends of the chart.
   assert.equal(ends.size, 8)
   for (const { p } of ends.values()) assert.ok(p.s === grid.s || p.s === grid.s + grid.width * step)
@@ -357,6 +374,7 @@ if (process.argv.includes('--map')) {
   console.log({
     railCount,
     roadCount,
+    dry,
     joined,
     open: ends.size,
     offset,

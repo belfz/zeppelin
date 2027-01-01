@@ -1,0 +1,297 @@
+{
+  "builds": {
+    "survey": "b8f5f52b24119d7296b13fece27fda54c9f864f0",
+    "corridors": "79971cf15843f99f77f135c247c2eae69a51d518",
+    "banks": "b9d1803b52e41b5c2fdf0ee4995f6ac2c8aa7519"
+  },
+  "tracks": [
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "folds",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "lark-bend",
+      "count": 120,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "lark-forest",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "lark-river",
+      "count": 120,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "rail-bed",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "rocky-ledges",
+      "count": 120,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "village-7",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "film",
+      "id": "window",
+      "count": 90,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "glint",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "jetty",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "lark-shore",
+      "count": 3,
+      "metres": 5.123806119814939e-10,
+      "basis": 3.8132053070683014e-11,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "moon-path",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "rocky-ledges",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "rocky-moon",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "seeburg-fix",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "shingle-close",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "shoreline",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "turn-wake",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "valdora-fix",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "corridors",
+      "mode": "stills",
+      "id": "west-ledges",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "east-rim",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "folds",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "grove-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "lark-bend",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "lark-forest",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "lark-river",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "north-dusk",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "rail-bed",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "rocky-ledges",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "village-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "window-7",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    },
+    {
+      "before": "survey",
+      "mode": "stills",
+      "id": "window",
+      "count": 3,
+      "metres": 0,
+      "basis": 0,
+      "projection": 0
+    }
+  ]
+}

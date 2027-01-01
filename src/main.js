@@ -543,7 +543,7 @@ async function start() {
     if (walk.active && !(passage.trip && e.repeat)) walk.keys.add(e.code)
   })
   window.addEventListener('resize', resize)
-  world.prepareInterior(sampleSky(voyage))
+  world.prepareInterior(sampleSky(voyage), { preview: scout.launchPreview() })
   // Only the dedicated measurement build exposes the camera and render counters.
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')
@@ -670,7 +670,7 @@ async function start() {
     if (passage.trip && !preparedBridge) {
       // Prepare cockpit materials while the freight office is still open.
       // Inspection never pays for loading the Alpine scene.
-      world.prepareInterior(sky, passage.trip.ship)
+      world.prepareInterior(sky, { passage: passage.trip.ship })
       world.configure(view)
       preparedBridge = true
     }

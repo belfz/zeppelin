@@ -1,11 +1,14 @@
 // Chapter two of the scenery replay. The camera moves through world metres
 // on a fixed clock, never relative to the terrain of the build under test.
 // Ship and Lark take separate pages so both start with the correct flight rig.
+import seeburg from '../docs/passage/shores/seeburg.json' with { type: 'json' }
+import valdora from '../docs/passage/shores/valdora.json' with { type: 'json' }
 import { observerAt, ports } from '../src/passage/route.js'
 
 export const alpine = {
   window: 3,
   'window-7': 3,
+  'village-7': 3,
   orchard7: 3,
   crops: 3,
   sward: 3,
@@ -29,6 +32,8 @@ export const alpine = {
   'east-rail': 3,
   'gate-seeburg': 3,
   'gate-valdora': 3,
+  'seeburg-fix': 3,
+  'valdora-fix': 3,
   'gate-falkenau': 3,
   'customs-road': 3,
   'rail-crossing': 3,
@@ -39,6 +44,11 @@ export const alpine = {
   'wheel-track': 3,
   shoreline: 4,
   'rocky-cut': 3,
+  'rocky-ledges': 4,
+  'rocky-moon': 3,
+  'west-ledges': 3,
+  'shingle-close': 3,
+  'lark-shore': 5,
   'lark-rail': 4,
   'lark-bend': 4,
   'raise-glasses': 4,
@@ -61,10 +71,44 @@ export const alpine = {
   'lark-water': 3,
   'lark-face': 3,
 }
+const approaches = { 'seeburg-fix': seeburg.state, 'valdora-fix': valdora.state }
 export const crew = (name) =>
-  !(name in alpine) ? null : name.startsWith('lark-') ? 'lark' : 'voyage'
+  !(name in alpine)
+    ? null
+    : name in approaches
+      ? name
+      : name.startsWith('lark-')
+        ? 'lark'
+        : 'voyage'
+
+// Pan over the precise position in each published lake save. The live
+// runs in regional-profile separately let the same two voyages advance.
+function arrival(id, u) {
+  const { ship, clock, elapsed, steps } = approaches[id]
+  const west = id === 'seeburg-fix'
+  const az = (((west ? 44 : 39) + 17 * (u - 0.5)) * Math.PI) / 180
+  const down = ((west ? 14 : 16) * Math.PI) / 180
+  const range = west ? 509 : 520
+  const aim = [-69, -96, -77]
+  return {
+    ship,
+    observer: observerAt(ship),
+    utcMs: clock.utcMs,
+    elapsed,
+    realSeconds: steps / 60,
+    fov: 52,
+    zoom: 1,
+    aim,
+    eye: [
+      aim[0] + range * Math.cos(az) * Math.cos(down),
+      aim[1] + range * Math.sin(down),
+      aim[2] - range * Math.sin(az) * Math.cos(down),
+    ],
+  }
+}
 
 export function alpinePose(id, u) {
+  if (id in approaches) return arrival(id, u)
   const scale = id === 'pass-20' ? 20 : 1
   const seconds = alpine[id] * u
   const time = seconds * scale
@@ -98,6 +142,7 @@ export function alpinePose(id, u) {
   switch (id) {
     case 'window':
     case 'window-7':
+    case 'village-7':
     case 'raise-glasses':
       // Same saved seat and angular path for both magnifications.
       walk = {
@@ -108,7 +153,12 @@ export function alpinePose(id, u) {
         yaw: 0.055 - 0.068 * u,
         pitch: -0.37 + 0.042 * u,
       }
-      zoom = id === 'window-7' ? 7 : 1
+      if (id === 'village-7') {
+        // Pan across the hillside settlement in the pane to the right.
+        walk.yaw = 0.532 + 0.06 * u
+        walk.pitch = -0.332 + 0.03 * u
+      }
+      zoom = id === 'window-7' || id === 'village-7' ? 7 : 1
       break
     case 'orchard7':
     case 'crops':
@@ -296,6 +346,43 @@ export function alpinePose(id, u) {
     case 'shoreline':
       move(2790 + 169 * u, 2522 - 22 * u, 486, 47, [0, -90, -8], [-59, -93.3, 16], 410)
       break
+    case 'rocky-ledges':
+    case 'rocky-moon':
+    case 'west-ledges':
+    case 'shingle-close': {
+      // Fixed dry normals at three chart-zero crossings. Follow the
+      // tangent from just above the water, looking partly up the bank.
+      const west = id === 'west-ledges',
+        low = id === 'shingle-close'
+      const [x, z, y, nx, nz] = west
+        ? [-337, 10250, 392, 0.497, 0.868]
+        : low
+          ? [2950, 2499, 392, -0.085, -0.996]
+          : [299387, -10906, 800, 0.33, -0.944]
+      const along = (u - 0.5) * 68
+      const range = low ? 5.5 : 9
+      move(
+        x + nz * along - range * nx,
+        z - nx * along - range * nz,
+        y + 90,
+        56,
+        [0, low ? -88.5 : -86.85, 0],
+        [-30 * nz - 14 * nx, low ? -89.3 : -88.28, 30 * nx - 14 * nz],
+        id === 'rocky-moon' ? 1290 : west ? 969 : low ? 320 : 868,
+      )
+      break
+    }
+    case 'lark-shore':
+      pass(
+        299270 + time * 43.42,
+        -10935 + time * 15.18,
+        834,
+        0.336,
+        -0.005,
+        -0.22 * Math.sin(Math.PI * u),
+        889,
+      )
+      break
     case 'rocky-cut':
       move(299745 + 86 * u, -9446, 911, 49, [-3, -104, -5], [-37, -110, -54], 780)
       break
@@ -417,7 +504,12 @@ export function alpinePose(id, u) {
 
 export async function aboard(page, handle, rig) {
   const lark = rig === 'lark'
-  const save = lark ? 'scout/freight/02-free-flight' : 'passage/bookmarks/02-silver-pass'
+  const save =
+    rig in approaches
+      ? 'passage/shores/' + rig.slice(0, -4)
+      : lark
+        ? 'scout/freight/02-free-flight'
+        : 'passage/bookmarks/02-silver-pass'
   await page.evaluate(() => lounge.passage.enter('load'))
   await page.setInputFiles('#trip-import', 'docs/' + save + '.json')
   await page.waitForSelector(lark ? '#quadrant' : '#route-card', { timeout: 45000 })
