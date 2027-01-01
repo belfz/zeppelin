@@ -138,6 +138,8 @@ The [lounge lighting study](docs/lounge/lighting/README.md) includes the three o
 
 Enter **Interior** to start the ambience. Listen near the promenade windows, move into a cabin, then visit the cargo hold and turn toward the engines. Airflow is strongest by the promenade glass. The passenger cabins muffle engine noise and the exposed frame creaks more prominently in the working areas.
 
+Footsteps follow your pace and the surface underfoot. Walk from the carpeted saloon down to the boarding stairs, across the wooden platform and onto the concrete apron to hear the changes. Hold **Shift** to run.
+
 Open **Help → Interior → Sound** to adjust the volume. The browser remembers the level and mute setting when local storage is available. In inspection, leaving the interior fades the mix out. In flight, outside views have their own mix. Hiding the tab pauses the sound.
 
 The [Web Audio mixer](src/ambience.js) uses original effects generated with OpenAI Sound. Two stereo recordings crossfade at their loop boundaries. The mix pans the engine recording using the four propeller positions in the GLB and the player's heading. Four isolated metal sounds share a third file and play at irregular intervals with small variations in pitch, direction and level. The cargo lights use two edited relay cues. Startup pairs a contactor clack with a short electrical buzz, while shutdown has a shorter release. Each sound comes from the beam that just switched. Inspection uses steady cruise.

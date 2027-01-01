@@ -18,6 +18,8 @@ export function verifyJumps(data) {
     assert.ok(canStand(nav, x, y))
   }
   function arc(fps, check = () => {}) {
+    const contacts = []
+    walk.onFootfall = (_, kind) => contacts.push(kind)
     walk.jump()
     const first = walk.air
     assert.ok(first)
@@ -27,6 +29,7 @@ export function verifyJumps(data) {
       walk.jump()
       assert.equal(walk.air, first, 'A second press restarted the arc')
       walk.update(camera, 1 / fps)
+      if (walk.air) assert.equal(contacts.length, 0)
       if (!walk.level) assert.ok(canStand(nav, walk.x, walk.y, walk.onBridge))
       const floor = walk.onBridge ? nav.bridge.floor :
         walk.level ? floorHeight(nav, walk.level, walk.y) : nav.floor
@@ -36,6 +39,7 @@ export function verifyJumps(data) {
       check(frames, height)
       if (!walk.air) close(height, 0)
     }
+    assert.deepEqual(contacts, ['touchdown'])
     return { apex, duration: frames / fps }
   }
 
@@ -53,6 +57,20 @@ export function verifyJumps(data) {
       close(walk.x, 115 + speed * duration)
       close(walk.y, 0)
       assert.ok(walk.yaw > Math.PI / 2)
+    }
+    // At either pace the same distance produces the same footfalls.
+    for (const run of [false, true]) {
+      start(115, 0)
+      const strikes = []
+      walk.onFootfall = () => strikes.push(walk.x)
+      walk.keys.add('KeyW')
+      if (run) walk.keys.add('ShiftLeft')
+      const frames = Math.round((6 * fps) / (run ? 5 : WALK_SPEED))
+      for (let i = 0; i < frames; i++) walk.update(camera, 1 / fps)
+      assert.equal(strikes.length, 4)
+      for (let i = 0; i < frames; i++) walk.update(camera, 0)
+      walk.go('Cabins')
+      assert.equal(strikes.length, 4, 'Paused time and relocation must not play steps')
     }
     console.log(`Jump at ${fps} fps passed for standing, walking and running (44.1 cm, 600 ms).`)
   }
@@ -91,6 +109,8 @@ export function verifyJumps(data) {
     walk.keys.add('KeyW')
     arc(30)
     assert.ok(check())
+    walk.onFootfall = () => assert.fail('Holding a movement key against an obstacle is silent')
+    for (let i = 0; i < 100; i++) walk.update(camera, 1 / 60)
   }
 
   walk.go('Saloon stairs')

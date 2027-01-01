@@ -24,9 +24,10 @@ await review('valley-audio', async (page, out, errors) => {
       to.set(this, node)
       return link.call(this, node, ...args)
     }
-    const sounds = (lounge.sounds = { yard: [], rail: [] })
+    const sounds = (lounge.sounds = { yard: [], rail: [], steps: [] })
     AudioBufferSourceNode.prototype.start = function (...args) {
       const seconds = this.buffer?.duration
+      if (args[2] === 0.4) sounds.steps.push(args[1])
       if (this.loop && Math.abs(seconds - 22.41) < 0.03)
         sounds.yard.push({ source: this, gain: to.get(to.get(this)).gain })
       if (!this.loop && Math.abs(seconds - 6.4) < 0.03) {
@@ -93,6 +94,12 @@ await review('valley-audio', async (page, out, errors) => {
   assert.ok(call > 0.006 && gap < 0.0015, 'Airport call and gap RMS ' + [call, gap])
   const wind = () => page.evaluate(() => lounge.ambience.wind.value)
   assert.ok((await wind()) < 0.0001)
+  await page.keyboard.down('w')
+  await page.waitForFunction(() => lounge.sounds.steps.length >= 2)
+  await page.keyboard.up('w')
+  const steps = await page.evaluate(() => lounge.sounds.steps)
+  assert.ok(steps.every((offset) => offset >= 9.6 && offset < 12), 'Concrete apron')
+  assert.notEqual(steps[0], steps[1])
   await stop('Starboard window')
   await page.waitForTimeout(350)
   assert.ok((await wind()) < 0.0001)

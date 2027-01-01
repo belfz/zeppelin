@@ -1,5 +1,6 @@
 import { topSpeed } from './sortie.js'
 import { engineNote } from './engine-note.js'
+import { footsteps } from './footsteps.js'
 import { bakeRadial, radialBuffers, radialEngine } from './radial.js'
 
 // The listener and the four propeller hubs use ship-local metres, independent of flight.
@@ -109,6 +110,10 @@ export class Ambience {
   }
 
   async load(context) {
+    // A missing optional effect must never silence the engines.
+    decode(context, '/audio/footsteps.mp3')
+      .then((buffer) => { this.steps = footsteps(context, buffer, this.master) })
+      .catch((error) => console.warn('Footsteps unavailable', error))
     const [engine, wind, frame, relayOn, relayOff] = await Promise.all([
       decode(context, '/audio/engine.mp3'),
       decode(context, '/audio/wind.mp3'),
@@ -127,6 +132,10 @@ export class Ambience {
     this.relayOn = relayOn
     this.relayOff = relayOff
     this.nextCue = context.currentTime + 3.5
+  }
+
+  footfall(walk, speed, kind) {
+    if (this.audible && walk.active) this.steps?.(walk, speed, kind)
   }
 
   async sync() {

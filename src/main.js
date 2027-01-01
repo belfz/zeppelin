@@ -112,6 +112,7 @@ async function start() {
   const sound = $('#sound')
   const volume = $('#volume')
   const ambience = new Ambience(world.hubs, updateSound)
+  walk.onFootfall = (speed, kind) => ambience.footfall(walk, speed, kind)
   function updateSound() {
     const silent = ambience.muted || ambience.failed
     const action = ambience.failed

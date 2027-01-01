@@ -273,7 +273,7 @@ export class Walk {
   }
   useLadder() {
     if (!this.ladderAction) return
-    this.climb = { time: 0, x: this.x, y: this.y, yaw: this.yaw, pitch: this.pitch }
+    this.climb = { time: 0, rung: 0, x: this.x, y: this.y, yaw: this.yaw, pitch: this.pitch }
     this.bob = 0
   }
   climbFrame(camera, dt) {
@@ -286,6 +286,12 @@ export class Walk {
     const enter = smoothstep(t, 0, 0.68)
     const vertical = smoothstep(t, 0.68, 2.85)
     const exit = smoothstep(t, 2.85, 3.48)
+    // Follow the eased climb, including pauses, with five audible boot contacts.
+    const rung = Math.round(vertical * 5)
+    if (rung !== start.rung) {
+      start.rung = rung
+      this.onFootfall?.(0, 'rung')
+    }
     this.x = lerp(start.x, ladder - 0.08, enter) + exit * (up ? 1.7 : -1.35)
     this.y = start.y * (1 - enter)
     const height = lerp(up ? floor : this.nav.floor, up ? this.nav.floor : floor, vertical)
@@ -297,6 +303,8 @@ export class Walk {
     if (exit < 1) return 'Control car ladder'
     this.climb = null
     this.onBridge = !up
+    this.phase = -Math.PI / 2
+    this.onFootfall?.(1.7)
     return locationName(this.x, this.y, this.onBridge)
   }
   turn(dx, dy) {
@@ -330,6 +338,7 @@ export class Walk {
   land() {
     this.air = null
     this.bob = 0
+    this.phase = Math.PI
   }
   move(x, y) {
     const level = this.onBridge
@@ -361,6 +370,13 @@ export class Walk {
       const step = Math.hypot(this.x - oldX, this.y - oldY)
       this.phase += step * 4.4
       this.bob = THREE.MathUtils.damp(this.bob, step ? 0.024 : 0, 12, dt)
+      // Strike at the bottom of the head bob. Only distance cleared after
+      // collisions advances the gait. Start a quarter cycle away at rest.
+      if (!step && this.bob < 0.0005 && dt) this.phase = Math.PI
+      if (step && this.phase >= 1.5 * Math.PI) {
+        this.phase -= 2 * Math.PI
+        this.onFootfall?.(step / dt)
+      }
       return
     }
     // Height is relative to the walkable surface, including the continuous
@@ -373,7 +389,11 @@ export class Walk {
       air.height = limit
       air.up = 0
     }
-    if (air.up < 0 && air.height <= 1e-8) this.land()
+    if (air.up < 0 && air.height <= 1e-8) {
+      this.land()
+      this.phase = -Math.PI / 2
+      this.onFootfall?.(-air.up, 'touchdown')
+    }
   }
   update(camera, dt) {
     if (this.climb) return this.climbFrame(camera, dt)
