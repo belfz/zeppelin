@@ -42,7 +42,7 @@ The normal winch can enter `secured` with a broken case. This is the one saved s
 
 [Catalogue entries](../../src/passage/catalogue.js) define prices, instructions and prerequisites. A single fitting stores one receipt. A graded family appends receipts in order and runs the latest drive. [Fitting rules](../../src/passage/fitting.js) quote by ID and recheck the same conditions at purchase. The [Airship Equipment Market](../../src/passage/market.js) draws the cards from the catalogue. Give each new ID a [drawing](../../src/passage/market-art.js) and update the ledger checks in [snapshot.js](../../src/passage/snapshot.js) for any new receipt shape.
 
-The market lists unowned items, including those with an unmet prerequisite. Equipped shows the active items. Older grades stay on the ledger for save validation. After building, run `node scripts/market-review.mjs` to exercise both tabs, purchases and reloads in the hosted and standalone games. It compares card widths before and after each purchase and checks keyboard scrolling with wrapped rows at 1024 × 640 and 900 × 720. Screenshots go to `artifacts/lounge/market/`.
+Each upgrade tree shows available parts, fitted equipment and earlier grades together. New parts stay hidden until their prerequisites are fitted. After building, run `node scripts/market-review.mjs` to exercise purchases, sales and reloads in the hosted and standalone games. It checks keyboard focus, stable tile positions across trades and scrolling on an extended tree at 1024 × 640. Screenshots go to `artifacts/lounge/market/`.
 
 ### Terrain and contact
 

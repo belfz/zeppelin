@@ -19,6 +19,8 @@ Walk to the **Cargo hold** along the centre aisle. Look on the floor for the bay
 3. Return to the same crate and **hold E**. The first second gathers the spill. Three new boards cover the hole. Seven hammer blows drive the nails home.
 4. Release **E** or walk away to stop. Return and hold **E** again to finish. A full repair takes about five seconds at any time setting. Press **H** to return to the helm.
 
+With [spare parts or a service bench](../service-fittings/README.md#pick-up-a-patch-at-p04), you can collect a kit at P04 in step 2. The bench also cuts the work at the case to 2.55 seconds.
+
 | At the locker | Work in progress |
 | --- | --- |
 | ![The leather tool bag hangs on the aft tool locker](locker.jpg) | ![The hammer seats a nail while the progress bar fills](repair.jpg) |

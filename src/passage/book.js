@@ -77,7 +77,9 @@ function chartNotes(trip) {
     const bay = brokenCase(trip).bay
     const action =
       trip.breakage.stage === 'inspected'
-        ? 'Collect the tools in the Aft gallery.'
+        ? trip.upgrades.spares
+          ? (trip.upgrades.bench ? 'Press a patch' : 'Take the spare kit') + ' at P04 or collect tools aft.'
+          : 'Collect the tools in the Aft gallery.'
         : (trip.breakage.stage === 'tools' ? 'Repair' : 'Inspect') + ' the broken crate at ' + bay + '.'
     const status = trip.port
       ? 'The yard is waiting to unload.'

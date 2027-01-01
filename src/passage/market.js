@@ -11,18 +11,6 @@ export const marketButton = `<button class="shop-link" data-action="market" aria
 export const marketPage = (run) => heading(marketName, run)
 const preferences = new WeakMap()
 
-// Keep active grades aboard. Superseded receipts stay inspectable on the
-// tree, where they can also explain why the current grade must be sold first.
-function fittedGrid(items) {
-  const width = Math.min(3, items.length)
-  const height = Math.ceil(items.length / 3)
-  const nodes = items.map((item, index) => ({
-    item, index, parents: [], children: [],
-    x: index % width + 0.5, level: height - Math.floor(index / width) - 1,
-  }))
-  return { width, height, nodes }
-}
-
 function positionCard(panel, target) {
   const work = panel.querySelector('.workshop').getBoundingClientRect()
   const card = panel.querySelector('#inspection')
@@ -66,19 +54,16 @@ export function mountMarket(book, run, payload, trade, warning = '') {
   const offers = new Map()
   for (const [id, state] of states)
     offers.set(id, quotation(run, state, state.installed ? 'sell' : 'buy'))
-  const active = catalogue.filter((item) => states.get(item.id).active)
-  const prefs = preferences.get(run) ?? { category: 'propulsion', filter: 'all', last: {} }
+  const prefs = preferences.get(run) ?? { category: 'propulsion', last: {} }
   preferences.set(run, prefs)
-  const tabs = all('[role=tab]')
   const rail = $('.families')
   const card = $('#inspection')
   const sheet = $('.ship-specs')
-  const market = $('#market-panel')
-  const rack = $('#equipped-panel')
+  const pane = $('#market-panel')
   const bought = trade?.action === 'buy'
-  let pane, equipped, tree, selected, pinned, pointer
+  let tree, selected, pinned, pointer
   $('.purse strong').textContent = marks(run.balance)
-  $('#equipped-tab span').textContent = active.length
+  rail.innerHTML = categoryButtons(states)
   sheet.innerHTML = shipSheet(specification(run.upgrades))
   $('.save-warning').hidden = !warning
   $('.save-warning').textContent = warning
@@ -90,13 +75,13 @@ export function mountMarket(book, run, payload, trade, warning = '') {
   }
   const offerAt = (tile) => offers.get(tree.nodes[Number(tile.dataset.node)].item.id)
   const selection = () => selected && offerAt(selected)
-  const cursor = () => pane?.querySelector('.part[tabindex="0"]')
+  const cursor = () => pane.querySelector('.part[tabindex="0"]')
   const move = (el) => el?.focus({ preventScroll: true })
   function follow(tile) {
     if (!tile) return
     const box = tile.getBoundingClientRect()
     const frame = pane.getBoundingClientRect()
-    const pad = equipped ? 48 : 25
+    const pad = 25
     if (box.bottom + pad > frame.bottom) pane.scrollTop += box.bottom + pad - frame.bottom
     else if (box.top < frame.top + 10) pane.scrollTop += box.top - frame.top - 10
     if (box.left < frame.left + 12) pane.scrollLeft += box.left - frame.left - 12
@@ -117,7 +102,7 @@ export function mountMarket(book, run, payload, trade, warning = '') {
     card.hidden = true
     card.replaceChildren()
     sheet.hidden = false
-    $('.market-hint').textContent = equipped ? 'Select a fitting to see its receipt.' : 'Fit parts from the bottom up.'
+    $('.market-hint').textContent = 'Fit parts from the bottom up.'
   }
   function inspect(tile, pin) {
     if (tile === selected && pinned === pin) return
@@ -133,7 +118,7 @@ export function mountMarket(book, run, payload, trade, warning = '') {
     tile.setAttribute('aria-pressed', String(pin))
     tile.setAttribute('aria-describedby', 'inspection')
     sheet.hidden = true
-    card.innerHTML = inspection(offer, pin, equipped, payload)
+    card.innerHTML = inspection(offer, pin, payload)
     card.hidden = false
     card.scrollTop = 0
     card.classList.toggle('pinned', pin)
@@ -152,43 +137,30 @@ export function mountMarket(book, run, payload, trade, warning = '') {
     const last = cursor()
     if (last) last.tabIndex = -1
     tile.tabIndex = 0
-    prefs.last[equipped ? 'equipped' : prefs.category] = offerAt(tile).id
+    prefs.last[prefs.category] = offerAt(tile).id
     follow(tile)
   }
   function draw(id) {
     hide()
-    const group = equipped ? prefs.filter : prefs.category
-    const items = (equipped ? active : catalogue).filter((i) => group === 'all' || i.category === group)
-    tree = equipped ? fittedGrid(items) : layout(items)
+    pointer = null
+    const group = prefs.category
+    tree = layout(catalogue.filter((item) => item.category === group))
     for (const el of rail.children) {
       const current = el.dataset.category === group
       el.tabIndex = current ? 0 : -1
       el.setAttribute('aria-checked', String(current))
     }
-    pane.innerHTML = drawing(tree, offers, equipped)
-    pane.scrollTop = equipped ? 0 : pane.scrollHeight
-    pane.scrollLeft = 0
-    const key = id || prefs.last[equipped ? 'equipped' : group]
+    // Keep the inspected branch in view while its price and neighbours change.
+    const { scrollLeft, scrollTop } = pane
+    pane.setAttribute('aria-labelledby', 'category-' + group)
+    pane.innerHTML = drawing(tree, offers)
+    pane.scrollTop = id ? scrollTop : pane.scrollHeight
+    pane.scrollLeft = id ? scrollLeft : 0
+    const key = id || prefs.last[group]
     const node = tree.nodes.find((n) => n.item.id === key)
     const tile = pane.querySelector('[data-node="' + (node?.index || 0) + '"]')
     if (tile) setCursor(tile)
     return tile
-  }
-  function showTab(aboard, id) {
-    equipped = aboard
-    pane = equipped ? rack : market
-    for (const tab of tabs) {
-      const current = tab.getAttribute('aria-controls') === pane.id
-      tab.tabIndex = current ? 0 : -1
-      tab.setAttribute('aria-selected', String(current))
-    }
-    market.hidden = equipped
-    rack.hidden = !equipped
-    const inactive = equipped ? market : rack
-    inactive.replaceChildren()
-    const whole = `<button role="radio" data-category="all">All fittings<span>${active.length}</span></button>`
-    rail.innerHTML = (equipped ? whole : '') + categoryButtons(states, equipped)
-    return draw(id)
   }
   // Use capture so focus on a button reaches the desk in all engines.
   if (panel.focusPart) panel.removeEventListener('focus', panel.focusPart, true)
@@ -218,21 +190,11 @@ export function mountMarket(book, run, payload, trade, warning = '') {
       setCursor(button)
       inspect(button, true)
       move(button)
-    } else if (tabs.includes(button)) {
-      showTab(button === tabs[1])
-      move(button)
     } else if (button.dataset.category) {
-      prefs[equipped ? 'filter' : 'category'] = button.dataset.category
+      prefs.category = button.dataset.category
       draw()
       move(button)
     } else if (button.matches('.unpin')) panel.dismiss()
-    else if (button.matches('.find-tile')) {
-      const { item } = selection()
-      prefs.category = item.category
-      const tile = showTab(false, item.id)
-      move(tile)
-      inspect(tile, true)
-    }
   }
   panel.onkeydown = (e) => {
     if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
@@ -256,27 +218,22 @@ export function mountMarket(book, run, payload, trade, warning = '') {
         e.preventDefault()
         move(pane.querySelector('[data-node="' + next.index + '"]'))
       }
-    } else if (tabs.includes(target) || rail.contains(target)) {
-      const next = steered(tabs.includes(target) ? tabs : [...rail.children], target, key)
+    } else if (rail.contains(target)) {
+      const next = steered([...rail.children], target, key)
       if (next) {
         e.preventDefault()
         next.click()
       }
     }
   }
-  for (const p of [market, rack]) p.onscroll = () => {
-    if (selected && p === pane) positionCard(panel, selected)
+  pane.onscroll = () => {
+    if (selected) positionCard(panel, selected)
   }
   resize.observe(panel)
+  if (trade) prefs.category = offers.get(trade.id).item.category
+  const tile = draw(trade?.id)
   if (trade) {
-    const { item } = offers.get(trade.id)
-    prefs.category = item.category
-    prefs.filter = 'all'
-    const tile = showTab(bought, trade.id)
     move(tile)
     if (bought) inspect(tile, true)
-  } else {
-    showTab(false)
-    move(tabs[0])
-  }
+  } else move(rail.querySelector('[aria-checked=true]'))
 }

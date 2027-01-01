@@ -85,6 +85,22 @@ export function nextOperation(part) {
   return Object.keys(operations).find((k) => operations[k].before === part.state)
 }
 
+// Report the existing interlock, including a stroke started before the
+// captain returned to the helm. Never infer a fault from a future roll.
+export function faultReading(run) {
+  const part = run.gyropilot
+  if (!run.upgrades?.meter || !part || part.state === 'healthy') return
+  const moving = part.action?.key
+  const open = part.state === 'isolated' || part.state === 'replaced'
+  const contact =
+    moving === 'isolate' ? 'opening' : moving === 'restore' ? 'closing' : open ? 'open' : 'closed'
+  const supply = run.ship.gyro ? '24 V' : '0 V'
+  const status = supply + ' · Isolator ' + contact + (part.spares ? ' · 1 spare' : ' · No spare')
+  const next = nextOperation(part)
+  const instruction = moving ? 'Wait for mechanism' : next ? operations[next].label : 'Power restored'
+  return { status, instruction }
+}
+
 export function service(run, key) {
   const part = run.gyropilot
   if (part.action) return 'Wait for the mechanism to stop.'

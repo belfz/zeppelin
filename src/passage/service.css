@@ -35,6 +35,15 @@
   font-size: 11px;
   margin-top: 3px;
 }
+#gyro-alert output {
+  display: block;
+  white-space: pre-line;
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 4px;
+}
 #gyro-alert button {
   width: 100%;
   margin-top: 9px;
@@ -82,6 +91,13 @@
   #gyro-alert div {
     font-size: 13px;
   }
+  #gyro-alert output {
+    font-size: 11px;
+    line-height: 1.18;
+  }
+  #gyro-alert:has(output:not([hidden])) {
+    padding: 7px;
+  }
   #gyro-alert button {
     min-height: 34px;
     font-size: 11px;
@@ -105,6 +121,7 @@
     left: 8px;
   }
   #gyro-alert.on-final span,
+  #gyro-alert.on-final output,
   #gyro-alert.on-final.noted {
     display: none;
   }
@@ -171,5 +188,39 @@
   #gyro-alert.at-panel:not(.noted) #silence-fuse {
     grid-area: 1/2/2/3;
     margin-top: 0;
+  }
+}
+
+/* A captain can bring a split case forward during the fuse drill.
+   Allow for the repeater when both calls share the bridge. */
+#underway:has(#gyro-alert:not([hidden]) output:not([hidden])) #cargo-duty {
+  top: 348px;
+}
+@media (min-width: 626px) and (max-height: 640px), (min-width: 480px) and (max-height: 530px) {
+  #underway:has(#gyro-alert:not([hidden]) output:not([hidden])) #cargo-duty {
+    top: 108px;
+    left: auto;
+    right: 12px;
+  }
+}
+@media (max-height: 485px) and (min-width: 626px) {
+  body:not(.at-wheel) #underway:has(#gyro-alert:not([hidden]) output:not([hidden])) #cargo-duty {
+    left: 12px;
+    right: auto;
+  }
+}
+@media (max-width: 625px) and (max-height: 709px) and (min-height: 531px) {
+  #underway:has(#cargo-duty:not([hidden])) #gyro-alert:has(output:not([hidden])) {
+    top: 116px;
+    padding: 6px;
+  }
+  #underway:has(#gyro-alert:not([hidden]) output:not([hidden])) #cargo-duty {
+    top: 240px;
+    padding: 3px 8px;
+  }
+}
+@media (max-width: 625px) and (max-height: 590px) {
+  #underway:has(#gyro-alert:not([hidden]) output:not([hidden])) #cargo-duty :is(svg, span span) {
+    display: none;
   }
 }

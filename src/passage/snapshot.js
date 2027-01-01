@@ -1,6 +1,6 @@
 import { calendarYears, missionTime } from '../voyage-clock.js'
 import { pirateWatch } from '../defence/patrol.js'
-import { aisleFace, appointment, chosenCase, split, wooden, workTicks } from './breakage.js'
+import { aisleFace, appointment, chosenCase, readyAt, split, wooden, workRate, workTicks } from './breakage.js'
 import { fitted, lockOf } from './drop/boreas.js'
 import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
 import { earned, riskTicks } from './drop/release.js'
@@ -196,14 +196,31 @@ function validateBreakage(r) {
     check(b.due <= (r.job.captured ?? missionTime(r.clock)), 'crate incident time')
   }
   const patched = b.stage === 'patched'
+  const keys = ['stage', manual ? 'manual' : 'due', 'at', 'id', 'face', 'work']
+  if (b.kit) {
+    const { source, step } = b.kit
+    check(
+      (patched || b.stage === 'tools') &&
+        r.upgrades.spares &&
+        (source === 'spares' || (source === 'bench' && r.upgrades.bench)) &&
+        whole(step, b.at, r.steps) &&
+        same(b.kit, { source, step }),
+      'crate kit',
+    )
+    keys.push('kit')
+  }
+  const rate = workRate(b)
+  const earliest = readyAt(b) + b.work / rate
   check(
     ['spilled', 'inspected', 'tools', 'patched'].includes(b.stage) &&
       whole(b.face, 0, 3) &&
       whole(b.at, r.job.step + 1, r.steps) &&
-      whole(b.work, 0, Math.min(workTicks, r.steps - b.at)) &&
+      whole(b.work, 0, workTicks) &&
+      b.work % rate === 0 &&
+      (!b.work || earliest <= r.steps) &&
       (patched ? b.work === workTicks : b.work < workTicks) &&
       (patched || b.stage === 'tools' || b.work === 0) &&
-      same(b, fields(b, ['stage', manual ? 'manual' : 'due', 'at', 'id', 'face', 'work'])),
+      same(b, fields(b, keys)),
     'crate repair',
   )
   const candidates = r.freight.filter((item) => wooden(item) && (!item.drop || item.drop.start > b.at))
@@ -212,7 +229,7 @@ function validateBreakage(r) {
     item &&
       b.id === item.id &&
       ((patched && r.job.site) || b.face === aisleFace(item)) &&
-      (item.location === 'secured' || (patched && item.drop?.start > b.at + b.work)),
+      (item.location === 'secured' || (patched && item.drop?.start > earliest)),
     'damaged cargo',
   )
 }

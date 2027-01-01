@@ -56,6 +56,7 @@ function scale(c) {
   c.strokeStyle = '#3d7548'
   c.stroke()
 }
+export const voltmeterScale = () => print(512, 512, scale)
 function badge(c) {
   c.fillStyle = '#181e1c'
   c.fillRect(0, 0, 768, 128)
@@ -202,7 +203,7 @@ function boxArt() {
   filament.rotation.z = Math.PI / 2
   filament.position.set(lx, 0.364, 0.194)
   cabinet.add(filament)
-  plate(cabinet, 0.135, 0, print(512, 512, scale), [dx, dy, 0.217])
+  plate(cabinet, 0.135, 0, voltmeterScale(), [dx, dy, 0.217])
   plate(cabinet, 0.293, 0.051, print(768, 128, badge), [dx, -0.187, 0.16])
   const needle = bench('Cargo_gyro_volts')
   needle.box([0, 0.07, 0], [0.005, 0.177, 0.003], ebony, 'grip')

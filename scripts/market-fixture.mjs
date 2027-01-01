@@ -7,7 +7,6 @@ import { marks } from '../src/passage/readings.js'
 export function market(page, click = (selector) => page.click(selector)) {
   async function inspect(id) {
     const { category, name } = itemById(id)
-    await click('#market-tab')
     await click('.market [data-category="' + category + '"]')
     await click('#market-panel [data-item="' + id + '"]')
     assert.equal(await page.textContent('#inspection.pinned .part-name'), name)
@@ -16,13 +15,13 @@ export function market(page, click = (selector) => page.click(selector)) {
     await inspect(id)
     await preview?.()
     await click('#inspection [data-action=fit]')
-    // Visible hardware gets a four-second camera shot. Other purchases
-    // reach Equipped immediately, without a reveal to dismiss.
-    await page.waitForSelector('#equipped-panel [data-item="' + id + '"][aria-pressed=true]', {
-      timeout: 15000,
-    })
+    // Visible hardware gets a four-second camera shot. Every purchase
+    // leaves a receipt pinned to the same part in its original tree.
+    const tile = '#market-panel [data-item="' + id + '"][data-state=fitted][aria-pressed=true]'
     await page.waitForSelector('#fitting-reveal', { state: 'hidden', timeout: 15000 })
-    const { name, price } = itemById(id)
+    await page.waitForSelector(tile + ':focus', { timeout: 15000 })
+    const { category, name, price } = itemById(id)
+    assert.equal(await page.getAttribute('.families [aria-checked=true]', 'data-category'), category)
     assert.equal(await page.textContent('#inspection.pinned .part-name'), name)
     assert.equal(await page.textContent('#fit-result'), marks(price) + ' paid · Port checkpoint saved')
     assert.equal(await page.locator('#inspection [data-action=fit]').count(), 0)

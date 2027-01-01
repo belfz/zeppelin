@@ -75,7 +75,7 @@ function* outfit(node, locker, incident, item, key, lighting) {
   root.add(boards.root)
   prepare(root, node, lighting)
   let satchel
-  if (!done && incident.stage !== 'tools') {
+  if (!done && (incident.stage !== 'tools' || incident.kit)) {
     satchel = bag()
     prepare(satchel, locker, lighting)
   }
@@ -83,7 +83,7 @@ function* outfit(node, locker, incident, item, key, lighting) {
   function update(active) {
     const { work, stage } = incident
     if (work === lastWork && lastStage === stage && held === active) return
-    if (satchel && stage === 'tools') {
+    if (satchel && stage === 'tools' && !incident.kit) {
       discard(satchel)
       satchel = null
     }

@@ -2,7 +2,7 @@
 
 Start from **New Game → Freight office**. Seeburg is the lakeside home mast. Valdora is across Silver Pass, 300 km due east. For a mountain flight, select [Falkenau](falkenau/README.md) above the mission sheet. It lies 120 km north of Silver Pass. Try **Survey optics** for a calm first crossing. Choose **Inspect port** to close the ledger or **Walk outside** to step onto the passenger stairs.
 
-For a quick reference beside the keyboard, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
+For a quick reference at the standard cruise speed of 108 km/h, [print the flight card](flight-card.pdf) on A4 landscape, double-sided with a short-edge flip. The dark ridge follows the terrain under the chart's centreline. The lighter ridges show the mountains on either side. The reverse side gives the final approach sequence and fuse repair.
 
 ## Choose a mission
 
@@ -89,6 +89,8 @@ The crash alert pauses the flight. When you resume, the ship keeps moving. Check
 
 With **Crash** selected, each **G** sets one target in m ASL. Press it at the **35 km** bell, again near **15 km** and once more at **1.5 km**. Follow the [stepped descent](incidents/README.md#approach) along the centre of the valley. Start lowering by hand at **550 m** from the mast and release **↓** as **High** approaches zero. The bow rises a few metres as the ship levels. The table below describes the default **No crash** approach.
 
+**Watch for Brake now.** Press **Z** for slow ahead as soon as the cue appears. The faster you arrive, the earlier you need to brake. At 108 km/h the cue comes near 400 m. At full Kestrel speed it comes near 1 km, before the final hand descent in Crash mode. The same speed and alignment limits apply to every drive.
+
 Use the five readings at the top. They follow the tip of the nose, 125 m ahead of the chart position. A plus sign on the offset means your bow is right of the line, high or turned clockwise from the mast heading. The closing speed includes the swing of the nose. **High 0 m** means the bow is level with the pin. The centre of a level ship is still about 25 m AGL at that point.
 
 | Cue | Action |
@@ -96,7 +98,7 @@ Use the five readings at the top. They follow the tip of the nose, 125 m ahead o
 | Double bell at 35 km | Use **G** to descend to the displayed altitude in m ASL. Stay on course. |
 | Field in sight, about 2 km | Crosswind falls away on final. Use **C** now and again near 1.2 km when the wind has dropped completely. |
 | Inside 1 km | Lower the bow with **↓**. On a second pass the yard hands back control higher than usual. Start down as soon as the bow is aligned. |
-| Bow range about 400 m | Use **Z** for slow ahead. Give the ship room to lose speed. |
+| **Brake now** | Press **Z** immediately. At high speed you may see this cue before the descent cue. |
 | Closing at 5 m/s | Check the bow height and heading. Ease off **↓** as the high reading approaches zero. |
 | Inside 62 m, aligned and steady | Press **L** or tap **Take line**. Watch the cable tighten. |
 | Past the mast | Use **Y** or **Go around** for an assisted circuit. Take over again on final. |
@@ -112,7 +114,7 @@ The line requires full-scale motion, the approach side, closing speed 0.18–6.7
 
 The warehouse checks the order against the hold after the ship is secured. A successful delivery clears the case, stamps the receipt and credits that order once. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
 
-Fuel comes from the same clock that moves the ship. The tank holds 4,100 kg. Check **M** for the current rate and bill. Each voyage hour uses (21 + 322 × squared engine demand) kg, multiplied by 1 + payload / 30,000. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
+Fuel comes from the same clock that moves the ship. The standard tank holds 4,100 kg. [Upgraded tanks](../market/propulsion/README.md) can carry 4,500 or 5,300 kg when the cargo leaves enough lift. Check **M** for the current rate and bill. The stock engine uses (21 + 322 × squared engine demand) kg each voyage hour, multiplied by 1 + payload / 30,000. Faster drives use airspeed and the fitted tune. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
 
 A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg of fuel. Multiply whole kilograms by 18 ℳ per hundred and round to whole marks. A [blown fuse](maintenance.md) adds 18 ℳ for a cartridge. Fitting it on board saves 12 ℳ of yard labour. There is no deadline or separate penalty. If a valid bearing is missing, its mate earns its share without the pair bonus. A conflicting ID or damaged seal prevents a claim. Damage and physical loss are test fixtures.
 
@@ -124,15 +126,13 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **M** still opens the freight office at the mast and **K** handles port duties.
 
-**Market** shows what you can buy. Each card explains how to use the item. Click a card or use **← / →** to preview the price and your remaining funds. Choose **Buy & fit** between orders to install the item and save a [port checkpoint](saves.md). You can browse during an order while docked.
+The [five trees](../market/README.md) grow from the bottom. Click a fitting to compare it with your ship and check the remaining funds. With the keyboard, use **Tab** to move between sections, arrows to browse and **Enter** to pin a card. Choose **Buy & fit** between orders to install it and save a [port checkpoint](saves.md). You can browse during an order while docked.
 
-After a purchase, **Equipped** opens with the new fitting, the price paid and the airport where it was installed. When Mk II replaces Mk I, only Mk II stays in service. Select **Market** to keep shopping. With the keyboard, use **Tab** or **Shift + Tab** to focus the tabs, then **← / →** to switch.
+New hardware gets a [four-second inspection aboard](../market/reveal/purchase.mp4). **Esc** skips the view. The same tree marks the part **Fitted** and keeps its receipt open. Select it again later to see the price and airport. To change direction, sell the upper fittings first. The yard returns 70% of what you paid. **Esc** closes the card before it closes the market.
 
-When the cards span several rows, the list scrolls to the selected item. To browse a longer **Equipped** list, focus its tab and press **Tab**, then use **Page Up** or **Page Down**.
-
-| Market after buying Mk I at Valdora | Equipped after fitting the sight at Valdora |
+| Join both paths to fit Engine Mk II | Choose a tune and follow its branch |
 | --- | --- |
-| ![The remaining instruments with costs and balance preview](market.jpg) | ![The active instruments and where they were installed](equipped.jpg) |
+| ![Kestrel price and range after installing both first grades and Engine II](../market/desk/fork.webp) | ![Albatross is locked while Kestrel is aboard](../market/desk/kestrel.webp) |
 
 The receipt keeps the balance on arrival. The market and freight office show your current funds.
 

@@ -113,9 +113,20 @@ export function toolRack(nav) {
   const rack = nav.furniture.find((f) => f.name === 'Cargo Tool locker')
   return { x: rack.x, y: rack.y - rack.depth / 2, side: 1, kind: 'toolbox' }
 }
+// Inboard faces of the two fittings on the vacant P04 skid, opposite
+// the freight hatch. Either one can issue the same single patch kit.
+export const kitPoints = {
+  spares: { kind: 'spares', x: 124.82, y: -3.04, side: -1, width: 1.02, top: 1.57 },
+  bench: { kind: 'bench', x: 126.08, y: -3.04, side: -1, width: 1.32, top: 1.73 },
+}
+export function supplies(r, rack) {
+  if (!r.upgrades?.spares) return rack
+  return r.upgrades.bench ? kitPoints.bench : kitPoints.spares
+}
 // Stand off-centre so the bay plate remains in view. Keep the P06
 // landing on the hold side of frame 136, where the Scout bay begins.
 export function workPose({ x, y, side, kind }) {
+  if (kind === 'spares' || kind === 'bench') return { x, y: y + 1.6, yaw: Math.PI, pitch: -0.32 }
   const locker = kind === 'toolbox'
   const gap = locker ? 1.91 : 1.82
   const offset = locker ? 0.22 : -0.44 * side
@@ -132,8 +143,26 @@ export function reachable(walk, point) {
     dy = point.y - walk.y
   const distance = Math.hypot(dx, dy)
   const facing = Math.sin(walk.yaw) * dx + Math.cos(walk.yaw) * dy
-  return dy * point.side > 0 && distance <= 2 && facing > 0.46 * distance
+  if (!(dy * point.side > 0 && distance <= 2 && facing > 0.46 * distance)) return false
+  if (point.kind !== 'spares' && point.kind !== 'bench') return true
+  // The press and cabinet are within arm's reach of one another. Aim
+  // through the front face, never through the back or the adjacent unit.
+  const gap = dy / Math.cos(walk.yaw)
+  const height = 1.66 + gap * Math.tan(walk.pitch)
+  return (
+    gap > 0 &&
+    Math.abs(dx - gap * Math.sin(walk.yaw)) < point.width / 2 &&
+    height > 0.78 &&
+    height < point.top
+  )
 }
+
+// A spring press finishes its stroke once tripped. Work remains in the
+// original hammer animation's ticks so all seven blows and cues survive.
+export const pressTicks = Math.round(0.6 / tick)
+export const workRate = (b) => (b.kit?.source === 'bench' ? 2 : 1)
+export const readyAt = (b) => (b.kit ? b.kit.step + (b.kit.source === 'bench' ? pressTicks : 0) : b.at)
+export const pressing = (r) => r.breakage?.kit?.source === 'bench' && r.steps < readyAt(r.breakage)
 
 function canWork(r) {
   return (
@@ -143,17 +172,28 @@ function canWork(r) {
 export function taskAt(r, walk, rack) {
   if (!canWork(r)) return
   const { stage } = r.breakage
-  if (stage === 'inspected' && reachable(walk, rack)) return 'tools'
+  if (stage === 'inspected') {
+    if (reachable(walk, rack)) return 'tools'
+    if (r.upgrades?.spares && !r.raid && !r.sortie) {
+      if (reachable(walk, kitPoints.spares)) return 'spares'
+      if (r.upgrades.bench && reachable(walk, kitPoints.bench)) return 'bench'
+    }
+  }
+  if (pressing(r) && reachable(walk, kitPoints.bench)) return 'pressing'
   if (reachable(walk, crateFace(brokenCase(r)))) {
     if (stage === 'spilled') return 'inspect'
     if (stage === 'inspected') return 'missing'
-    if (stage === 'tools') return 'repair'
+    if (stage === 'tools') return pressing(r) ? 'pressing' : 'repair'
   }
 }
 export function useCase(r, walk, rack) {
   const action = taskAt(r, walk, rack)
   if (action === 'inspect') r.breakage.stage = 'inspected'
   if (action === 'tools') r.breakage.stage = 'tools'
+  if (action === 'spares' || action === 'bench') {
+    r.breakage.kit = { source: action, step: r.steps }
+    r.breakage.stage = 'tools'
+  }
   return action
 }
 
@@ -164,7 +204,9 @@ export const workTicks = strikes.at(-1)
 export function mend(r, walk) {
   if (!walk || r.breakage?.stage !== 'tools' || !canWork(r)) return
   if (!reachable(walk, crateFace(brokenCase(r)))) return
-  if (++r.breakage.work === workTicks) {
+  if (r.breakage.kit && r.steps <= readyAt(r.breakage)) return
+  r.breakage.work += workRate(r.breakage)
+  if (r.breakage.work === workTicks) {
     r.breakage.stage = 'patched'
     if (r.phase === 'secured') r.phaseTime = 0
   }

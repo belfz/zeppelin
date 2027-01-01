@@ -44,7 +44,7 @@ function crystal() {
 
 // Use the original helm's grain and wear without changing the map transforms
 // of the fixed gauges. All the machined parts share a batch per finish.
-function finishes(ship) {
+export function instrumentFinishes(ship) {
   const skins = new Map()
   ship.getObjectByName('Helm_consoles_and_binnacles').traverse((n) => {
     if (n.isMesh) skins.set(n.material.name, n.material)
@@ -349,7 +349,7 @@ function instrumentLight(panel) {
 }
 
 export function gyrostat(world) {
-  const finishesByKind = finishes(world.ship)
+  const finishesByKind = instrumentFinishes(world.ship)
   const b = bench('Helm_Boreas', finishesByKind)
   saddle(b)
   bell(b)

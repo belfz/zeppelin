@@ -13,6 +13,7 @@ import { market } from './market-fixture.mjs'
 import { browseTo } from './mission-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
 import { releases } from '../src/passage/catalogue.js'
+import { fitEquipment } from '../src/passage/fitting.js'
 import { marks } from '../src/passage/readings.js'
 
 const { browser, name } = await passageBrowser()
@@ -38,7 +39,7 @@ async function exercise(format, url) {
   const wait = (selector) => page.waitForSelector(selector, { state: 'visible' })
   const click = (selector) => page.click(selector)
   const action = (id) => click('[data-action=' + id + ']')
-  const shop = () => wait('#market-tab[aria-selected=true]')
+  const shop = () => wait('#market-panel .part')
   const slot = (id = 'port') => page.evaluate((k) => localStorage.getItem(k), storageKey(id))
   const funds = async (label) => assert.equal(await page.textContent('.purse strong'), marks(label))
   const parts = page.locator('#market-panel .part')
@@ -65,8 +66,10 @@ async function exercise(format, url) {
   }
   async function sell(id) {
     await inspect(id)
+    const before = await positions()
     await action('sell')
-    await wait('#market-tab[aria-selected=true]')
+    await wait('#market-panel [data-item="' + id + '"]:not([data-state=fitted]):focus')
+    assert.deepEqual(await positions(), before)
     await unavailable()
   }
   async function boot() {
@@ -102,18 +105,46 @@ async function exercise(format, url) {
   }
   async function finishShot() {
     if (await page.isVisible('#fitting-reveal')) await press('Escape')
-    await wait('#equipped-tab[aria-selected=true]')
     await page.waitForSelector('#fitting-reveal', { state: 'hidden' })
+    await wait('#market-panel [data-state=fitted][aria-pressed=true]:focus')
   }
   const positions = () => parts.evaluateAll(els => els.map(el => [el.offsetLeft, el.offsetTop]))
   const account = marketAccount(30000, 'falkenau')
+  // Import actual earlier-edition receipts into a larger catalogue. Include
+  // both single parents and an incompatible tune beside the new branch.
+  async function expansionImports() {
+    const engine = ['engine-1', 'tank-1', 'engine-2']
+    for (const ids of [[], engine, ['tank-1', 'tank-2'], [...engine, 'tank-2', 'kestrel']]) {
+      const earlier = marketAccount(30000, 'falkenau')
+      for (const id of ids) assert.equal(fitEquipment(earlier, id), '')
+      const old = await slot()
+      await load(file(earlier))
+      await enter()
+      await funds(earlier.balance)
+      assert.equal(await parts.count(), 12)
+      const both = ids.includes('engine-2') && ids.includes('tank-2')
+      assert.equal(await part('test-drive').count(), Number(both))
+      for (const name of ['test-short', 'test-long', 'test-top']) assert.equal(await part(name).count(), 0)
+      if (both) {
+        assert.equal(await part('test-drive').getAttribute('data-state'), 'available')
+        assert.equal(await part('albatross').getAttribute('data-state'), 'excluded')
+        await part('test-drive').click()
+        assert.match(await details(), /6% less time to accelerate/)
+        await capture('new-join')
+      }
+      assert.equal(await slot(), old)
+      assert.equal(await page.evaluate(() => window.installationsSeen), 0)
+      await action('close')
+    }
+    console.log('Earlier edition · Zero, either and both parents, locked sibling, no charges or reveals.')
+  }
+
   async function propulsion(extended) {
     await stock('propulsion')
     const start = account.balance
     const layout = await positions()
     await capture('stock')
     await buy('engine-1')
-    await click('#market-tab')
     assert.equal(await part('engine-2').count(), 0)
     await buy('tank-1')
     await inspect('engine-2')
@@ -165,20 +196,23 @@ async function exercise(format, url) {
     await capture('laptop')
     if (extended) {
       async function trial(id, fit = false) {
-        await click('#market-tab')
         await part(id).click()
         if (fit) {
           await action('fit')
           await finishShot()
         }
       }
+      const prior = JSON.parse(await slot()).state
+      const seen = await page.evaluate(() => window.installationsSeen)
       await trial('test-drive', true)
+      await inspect('tank-2')
+      await unavailable()
+      assert.match(await details(), /Sell Trial drive/)
       await trial('test-short', true)
       await trial('test-long')
       assert.match(await details(), /Sell Trial sprint/)
       await unavailable()
       await trial('test-top', true)
-      await click('.find-tile')
       await capture('new-tier')
       const visible = await page.evaluate(() => {
         const pane = document.querySelector('#market-panel').getBoundingClientRect()
@@ -186,9 +220,22 @@ async function exercise(format, url) {
         return box.y >= pane.y && box.bottom <= pane.bottom && box.x >= pane.x && box.right <= pane.right
       })
       assert.ok(visible)
+      const expanded = JSON.parse(await slot()).state
+      assert.equal(expanded.balance, prior.balance - 1020)
+      assert.equal(expanded.trades.length, prior.trades.length + 3)
+      assert.equal(await page.evaluate(() => window.installationsSeen), seen)
       await reloaded()
+      await funds(expanded.balance)
       await trial('test-top')
       await capture('release')
+      assert.equal(await page.evaluate(() => window.installationsSeen), 0)
+      assert.deepEqual(JSON.parse(await slot()).state.trades, expanded.trades)
+      await trial('test-long')
+      assert.match(await details(), /Sell Trial sprint/)
+      await unavailable()
+      await trial('test-short')
+      assert.match(await details(), /Sell Trial booster/)
+      await unavailable()
     }
     await action('close')
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -209,8 +256,16 @@ async function exercise(format, url) {
     console.log(format, 'Stable layout, exact engine prices, blocked sales, fork reversal, new choice and reload.')
   }
   try {
+    if (format === 'future') await page.addInitScript(() => {
+      window.installationsSeen = 0
+      new MutationObserver(records => {
+        for (const record of records) for (const el of record.addedNodes)
+          if (el.id === 'fitting-reveal') window.installationsSeen++
+      }).observe(document, { subtree: true, childList: true })
+    })
     await openGame(page, url)
     await boot()
+    if (format === 'future') await expansionImports()
     if (format === 'future' || format === 'prototype') {
       await load(file(account))
       await enter()
@@ -226,6 +281,8 @@ async function exercise(format, url) {
     await funds(1480)
     assert.equal(await page.textContent('.market h2'), 'Airship Equipment Market')
     assert.equal(await page.textContent('.market .overline'), 'Seeburg')
+    assert.equal(await page.locator('.market [role=tab], .market [role=tabpanel]').count(), 0)
+    assert.equal(await page.getAttribute('#market-panel', 'aria-labelledby'), 'category-propulsion')
     assert.equal(await parts.count(), 8)
     for (const id of ['engine-2', 'kestrel', 'governor', 'tank-2']) assert.equal(await part(id).count(), 0)
     const hidden = page.locator('#market-panel .part[data-state=unknown]')
@@ -237,7 +294,6 @@ async function exercise(format, url) {
     await capture('first-visit')
     // Keyboard-only inspection and deliberate purchase. Traverse a hidden
     // tile first, then reach Controls, climb to Mk II and reject a repeat.
-    await press('Tab')
     await wait('[data-category=propulsion]:focus')
     await press('Tab')
     await wait('[data-item=engine-1]:focus')
@@ -254,13 +310,15 @@ async function exercise(format, url) {
     await unavailable()
     await press('Enter')
     await capture('offer')
+    const controls = await positions()
     await press('Tab')
     await wait('[data-action=fit]:focus')
     await press('Enter')
     await finishShot()
     await funds(1180)
     await capture('receipt-fitted')
-    await click('.find-tile')
+    assert.equal(await page.getAttribute('#market-panel', 'aria-labelledby'), 'category-controls')
+    assert.deepEqual(await positions(), controls)
     await wait('#market-panel [data-item=boreas-1]:focus')
     await press('ArrowUp')
     await wait('[data-item=boreas-2]:focus')
@@ -286,7 +344,13 @@ async function exercise(format, url) {
     await reloaded()
     await inspect('boreas-2')
     assert.match(await details(), /Fitted at Seeburg/)
+    // The trade confirmation beside the balance must leave the tree in place.
+    await page.setViewportSize({ width: 1152, height: 864 })
+    const height = () => page.locator('#market-panel').evaluate(el => el.clientHeight)
+    const beforeSale = await height()
     await sell('boreas-2')
+    assert.equal(await height(), beforeSale)
+    await page.setViewportSize({ width: 1440, height: 900 })
     await funds(910)
     assert.equal(await part('boreas-1').getAttribute('data-state'), 'fitted')
     await inspect('camera')
@@ -294,7 +358,7 @@ async function exercise(format, url) {
     assert.match(await details(), /Survey assignments are not available yet/)
     assert.equal(await part('lens').count(), 0)
     await capture('survey')
-    await buy('sight')
+    await buy('sight', () => capture('sight-offer'))
     await inspect('winch')
     await unavailable()
     assert.match(await details(), /Rescue work is not available yet/)
@@ -307,7 +371,7 @@ async function exercise(format, url) {
     console.log(format, 'Freight office, controls, stock, reveal and receipt after Continue verified.')
     await load('docs/scout/freight/01-workshop.json')
     await enter()
-    await buy('lark')
+    await buy('lark', () => capture('lark-offer'))
     await funds(124)
     await capture('lark')
     await inspect('armoured-frame')

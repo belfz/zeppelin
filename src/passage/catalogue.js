@@ -23,7 +23,7 @@ export const releases = Object.freeze({
   controls: true,
   defence: true,
   airframes: false,
-  maintenance: false,
+  maintenance: true,
 })
 export const unavailable = {
   airframes: 'Raider fire currently targets Aurelia alone. Frame protection is still in trials.',
@@ -126,11 +126,11 @@ export const catalogue = [
   other('repair-kit', 'Repair kit', 0, [], { tools: true },
     'Replace a fuse in forward service or fetch tools in the aft gallery to mend a split case.', standard),
   other('spares', 'Spare parts', 600, ['repair-kit'], { spares: true },
-    'Keep an extra set of repair supplies close at hand for a damaged case.', maintenance),
+    'Take a split-case kit at P04 instead of walking aft. One per job, restocked free at the mast.', maintenance),
   other('meter', 'Fault meter', 750, ['repair-kit'], { meter: true },
-    'Check the gyropilot supply and its spare cartridge from the bridge.', maintenance),
+    'Check voltage, isolator and spare fuse from the helm. See the next safe step.', maintenance),
   other('bench', 'Service bench', 1900, ['spares', 'meter'], { bench: true },
-    'Prepare repairs aboard the ship while you are under way.', maintenance),
+    'Press a patch at P04 in 0.6 s. Mend the case in 2.55 s instead of 5.1 s.', maintenance),
 ]
 
 // Require each item's entire ancestry to be possible on one ship. In

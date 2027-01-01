@@ -51,7 +51,7 @@ The dotted trail shows recent drift. The arrow estimates where S04 will be at fu
 - **Save between cases** with **P → Leave crane & save** once the hook is clear. The crew seals S04 when you leave. Resume on foot beside the stand. Use **P** to pause while thinking. The chart stays live.
 - **Watch the descent** by leaving the idle crane with **Esc**, pressing **1** for exterior, then **4**. Press **3** to go back inside.
 - **Reposition** with **H**. Check the [running tally](tally.jpg) with **M**. Choose **Return early** to plot an airport with cases still aboard. You can fly back to the field until you take the line. On an early return the yard pays successful drops at the mast and takes back undelivered cases for zero.
-- **Upgrade at port.** Press **O** for the [Airship Equipment Market](../passage/delivery.md#airship-equipment-market). Select **Boreas Gyrostat Mk I** and choose **Buy & fit** for 300 ℳ. Mk II replaces it for another 900 ℳ. Try a Valley delivery, buy Mk I and earn the second upgrade with a return Post job. A regular optics order also covers Mk I on a routine run. If every delivery misses, a fresh job is still available.
+- **Upgrade at port.** Press **O** for the [Airship Equipment Market](../passage/delivery.md#airship-equipment-market). Select **Controls → Boreas Gyrostat Mk I** and choose **Buy & fit** for 300 ℳ. Mk II replaces it for another 900 ℳ. Try a Valley delivery, buy Mk I and earn the second upgrade with a return Post job. A regular optics order also covers Mk I on a routine run. If every delivery misses, a fresh job is still available.
 
 ## Using the S04 Drop Sight
 
@@ -59,11 +59,13 @@ Press **O** between orders to fit the [S04 Drop Sight](sight/README.md) for **24
 
 [![Adlergrat on the right of the crosshair with the ship inside the 35 m boundary](sight/ridge.jpg)](sight/README.md)
 
+The [load gauge and automatic trim](trim/README.md) are optional. The first compares all remaining drops. The second reduces rise and roll while you operate the crane. You keep the stock markers and full control over every release.
+
 ## Flying with Boreas
 
-| Market at Seeburg | Equipped after fitting Mk I |
+| Market at Seeburg | Controls after fitting Mk I |
 | --- | --- |
-| ![The Airship Equipment Market previews a 1,180 ℳ balance after fitting](catalogue.jpg) | ![Equipped shows the active Mk I and confirms the port checkpoint](fitted.jpg) |
+| ![The Airship Equipment Market previews a 1,180 ℳ balance after fitting](catalogue.jpg) | ![The Controls tree shows Mk I fitted and confirms the port checkpoint](fitted.jpg) |
 
 Look just to the **right of the compass** on the forward wheel stand. The red grip under the glass drum points up on standby. Both grades use the same mount. Mk II has a second brass band around the base.
 

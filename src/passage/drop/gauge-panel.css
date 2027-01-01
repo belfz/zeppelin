@@ -123,15 +123,20 @@
     zoom: 0.84;
   }
 }
-/* A portrait window has room above the trolley for both panels.
-   Keep the free board in its original place whenever the gauge is absent. */
-@container (height >= 520px) and (aspect-ratio < 4 / 3) {
+@media (width <= 675px) and (height < 680px) {
+  .air-crane:has(#load-gauge:not([hidden])) :is(.crane-head, .crane-controls) {
+    zoom: 0.84;
+  }
+}
+/* Put the panels over the view when there is too little space between
+   them for the trolley. Resizing must never put the case behind a gauge. */
+@container ((height >= 520px) and (aspect-ratio < 4 / 3)) or (width < 620px) {
   .air-crane .hold-window:has(#load-gauge:not([hidden])) :is(#load-gauge, #drop-board) {
     top: 0;
     translate: none;
     zoom: 0.84;
   }
-  @container (width < 520px) {
+  @container (width < 520px) or (height < 420px) {
     .air-crane .hold-window:has(#load-gauge:not([hidden])) :is(#load-gauge, #drop-board) {
       zoom: 0.64;
     }

@@ -102,7 +102,7 @@ async function check(group, url, release) {
       await page.keyboard.up('Escape')
     }
     await absent('#fitting-reveal')
-    await show(`#equipped-panel [data-item="${id}"][aria-pressed=true]`)
+    await show(`#market-panel [data-item="${id}"][data-state=fitted][aria-pressed=true]`)
     assert.equal(await page.textContent('#inspection.pinned .part-name'), itemById(id).name)
     await page.waitForFunction(() => shots.at(-1)?.duration > 0)
     assert.equal(await count(), n + 1)
@@ -123,7 +123,10 @@ async function check(group, url, release) {
     const n = await count()
     await inspect(id)
     await click('[data-action=sell]')
-    await show('#market-tab[aria-selected=true]')
+    const tile = `#market-panel [data-item="${id}"][tabindex="0"]`
+    await show(tile + ':is([data-state=available], [data-state=short])')
+    assert.match(await page.textContent('#fit-result'), /returned/)
+    assert.equal(await page.isVisible('#inspection.pinned'), false)
     await still()
     assert.equal(await count(), n)
   }
@@ -144,7 +147,7 @@ async function check(group, url, release) {
     await page.setInputFiles('#trip-import', release ? legacy() : 'docs/scout/freight/01-workshop.json')
     await show('.dispatch-title')
     await press('o')
-    await show('#market-tab')
+    await show('#market-panel .part')
     assert.equal(await count(), 0)
     if (group === 'systems') {
       await market(page).buy('trim')
@@ -173,7 +176,16 @@ async function check(group, url, release) {
       }
       await snap('trial-only')
       for (const id of ['lark', 'armour', 'auto-trim', 'gauge']) await sell(id)
-      console.log(group, 'Installed the S04 pair and bridge plates. Gas, both blockers, prototype stock and removal verified.')
+      const beforeService = restore(await slot()).balance
+      for (const id of ['meter', 'spares', 'bench']) await purchase(id)
+      for (const id of ['spares', 'meter']) {
+        await inspect(id)
+        assert.match(await page.innerText('#inspection'), /Sell Service bench/)
+        assert.equal(await page.locator('#inspection [data-action=sell]').count(), 0)
+      }
+      for (const id of ['bench', 'spares', 'meter']) await sell(id)
+      assert.equal(restore(await slot()).balance, beforeService - 975)
+      console.log(group, 'Installed S04, bridge plates and the workshop. Gas, blockers, prototype stock and removal verified.')
       return
     }
     if (group === 'frames') {
