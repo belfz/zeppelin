@@ -4,6 +4,7 @@ import { feeStatus, portChoices, updatePorts } from './drop/return.js'
 import { fitted } from './drop/boreas.js'
 import { remaining } from './drop/release.js'
 import { infringement } from './drop/station.js'
+import { nextStop } from './itinerary.js'
 import { serviceManifest } from './service-sheet.js'
 import { chartWatch } from './pilotage.js'
 import { currentFlow, fuelCharge } from './accounts.js'
@@ -89,8 +90,13 @@ function chartNotes(trip) {
         : 'Payment waits for the repair.'
     return action + ' ' + status
   }
+  if (trip.job?.route && trip.dropTarget)
+    return 'Hold S04 over ' + trip.dropTarget.name + ' · ' + trip.dropTarget.low + '–' + trip.dropTarget.high +
+      ' m ASL. Operate the freight hatch to drop medical supplies.'
   if (trip.job?.route)
-    return 'Follow the solid line to the next stop. The dashed line shows the rest of the service.'
+    return nextStop(trip.job, trip.delivery) === trip.job.route.stops.length - 1
+      ? 'Follow the solid line to the last stop. Take the line at the mast to settle the contract.'
+      : 'Follow the solid line to the next stop. The dashed line shows the rest of the service.'
   if (trip.delivery) return routing(trip)
   return 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'
 }
@@ -127,7 +133,7 @@ export function chartPage(trip) {
     ${trip.delivery?.direct && trip.phase === 'cruise' ? portChoices(trip, 'action') : ''}
     <p class="chart-key">${chartNotes(trip)}${trip.port ? '' : ' Travel continues while the chart is open.'}</p></div></div>
     <div class="foot">${button('close', 'Fold chart')}
-      ${trip.delivery && trip.phase === 'cruise' && remaining(trip).length ? button('target', trip.dropTarget ? 'Return early' : 'Plot ' + trip.job.site.name) : ''}
+      ${trip.delivery && !trip.job.route && trip.phase === 'cruise' && remaining(trip).length ? button('target', trip.dropTarget ? 'Return early' : 'Plot ' + trip.job.site.name) : ''}
       ${button('find-board', 'Forward service &nbsp; I')}
       ${button('plot', 'Set heading &nbsp; C', 'gold')}
       ${button('bridge', 'Take the helm &nbsp; H', 'gold')}</div>`
@@ -267,7 +273,7 @@ export function pausePage(trip) {
     ${trip.phase === 'outside' ? '<p><b>' + (trip.exitedBy === 'lark' ? 'The Lark' : 'Aurelia') + ' left the charted area.</b></p>' : ''}
     <p>${distance(trip.distance)} flown in ${duration(underway)} · ${duration(away)} off the helm</p>
     ${trip.job ? '<p class="terms">' + trip.job.id + ' · ' + Math.round(trip.fuel) + ' kg fuel remaining · ' + trip.balance + ' ℳ on account</p>' : ''}
-    ${trip.delivery && !trip.port && !trip.impact ? airbill(trip) : ''}
+    ${trip.delivery && !trip.port && !trip.impact ? (trip.job.route ? serviceManifest(trip) : airbill(trip)) : ''}
     ${retry && end && !trip.job.calls?.length && trip.delivery?.paidAt == null ? '<p>Return to the departure mast for a fresh order and full tanks at no charge.</p>' : ''}
     ${
       end

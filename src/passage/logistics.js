@@ -99,6 +99,7 @@ export const missionWinds = {
   optics: 'calm',
   machinery: 'crosswind',
   relay: 'crosswind',
+  courier: 'calm',
   post: 'crosswind',
   cable: 'calm',
   dairy: 'calm',

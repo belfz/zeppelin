@@ -246,9 +246,11 @@ function validateFlight(r, elevation) {
     r.kind === 'freight' &&
       validPort(r.from) &&
       validPort(r.to) &&
-      (r.job && !r.job.site
-        ? r.to !== r.from
-        : (r.job?.site && !docked) || r.to === otherPort(r.from)) &&
+      (r.job?.route
+        ? r.to === r.job.destination
+        : r.job && !r.job.site
+          ? r.to !== r.from
+          : (r.job?.site && !docked) || r.to === otherPort(r.from)) &&
       (docked
         ? r.port === r.from
         : awaiting
@@ -393,6 +395,19 @@ function replayCalls(doc, opening, upgrades, latest, delay, finished) {
         calls.every((c) => c.fuse === 'healthy'))),
       'stop measurements',
     )
+    if (order.site && (!recovered || raw.field)) {
+      const field = raw.field
+      check(
+        isObject(field) && date(field.paidAt, raw.captured ?? raw.utc) &&
+        field.paidAt >= raw.departed && Array.isArray(field.cases),
+        'field visit',
+      )
+      const lots = order.lots.filter((item) => item.rig)
+      const signed = { lots, manifest: cargoIds(doc.id, { lots, route }) }
+      const accepted = field.cases.filter((c) => c?.state === 'delivered').map((c) => c.id)
+      const slip = reconcileCases(field.cases, signed, accepted)
+      check(!slip.some((c) => c.state === 'returned') && same(slip, field.cases), 'scheduled drops')
+    } else check(!raw.field, 'unexpected field payment')
     const call = portCall({ ...order, id: doc.id, calls, terms }, raw)
     check(same(raw, call), 'stop payment')
     calls.push(call)
@@ -727,22 +742,22 @@ function validateOrder(r, plan, books) {
   if (j.site) {
     if (lockOf(r)) validateLock(r)
     check(coherentDrops(r), 'release sequence')
-    if (!checked.length) {
+    if (!checked.some((item) => item.rig)) {
       check(r.delivery.direct, 'completed field')
       // Older voyages waited to credit all three cases at the mast.
       // Migrate only a fully reconciled, still-unpaid account.
       const expectedTime = paymentTime(r)
-      if (!Object.hasOwn(r.delivery, 'paidAt')) check(payDrops(r, expectedTime), 'pending field payment')
+      if (!j.route && !Object.hasOwn(r.delivery, 'paidAt')) check(payDrops(r, expectedTime), 'pending field payment')
       const paid = r.delivery.paidAt
       check(
         date(paid, missionTime(r.clock)) && paid >= j.departed && Math.abs(paid - expectedTime) <= 1,
         'field payment time',
       )
-    } else check(!Object.hasOwn(r.delivery, 'paidAt'), 'premature field payment')
+    } else check(!Object.hasOwn(r.delivery, 'paidAt') && (!j.route || !r.delivery.direct), 'premature field payment')
   }
   // S04 can restow or release cases in flight. Only the original beds
   // can be checked against the departure trim and signed fill.
-  if (r.sealed && (!j.site || r.port))
+  if (r.sealed && (!j.site || r.phase === 'berth'))
     check(weigh(checked, terms.fuel, r.ballast).safe, 'departure trim')
 }
 

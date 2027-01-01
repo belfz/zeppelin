@@ -1,4 +1,5 @@
 import { damaged, needsRepair } from '../breakage.js'
+import { matchesLot } from '../logistics.js'
 import { project } from './station.js'
 import { tick } from '../route.js'
 import { weigh } from '../trim.js'
@@ -9,15 +10,27 @@ import { loadChanged, trimOutput } from './automatic-trim.js'
 export const riskTicks = 312
 export const riskSeconds = riskTicks * tick
 export const dropFloor = -26.4
+// The signed lot determines what can leave at this stop. A through load
+// stays on its bed and still contributes to the projected trim.
+export function fieldLot(job, index) {
+  const lot = job.lots[index]
+  return !!lot?.rig && (!job.route || lot.to === job.at + 1)
+}
 export const underway = (r) => r.freight.find((item) => item.location === 'falling')
 export const remaining = (r) =>
-  r.freight.filter((item) => item.location === 'secured' || item.location === 'hook')
+  r.freight.filter(
+    (item, i) =>
+      item.rig && fieldLot(r.job, i) && (item.location === 'secured' || item.location === 'hook'),
+  )
 export const latestDrop = (r) =>
   r.freight.reduce((last, f) => (f.drop && (!last || f.drop.start > last.drop.start) ? f : last), null)
 export const age = (r, item) => (r.steps - item.drop.start) * tick
-export const feeFor = (job, id) => job.lots[job.manifest.indexOf(id)]?.fee ?? 0
+export function feeFor(job, id) {
+  const i = job.manifest.indexOf(id)
+  return fieldLot(job, i) ? job.lots[i].fee : 0
+}
 export const earned = (r) =>
-  r.freight.reduce((n, f) => n + (f.location === 'delivered' ? feeFor(r.job, f.id) : 0), 0)
+  r.freight.reduce((n, f) => n + (f.rig && f.location === 'delivered' ? feeFor(r.job, f.id) : 0), 0)
 
 // Keep the original bed reserved for a cancelled traverse. Only the single
 // suspension point moves in the mass model, independent of the art's sway.
@@ -27,7 +40,7 @@ export function suspend(r, item, pose) {
     r.phase !== 'cruise' ||
     !item?.rig ||
     damaged(r, item) ||
-    !r.freight.includes(item) ||
+    !fieldLot(r.job, r.freight.indexOf(item)) ||
     !['secured', 'hook'].includes(item.location) ||
     r.freight.some((f) => f !== item && f.location === 'hook')
   )
@@ -59,12 +72,9 @@ export function interlock(r) {
   if (damaged(r, item)) return needsRepair(item)
   const i = r.freight.indexOf(item)
   if (
-    i < 0 ||
-    !item.rig ||
+    !fieldLot(r.job, i) ||
     item.location !== 'hook' ||
-    item.id !== r.job.manifest[i] ||
-    item.mass !== r.job.lots[i].mass ||
-    item.asset !== r.job.lots[i].asset ||
+    !matchesLot(r.job, item, i) ||
     item.drop
   )
     return 'Attach a rigged case from this order.'

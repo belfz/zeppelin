@@ -65,7 +65,7 @@ export function legHint(run, nav) {
     const distance = run.station.range
     if (distance < stationLimits.approach)
       return a.order <= run.job.site.wind + 1
-        ? 'Return · V to cruise · Climb to 2,050 m · C to steer'
+        ? (run.job.route ? 'Continue' : 'Return') + ' · V to cruise · Climb to 2,050 m · C to steer'
         : 'Leaving the field wind · Check heading again at 8.2 km'
     if (distance < 18000 && nav.steer != null && Math.abs(nav.turn) > 0.35 && Math.abs(a.turn) < 0.35)
       return (

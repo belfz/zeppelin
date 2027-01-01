@@ -12,6 +12,7 @@ export function feeStatus(trip) {
 // The cargo seals are independent of this route. Keep the same list in
 // the crane and on the live chart, in chart order even as ranges change.
 export function portChoices(trip, control) {
+  if (trip.job.route) return ''
   const buttons = Object.values(ports).map((port) => {
     const range = distance(rangeToPort(trip.ship, port))
     return `<button type="button" data-${control}="port-${port.id}" data-port="${port.id}" aria-pressed="${trip.to === port.id}">
@@ -41,16 +42,20 @@ export function paymentNote(note, trip) {
   const lines = statement(trip)
   const amount = earned(trip)
   const delivered = lines.filter((c) => c.state === 'delivered').length
+  const onward = trip.job.route
+    ? `<h4>Next stop · ${ports[trip.to].name}</h4>
+       <p>Through freight stays aboard. Return to the helm to continue.</p>`
+    : `<h4>Choose a return airport</h4>
+       ${portChoices(trip, 'load')}
+       <p>Fuel and repairs billed on arrival.</p>`
   note.innerHTML = `<div class="field-slip">
     <small>${trip.job.id} · ${trip.job.site.name} · <time>${paid}</time> UTC</small>
     <h3>Drop complete</h3>
     <strong>${amount ? '+' + amount.toLocaleString('en-GB') + ' ℳ credited' : '0 ℳ earned'}</strong>
     <i>${amount ? 'Paid' : 'Closed'}</i>
-    <div>${lines.map((c, i) => `<span class="${c.state}"><span>Case ${i + 1} ${c.earned ? '✓' : '×'}</span><b>${c.earned} ℳ</b></span>`).join('')}</div>
+    <div>${lines.map((c) => `<span class="${c.state}"><span>Case ${trip.job.manifest.indexOf(c.id) + 1} ${c.earned ? '✓' : '×'}</span><b>${c.earned} ℳ</b></span>`).join('')}</div>
     <p>${delivered} of ${lines.length} delivered <b>Balance ${trip.balance.toLocaleString('en-GB')} ℳ</b></p>
   </div>
-  <h4>Choose a return airport</h4>
-  ${portChoices(trip, 'load')}
-  <p>Fuel and repairs billed on arrival.</p>`
+  ${onward}`
   note.hidden = false
 }

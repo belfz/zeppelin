@@ -183,7 +183,7 @@ export function abandonPage(trip) {
   return `<div class="overline">Alpine Express · ${trip.job.id}</div>
     <h2>Return to ${ports[trip.from].name}?</h2>
     <p>Release this order and start again at the departure mast. No fee or costs will be booked. Your ${marks(trip.balance)} and equipment will stay aboard.</p>
-    ${trip.delivery && earned(trip) ? '<p>You will forfeit ' + marks(earned(trip)) + ' in unpaid fees. Finish the drops or take the line at any airport to collect.</p>' : ''}
+    ${trip.delivery && earned(trip) ? '<p>You will forfeit ' + marks(earned(trip)) + ' in unpaid fees. ' + (trip.job.route ? 'Finish both drops to collect.' : 'Finish the drops or take the line at any airport to collect.') + '</p>' : ''}
     <div class="foot">${button('pause', 'Keep order')}${button('recover', 'Release order and return', 'gold')}</div>`
 }
 export function refusedPage() {
