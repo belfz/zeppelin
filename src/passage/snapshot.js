@@ -13,6 +13,7 @@ import { alongside, voyageRate } from './mooring.js'
 import { chartEdge } from './navigation.js'
 import { originalAirway } from './airway.js'
 import { contactWatch } from './contact.js'
+import { groundSurface } from './surface.js'
 import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.js'
 import { agreement, invoice } from './accounts.js'
 import { equipment, instruments } from './catalogue.js'
@@ -81,7 +82,7 @@ export function cannotSave(run, handling) {
   }
 }
 
-const survey = 'bergtor'
+const survey = 'alpine'
 const sailing = [
   'from',
   'to',
@@ -793,7 +794,8 @@ function clearNewRidge(r, terrain, previous) {
   if (r.phase !== 'cruise') return
   const peak = terrain.ceiling(a.s - 150, a.t - 150, a.s + 150, a.t + 150)
   if (a.altitude > peak + 65 || contactWatch(terrain).clearance(a) > 0) return
-  if (contactWatch({ elevation: previous }).clearance(a) <= 0) {
+  const old = { elevation: previous, airports: terrain.airports }
+  if (contactWatch(old, groundSurface(old, 12)).clearance(a) <= 0) {
     check(a.altitude >= terrain.elevation(a.s, a.t), 'altitude')
     return
   }
@@ -825,8 +827,11 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   )
   check(slot !== 'port' || (r.phase === 'berth' && !r.job), 'checkpoint')
   if (packet.version === 1) orientLegacy(r)
-  check(packet.survey === undefined || packet.survey === survey, 'survey')
-  const previous = !packet.survey && terrain?.previousElevation
+  check([undefined, 'bergtor', survey].includes(packet.survey), 'survey')
+  const previous =
+    packet.survey === 'bergtor'
+      ? terrain?.survey?.elevation
+      : packet.survey === undefined && terrain?.previousElevation
   validateFlight(r, previous || elevation)
   const books = validateBooks(r)
   validateOrder(r, plan, books)

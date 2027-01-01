@@ -93,7 +93,7 @@ async function compare(poses) {
     target.dispose()
     positions.dispose()
   }
-  return { complete, width, height, result }
+  return { complete, width, height, result, local: !!material.uniforms.highGround }
 }
 
 export async function inspectPatches(page, port, scenes) {
@@ -103,7 +103,8 @@ export async function inspectPatches(page, port, scenes) {
     paths.map(({ name, t }) => sample(name, t, port)),
   )
   const { complete, result, width, height } = data
-  assert.equal(complete, 88)
+  // A frozen 12 m build has two fewer rings than the current 3 m grid.
+  assert.equal(complete, data.local ? 112 : 88)
   assert.ok(result.some((r) => r.used < complete / 2))
   assert.ok(result.some((r) => r.valid > width * height * 0.5))
   for (let i = 0; i < result.length; i++) Object.assign(result[i], paths[i])

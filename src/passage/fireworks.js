@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { localGround } from './local-window.js'
+import { maxDisplacement } from './local-relief.js'
 import { sample } from '../seed.js'
 import { dayMs } from '../voyage-clock.js'
 import { ramp } from './route.js'
@@ -57,7 +59,7 @@ const capacity = 12
 // The calendar selects the first ten minutes of January. As with the aurora,
 // saved simulation ticks drive the motion. Even at 20× there's a thirty-second
 // window and the shells still take real seconds to rise, burst and fall.
-export function newYear(root, relief, squares, roofs) {
+export function newYear(root, relief, squares, roofs, terrain) {
   let day, year, display
   return (observer, run) => {
     const utc = run.clock.utcMs
@@ -76,7 +78,7 @@ export function newYear(root, relief, squares, roofs) {
       return
     }
     if (!display) {
-      display = show(launchSites(relief, squares, roofs))
+      display = show(launchSites(relief, squares, roofs), terrain)
       display.layers.mask = root.layers.mask
       root.add(display)
     }
@@ -85,11 +87,12 @@ export function newYear(root, relief, squares, roofs) {
   }
 }
 
-function show(sites) {
+function show(sites, terrain) {
   const origins = Array.from({ length: capacity }, () => new T.Vector4())
   const shells = Array.from({ length: capacity }, () => new T.Vector4())
   const paint = new T.ShaderMaterial({
     uniforms: {
+      ...terrain,
       origins: { value: origins },
       shells: { value: shells },
       pixels: { value: 1 },
@@ -106,7 +109,7 @@ function show(sites) {
   lights.renderOrder = -3 // through valley mist and glass
   lights.frustumCulled = false
   const centre = new T.Vector3()
-  const dome = new T.Sphere(new T.Vector3(), 215)
+  const dome = new T.Sphere(new T.Vector3(), 215 + maxDisplacement)
   const clip = new T.Matrix4()
   const frustum = new T.Frustum()
   const viewport = new T.Vector4()
@@ -177,6 +180,7 @@ function sparks() {
 }
 
 const vertexShader = /* glsl */ `
+  ${localGround}
   uniform vec4 origins[${capacity}], shells[${capacity}];
   uniform float pixels;
   attribute vec2 fuse;
@@ -234,6 +238,8 @@ const vertexShader = /* glsl */ `
         * (1.-smoothstep(.32,1.,t/life)) * pow(1.-tail,1.65);
       diameter = 1.6 - .94*tail;
     }
+    // Anchor every spark of this shell to the same village square.
+    p.y += groundLift(highFocus.xz - post.xz);
     vec4 view = modelViewMatrix * vec4(p,1.);
     float d = length(view.xyz);
     float apparent = pixels * projectionMatrix[1][1] / max(1.,d);

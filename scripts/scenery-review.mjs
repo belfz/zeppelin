@@ -288,7 +288,7 @@ try {
     const { page } = await setup('native', 1)
     const data = await inspectPatches(page, port, scenes)
     const log = { commit, port, version: browser.version(), ...data }
-    writeFileSync(out + '/clip/' + port + '.json', JSON.stringify(log, null, 2))
+    writeFileSync(out + '/clip/' + (process.env.RUN || port) + '.json', JSON.stringify(log, null, 2))
     await page.close()
     assert.ok(data.result.every((r) => r.changed === 0))
   } else if (action === 'lenses') {

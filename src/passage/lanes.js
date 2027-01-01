@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mapDisplay } from '../exposure.js'
+import { localGround } from './local-window.js'
 
 // A small, ground-following print per settlement. Bend the lanes and
 // their houses together. Fade gardens into the fields at each edge.
@@ -14,6 +15,7 @@ export function lanes(uniforms, geometry, cell, plots) {
     polygonOffsetUnits: -1,
     depthWrite: false,
     vertexShader: `
+      ${localGround}
       uniform vec4 atlas;
       uniform sampler2D relief;
       uniform float cell;
@@ -29,7 +31,7 @@ export function lanes(uniforms, geometry, cell, plots) {
         vec3 p = (instanceMatrix * vec4(-bend.x/scale.x,0.,-bend.y/scale.y,1.)).xyz;
         place = vec2(cell,0.) - p.xz;
         vec2 post = texture2D(relief,(place-atlas.xy)*atlas.zw).rg;
-        p.y = post.r+.34;
+        p.y = post.r+groundLift(place)+.34;
         wet = smoothstep(25.,92.,post.g) * (1.-smoothstep(1850.,1980.,p.y));
         vec4 mv = modelViewMatrix * vec4(p,1.);
         range = length(mv.xyz);

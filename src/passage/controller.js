@@ -1260,7 +1260,7 @@ export function passageControl({
     if (!trip || walk.active) return
     const a = trip.ship
     const v = camera.position.clone().applyQuaternion(terrain.root.quaternion.clone().invert())
-    const ground = relief.elevation(a.s - v.x, a.t - v.z)
+    const ground = trip.heightAt(a.s - v.x, a.t - v.z)
     if (v.y + a.altitude < ground + 2) {
       v.y = ground + 2 - a.altitude
       camera.position.copy(v).applyQuaternion(terrain.root.quaternion)

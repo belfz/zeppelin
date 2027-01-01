@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { groundStep, maximumHeight } from './relief.js'
+import { grid, groundStep, maximumHeight } from './relief.js'
+import { maxDisplacement } from './local-relief.js'
 
 // A single, reusable square of two triangles per cell. The diagonal must
 // agree with the floor checked by the flight and docking code. Real steps
-// in Z identify the fixed-size reflection and drop-sight grids.
+// in Z identify the fixed-size reflection grid.
 export function gridPatch(half, step) {
   const geo = step ? new T.BufferGeometry() : new T.InstancedBufferGeometry()
   const points = [],
@@ -22,7 +23,8 @@ export function gridPatch(half, step) {
 }
 
 // Four patches across and four down, with the middle two-by-two already
-// covered by the previous level. All 88 fit in one WebGL 2 uniform array.
+// covered by the previous level. 112 vec3s fit within the WebGL 2 minimum
+// of 256 vertex uniform vectors, with room for camera and survey data.
 const half = 16
 const origins = []
 for (let size = groundStep; size <= 768; size *= 2) {
@@ -51,7 +53,36 @@ const bounds = new T.Box3()
 const clip = new T.Matrix4()
 const frustum = new T.Frustum()
 
-function selectPatches(output, here, projection, modelView) {
+// Near cruise altitude, the 3 m and 6 m surfaces are often entirely
+// below the view. Bound just those levels by the nearby original posts.
+// The padded square contains both outer corners even if the ship is
+// half a survey interval away from the centre of its current tile.
+function localBounds(survey) {
+  const box = { min: 0, max: maximumHeight }
+  const span = (half * 4 + 2) * groundStep * 2 + 1
+  const pad = grid.step * Math.ceil(span / grid.step + 0.5)
+  let x, z
+  return (here) => {
+    if (!survey) return box
+    const a = grid.step * Math.round(here.x / grid.step)
+    const b = grid.step * Math.round(here.z / grid.step)
+    if (a === x && b === z) return box
+    x = a
+    z = b
+    box.min = Infinity
+    box.max = -Infinity
+    for (let j = z - pad; j <= z + pad; j += grid.step) {
+      for (let i = x - pad; i <= x + pad; i += grid.step) {
+        const h = survey.elevation(i, j)
+        box.min = Math.min(box.min, h)
+        box.max = Math.max(box.max, h)
+      }
+    }
+    return box
+  }
+}
+
+function selectPatches(output, here, projection, modelView, nearby) {
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(projection, modelView))
   // The shader clamps depth to keep distant mountains in front of the
   // sky, even when the main camera's far plane is close to the vessel.
@@ -61,8 +92,17 @@ function selectPatches(output, here, projection, modelView) {
     const x = -origins[i],
       z = -origins[i + 1],
       step = origins[i + 2]
-    bounds.min.set((x - half) * step - 1, -here.y - 1, (z - half) * step - 1)
-    bounds.max.set((x + half + 2) * step + 1, maximumHeight + 1 - here.y, (z + half + 2) * step + 1)
+    const near = step <= groundStep * 2
+    bounds.min.set(
+      (x - half) * step - 1,
+      (near ? nearby.min : 0) - here.y - maxDisplacement - 1,
+      (z - half) * step - 1,
+    )
+    bounds.max.set(
+      (x + half + 2) * step + 1,
+      (near ? nearby.max : maximumHeight) + maxDisplacement + 1 - here.y,
+      (z + half + 2) * step + 1,
+    )
     if (!frustum.intersectsBox(bounds)) continue
     output[used++] = -x
     output[used++] = -z
@@ -71,14 +111,16 @@ function selectPatches(output, here, projection, modelView) {
   return used / 3
 }
 
-export function groundPatches(material) {
+export function groundPatches(material, survey) {
+  const nearby = localBounds(survey)
   const geo = gridPatch(half, 0)
   const surface = new T.Mesh(geo, material)
   const all = new Float32Array(origins),
     visible = new Float32Array(origins.length)
   const modelView = new T.Matrix4()
-  const patches = { value: all }
-  material.uniforms.patches = patches
+  // A second, tightly culled view through the S04 glass uses the same
+  // material. Keep a single uniform slot across both instanced meshes.
+  const patches = (material.uniforms.patches ??= { value: all })
   geo.instanceCount = all.length / 3
   surface.frustumCulled = false
   // Use the active camera, even on a zoom, orbit or mode-change frame.
@@ -90,6 +132,7 @@ export function groundPatches(material) {
       material.uniforms.here.value,
       camera.projectionMatrix,
       modelView,
+      nearby(material.uniforms.here.value),
     )
     patches.value = visible
   }
