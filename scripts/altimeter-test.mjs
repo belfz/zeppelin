@@ -31,12 +31,12 @@ for (const [from, altitude] of [
   near(r.heightAGL, 24.78)
 }
 
-// Sample inside a sloping 12 m triangle. The raw chart, rounded position
+// Sample inside a sloping 3 m triangle. The raw chart, rounded position
 // and rounding the two elevations separately all give different readings.
 const slope = new Crossing({}, terrain)
 Object.assign(slope.ship, { s: 127616.375, t: 1251.68, altitude: 1527.57 })
-near(slope.heightAGL, 1527.57 - 1452.19806640625)
-assert.equal(aglReading(slope.heightAGL), '75.4')
+near(slope.heightAGL, 1527.57 - 1454.307056070964)
+assert.equal(aglReading(slope.heightAGL), '73.3')
 assert.deepEqual([99.94, 99.96, 100, 1532.7].map(aglReading), ['99.9', '100', '100', '1533'])
 
 // Fly from the reservoir into rising terrain with J engaged and released.
@@ -77,7 +77,7 @@ near(flat.heightAGL, target - 416)
 // A rising ridge threatens the bow while the centre is still high.
 const ridge = new Crossing({ crash: true }, terrain)
 hazard({ r: ridge, h: hazards.ridge })
-advance(ridge, 12.95)
+advance(ridge, 787 / 60)
 assert.ok(ridge.heightAGL > 100 && ridge.clearance > 0 && ridge.clearance < 1)
 assert.ok(ridge.warning.seconds < 1 && !ridge.warning.wet)
 console.log('Verified centre AGL, ASL hold and climb, both aprons, bow offset and ridge warning.')

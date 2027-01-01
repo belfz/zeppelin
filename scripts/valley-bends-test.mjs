@@ -131,7 +131,7 @@ const { ship, clock } = low.state
 Object.assign(ship, { s: 235904, t: -26752, altitude: 2050, setAltitude: 2050, holdAltitude: true })
 clock.observer = observerAt(ship)
 assert.equal(terrain.previousElevation(ship.s, ship.t), 1392)
-assert.equal(terrain.elevation(ship.s, ship.t), 2976)
+assert.equal(terrain.survey.elevation(ship.s, ship.t), 2976)
 const lifted = restore(JSON.stringify(low))
 assert.equal(lifted.ship.s, ship.s)
 assert.equal(lifted.ship.t, ship.t)

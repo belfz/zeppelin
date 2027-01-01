@@ -58,6 +58,21 @@ function coastRings() {
     ),
   })
   const { terrain } = lounge.passage.trip
+  // The isolated mesh travels without the live aircraft. Give each
+  // diagnostic patch the matching chart posts, then restore the ship.
+  const texture = shader.uniforms.highGround?.value
+  const buffer = texture?.image.data.slice()
+  function prepareChart(s, t) {
+    if (!texture) return
+    const { data, width } = texture.image
+    const left = Math.floor(s / 16) - width / 2
+    const top = Math.floor(t / 16) - width / 2
+    const mask = width - 1
+    for (let j = top; j < top + width; j++)
+      for (let i = left; i < left + width; i++)
+        data[(j & mask) * width + (i & mask)] = T.DataUtils.toHalfFloat(terrain.offset(i, j))
+    texture.needsUpdate = true
+  }
   function shoreline(s, t) {
     surface.material = diagnostic
     renderer.clear()
@@ -122,9 +137,10 @@ function coastRings() {
         worstPass = Math.max(worstPass, changed - start)
       }
       // Keep the airship's moving sunlight shadow outside the patch.
+      prepareChart(s, t)
       draw(410, 360)
       const coverage = shoreline(s, t)
-      for (let step = 12; step < 768; step *= 2) {
+      for (let step = 3; step < 768; step *= 2) {
         draw(63 * step, 0)
         draw(65 * step, 0)
         draw(-64 * step, 64 * step)
@@ -132,6 +148,10 @@ function coastRings() {
       stats.push({ s, ...coverage, gaps, worst, changed, worstPass, passes })
     }
   } finally {
+    if (texture) {
+      texture.image.data.set(buffer)
+      texture.needsUpdate = true
+    }
     here.copy(centre)
     renderer.setRenderTarget(old)
     renderer.setClearColor(clear, alpha)

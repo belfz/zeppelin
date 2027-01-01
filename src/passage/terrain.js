@@ -21,7 +21,8 @@ import { lakes } from './lake.js'
 import { landCover } from './land-cover.js'
 import { rollingStock } from './rolling-stock.js'
 import { wayside } from './wayside.js'
-import { grid, groundStep, railway, towpath } from './relief.js'
+import { grid, railway, towpath } from './relief.js'
+import { localGround, localWindows } from './local-window.js'
 
 function grainMap() {
   const data = new Uint8Array(512 * 512 * 4)
@@ -50,20 +51,57 @@ const common = /* glsl */ `
   varying vec3 vPoint;
   varying vec3 vView;
   varying float vShadow;
+  varying vec2 vDetailSlope;
   vec2 texel(vec2 st) { return (st - atlas.xy) * atlas.zw; }
   float land(vec2 st) { return textureLod(relief, texel(st), 0.).r; }
 `
 const vertexShader = /* glsl */ `
   ${common}
   ${tiledPosition}
+  ${localGround}
+  // The regional texture is RG16F. On nearby triangles interpolate
+  // decoded posts explicitly to avoid half-precision sampler rounding.
+  float surveyPost(vec2 st){
+    vec2 p=(st-atlas.xy)/${grid.step}. - .5;
+    ivec2 i=ivec2(floor(p));
+    vec2 uv=fract(p);
+    return mix(
+      mix(texelFetch(relief,i,0).r,texelFetch(relief,i+ivec2(1,0),0).r,uv.x),
+      mix(texelFetch(relief,i+ivec2(0,1),0).r,texelFetch(relief,i+ivec2(1,1),0).r,uv.x),
+      uv.y);
+  }
+  // Ground height and the two components of a slope normal. The normal
+  // is sampled in metres, so it remains stable at different mesh steps.
+  vec3 localPost(sampler2D heightMap,vec2 st,float spanM){
+    vec2 p=groundUV(st,spanM);
+    vec2 dx=vec2(12./spanM,0.);
+    float lift=textureLod(heightMap,p,0.).r;
+    vec2 n=vec2(textureLod(heightMap,p-dx,0.).r-textureLod(heightMap,p+dx,0.).r,
+                textureLod(heightMap,p-dx.yx,0.).r-textureLod(heightMap,p+dx.yx,0.).r);
+    return vec3(lift,n/24.);
+  }
   void main() {
     vec3 address=chartCell();
     float stepSize = address.z;
     vec2 cell = floor(here.xz / stepSize) + address.xy;
     vec2 d = abs(cell - here.xz / stepSize);
-    float seam = smoothstep(44., 62., max(d.x,d.y));
+    // The entire hull stays inside the unmorphed 3 m grid, including
+    // either tip at full speed on a 20× tick.
+    float seam = smoothstep(48., 62., max(d.x,d.y));
     vec2 st = mix(cell, floor(cell / 2.) * 2., seam) * stepSize;
     float h = land(st);
+    vec3 foldShape=vec3(0.);
+    // The auxiliary reflection probe keeps its single broad 500 m grid.
+    if(position.z==0.){
+      vec2 w=groundWeights(st);
+      if(w.x>0.) foldShape=w.x*localPost(highGround,st,highSpan);
+      if(w.y>0.) foldShape+=w.y*localPost(carrierGround,st,carrierSpan);
+      vec2 delta=abs(st-here.xz);
+      float r=max(delta.x,delta.y);
+      if(r<330.) h=mix(surveyPost(st),h,smoothstep(174.,330.,r));
+      h+=foldShape.x;
+    }
+    vDetailSlope=foldShape.yz;
     // A broad terrain shadow softens across the alpine valleys as the sun rises.
     float slope = 0.;
     vec2 toward = lamp.xz / max(.001, length(lamp.xz));
@@ -164,7 +202,10 @@ const fragmentShader = /* glsl */ `
       float crag = (1.-angle)*.39 + .06;
       vec4 seam = noiseAt(vec2(p.x-p.y*.48+mottle*53.,stratum*6.),98.);
       vec2 rough = (tuft.rg-.5)*.65 + (seam.gb-.5)*.75 + (detail.rg-.5)*.48;
-      vec3 n = normalize(vec3(slope.x + crag*rough.x,1.,slope.y + crag*rough.y));
+      // Keep crop boundaries and stone bands in the fixed regional frame.
+      // Only their light follows the finer, locally displaced ground.
+      vec2 face = slope + crag*rough + vDetailSlope;
+      vec3 n = normalize(vec3(face.x,1.,face.y));
       float vegetation = 1.-smoothstep(1710.,2040.,height + mottle*610. + 160.*grade);
       float below = 1.-smoothstep(1260.,1560.,height + mottle*270.);
       float field = below * (1.-smoothstep(.078,.223,grade + .042*(fold.y-.5)));
@@ -335,16 +376,17 @@ const fragmentShader = /* glsl */ `
       }
     }
     // Aurelia's moving shadow stretches downslope at first light.
-    vec2 shadow = p - airship.xz + lamp.xz*(airship.y-height)/max(.11,lamp.y);
-    float blur = 6.+.018*max(0.,airship.y-height);
+    float keelHeight=airship.y-vPoint.y;
+    vec2 shadow = p - airship.xz + lamp.xz*keelHeight/max(.11,lamp.y);
+    float blur = 6.+.018*max(0.,keelHeight);
     float shade = length(vec2(dot(shadow,forward)*.18, dot(shadow,vec2(-forward.y,forward.x))));
     colour *= 1.-(.5*solar*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
     // The envelope also screens diffuse light even with the sun behind
     // the mountain. Tighten this contact shade under a low keel.
-    if(closeUp>0. && airship.y-height<84.) {
+    if(closeUp>0. && keelHeight<84.) {
       vec2 delta=p-airship.xz;
       float keel=length(vec2(dot(delta,forward)*.19,dot(delta,vec2(-forward.y,forward.x))));
-      float screen=(1.-smoothstep(8.,32.,keel))*(1.-smoothstep(23.,84.,airship.y-height));
+      float screen=(1.-smoothstep(8.,32.,keel))*(1.-smoothstep(23.,84.,keelHeight));
       colour*=1.-closeUp*.39*screen;
     }
     if(atField && abs(yard.x)<430. && abs(yard.y)<196.){
@@ -413,22 +455,29 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   }
   // These two shaders reconstruct chart coordinates from modelMatrix,
   // whose origin stays at the carrier even when the scout is away.
+  const follow = localWindows(relief, uniforms)
   const shipFrame = { ...uniforms, here: uniforms.airship }
   const fleet = rollingStock(models, shipFrame)
   uniforms.railCut = fleet.rig.tunnel
-  const surface = groundPatches(new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }))
+  const survey = relief.survey
+  const surface = groundPatches(
+    new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }),
+    survey,
+  )
   surface.renderOrder = 20
   root.add(surface)
   prepare(surface)
   // Upload the small maps now. Keep the large survey off the GPU
   // until the first frame of an actual flight.
   for (const layer of Object.values(maps)) renderer.initTexture(layer.value)
-  cloudbank(surface, uniforms, relief)
+  // Keep the accepted planting sites, roads and homes fixed between
+  // visits. Their vertex shaders lift each foundation with the terrain.
+  cloudbank(surface, uniforms, survey)
   const station = new T.Group()
   station.name = 'S04 · field and ground'
   surface.add(station)
   const field = outpostArt(station, relief, uniforms)
-  const settlements = villages(surface, relief, shipFrame)
+  const settlements = villages(surface, survey, shipFrame)
   const detail = margins(surface, uniforms, relief)
   const skyline = falkenau(surface, relief, uniforms)
   const fields = portArt(surface, uniforms, renderer, fleet)
@@ -448,6 +497,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     // The highest-resolution terrain rings, cloud banks and local scenery
     // travel together. The root still anchors cargo, the crane and the ship.
     const here = sortie?.carrier.observer ?? ship
+    follow(here, ship)
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
     settlements(here, run)
@@ -475,18 +525,12 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
       .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
     return locomotive
   }
-  // Only draw the nearby relief and the real outpost batches into the
-  // glass. Crop the same 12 m grid without changing its sample positions
-  // or resolution. A close ridge approach needs only 16 × 16 cells.
-  let fill, patch, crops
-  function renderField(camera, radius) {
-    if (!patch) {
-      crops = [8, 16, 32, 64].map((half) => ({
-        extent: (half - 1) * groundStep,
-        geometry: gridPatch(half, groundStep),
-      }))
-      patch = new T.Mesh(crops[0].geometry, surface.material)
-      patch.frustumCulled = false
+  // Render the same triangles through S04. Its orthographic frustum
+  // clips the outer rings and still reaches the widest 650 m field.
+  let fill
+  function renderField(camera) {
+    if (!fill) {
+      const patch = groundPatches(surface.material, survey)
       patch.layers.set(sightLayer)
       fill = new T.AmbientLight(0xfff4e3)
       fill.layers.set(sightLayer)
@@ -494,8 +538,6 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
       camera.layers.set(countrysideLayer)
       camera.layers.enable(sightLayer)
     }
-    const reach = radius + Math.hypot(camera.position.x, camera.position.z)
-    patch.geometry = crops.find((crop) => crop.extent >= reach).geometry
     fill.intensity = 0.18 + 2.9 * uniforms.diffuse.value
     renderer.render(station, camera)
   }

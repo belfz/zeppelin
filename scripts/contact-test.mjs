@@ -5,6 +5,7 @@ import { attitude } from '../src/ship-shadows.js'
 import { deg, route } from '../src/passage/route.js'
 import { equip } from '../src/passage/airship.js'
 import { Crossing } from '../src/passage/crossing.js'
+import { groundStep } from '../src/passage/relief.js'
 import { groundSurface } from '../src/passage/surface.js'
 import { contactWatch, atContact } from '../src/passage/contact.js'
 import { envelope, radius } from '../src/passage/envelope.js'
@@ -56,13 +57,18 @@ for (let i = 0; i < points.length; i += 3) {
 // A narrow crest between two clear endpoints, and an isolated triangle
 // diagonal crest (the bilinear post interpolation would miss both).
 const ridge = groundSurface({ elevation: (s) => (s === 0 ? 10 : 0) })
-near(ridge.sweep(-5, 0, 9, 10, 0, 0), 0.38)
-near(ridge.sweep(5, 0, 9, -10, 0, 0), 0.38)
-near(ridge.sweep(-12, -12, 9, 24, 24, 0), 0.45)
+const d = groundStep
+assert.equal(d, 3)
+near(ridge.sweep(-5, 0, 9, 10, 0, 0), (5 - d * 0.1) / 10)
+near(ridge.sweep(5, 0, 9, -10, 0, 0), (5 - d * 0.1) / 10)
+near(ridge.sweep(-d, -d, 9, 2 * d, 2 * d, 0), 0.45)
+near(ridge.sweep(-d, 0, 10, 2 * d, 0, 0), 0.5)
 assert.equal(ridge.sweep(-5, 0, 10.01, 10, 0, 0), Infinity)
-const diagonal = groundSurface({ elevation: (s, t) => (s + t === -12 ? 10 : 0) })
-near(diagonal.height(-6, -6), 10)
-near(diagonal.sweep(-10, -10, 9, 8, 8, 0), 0.425)
+const diagonal = groundSurface({ elevation: (s, t) => (s + t === -d ? 10 : 0) })
+near(diagonal.height(-d / 2, -d / 2), 10)
+near(diagonal.sweep(-d, -d, 9, d, d, 0), 0.45)
+near(diagonal.sweep(0, 0, 10, -d, -d, 0), 0.5)
+assert.equal(diagonal.sweep(0, 0, 10.001, -d, -d, 0), Infinity)
 const spike = contactWatch({ elevation: (s, t) => (!s && !t ? 10 : 0) })
 const before = { ...level, s: 87, t: -0.21, altitude: 32.61 },
   after = { ...before, s: 97 }
@@ -70,7 +76,7 @@ assert.ok(spike.clearance(before) > 0 && spike.clearance(after) > 0)
 // The forward shoulder of the tyre touches uphill before the bottom.
 const tyre = spike.sweep(before, after)
 assert.equal(tyre.part, 'Aft wheel')
-assert.ok(tyre.fraction > 0.35 && tyre.fraction < 0.38)
+near(tyre.fraction, 0.4247572642655081)
 near(spike.clearance(atContact(before, after, tyre.fraction)), 0)
 const field = groundSurface(terrain)
 for (const m of Object.values(masts)) {
@@ -93,7 +99,11 @@ function reference(s, t, y, ds, dt, dy) {
     [t, dt],
     [s + t, ds + dt],
   ]) {
-    for (let k = 12 * Math.ceil(Math.min(a, a + d) / 12); k < Math.max(a, a + d); k += 12)
+    for (
+      let k = groundStep * Math.ceil(Math.min(a, a + d) / groundStep);
+      k < Math.max(a, a + d);
+      k += groundStep
+    )
       splits.push((k - a) / d)
   }
   splits.sort((a, b) => a - b)
@@ -110,7 +120,7 @@ function reference(s, t, y, ds, dt, dy) {
 for (let n = 1; n < 4500; n++) {
   const step = n % 9 === 0 ? 91 : 24
   const line = [
-    n % 4 ? ((n * 17.32) % 7000) - 3500 : 12 * (n - 2200),
+    n % 4 ? ((n * 17.32) % 7000) - 3500 : groundStep * (n - 2200),
     ((n * 8.15) % 3200) - 1600,
     480 + Math.sin(n * 2.7) * 53,
     n % 16 ? step * Math.cos(n * 1.4) : 0,

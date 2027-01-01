@@ -9,6 +9,8 @@ import { alpineAir, crown, needles, woodland } from './highlands.js'
 import { outposts } from './drop/outposts.js'
 import { crossings } from './wayside.js'
 import { lanes } from './lanes.js'
+import { localGround } from './local-window.js'
+import { maxDisplacement } from './local-relief.js'
 import { newYear } from './fireworks.js'
 
 // One small kit of pitched roofs, bell towers and firs. Group by valley
@@ -101,6 +103,7 @@ function material(uniforms, trees, urban = false) {
     vertexShader: /* glsl */ `
       ${paint}
       ${alpineAir}
+      ${localGround}
       uniform vec3 here;
       #ifdef FIR
         attribute vec3 spray;
@@ -128,13 +131,17 @@ function material(uniforms, trees, urban = false) {
         #endif
         vTint.rgb = tint * (vec3(.048,.074,.125) + lunar*.27 + diffuse*vec3(.44,.49,.61)
           + beam*solar*mix(vec3(1.,.51,.24),vec3(1.,.96,.81),day));
-        vec4 mv = modelViewMatrix * instanceMatrix * vec4(vLocal,1.);
-        range = length(mv.xyz);
-        // Return to map coordinates before evaluating the sky and valley
-        // mist. Use one interpolated sample per vertex, even at 7x zoom.
-        vec3 direction = (mv.xyz*mat3(modelViewMatrix))*vec3(-1.,1.,-1.);
+        // Sample at the root, never the individual eave or branch.
+        // Shift the rigid model after applying its own scale and yaw.
         vec3 base = modelMatrix[3].xyz*mat3(modelMatrix) + instanceMatrix[3].xyz;
         vec3 point = here+base*vec3(-1.,1.,-1.);
+        float lift=groundLift(point.xz);
+        vec4 placed=instanceMatrix*vec4(vLocal,1.);
+        placed.y+=lift;
+        point.y+=lift;
+        vec4 mv=modelViewMatrix*placed;
+        range = length(mv.xyz);
+        vec3 direction = (mv.xyz*mat3(modelViewMatrix))*vec3(-1.,1.,-1.);
         float facing = max(0.,dot(direction,lamp)/max(.01,range));
         float mist = textureLod(grain,point.xz/(512.*1340.),0.).a;
         vHaze=vec4(horizonColour(facing*facing*facing),valleyHaze(range,point.y+80.,mist));
@@ -214,6 +221,7 @@ function shade(uniforms) {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
     vertexShader: /* glsl */ `
+      ${localGround}
       uniform vec3 lamp; uniform float cellStart;
       uniform vec4 atlas;
       uniform sampler2D relief;
@@ -233,7 +241,7 @@ function shade(uniforms) {
         vec2 v = position.xy * (size*footprint+vec2(length(shift),0.));
         p.xz += shift*mix(.42,.52,stand) + mat2(axis,vec2(-axis.y,axis.x))*v;
         vec2 st = vec2(cellStart,0.) - p.xz;
-        p.y = texture2D(relief,(st-atlas.xy)*atlas.zw).r+.72;
+        p.y = texture2D(relief,(st-atlas.xy)*atlas.zw).r+groundLift(st)+.72;
         vec4 mv = modelViewMatrix * vec4(p,1.);
         range = length(mv.xyz);
         uv0 = position.xy*2.;
@@ -312,7 +320,7 @@ function batch() {
       // Keep an enclosing sphere for the entire lot, including the ground
       // projection at low Sun. Avoid reconstructing every transform twice.
       mesh.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
-      mesh.boundingSphere.radius += extent * 1.72
+      mesh.boundingSphere.radius += extent * 1.72 + maxDisplacement
       const contact = mesh.boundingSphere.clone()
       contact.radius += extent * 2.7
       ground.boundingSphere.union(contact)
@@ -492,7 +500,7 @@ export function villages(root, relief, uniforms) {
     blocks.add(group)
     sectors.push(group)
   }
-  const celebrate = newYear(root, relief, squares, roofs)
+  const celebrate = newYear(root, relief, squares, roofs, uniforms)
   return (ship, run) => {
     celebrate(ship, run)
     blocks.position.set(ship.s, -ship.altitude, ship.t)

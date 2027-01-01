@@ -1,3 +1,4 @@
+import { localRelief } from './local-relief.js'
 import { clamp, mix } from './route.js'
 
 import area from './region.json' with { type: 'json' }
@@ -8,7 +9,7 @@ export const railway = 57
 export const towpath = 116
 // Spacing and diagonal of the full-detail ring under the ship. The GPU
 // samples relief at the vertices and draws two flat triangles per square.
-export const groundStep = 12
+export const groundStep = 3
 
 const elevation = Array.from({ length: 256 }, (_, i) => i * 8 + Math.max(0, i - 128) * 8)
 export const maximumHeight = elevation.at(-1)
@@ -100,5 +101,5 @@ export async function fetchRelief() {
   const response = await fetch('/relief.bin')
   if (!response.ok) throw Error('Missing Alpine chart')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  return readRelief(new Uint8Array(await new Response(stream).arrayBuffer()))
+  return localRelief(readRelief(new Uint8Array(await new Response(stream).arrayBuffer())))
 }

@@ -1,4 +1,4 @@
-import { groundStep as step } from './relief.js'
+import { groundStep } from './relief.js'
 import { fromYard, masts } from './mooring.js'
 import { apron } from './apron.js'
 
@@ -34,13 +34,15 @@ function slab(pad, s, t, y, ds, dt, dy) {
 
 // Parameter of the next cell boundary in either direction. Starting
 // exactly on a boundary must advance, including west of chart zero.
-function next(x, dx) {
+function next(x, dx, step) {
   if (!dx) return Infinity
   const i = dx > 0 ? Math.floor(x / step) + 1 : Math.ceil(x / step) - 1
   return (i * step - x) / dx
 }
 
-export function groundSurface(relief) {
+// The last survey used a 12 m diagonal. Only a migration check reads
+// that grid. Every live contact and display uses the current step.
+export function groundSurface(relief, step = groundStep) {
   const { elevation, waterline, ceiling } = relief
   const fields = relief.airports ? pads : []
   // Nearby triangles share almost all of their vertices. A direct-mapped
@@ -49,7 +51,7 @@ export function groundSurface(relief) {
   const keys = new Float64Array(posts.length).fill(NaN)
   function post(i, j) {
     const slot = ((i & 63) << 6) | (j & 63)
-    const key = i * 65536 + j
+    const key = i * 1048576 + j
     if (keys[slot] !== key) {
       keys[slot] = key
       posts[slot] = elevation(i * step, j * step)
@@ -77,7 +79,7 @@ export function groundSurface(relief) {
 
   // A hillside can be close to one fin and hundreds of metres below the
   // other end. Cache a tight upper bound on the triangles under each
-  // 24 m square, padded by at least the point's entire sweep. Most of
+  // two-cell square, padded by at least the point's entire sweep. Most of
   // the hull can skip the plane intersections even below a ridge.
   const tile = step * 2
   const maxima = new Float64Array(32 * 32)
@@ -86,7 +88,7 @@ export function groundSurface(relief) {
     const i = Math.floor(s / tile),
       j = Math.floor(t / tile)
     const slot = (i & 31) * 32 + (j & 31),
-      key = i * 65536 + j
+      key = i * 1048576 + j
     if (tiles[slot] !== key) {
       let peak = -Infinity
       for (let x = i * 2 - 2; x <= i * 2 + 4; x++)
@@ -113,9 +115,9 @@ export function groundSurface(relief) {
     for (const pad of fields)
       if (Math.min(y, y + dy) <= pad.height) padHit = Math.min(padHit, slab(pad, s, t, y, ds, dt, dy))
     const limit = Math.min(1, padHit)
-    let x = next(s, ds),
-      z = next(t, dt),
-      diag = next(s + t, ds + dt)
+    let x = next(s, ds, step),
+      z = next(t, dt, step),
+      diag = next(s + t, ds + dt, step)
     let u = 0
     while (u < limit) {
       const v = Math.min(x, z, diag, limit)
@@ -135,8 +137,10 @@ export function groundSurface(relief) {
   // ship, the outer terrain posts and more than a full 20× tick.
   let previousS, previousT, high
   function nearby(s, t) {
-    const size = step * 8,
-      pad = step * 13
+    // These are physical distances. Both are multiples of 3 m and
+    // 12 m and cover 125 m of hull plus the fastest compressed tick.
+    const size = 96,
+      pad = 156
     const a = size * Math.floor(s / size),
       b = size * Math.floor(t / size)
     if (previousS === a && previousT === b) return high

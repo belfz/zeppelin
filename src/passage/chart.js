@@ -91,7 +91,10 @@ function rule(p, x, y, u, v, colour, line = 2) {
   p.stroke()
 }
 
-export function reliefPixels({ elevation, waterline }) {
+export function reliefPixels(relief) {
+  // The chart printer gets the regional posts only. Use that same
+  // survey synchronously when workers are unavailable in a file viewer.
+  const { elevation, waterline } = relief.survey ?? relief
   const pixels = new Uint8ClampedArray(width * height * 4)
   for (let j = 0, k = 0; j < height; j++)
     for (let i = 0; i < width; i++, k += 4) {

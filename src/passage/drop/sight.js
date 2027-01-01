@@ -54,7 +54,7 @@ function optics(renderer, terrain) {
     try {
       renderer.info.autoReset = false
       renderer.setRenderTarget(target)
-      terrain.renderField(camera, frame.radius)
+      terrain.renderField(camera)
       renderer.setRenderTarget(previous)
       renderer.setViewport(rect.left, viewport.w - rect.bottom, rect.width, rect.height)
       renderer.autoClear = false

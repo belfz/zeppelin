@@ -92,6 +92,7 @@ function profile(plan, mast, height, elevation) {
   const count = Math.ceil(plan.length / 20)
   const spacing = plan.length / count
   const path = new Float64Array(count + 1)
+  const floor = new Float64Array(count + 1)
   for (let i = 0; i <= count; i++) {
     const at = i * spacing,
       t = i / count
@@ -107,8 +108,8 @@ function profile(plan, mast, height, elevation) {
           : 0
       return elevation(point.s, point.t) + town
     }
-    const margin = 24.7 + 68 * ramp(0, 480, Math.min(at, plan.length - at))
-    const safe = Math.max(ground(-125), ground(0), ground(125)) + margin
+    floor[i] = Math.max(ground(-125), ground(0), ground(125)) + 24.7
+    const safe = floor[i] + 68 * ramp(0, 480, Math.min(at, plan.length - at))
     const target = mix(height, mast.altitude + 64, ramp(0, 0.94, t)) + 121 * Math.sin(Math.PI * t) ** 2
     path[i] = clamp(target, safe, limits.ceiling)
   }
@@ -117,10 +118,14 @@ function profile(plan, mast, height, elevation) {
   // If the captain starts low, do not jump up to a distant ridge at
   // engagement. Use available clearance to ease into the climb.
   const excess = Math.max(0, path[1] - slope - height)
+  // A smoothstep peaks at 1.5 times its mean slope. Spread a large
+  // correction over more of the lead-in, keeping the planned climb
+  // below 0.21 + 0.24 m/m unless the hull needs immediate clearance.
+  const blend = Math.max(360, (1.5 * excess) / 0.24)
   path[0] = height
   for (let i = 1; i <= count; i++) {
-    path[i] -= excess * (1 - ramp(0, 360, i * spacing))
-    path[i] = Math.max(path[i], path[i - 1] - slope)
+    path[i] -= excess * (1 - ramp(0, blend, i * spacing))
+    path[i] = Math.max(path[i], floor[i], path[i - 1] - slope)
   }
   return path
 }
