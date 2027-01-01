@@ -66,6 +66,13 @@ async function check(group, url, release) {
   })
   if (url.startsWith('file:')) await page.context().setOffline(true)
   await page.addInitScript(recordCamera)
+  if (group === 'systems') await page.addInitScript(() => {
+    // Keep an ordinary file:// build offline, including the saved game reload.
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+      if (detail.isScene) window.modelScenes.push(detail)
+    })
+    window.modelScenes = []
+  })
   await page.addInitScript(observe)
   const click = selector => page.click(selector)
   const press = key => page.keyboard.press(key)
@@ -162,12 +169,30 @@ async function check(group, url, release) {
         assert.equal(await page.locator('#inspection [data-action=sell]').count(), 0)
       }
       await purchase('armour')
-      const n = await count()
-      await market(page).buy('helium')
+      await purchase('helium')
       assert.match(await page.innerText('.ship-specs'), /140 HP/)
+      await page.reload()
+      await boot()
+      await click('[data-title=continue]')
+      await show('.dispatch-title')
+      await press('o')
+      await inspect('helium')
+      assert.equal(await count(), 0)
+      const blueCells = () => page.evaluate(() => {
+        const cells = new Set()
+        for (const scene of modelScenes) scene.traverse(mesh => {
+          const m = mesh.material
+          if (m?.name === 'Gas cell silk' && m.color.b > m.color.g) cells.add(mesh)
+        })
+        return cells.size
+      })
+      assert.equal(await blueCells(), 16)
       await sell('helium')
       assert.match(await page.innerText('.ship-specs'), /100 HP/)
-      assert.equal(await count(), n)
+      assert.equal(await blueCells(), 0)
+      await purchase('helium', true)
+      assert.equal(await blueCells(), 16)
+      await sell('helium')
       await purchase('lark', 'button')
       for (const id of ['light-frame', 'armoured-frame']) {
         await inspect(id)

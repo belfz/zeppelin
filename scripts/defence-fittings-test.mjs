@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Group, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
+import { Group, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { BridgeRaid } from '../src/defence/raid.js'
 import { eye } from '../src/defence/window.js'
 import { Raid } from '../src/raid.js'
@@ -53,6 +53,34 @@ const stats = (r) => specification(r.upgrades)
   assert.equal(stats(stock).hull, 100)
   assert.equal(stats(stock).bridgeDamage, 1)
   assert.equal(stats(install(stock, 'helium')).hull, 140)
+}
+
+// Reapplying equipment after a reload or an unrelated purchase must
+// never accumulate dye. Only the envelope panel in each cell is silk.
+{
+  const ship = new Group()
+  const silk = new MeshStandardMaterial({ name: 'Gas cell silk' })
+  const cables = new MeshStandardMaterial({ name: 'Graphite' })
+  for (const name of ['Cell_02', 'Cell_01']) {
+    const root = new Group()
+    root.name = name
+    ship.add(root.add(new Mesh(undefined, silk), new Mesh(undefined, cables)))
+  }
+  const kit = defenceFittings({ ship })
+  const ids = new Set(['helium'])
+  const original = silk.color.clone()
+  kit.sync(ids)
+  assert.equal(kit.get('helium').parent, ship)
+  const blue = silk.color.clone()
+  assert.ok(blue.b > blue.g && blue.g > blue.r)
+  kit.tint(0)
+  assert.ok(silk.color.equals(original))
+  kit.tint(0.5)
+  assert.ok(silk.color.b > original.b && silk.color.b < blue.b)
+  for (let i = 0; i < 3; i++) kit.sync(ids)
+  assert.ok(silk.color.equals(blue) && cables.color.equals(original))
+  kit.clear()
+  assert.ok(!kit.get('helium') && silk.color.equals(original))
 }
 
 // Exercise refit and lighting independently of the browser. The carrier
