@@ -10,6 +10,22 @@ export const alpine = {
   crops: 3,
   sward: 3,
   cliff: 3,
+  'field-pan': 7,
+  grove: 3,
+  'grove-7': 3,
+  'grove-orbit': 5,
+  'rail-bed': 3,
+  'customs-road': 3,
+  'rail-crossing': 3,
+  'cliff-night': 3,
+  'cliff-morning': 3,
+  'over-farms': 3,
+  'rail-7': 3,
+  'wheel-track': 3,
+  shoreline: 4,
+  'rocky-cut': 3,
+  'lark-rail': 4,
+  'lark-bend': 4,
   'raise-glasses': 4,
   'pass-20': 3,
   hayfield: 3,
@@ -88,6 +104,88 @@ export function alpinePose(id, u) {
       }
       zoom = id === 'orchard7' ? 7 : 1
       utc = Date.UTC(1936, 5, 1, 9, 50)
+      break
+    case 'field-pan': {
+      // Continuous approach through the former 510 m and 165 m fades,
+      // then pull back while raising the optics over the same plot.
+      const distance = 374 + 264 * Math.cos(Math.PI * 2 * u)
+      const k = Math.max(0, Math.min(1, (u - 0.61) * 5))
+      move(
+        36200,
+        1710,
+        518 + 0.6 * distance + 50,
+        44,
+        [distance * 0.8, -50, 0],
+        [0, -50 - 0.6 * distance, 46 * Math.sin(u * Math.PI * 2)],
+        590,
+      )
+      zoom = 1 + 6 * k * k * (3 - 2 * k)
+      break
+    }
+    case 'grove':
+    case 'grove-7':
+      move(15000 + 65 * u, -682, 757, 44, [-25, -51, 36], [-450, -270, 162], 765)
+      zoom = id === 'grove' ? 1 : 7
+      break
+    case 'grove-orbit': {
+      const arc = Math.PI * u
+      move(15442, -830, 594, 49, [74 * Math.cos(arc), -79, 74 * Math.sin(arc)], [0, -103, 0], 765)
+      break
+    }
+    case 'customs-road': {
+      const m = 269 + 32 * u,
+        x = 43.7 + 32 * Math.sin(0.02 * m)
+      move(x, -m, 490, 47, [3, -68, -3], [x - 43.7 - 32 * Math.sin(0.02 * (m - 25)), -74, -25], 543)
+      break
+    }
+    case 'rail-crossing':
+      move(36740 + 24 * u, 1797 - u * 7, 575, 58, [4, -64, -3], [-57, -60, 14], 577)
+      break
+    case 'over-farms':
+      move(17716 + 74 * u, 1870, 620, 51, [0, -123, 0], [-4, -195, 1], 557)
+      break
+    case 'cliff-morning':
+    case 'cliff-night':
+      move(
+        150620 + 130 * u,
+        2580,
+        2400,
+        51,
+        [-5, -69, 0],
+        [-134, -10, -219],
+        id === 'cliff-night' ? 1290 : 275,
+      )
+      break
+    case 'rail-bed':
+    case 'wheel-track': {
+      const track = id === 'rail-bed'
+      const t = 2013 - u * 24 - (track ? 0 : 59)
+      move(36150 + 62 * u, t, 570, 48, [-6, track ? -62.3 : -63, -3], [-38, -65.7, 15], 590)
+      break
+    }
+    case 'rail-7':
+      move(35850 + 65 * u, 2250, 770, 57, [0, -46, 0], [-400, -266, 244], 590)
+      zoom = 7
+      break
+    case 'shoreline':
+      move(2790 + 169 * u, 2522 - 22 * u, 486, 47, [0, -90, -8], [-59, -93.3, 16], 410)
+      break
+    case 'rocky-cut':
+      move(299745 + 86 * u, -9446, 911, 49, [-3, -104, -5], [-37, -110, -54], 780)
+      break
+    case 'lark-rail':
+      pass(36060 + 45 * time, 2058 - 17.5 * time, 522, -0.371, -0.048, -0.11 + 0.15 * u, 551)
+      break
+    case 'lark-bend':
+      pass(
+        2620 + 49 * time,
+        2488 - 14 * u - 17 * u * u,
+        411,
+        -0.057 - 0.18 * u,
+        -0.026,
+        -0.23 * Math.sin(Math.PI * u),
+        471,
+      )
       break
     case 'sward':
       move(17657 + 94 * u, 1800, 478, 52, [-153, -46, 3], [-236, -52, -42 + 72 * u], 534)

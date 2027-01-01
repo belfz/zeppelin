@@ -8,7 +8,14 @@ const root = 'artifacts/lounge/scenery/'
 const tag = process.argv[2] || 'traffic'
 const address = pathToFileURL(root + tag + '/Aurelia.html').href
 const { browser, name: engine } = await passageBrowser()
-const out = root + tag + '/lookouts' + (engine === 'chromium' ? '' : '-' + engine) + '/'
+const noWorker = process.env.NO_WORKER === '1'
+const out =
+  root +
+  tag +
+  '/lookouts' +
+  (engine === 'chromium' ? '' : '-' + engine) +
+  (noWorker ? '-sync' : '') +
+  '/'
 mkdirSync(out, { recursive: true })
 async function inspect(name) {
   const page = await browser.newPage({
@@ -27,6 +34,15 @@ async function inspect(name) {
   const shot = (id) => page.screenshot({ path: out + name + id + '.jpg', quality: 94 })
   const wait = (fn) => page.waitForFunction(fn, null, { timeout: 5000 })
   try {
+    if (noWorker)
+      await page.addInitScript(() => {
+        window.Worker = class {
+          constructor() {
+            window.workerDenied = true
+            throw new DOMException('Worker blocked for this offline check', 'SecurityError')
+          }
+        }
+      })
     await page.addInitScript(recordCamera)
     await page.goto(address, { timeout: 60000 })
     await page.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
@@ -36,6 +52,7 @@ async function inspect(name) {
       (process.env.LOOKOUTS || 'docs/passage/scenery/traffic/lookouts') + '/' + name + '.json',
     )
     await page.waitForSelector('#to-helm', { timeout: 10000 })
+    if (noWorker) assert.equal(await page.evaluate(() => window.workerDenied), true)
     if (name === '02-silver-pass') {
       await wait(() => document.querySelector('#route-speed').textContent === '20×')
       for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Comma')
