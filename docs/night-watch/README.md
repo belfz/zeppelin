@@ -4,7 +4,7 @@
 
 Aurelia is crossing the valley at 108 km/h. Start by the ladder with the bridge dark, use the amber markers to find the wheel, then look back towards the chart. The two switches flank the lamp. **BRIDGE** works the ceiling lights. **DIALS** cycles through bright, dim and off. Dim is intended for reading the speed, rudder and compass while following the valley through the windscreen.
 
-This is the pilot for [#343](https://github.com/belfz/zeppelin/issues/343). The next decision is whether the captain can navigate in genuine darkness and has a reason to use the dimmer. Lighting on the other decks is unchanged.
+The pilots’ cabin was the first playtest for [#343](https://github.com/belfz/zeppelin/issues/343). These comparisons cover the bridge as approved in #356. Continue with the [night walk from Seeburg to the aft gallery](rollout/README.md) to see how the rest of the ship and the three airports changed.
 
 ## Try it at 1×
 
@@ -132,7 +132,7 @@ python3 scripts/playtest-pack.py --night-watch
 
 The two image runs use the desktop measurement entry with automatic lighting, full rendering resolution and a frozen voyage clock. They advance the live adaptation function for 24 seconds for the settled views. Both editions use the same save. See `artifacts/lounge/night-watch/{before,after}/conditions.json` for the camera, sky and pixel samples. Add `--publish` to each image run to refresh the selected JPEGs. The performance script runs the regular production entry, records frame intervals and draw counts in `artifacts/lounge/night-profile/comparison.json`, and takes about ten minutes. Keep other GPU workloads idle.
 
-The offline pack is `artifacts/lounge/playtest/Aurelia-Night-Watch.zip`. Extract it and open `Aurelia.html`. The three saves are in `Watches`. Open `Review/compare.html` to slide between each pair at full size and watch the films. In a local checkout, open [compare.html](compare.html) directly.
+The offline pack is `artifacts/lounge/playtest/Aurelia-Night-Watch.zip`. Extract it and open `Aurelia.html`. Use `Watches/01-ladder.json` through `03-moonlight.json` for the bridge tests here. Open `Review/compare.html` for the original bridge films and comparisons, or `Review/rollout/compare.html` for the full ship. In a local checkout, open [compare.html](compare.html) directly.
 
 ### Verify the contact map
 
