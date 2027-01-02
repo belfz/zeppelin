@@ -1,5 +1,9 @@
 import { mapDisplay } from './exposure.js'
 import * as T from 'three'
+import { Rotation_EQJ_GAL } from 'astronomy-engine'
+
+// Astronomy Engine stores successive columns, just like Three's fromArray.
+const galacticFromEq = new T.Matrix3().fromArray(Rotation_EQJ_GAL().rot.flat())
 
 // Shared by the survey's outer terrain rings and the high-altitude sky.
 export const horizonColour = /* glsl */ `
@@ -45,12 +49,29 @@ const skyFragment = (curtains) => /* glsl */ `
   uniform bool scouting;
   uniform sampler2D ground;
   uniform sampler2D luna;
+  uniform sampler2D milkyWay;
   uniform vec3 pole;
   uniform vec2 radius;
   uniform vec2 limb;
   uniform vec2 phase;
   varying vec3 ray;
+  varying vec3 galacticRay;
   ${curtains?.fragment ?? ''}
+
+  // Diffuse starlight only. The Gaia map is a scalar field with the
+  // Galactic centre in the middle and longitude increasing to the left.
+  vec3 starClouds(float h, float md, float aa) {
+    if (twilight >= 1. || h < .03) return vec3(0.);
+    vec3 g = normalize(galacticRay);
+    if (abs(g.z) > .48) return vec3(0.);
+    // Only the non-empty strip from -28.125° to +28.125° is stored.
+    vec2 uv = vec2(.5-atan(g.y,g.x)/(2.*pi),.5+asin(g.z)/radians(56.25));
+    float light = textureLod(milkyWay,uv,0.).r;
+    float dark = (1.-twilight)*(1.-.91*lunar)*(1.-lunar*exp(-6.*md));
+    dark *= smoothstep(.03,.46,h)*smoothstep(radius.y,radius.y+2.*aa,md);
+    vec3 hue = mix(vec3(.132,.156,.208),vec3(.20,.197,.183),smoothstep(.33,1.,light));
+    return hue*light*dark;
+  }
 
   // Project a lit hemisphere. The light is in the local vertical frame,
   // while selenographic north sets the independent rotation of the albedo.
@@ -111,7 +132,8 @@ const skyFragment = (curtains) => /* glsl */ `
     terrain += value*amber*civil*(.69+.66*forwardGlow);
     terrain += cloud*sunset*vec3(.34,.107,.04)*(.2+forwardGlow);
     terrain = mix(terrain,day,daylight);
-    // The same foreground and cirrus mask covers auroras and both discs.
+    // Both layers sit behind the same foreground, cirrus and lunar limb.
+    air += starClouds(h,md,aa);
     ${curtains ? 'air += northernLights(geo,el,md,aa * 1.82);' : ''}
     vec3 veil = mix(night*(.8+value*.4), mix(vec3(.94,.49,.28),vec3(1.),daylight),
       clamp(diffuse+sunset*(.3+.38*forwardGlow),0.,1.));
@@ -251,13 +273,19 @@ function starField(catalog, uniforms) {
   return points
 }
 
-export function createSky(map, clouds, moonMap, catalog, curtains) {
+export function createSky(map, clouds, moonMap, catalog, band, curtains) {
   map.wrapS = T.MirroredRepeatWrapping
+  // The map is already low-pass filtered. Repeat across the anticentre
+  // without a spurious coarse mip at the longitude discontinuity.
+  band.wrapS = T.RepeatWrapping
+  band.generateMipmaps = false
+  band.minFilter = T.LinearFilter
   const uniforms = {
     ...curtains?.uniforms,
     alps: { value: map },
     ground: { value: clouds },
     luna: { value: moonMap },
+    milkyWay: { value: band },
     toSun: { value: new T.Vector3() },
     toMoon: { value: new T.Vector3() },
     bearing: { value: new T.Vector2() },
@@ -266,6 +294,7 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     limb: { value: new T.Vector2() },
     phase: { value: new T.Vector2() },
     eqToShip: { value: new T.Matrix3() },
+    shipToGalactic: { value: new T.Matrix3() },
     viewport: { value: new T.Vector4() },
     aperture: { value: 0 },
     pixelRatio: { value: 1 },
@@ -278,9 +307,12 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `
+      uniform mat3 shipToGalactic;
       varying vec3 ray;
+      varying vec3 galacticRay;
       void main(){
         ray = position;
+        galacticRay = shipToGalactic * position;
         gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
         // The scout can see the carrier beyond the 1.1 km sky sphere.
         gl_Position.z = gl_Position.w;
@@ -311,6 +343,9 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     uniforms.limb.value.set(Math.sin(moon.limb * rad), Math.cos(moon.limb * rad))
     uniforms.phase.value.set(Math.sin(moon.phaseAngle * rad), Math.cos(moon.phaseAngle * rad))
     uniforms.eqToShip.value.fromArray(rotation)
+    // Undo exactly the rotation that places the HYG points. The common
+    // backdrop already accounts for the carrier's pitch and roll.
+    uniforms.shipToGalactic.value.copy(uniforms.eqToShip.value).transpose().premultiply(galacticFromEq)
     uniforms.pixelRatio.value = pixelRatio
     stars.visible = light.nautical < 1
   }

@@ -23,6 +23,7 @@ Run `node scripts/planetarium-test.mjs` from the repository root. The [test](../
 |---|---:|---:|
 | Seven Dipper, five Cassiopeia, three Belt, nine Pleiades and five Cygnus stars | 47.52″ | 72″ |
 | Twelve directions on the Galactic equator | 21.04″ | 36″ |
+| Twenty Galactic directions through the sky shader's matrix | 26.29″ | 36″ |
 | Topocentric Sun and Moon centres | 2.64″ | 7.2″ |
 
 The [XEphem calculation](https://github.com/XEphem/XEphem/blob/4.3.0/libastro/circum.c) includes stellar proper motion and annual aberration. The game rotates fixed catalogue directions. A small difference is expected. The test covers the sky coordinates, including targets below the horizon. Perceived brightness, the projected Milky Way texture and occlusion through glass need separate rendered checks.
@@ -31,7 +32,9 @@ The [XEphem calculation](https://github.com/XEphem/XEphem/blob/4.3.0/libastro/ci
 
 The [generator](../../../scripts/planetarium-reference.py) runs XEphem's [`xedb` command](https://github.com/XEphem/XEphem/tree/4.3.0/GUI/xephem/tools/xedb) with topocentric output, UTC interpreted as UT and pressure set to zero. It reads [XEphem's star file](https://github.com/XEphem/XEphem/blob/4.3.0/GUI/xephem/catalogs/SKY2k65.edb), derived from [SKY2000 v4, Myers et al., NASA Goddard, 2002](https://cdsarc.cds.unistra.fr/viz-bin/ReadMe/V/109?format=html). XEphem's [`gal_eq`](https://github.com/XEphem/XEphem/blob/4.3.0/libastro/eq_gal.c) converts Galactic latitude 0° at 30° longitude intervals to fixed J2000 targets. XEphem is [MIT licensed](https://github.com/XEphem/XEphem/blob/4.3.0/LICENSE) by Elwood Charles Downey. Only numerical reference data are stored here. The game and tests do not load XEphem.
 
-In [xephem.json](xephem.json), each watch lists UTC, latitude, east longitude and height in metres. Star and plane rows start with a name or Galactic longitude followed by J2000 right ascension in hours and declination in degrees. The remaining pairs give azimuth and altitude in watch order. Sun and Moon rows omit the fixed coordinate pair. XEphem reports horizontal coordinates to the nearest arcsecond.
+In [xephem.json](xephem.json), each watch lists UTC, latitude, east longitude and height in metres. Star and plane rows start with a name or Galactic longitude followed by J2000 right ascension in hours and declination in degrees. The eight extra band rows use a Galactic longitude and latitude pair for the first field. The remaining pairs give azimuth and altitude in watch order. Sun and Moon rows omit the fixed coordinate pair. XEphem reports horizontal coordinates to the nearest arcsecond.
+
+The [Milky Way check](../band/README.md) starts with each XEphem horizontal direction and applies the actual Galactic matrix sent to the renderer. The additional directions cover both sides of the Galactic equator and straddle the texture seam at longitudes 179.9° and 180.1°. A separate test checks the light received at the screen, including the texture's vertical orientation.
 
 For regeneration on a Unix host with a C compiler, Make and Python 3.10+, build the command before the shared library so it links against the static library. No desktop installation is needed.
 

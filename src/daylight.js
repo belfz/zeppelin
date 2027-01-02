@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createSky } from './sky.js'
+import band from '../assets/milky-way.webp?inline'
 
 export async function loadSky(curtains) {
   const loader = new T.TextureLoader()
@@ -8,6 +9,7 @@ export async function loadSky(curtains) {
     loader.loadAsync('/clouds.jpg'),
     loader.loadAsync('/moon.jpg'),
     fetch('/stars.json').then((r) => r.json()),
+    loader.loadAsync(band),
   ])
   return createSky(...assets, curtains)
 }

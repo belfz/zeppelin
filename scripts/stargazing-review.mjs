@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { watch, captureLoop, destination, option } from './night-watch-fixture.mjs'
+import { galacticChecks } from './galactic-checks.mjs'
 import { starChecks } from './starlight-checks.mjs'
 import { clearApron } from '../src/passage/apron.js'
 
@@ -24,6 +25,12 @@ const shots = {
   dusk: [7, 100, 54, -34, -44],
   aurora: [0, 49, 37, -34, -44],
   clouds: [1, 180.36, 31, -28, -40, 95],
+  julyMoon: [5, 177, 32, -34, 44],
+  julyDusk: [7, 177, 32, -34, 44],
+  midnight: [2, 100, 54, -34, -44],
+  late: [3, 100, 54, -34, -44],
+  southern: [4, 321, 78, -34, -44],
+  seam: [1, 175, 71, -34, -44],
 }
 const output = (file, data) => writeFileSync(join(destination, file), data)
 const record = process.argv.includes('--record')
@@ -185,7 +192,10 @@ await watch(
     }
     output('views.json', JSON.stringify(images, null, 2))
     if (record) await winterFilm(page)
-    if (process.argv.includes('--check')) await starChecks(page, shots, output)
+    if (process.argv.includes('--check')) {
+      await starChecks(page, shots, output)
+      await galacticChecks(page, output)
+    }
     if (bench) {
       // Include submission and GPU work, excluding vsync, encoding and file I/O.
       const timings = await page.evaluate(

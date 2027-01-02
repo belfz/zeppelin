@@ -60,23 +60,28 @@ def catalog(root):
             yield [name, [round(ra, 7), round(dec, 7)]], fields
 
 
-def plane(root):
+def galactic(root, targets):
     # XEphem gal_eq takes a date in days from JD 2415020 and angles in radians.
     d = ctypes.c_double
     gal_eq = ctypes.CDLL(str(root / "libastro/libastro.so")).gal_eq
     gal_eq.argtypes = [d, d, d, ctypes.POINTER(d), ctypes.POINTER(d)]
     gal_eq.restype = None
-    for longitude in range(0, 360, 30):
+    for label, longitude, latitude in targets:
         x, y = d(), d()
-        gal_eq(2451545 - 2415020, 0, math.radians(longitude), ctypes.byref(x), ctypes.byref(y))
+        gal_eq(2451545 - 2415020, math.radians(latitude), math.radians(longitude), ctypes.byref(x), ctypes.byref(y))
         ra, dec = math.degrees(x.value) / 15, math.degrees(y.value)
-        yield [longitude, [round(ra, 7), round(dec, 7)]], f"f|S,{ra:.9f},{dec:.9f},6,2000"
+        yield [label, [round(ra, 7), round(dec, 7)]], f"f|S,{ra:.9f},{dec:.9f},6,2000"
 
 
 def observe(root):
-    stars, equator = list(catalog(root)), list(plane(root))
+    stars = list(catalog(root))
+    equator = list(galactic(root, [(lon, lon, 0) for lon in range(0, 360, 30)]))
+    # Check latitude sign, dark lanes and the longitude seam in the actual shader.
+    regions = [(1.02, -3.92), (27, -2), (73, 4), (80.5, -0.5), (123.58, -2.15),
+               (170, -15), (179.9, 0), (180.1, 0)]
+    band = list(galactic(root, [(p, *p) for p in regions]))
     bodies = [(["Sun"], "P"), (["Moon"], "P")]
-    requests = [(f"pt{i}", row, fields) for i, (row, fields) in enumerate(stars + equator)]
+    requests = [(f"pt{i}", row, fields) for i, (row, fields) in enumerate(stars + equator + band)]
     requests.extend((row[0], row, fields) for row, fields in bodies)
     text = "".join(f"{key},{fields}\n" for key, _, fields in requests)
     with TemporaryDirectory() as tmp:
@@ -100,7 +105,7 @@ def observe(root):
                 alt, az = map(decimal, fields[-8:-6])
                 row.append([round(az, 5), round(alt, 5)])
     return dict(watches=watches, stars=[r for r, _ in stars], plane=[r for r, _ in equator],
-                bodies=[r for r, _ in bodies])
+                band=[r for r, _ in band], bodies=[r for r, _ in bodies])
 
 
 if __name__ == "__main__":

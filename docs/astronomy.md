@@ -6,6 +6,8 @@ The viewer bundles [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astr
 
 The lunar phase is the geocentric ecliptic longitude difference from the Sun, increasing from 0° at new Moon through 180° at full. The distinct phase angle is the Sun–Moon–Earth angle. The illuminated fraction uses that angle. The projected solar direction on the Moon’s tangent plane sets the bright limb clockwise from local up toward increasing azimuth. Heading only rotates the resulting directions into the ship’s frame. Each camera shares the same sample, updated once per simulated second or on observer edits.
 
+The [5,070 catalogue stars](stargazing/stars/README.md) and [Milky Way](stargazing/band/README.md) share one J2000 rotation. The points rotate into the ship's frame. For the diffuse light, each viewing ray follows that rotation in reverse before it is converted to Galactic coordinates. The [independent XEphem comparison](stargazing/reference/README.md) covers both transformations across nine dates and observer settings.
+
 ## Offline reference checks
 
 Run `npm test`. The [test data](../scripts/astronomy-test.mjs) use zero time offset and sea level. These US Naval Observatory tables are the reference, with UTC dates and positions included in the links.
