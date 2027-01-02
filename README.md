@@ -62,6 +62,7 @@ The default **No crash** mode gives Aurelia reserve lift over rising ground. The
 
 - [Find the winter stars](docs/stargazing/stars/README.md) from the Seeburg apron, then press **B** for a closer look at the Pleiades
 - [Follow the Milky Way through Cygnus](docs/stargazing/band/README.md) from the starboard windows or load the [Great Rift](docs/stargazing/band/rift.json) and press **B** to see fainter stars and the pink clouds around Deneb
+- [Watch a solar or lunar eclipse](docs/sky/eclipse/README.md) from the air or the apron. Start with [Falkenau](docs/sky/eclipse/01-falkenau.json) in **Load Game → Import JSON** and press **B**
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
@@ -190,6 +191,7 @@ In the Alps, engine pitch tracks the tachometer. Wind follows airspeed inside Au
 - `node scripts/entry-review.mjs` starts the offline build in exterior view, checks mouse capture at Scout bay and times the first run through the service walkway to the cabins. It checks for new shader programs along that route.
 - `npm run test:walkthrough` checks the four cutaway pins, room arrivals, returning to a cabin, rendering differences and repeated sorties. See the [furnished walkthrough and performance comparison](docs/walkthrough/README.md).
 - `npm run test:performance` measures both display densities against the [rendering and interaction budgets](docs/performance/README.md) after a build.
+- `npm run test:eclipse` checks contact times, local light, field glasses, camera changes and the hosted and standalone builds after `npm run build`.
 - `npm run test:sky` runs the full-day test and six sky presets on both the portable HTML and the local production build after `npm run build`.
 - `node scripts/passenger-review.mjs` walks both promenades and the dining aisle, checks the mirror pass and captures the cabin with its lights on and off.
 - `node scripts/fittings-review.mjs` captures the [book bindings and bathroom fixtures](docs/fittings/README.md) at eye level.

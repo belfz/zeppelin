@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { localSun } from './penumbra.js'
 
 // Broken banks hug the shoulders of the pass. Billows share the light
 // and distance haze of the land below. Keep the centre of the airway
@@ -48,6 +49,8 @@ export function cloudbank(root, uniforms, relief) {
       attribute vec3 post,form;
       uniform vec3 here, lamp;
       uniform float time;
+      varying vec2 vSunlight;
+      ${localSun}
       varying vec2 v;
       varying float seed,scatter,range;
       void main(){
@@ -67,12 +70,14 @@ export function cloudbank(root, uniforms, relief) {
         v=position.xy*2.;
         seed=form.z;
         scatter=max(0.,dot(normalize(delta),lamp));
+        vSunlight=sunlightOffset(delta);
         gl_Position=projectionMatrix * mv;
       }
     `,
     fragmentShader: `
       uniform sampler2D grain;
       uniform float diffuse,solar,sunset,lunar,day,time;
+      varying vec2 vSunlight;
       varying vec2 v;
       varying float seed,scatter,range;
       void main(){
@@ -86,10 +91,11 @@ export function cloudbank(root, uniforms, relief) {
         float cloud = smoothstep(.3,.84,density+.25-.55*r)*(1.-smoothstep(.57,1.,r));
         float top = smoothstep(-.93,.74,v.y+.73*(density-.44)+.26*(curl.g-.5));
         vec3 sky = vec3(.064,.091,.17)+lunar*vec3(.23,.27,.39);
-        vec3 shadow = mix(sky,vec3(.67,.75,.849),diffuse);
+        float fillPower=diffuse+vSunlight.y;
+        vec3 shadow = mix(sky,vec3(.67,.75,.849),fillPower);
         vec3 light = mix(vec3(1.,.53,.32),vec3(1.,.963,.896),day);
-        vec3 tint = shadow + light*((.16+.2*top)*solar + (.17+.37*scatter)*sunset);
-        tint += .08*diffuse*scatter*scatter;
+        vec3 tint = shadow + light*((.16+.2*top)*(solar+vSunlight.x) + (.17+.37*scatter)*sunset);
+        tint += .08*fillPower*scatter*scatter;
         gl_FragColor = vec4(tint,fade*cloud*(.77-.22*scatter));
       }
     `,

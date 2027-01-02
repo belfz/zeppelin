@@ -19,6 +19,7 @@ import { margins } from './margins.js'
 import { villages } from './villages.js'
 import { settlementSites } from './woodlots.js'
 import { cloudbank } from './cloudbank.js'
+import { localSun, penumbra } from './penumbra.js'
 import { gridPatch, groundPatches, groundPosts, tiledPosition } from './ground-patches.js'
 import { bridgeShade } from './bridge.js'
 import { lakes } from './lake.js'
@@ -57,6 +58,7 @@ const common = /* glsl */ `
   uniform vec4 atlas;
   varying vec3 vPoint;
   varying vec3 vView;
+  varying vec2 vSunlight;
   varying float vShadow;
   varying vec2 vDetailSlope, vChartOffset;
   varying float vFoldHeight, vBankLift;
@@ -65,6 +67,7 @@ const common = /* glsl */ `
 `
 const projection = /* glsl */ `
   ${common}
+  ${localSun}
   void projectGround(vec2 st,float h,vec2 offset){
     // A broad terrain shadow softens across the alpine valleys as the sun rises.
     float slope = 0.;
@@ -77,6 +80,7 @@ const projection = /* glsl */ `
     vShadow = smoothstep(-.06,.08,lamp.y - slope*length(lamp.xz));
     vChartOffset=offset;
     vPoint = vec3(st.x, h, st.y);
+    vSunlight = sunlightOffset(vPoint-here);
     vec3 local = vec3(-offset.x,h-here.y,-offset.y);
     // Work in the local survey frame, even a whole chart from the ship.
     vec3 eye = -modelViewMatrix[3].xyz * mat3(modelViewMatrix);
@@ -170,6 +174,10 @@ const fragmentShader = /* glsl */ `
     vec3 v = normalize(vView);
     float facing = max(0.,dot(-v,lamp));
     vec3 sky = horizonColour(facing*facing*facing);
+    // Let adjacent slopes and their haze enter the umbra in turn.
+    float beamPower = solar + vSunlight.x;
+    float fillPower = diffuse + vSunlight.y;
+    sky += vec3(.59,.68,.75)*vSunlight.y*(1.-smoothstep(23000.,43500.,distanceM));
     vec4 post = texture2D(relief, texel(p));
     float height = post.r;
     float water = post.g;
@@ -435,9 +443,9 @@ const fragmentShader = /* glsl */ `
       }
       colour = ground*(vec3(.044,.075,.132) + lunar*vec3(.16,.231,.32));
       vec3 beam = mix(vec3(1.,.51,.24),vec3(1.,.93,.79),day);
-      colour += ground*(vec3(.39,.46,.58)*diffuse + beam*(.96*solar*sun + .15*sunset));
+      colour += ground*(vec3(.39,.46,.58)*fillPower + beam*(.96*beamPower*sun + .15*sunset));
       if (closeLight>0.) {
-        if (sun*solar>0.) colour += closeLight*beam*solar*sun*sheen(n,v,lamp,roughness);
+        if (sun*beamPower>0.) colour += closeLight*beam*beamPower*sun*sheen(n,v,lamp,roughness);
         // Redistribute the existing moon fill. No light when the Moon
         // is down, and no direct reflection on the back of a slope.
         if (lunar>0.) {
@@ -455,7 +463,7 @@ const fragmentShader = /* glsl */ `
     // and the changing width of the shoal cannot move the charted shore.
     float dry = smoothstep(-pixel,pixel,water);
     if (water < pixel) {
-      vec3 lake=lakeWater(p,v,water,cliff,distanceM,height,closeUp,pixelM,sky,
+      vec3 lake=lakeWater(p,v,water,cliff,distanceM,height,closeUp,pixelM,sky,beamPower,fillPower,
                           wide,fold,tuft,detail,speck);
       colour = mix(lake,colour,dry);
     }
@@ -479,7 +487,7 @@ const fragmentShader = /* glsl */ `
     vec2 shadow = p - airship.xz + lamp.xz*keelHeight/max(.11,lamp.y);
     float blur = 6.+.018*max(0.,keelHeight);
     float shade = length(vec2(dot(shadow,forward)*.18, dot(shadow,vec2(-forward.y,forward.x))));
-    colour *= 1.-(.5*solar*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
+    colour *= 1.-(.5*beamPower*vShadow)*(1.-smoothstep(15.,25.+blur,shade));
     // The envelope also screens diffuse light even with the sun behind
     // the mountain. Tighten this contact shade under a low keel.
     if(closeUp>0. && keelHeight<84.) {
@@ -489,7 +497,7 @@ const fragmentShader = /* glsl */ `
       colour*=1.-closeUp*.39*screen;
     }
     if(atField && abs(yard.x)<430. && abs(yard.y)<196.){
-      colour *= 1.-.52*solar*vShadow*groundShadow(yard);
+      colour *= 1.-.52*beamPower*vShadow*groundShadow(yard);
     }
     // Moist air pools in the lower valleys, especially around sunrise.
     colour = mix(colour,sky,valleyHaze(distanceM,height+fold.a*160.,wide.a));
@@ -523,7 +531,9 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   scene.add(root)
   let lastMinute
   const plots = lanes(relief.survey)
+  const eclipse = penumbra()
   const uniforms = {
+    ...eclipse.uniforms,
     ...maps,
     ...plots.uniforms,
     parishClock: { value: new T.Vector4() },
@@ -637,6 +647,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     uniforms.lamp.value.set(-x, y, -z)
     const [mx, my, mz] = shipDirection(sky.moon.azimuth, sky.moon.elevation, route.course)
     uniforms.moonbeam.value.set(-mx, my, -mz)
+    eclipse.update(sky, uniforms.lamp.value, uniforms.moonbeam.value)
     uniforms.sailing.value = voyage % 65536
     // One directional imprint serves both the Sun and the Moon. The yard
     // uses chart axes, while the ship shadow on the concrete uses the
