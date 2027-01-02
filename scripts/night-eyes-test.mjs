@@ -83,4 +83,38 @@ assert.equal(eyes.update(1, 0), 2 ** -0.5)
 eyes.mode = 'adaptive'
 assert.equal(eyes.bridgeGain(true, dark, switches, 0), 1)
 assert.equal(watch(eyes, 20, { scene: noon }), 1)
-console.log('Verified bridge adaptation timing, camera changes, dimmer, blackout, Moon, terrain and brightness.')
+console.log(
+  'Verified bridge adaptation timing, camera changes, dimmer, blackout, Moon, terrain and brightness.',
+)
+
+// Sit beside each circuit in turn. The eye follows the nearby room, never
+// a neighbouring control, a reflection or a glance outside.
+const port = { x: 70, y: -11, yaw: 0.2, pitch: 0 }
+const starboard = { ...port, y: 10 }
+const pantry = { ...port, x: 92, y: 3 }
+const room = (where, seconds, sky = dark) => {
+  for (let n = 0; n < seconds * 60; n++) eyes.watchGain(where, sky, switches, 1 / 60)
+  return eyes.watchGain(where, sky, switches, 0)
+}
+switches.setMaster(true)
+switches.setLevel('lounge', 0)
+assert.equal(room(starboard, 10), 1)
+assert.ok(Math.abs(room(port, 4) - 2) < 0.001)
+switches.setLevel('dining', 0)
+const beforeTurn = room(port, 16)
+assert.ok(beforeTurn > 3.8)
+assert.equal(beforeTurn, room({ ...port, yaw: 3, pitch: 0.6 }, 0))
+assert.ok(room(starboard, 1) > 3.8)
+switches.setLevel('dining', 1)
+assert.ok(room(pantry, 1) < 1.1)
+switches.setMaster(false)
+assert.ok(room(pantry, 16) > 3.5)
+assert.equal(room(port, 1, noon), 1)
+assert.ok(room(port, 20, full) < 2.4)
+assert.equal(room(null, 1), 1)
+for (const scene of [dark, full]) {
+  const meterAtRail = meter('interior', port, scene, switches)
+  assert.equal(meterAtRail, meter('exterior', null, scene))
+  assert.equal(meterAtRail, meter('interior', { ...starboard, yaw: 3 }, scene, switches))
+}
+console.log('Verified night vision at the promenade rails and serving pantry.')

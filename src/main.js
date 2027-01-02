@@ -700,12 +700,14 @@ async function start() {
     const observerPose = tour.mode ? tour.observer : walk
     renderer.toneMappingExposure = eyes.update(meter(view, observerPose, sky, circuits, openAir), dt, resetExposure)
     const { automatic, override } = world.deckLighting.settings
-    world.deckLighting.bridgeGain.value = eyes.bridgeGain(
-      view === 'interior' && observerPose.onBridge && automatic && !override,
+    const gain = eyes.watchGain(
+      view === 'interior' && automatic && !override ? observerPose : null,
       sky,
       circuits,
       passage.trip?.paused || document.hidden ? 0 : dt,
     )
+    world.deckLighting.bridgeGain.value = observerPose.onBridge ? gain : 1
+    world.deckLighting.watchLight.value.z = gain
     resetExposure = false
     renderer.render(world.scene, frameCamera)
     passage.renderSight(glasses.active)

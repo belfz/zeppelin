@@ -1,3 +1,4 @@
+import { panorama } from './saloon-light.js'
 import { inspectCabin } from './airframe-view.js'
 import { loadArt } from './passage/load-art.js'
 import { propellers } from './propellers.js'
@@ -101,21 +102,7 @@ export async function makeWorld(renderer, progress) {
     if (m.name === 'Panorama glass' && !m.defines.PORT_GLOW) {
       // A single pane material spans both sides of the hull.
       m.defines.PORT_GLOW = 1
-      m.onBeforeCompile = (shader) => {
-        shader.uniforms.windowGlow = glow
-        shader.vertexShader =
-          'varying float sideZ;\n' +
-          shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\nsideZ = position.z;',
-          )
-        shader.fragmentShader =
-          'varying float sideZ; uniform vec2 windowGlow;\n' +
-          shader.fragmentShader.replace(
-            '#include <emissivemap_fragment>',
-            '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= sideZ > 0. ? windowGlow.x : windowGlow.y;',
-          )
-      }
+      m.onBeforeCompile = panorama(glow, deckLighting.watchLight, { value: ship.matrixWorld })
     }
     if (m.name === 'Doped linen') {
       linenMaterials.add(m)
