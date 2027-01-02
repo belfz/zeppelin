@@ -22,6 +22,7 @@ const forecasts = {
   valley: 'calm',
   alpine: 'crosswind',
   ridge: 'crosswind',
+  survey: 'calm',
 }
 assert.deepEqual(Object.keys(offers), Object.keys(forecasts))
 assert.deepEqual(Object.fromEntries(Object.keys(offers).map((k) => [k, missionWinds[k]])), forecasts)
@@ -66,7 +67,7 @@ for (const [from, to, keys] of [
   ['valdora', 'falkenau', ['cable', 'machinery']],
   ['falkenau', 'seeburg', ['dairy', 'trunks']],
 ]) {
-  assert.deepEqual(officeKeys(from), [...keys, 'valley', 'alpine', 'ridge'])
+  assert.deepEqual(officeKeys(from), [...keys, 'valley', 'alpine', 'ridge', 'survey'])
   for (const key of keys) {
     const r = new FreightRun({ from, skySeed: 1 }, terrain)
     const q = quotation(key, from, to)

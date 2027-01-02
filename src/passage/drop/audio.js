@@ -52,7 +52,7 @@ export function cargoSound(ambience, signals) {
     voice = null
   }
   function update(r) {
-    const item = r?.delivery && !r.impact && underway(r)
+    const item = r?.delivery && r.job?.key !== 'survey' && !r.impact && underway(r)
     // Start loading at S04, including when sound is first enabled in a shot.
     if (r?.airCrane && ambience.audible && ambience.context && !buffers) {
       buffers = []

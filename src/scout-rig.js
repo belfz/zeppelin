@@ -36,15 +36,21 @@ export function scoutRig(world) {
     pivot = new V()
   // The hatch, its frame and the outer skin belong to Aurelia. Detach the
   // whole launch kit so the ship's obstruction rays also see an empty berth.
-  const kit = [airframe, trapeze]
+  const kit = [trapeze]
   for (const k of [-1, 1]) kit.push(parts['winch' + k], parts['falls' + k])
-  function setFitted(enabled) {
+  function setFitted(enabled, cradle = false) {
     const fitted = Boolean(enabled)
     world.nav.scout.fitted = fitted
-    if (fitted === (airframe.parent === world.ship)) return
-    if (fitted) world.ship.add(...kit)
+    world.nav.scout.cradle = cradle
+    if (fitted !== (airframe.parent === world.ship)) {
+      if (fitted) world.ship.add(airframe)
+      else airframe.removeFromParent()
+    }
+    const installed = fitted || cradle
+    if (installed === (trapeze.parent === world.ship)) return
+    if (installed) world.ship.add(...kit)
     else world.ship.remove(...kit)
-    world.deckLighting.setScoutLight(fitted)
+    world.deckLighting.setScoutLight(installed)
   }
   setFitted(world.nav.scout.fitted !== false)
   // At flying RPM the tips trace a translucent sweep instead of strobing.
@@ -139,6 +145,9 @@ export function scoutRig(world) {
       f.phase === 'launch'
         ? openAngle * (smoothstep(sinceRelease, -0.22, 0) - smoothstep(sinceRelease, 0.46, 0.9))
         : 0
+    winch(f)
+  }
+  function winch(f) {
     trapeze.position.y = parked + hook - drop * f.lift
     for (const k of [-1, 1]) {
       const cable = parts['falls' + k]
@@ -273,5 +282,5 @@ export function scoutRig(world) {
     if (f.carrier) direction.z = Math.min(1, direction.z)
     return direction
   }
-  return { view, parts, setFitted, orbit, launchPreview, setLivery: (fn) => dress(outside, fn ?? null) }
+  return { view, parts, setFitted, winch, orbit, launchPreview, setLivery: (fn) => dress(outside, fn ?? null) }
 }

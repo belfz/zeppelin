@@ -12,6 +12,7 @@ import { response } from '../passage/trim.js'
 // hold, but the ship must keep enough way on for an airborne recovery.
 export function larkReason(run) {
   if (!run?.upgrades?.lark) return 'Lark not fitted'
+  if (run.job?.key === 'survey') return 'The Lark returns when you dock'
   if (run.sortie) return 'Lark away'
   if (run.raid && run.raid.state !== 'attack') return 'Wait for the all-clear'
   if (run.phase !== 'cruise' || run.port || run.impact) return 'Wait for cruise'

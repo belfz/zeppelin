@@ -3,7 +3,9 @@ import { split } from '../breakage.js'
 import { tick } from '../route.js'
 import { legOrder, services } from '../itinerary.js'
 import { cargoIds, matchesLot, quotation, receivedAtMast } from '../logistics.js'
-import { earned, fieldLot, latestDrop, riskSeconds, riskTicks } from './release.js'
+import { fallTicks, validSplash } from '../survey/deployment.js'
+import { surveyLoad } from '../survey/contract.js'
+import { earned, fieldLot, latestDrop, riskTicks } from './release.js'
 
 // Check every seal, including the loads that stay aboard. A standalone
 // order can divert, but a service has a fixed receiving mast for this leg.
@@ -48,7 +50,7 @@ export function validAirbill(run) {
 // Reconstruct this instant for a save from before in-flight payment.
 export function paymentTime(run) {
   const last = latestDrop(run)
-  const since = run.elapsed - last.drop.separatedAt - riskSeconds
+  const since = run.elapsed - last.drop.separatedAt - (last.drop.end - last.drop.start) * tick
   return Math.round(missionTime(run.clock) + run.fractionMs - since * 1000)
 }
 export function payDrops(run, paidAt = missionTime(run.clock)) {
@@ -104,23 +106,24 @@ export function coherentDrops(run) {
     gust = 0
   for (const item of history) {
     const d = item.drop
+    const duration = surveyLoad(item) ? fallTicks(d) : riskTicks
     if (
-      !item.rig ||
+      (surveyLoad(item) ? !validSplash(run.job.site, d) : !item.rig) ||
       !fieldLot(run.job, run.freight.indexOf(item)) ||
       item.location !== (d.failure ? 'lost' : 'delivered') ||
       !(
         Number.isSafeInteger(d.start) &&
         d.start > end &&
-        d.end === d.start + riskTicks &&
+        d.end === d.start + duration &&
         d.end <= run.steps
       ) ||
-      !(d.separatedAt >= elapsed && d.separatedAt + riskTicks * tick <= run.elapsed + 1e-5) ||
-      !(d.weatherTick > gust && d.weatherTick + riskTicks <= run.delivery.localTicks)
+      !(d.separatedAt >= elapsed && d.separatedAt + duration * tick <= run.elapsed + 1e-5) ||
+      !(d.weatherTick > gust && d.weatherTick + duration <= run.delivery.localTicks)
     )
       return false
     end = d.end
-    elapsed = d.separatedAt + riskTicks * tick
-    gust = d.weatherTick + riskTicks
+    elapsed = d.separatedAt + duration * tick
+    gust = d.weatherTick + duration
   }
   return true
 }

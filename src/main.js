@@ -730,7 +730,9 @@ async function start() {
       if (previousTour !== tour.mode) resetExposure = true
       previousTour = tour.mode
       fieldView = fieldCamera
-      world.configure(view)
+      // The winch camera looks back up into an open bay, just like
+      // the Lark launch. Keep the lining and ribs behind the doors.
+      world.configure(fieldCamera && passage.trip?.deployment ? 'flight' : view)
     }
     if (passage.trip && !preparedBridge) {
       // Prepare cockpit materials while the freight office is still open.

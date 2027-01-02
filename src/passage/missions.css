@@ -494,3 +494,10 @@
     grid-column: 1;
   }
 }
+#logbook .mission-sheet p.sea-berth {
+  color: #793817;
+  font-weight: 750;
+  border-left: 3px solid #99502f;
+  padding-left: 9px;
+  margin-bottom: 8px;
+}

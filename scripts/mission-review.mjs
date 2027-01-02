@@ -52,7 +52,7 @@ async function exercise(offline, from) {
     const q = quotation(key, from)
     const wind = missionWinds[key]
     const destination = q.site?.name || ports[q.destination].name
-    const type = q.site ? 'Airdrop' : 'Freight'
+    const type = key === 'survey' ? 'Lake survey' : q.site ? 'Airdrop' : 'Freight'
     await wait(`[data-action=accept][data-mission=${key}]`)
     const desk = await page.evaluate(async () => {
       await document.fonts.ready
@@ -155,7 +155,7 @@ async function exercise(offline, from) {
         s.name,
         s.grade,
         s.radius + ' m radius',
-        s.low + '–' + s.high + ' m ASL',
+        s.water == null ? s.low + '–' + s.high + ' m ASL' : (s.low - s.water) + '–' + (s.high - s.water) + ' m',
         s.from + '°',
         s.wind + ' m/s · gusts to ' + s.gust + ' m/s',
         'Return to any airport',
@@ -187,8 +187,8 @@ async function exercise(offline, from) {
       else await press('ArrowLeft')
       await check(i, 'backward')
     }
-    assert.equal(new Set(routes.values()).size, 5)
-    assert.equal(new Set(illustrations.values()).size, 2)
+    assert.equal(new Set(routes.values()).size, 6)
+    assert.equal(new Set(illustrations.values()).size, 3)
     await page.focus('[data-action=accept]')
     await press('ArrowLeft')
     await wait('[data-action=previous]:focus')
@@ -219,7 +219,8 @@ async function exercise(offline, from) {
         await press('Enter')
       }
       await wait('#location span')
-      assert.equal(await read('#location span'), 'Freight hatch')
+      const survey = key === 'survey'
+      assert.equal(await read('#location span'), survey ? 'Scout bay' : 'Freight hatch')
       await press('m')
       await wait('.waybill')
       assert.equal(await page.locator('.mission-sheet').count(), 0)
@@ -227,16 +228,22 @@ async function exercise(offline, from) {
       assert.ok(bill.includes(q.title + ' · ' + kg(q.mass)))
       assert.ok(bill.includes('Est. net ' + marks(estimate(q, missionWinds[key]).net)))
       for (const [i, lot] of q.lots.entries())
-        assert.ok(bill.includes(`AL-000${index + 1}-${i + 1} · ${kg(lot.mass)} · Quay`))
+        assert.ok(bill.includes(`AL-000${index + 1}-${i + 1} · ${kg(lot.mass)} · ${survey ? 'Scout bay' : 'Quay'}`))
       await action('hatch')
-      await press('e')
-      await wait('#loading-desk[open]')
-      assert.equal(await read('.cargo-title strong'), q.title)
-      assert.equal(
-        await read('.cargo-title span'),
-        `0 / ${q.lots.length} secure · ${kg(q.lots[0].mass)}`,
-      )
-      await page.click('[data-load=close]')
+      if (survey) {
+        await wait('#location span')
+        assert.equal(await read('#location span'), 'Scout bay')
+        assert.ok(await page.isHidden('#loading-desk[open]'))
+      } else {
+        await press('e')
+        await wait('#loading-desk[open]')
+        assert.equal(await read('.cargo-title strong'), q.title)
+        assert.equal(
+          await read('.cargo-title span'),
+          `0 / ${q.lots.length} secure · ${kg(q.lots[0].mass)}`,
+        )
+        await page.click('[data-load=close]')
+      }
       await press('p')
       await action('abandon')
       await action('recover')
@@ -248,7 +255,7 @@ async function exercise(offline, from) {
       name,
       format,
       from,
-      order.length + ' sheets both directions, five forecast maps, two illustrations, market return, five waybills and hoists.',
+      order.length + ' sheets both directions, six forecast maps, three illustrations, market return, six waybills and both bays.',
     )
   } catch (e) {
     await capture('problem')

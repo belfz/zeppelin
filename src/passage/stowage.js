@@ -135,6 +135,7 @@ export function validatePlacement(plan, freight, candidate, player) {
 export function preview(plan, freight, id, bay, rotation, player) {
   const item = freight.find((i) => i.id === id)
   if (!item) return { error: 'Choose a case from the manifest.' }
+  if (item.form === 'bathyscaphe') return { error: 'The bathyscaphe stays in the scout bay.' }
   const spot = plan.stations[bay]
   const candidate = { ...item, bay, rotation, x: spot?.x, y: spot?.y, z: plan.deck, location: 'secured' }
   const error = validatePlacement(plan, freight, candidate, player)

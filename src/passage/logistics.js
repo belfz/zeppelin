@@ -5,6 +5,8 @@ import { changePassage, dockService } from './gyropilot.js'
 import { assignCargo } from './stowage.js'
 import { imbalance } from './trim.js'
 import { otherPort, ports } from './route.js'
+import { cradle, surveyLoad, surveyOrder } from './survey/contract.js'
+import { surveyHatch } from './survey/physics.js'
 import { station, safeSite } from './drop/station.js'
 import { outposts, approachSite } from './drop/outposts.js'
 import { legOrder, loadId, services } from './itinerary.js'
@@ -77,6 +79,7 @@ export const offers = {
     instructions: 'One rack of steamer trunks. Keep it near the centre of the hold.',
   },
   ...outposts,
+  survey: surveyOrder,
 }
 
 const exportsByPort = {
@@ -84,7 +87,7 @@ const exportsByPort = {
   valdora: ['cable', 'machinery'],
   falkenau: ['dairy', 'trunks'],
 }
-export const officeKeys = (port) => [...exportsByPort[port], ...Object.keys(outposts)]
+export const officeKeys = (port) => [...exportsByPort[port], ...Object.keys(outposts), 'survey']
 export const departures = (port) =>
   Object.keys(services).filter((key) => services[key].stops[0].port === port)
 
@@ -109,6 +112,7 @@ export const missionWinds = {
   valley: 'calm',
   alpine: 'crosswind',
   ridge: 'crosswind',
+  survey: 'calm',
 }
 
 export function forecastFor(offer) {
@@ -142,6 +146,7 @@ export function quotation(key, origin, destination = otherPort(origin)) {
 }
 
 export function cargoItem(plan, id, destination, lot) {
+  if (surveyLoad(lot)) return cradle(id, destination, lot)
   const item = assignCargo(plan, id, lot.destination ?? destination, lot.asset, lot.mass, lot.rig)
   if (lot.form) item.form = lot.form
   return item
@@ -190,7 +195,7 @@ export function reserve(run, key, plan, destination) {
     step: run.steps,
     away: run.openDeckSeconds,
   }
-  run.delivery = offer.site ? station(plan) : null
+  run.delivery = offer.site ? station(offer.key === 'survey' ? { loading: surveyHatch } : plan) : null
   run.freight = freight
   run.from = offer.origin
   run.to = offer.destination
@@ -219,7 +224,7 @@ export function matches(job, item, index) {
 // later visit to this mast, and parachute loads have their own ledger.
 export function dueAtMast(job, index) {
   const lot = job.lots[index]
-  return !!lot && !lot.rig && (!job.route || lot.to === job.end)
+  return !!lot && !lot.rig && !surveyLoad(lot) && (!job.route || lot.to === job.end)
 }
 
 export function receivedAtMast(job, item, index) {
@@ -239,6 +244,12 @@ export function stowageProblem(run) {
     job.manifest.some((id, i) => !freight.some((item) => matches(job, item, i)))
   )
     return 'Secure every item on the manifest at the freight hatch.'
+  if (job.key === 'survey') {
+    const item = freight[0]
+    const [x, y, z] = surveyHatch
+    if (item?.bay !== 'Scout bay' || item.x !== x || item.y !== y || item.z !== z || item.drop)
+      return 'Secure the bathyscaphe in the scout bay.'
+  }
   if (new Set(freight.map((item) => item.bay)).size !== freight.length)
     return 'Separate overlapping cases.'
   return imbalance(run.trim)

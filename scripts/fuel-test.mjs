@@ -23,7 +23,8 @@ assert.equal(balance.maxMass - balance.tare, 7100)
 assert.throws(() => recordTrade(fuelWorkshop(0), 'tank-2', 'buy', 2800), /equipment/)
 
 function load(r) {
-  for (const [i, id] of r.job.manifest.entries())
+  if (r.job.key === 'survey') assert.equal(r.freight[0].bay, 'Scout bay')
+  else for (const [i, id] of r.job.manifest.entries())
     assert.equal(commitPlacement(plan, r, id, bays[i], 0), '')
   r.helm = r.sealed = true
   assert.equal(stowageProblem(r), '')

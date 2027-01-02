@@ -1,6 +1,6 @@
 import { angle, bearing, clamp, deg, vector } from '../route.js'
 import { damp, hold } from '../airship.js'
-import { rangeTo } from './station.js'
+import { rangeTo, waterLimits } from './station.js'
 import { instruments } from '../catalogue.js'
 import { fitEquipment, quote } from '../fitting.js'
 
@@ -16,7 +16,8 @@ export function acquireProblem(r) {
     return 'Take the helm at the plotted field.'
   if (!r.ship.gyro) return 'Restore the gyropilot first.'
   const spot = r.station
-  if (!spot.parked) return 'Park over the field first · ' + spot.status
+  if (!spot.parked)
+    return (spot.site.water != null ? 'Hover over the buoys first' : 'Park over the field first') + ' · ' + spot.status
   if (Math.abs(angle(r.ship.heading - spot.site.from)) > 25 || Math.abs(r.ship.turn) > 1)
     return 'Steady the bow into wind with Z.'
   return ''
@@ -81,7 +82,12 @@ export function regulate(r, input, load, dt) {
     return damp(p[name], clamp(demand, -g[name], g[name]), g.servo, dt)
   }
   p.motor = move('motor', motor)
-  p.helm = move('helm', helm)
+  // The aft winch sweeps across the water when the gyrostat chases a
+  // gust. Limit the heading order, leaving room for gyropilot overshoot
+  // below the release interlock. Land fields keep the full servo speed.
+  const steering = move('helm', helm)
+  const step = waterLimits.turn * 0.7 * dt
+  p.helm = site.water == null ? steering : clamp(steering, p.helm - step, p.helm + step)
   p.lift = move('lift', lift)
   a.order = site.wind + p.motor
   hold(a, 'heading', true, site.from + p.helm)

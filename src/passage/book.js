@@ -1,4 +1,5 @@
 import { calendarTime } from '../voyage-clock.js'
+import { climbOrder, leavingLake } from './survey/physics.js'
 import { brokenCase, damaged, split } from './breakage.js'
 import { feeStatus, portChoices, updatePorts } from './drop/return.js'
 import { fitted } from './drop/boreas.js'
@@ -68,6 +69,17 @@ function airbill(trip) {
     <ol>${lines.join('')}</ol></div>`
 }
 function routing(trip) {
+  if (trip.job.key === 'survey') {
+    const { site } = trip.job
+    if (trip.delivery.paidAt != null) {
+      const result = trip.freight[0].drop.hit ? 'Bathyscaphe deployed.' : 'Mission failed. No payment earned.'
+      return result + ' Return to any airport to close the order.' +
+        (trip.upgrades.lark ? ' Your Lark will be back on board when you dock.' : '')
+    }
+    if (trip.delivery.direct) return 'Return the bathyscaphe for 0 ℳ, or plot the lake again before docking.'
+    return 'Hold ' + (site.low - site.water) + '–' + (site.high - site.water) +
+      ' m above water. G sets height, Z matches wind. Press Space at the helm or E in the scout bay. One release only.'
+  }
   const count = remaining(trip).length
   if (!count) return 'Choose any return airport. Fuel and repairs are billed on arrival.'
   if (trip.dropTarget && trip.phase === 'cruise' && trip.station.range < 950)
@@ -303,7 +315,13 @@ export function pausePage(trip) {
       <b>1 / 2 / 3</b> Orbit, cutaway, first person<br>
       ${trip.phase === 'berth' ? '' : '<b>M</b> Chart · '}<b>Esc / P</b> Pause · <b>Tab</b> Cursor</p></div>
       ${
-        trip.dropTarget && !trip.port
+        leavingLake(trip) && !trip.port
+          ? '<p>' + climbOrder(trip.ship) + ' · <b>V</b> Cruise · <b>C</b> Steer for the next turn</p>'
+          : trip.dropTarget?.water != null && !trip.port
+            ? '<p><b>G</b> 42 m above water · <b>Z</b> Match wind' +
+              (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
+              ' · <b>Space</b> Scout bay · <b>E</b> at winch</p>'
+          : trip.dropTarget && !trip.port
           ? '<p><b>G</b> Field ASL · <b>Z</b> Match wind' +
             (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
             ' · <b>E</b> Crane at Freight hatch</p>'

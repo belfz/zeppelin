@@ -14,11 +14,12 @@ export const stationLimits = Object.freeze({
   approach: 8200,
 })
 export const settlingTicks = Math.round(stationLimits.seconds / tick)
+export const waterLimits = Object.freeze({ reserve: 36, minimum: 39, climb: 0.35, turn: 0.8 })
 export function station(plan) {
   return { direct: false, hatch: [...plan.loading], localTicks: 0, settled: 0, heave: 0 }
 }
 
-// Include both tips at any heading, the S04 offset and one full terrain
+// Include both tips at any heading, the hatch offset and one full terrain
 // cell. A maximum over the sampled posts bounds both rendered triangles.
 export function safeSite(site, terrain) {
   const b = site.radius + 150
@@ -31,11 +32,24 @@ export function safeSite(site, terrain) {
     site.gust < limits.ahead
   ))
     return false
-  if (terrain.waterline && !(terrain.waterline(s, t) > 80)) return false
-  if (terrain.ceiling) return terrain.ceiling(s - b, t - b, s + b, t + b) + 120 < low
+  const lake = site.water != null
+  if (lake) {
+    // At this height the land field's 120 m buffer would exclude every
+    // lake. Instead require level, open water under the entire manoeuvre,
+    // including the outermost contact triangles and the lowered load.
+    if (!terrain.waterline || low - site.water < waterLimits.minimum) return false
+  } else {
+    if (terrain.waterline && !(terrain.waterline(s, t) > 80)) return false
+    if (terrain.ceiling) return terrain.ceiling(s - b, t - b, s + b, t + b) + 120 < low
+  }
   for (let i = Math.floor((s - b) / groundStep); i <= Math.ceil((s + b) / groundStep); i++)
-    for (let j = Math.floor((t - b) / groundStep); j <= Math.ceil((t + b) / groundStep); j++)
-      if (!(terrain.elevation(i * groundStep, j * groundStep) + 120 < low)) return false
+    for (let j = Math.floor((t - b) / groundStep); j <= Math.ceil((t + b) / groundStep); j++) {
+      const x = i * groundStep,
+        y = j * groundStep
+      const height = terrain.elevation(x, y)
+      const clear = lake ? terrain.waterline(x, y) < 0 && height === site.water : height + 120 < low
+      if (!clear) return false
+    }
   return true
 }
 
@@ -135,6 +149,18 @@ export function infringement({ limit, margin }) {
   return reason + ' by ' + extent
 }
 
+// A low-slung bathyscaphe needs a steady winch platform as well as a
+// low ground speed. Do not count a dive through the release band.
+function motionProblem(site, ship, ground) {
+  if (!(ground.speed <= stationLimits.speed)) return 'Passing through'
+  if (site.water != null) {
+    if (Math.abs(ship.climb) > waterLimits.climb)
+      return 'Level off · Keep climb or descent below ' + waterLimits.climb + ' m/s'
+    if (Math.abs(ship.turn) > waterLimits.turn) return 'Steady the heading'
+  }
+  return ''
+}
+
 export function observe(r) {
   const {
     ship,
@@ -146,15 +172,13 @@ export function observe(r) {
   const range = rangeTo(hatch, site)
   const ground = motion(ship, wind)
   const error = breach(site, range, ship.altitude)
-  const slow = ground.speed <= stationLimits.speed
+  const reason = motionProblem(site, ship, ground)
+  const slow = !reason
   const parked = !error && slow && delivery.settled >= settlingTicks
-  const status = error
-    ? infringement(error)
-    : !slow
-      ? 'Passing through'
-      : parked
-        ? 'Parked'
-        : 'Settling · ' + ((settlingTicks - delivery.settled) * tick).toFixed(1) + ' s'
+  const status =
+    (error && infringement(error)) ||
+    reason ||
+    (parked ? 'Parked' : 'Settling · ' + ((settlingTicks - delivery.settled) * tick).toFixed(1) + ' s')
   return {
     hatch,
     range,
@@ -193,14 +217,33 @@ export function advanceStation(r) {
   d.settled = !obs.error && obs.slow ? Math.min(d.settled + 1, settlingTicks) : 0
 }
 
+// At low forward speed the descent may finish above the foothills,
+// well short of the lake. Check the planned inbound line at
+// the current closing speed less the forecast wind, with room for the bow.
+function clearsBank(r, site, level) {
+  const { ship, terrain } = r
+  const distance = rangeTo(ship, site)
+  const speed = Math.max(1, r.fix.closing - site.gust)
+  for (let d = 0; d < distance; d += 100) {
+    const height = Math.max(level, ship.altitude - limits.climb * (d + 125) / speed)
+    const s = mix(ship.s, site.s, d / distance)
+    const t = mix(ship.t, site.t, d / distance)
+    if (terrain.elevation(s, t) + waterLimits.reserve > height) return false
+  }
+  return true
+}
+
 // Existing bridge detents have local meanings when navigating to a field.
 // These are one-time orders. There is no position feedback or gust tracking.
 export function stationOrder(r, action) {
   const { dropTarget: site, ship } = r
-  if (rangeTo(ship, site) > stationLimits.approach) return 'Wait for the field signal at 8.2 km.'
+  if (rangeTo(ship, site) > stationLimits.approach)
+    return site.water != null ? 'Wait for the lake signal at 8.2 km.' : 'Wait for the field signal at 8.2 km.'
   if (action === 'pattern') {
-    if (!hold(ship, 'altitude', true, (site.low + site.high) * 0.5))
-      return 'Gyropilot offline. Descend by hand.'
+    const level = (site.low + site.high) * 0.5
+    if (site.water != null && r.crash && !clearsBank(r, site, level))
+      return 'Cross the shore before descending to the buoys.'
+    if (!hold(ship, 'altitude', true, level)) return 'Gyropilot offline. Descend by hand.'
   } else {
     ship.order = site.wind
     if (ship.gyro) hold(ship, 'heading', true, site.from)

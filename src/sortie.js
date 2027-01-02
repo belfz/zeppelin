@@ -21,15 +21,19 @@ const maxBankRate = M.degToRad(90)
 const pitchSpeed = M.degToRad(28)
 const loopSpeed = M.degToRad(66)
 
-export function boardPrompt(walk) {
-  const { scout, access } = walk.nav
-  if (scout.fitted === false) return
+export function besideScout(walk) {
+  const { scout } = walk.nav
   const dx = scout.station + 0.5 - walk.x,
     dy = -walk.y
   const distance = Math.hypot(dx, dy)
   if (walk.level || distance > 6.85 || walk.pitch < -0.24) return
   if (distance > 1.65 && dx * Math.sin(walk.yaw) + dy * Math.cos(walk.yaw) < distance * 0.48) return
-  return access.moored ? 'Scout grounded · Docked' : 'Fly the Lark'
+  return true
+}
+
+export function boardPrompt(walk) {
+  if (walk.nav.scout.fitted === false || !besideScout(walk)) return
+  return walk.nav.access.moored ? 'Scout grounded · Docked' : 'Fly the Lark'
 }
 
 export class Sortie {

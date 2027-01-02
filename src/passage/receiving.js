@@ -4,7 +4,7 @@ import { alongside } from './mooring.js'
 import { ticketsAtMast, ticketTotal } from './passengers.js'
 import { ports } from './route.js'
 import { validAirbill } from './drop/tally.js'
-import { earned } from './drop/release.js'
+import { earned, fieldLot } from './drop/release.js'
 
 // Keep the signed manifest in order, even after the first handoff. The
 // crane must only pick up a physical case still aboard at this visit.
@@ -45,9 +45,9 @@ export function arrivalProblem(run, id) {
       !run.airCrane &&
       validAirbill(run) &&
       (!j.route || (paid && run.port === j.destination)) &&
-      paid === run.freight.every((f) => !f.rig || f.drop?.end != null) &&
+      paid === run.freight.every((f, i) => !fieldLot(j, i) || f.drop?.end != null) &&
       run.balance === j.terms.opening + (paid ? earned(run) : 0) + ticketTotal(ticketsAtMast(j))
-    return valid ? '' : 'The parachute record does not match the order.'
+    return valid ? '' : 'The delivery record does not match the order.'
   }
   const count = j.manifest.filter((id, i) => {
     const item = run.freight.find((f) => f.id === id)

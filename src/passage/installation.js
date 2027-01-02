@@ -139,6 +139,10 @@ export function installationTour(book, hardware, pauseClock) {
   }
   async function play(run, trade, ready) {
     if (trade.action !== 'buy') return
+    if (trade.id === 'lark' && run.job?.key === 'survey') {
+      book.querySelector('.market-hint').textContent = 'Your Lark will board when you dock after the survey.'
+      return
+    }
     const id = itemById(trade.id).fitting
     if (!id) return
     const panel = book.querySelector('.market')

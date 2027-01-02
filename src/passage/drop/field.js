@@ -82,7 +82,7 @@ export function outpostArt(root, relief, uniforms) {
     const site = run.job?.site
     if (active) active.town.visible = false
     const target = uniforms.outpost.value
-    if (!site || Math.hypot(here.s - site.s, here.t - site.t) > 12000) {
+    if (!site || site.water != null || Math.hypot(here.s - site.s, here.t - site.t) > 12000) {
       target.set(0, 0, 0)
       return
     }

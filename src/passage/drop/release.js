@@ -14,13 +14,13 @@ export const dropFloor = -26.4
 // stays on its bed and still contributes to the projected trim.
 export function fieldLot(job, index) {
   const lot = job.lots[index]
-  return !!lot?.rig && (!job.route || lot.to === job.at + 1)
+  return (!!lot?.rig || lot?.form === 'bathyscaphe') && (!job.route || lot.to === job.at + 1)
 }
 export const underway = (r) => r.freight.find((item) => item.location === 'falling')
 export const remaining = (r) =>
   r.freight.filter(
     (item, i) =>
-      item.rig && fieldLot(r.job, i) && (item.location === 'secured' || item.location === 'hook'),
+      fieldLot(r.job, i) && (item.location === 'secured' || item.location === 'hook'),
   )
 export const latestDrop = (r) =>
   r.freight.reduce((last, f) => (f.drop && (!last || f.drop.start > last.drop.start) ? f : last), null)
@@ -30,7 +30,7 @@ export function feeFor(job, id) {
   return fieldLot(job, i) ? job.lots[i].fee : 0
 }
 export const earned = (r) =>
-  r.freight.reduce((n, f) => n + (f.rig && f.location === 'delivered' ? feeFor(r.job, f.id) : 0), 0)
+  r.freight.reduce((n, f) => n + (f.location === 'delivered' ? feeFor(r.job, f.id) : 0), 0)
 
 // Keep the original bed reserved for a cancelled traverse. Only the single
 // suspension point moves in the mass model, independent of the art's sway.

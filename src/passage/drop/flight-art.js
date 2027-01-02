@@ -82,7 +82,7 @@ export function fallingLoads(freightArt) {
     }
     if (!r?.delivery || r.impact) return active
     for (const item of r.freight) {
-      if (!item.drop) continue
+      if (!item.drop || !item.rig) continue
       const seconds = r.elapsed - item.drop.separatedAt
       const f = descent(r, item)
       let art = active.get(item)

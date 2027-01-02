@@ -69,7 +69,9 @@ function print(chart, relief, path, site, returning, service) {
           '°    ·    ' +
           Math.round(masts[dest.id].altitude) +
           ' m ASL'
-        : 'S04   ·   ' + dest.radius + ' m   ·   ' + dest.low + '–' + dest.high + ' m ASL'
+        : dest.water != null
+          ? 'SCOUT BAY · ' + dest.radius + ' m · ' + (dest.low - dest.water) + '–' + (dest.high - dest.water) + ' m ABOVE WATER'
+          : 'S04   ·   ' + dest.radius + ' m   ·   ' + dest.low + '–' + dest.high + ' m ASL'
   p.fillText(note, 306, 253)
   p.translate(0, 285)
   printProfile(p, path, relief)

@@ -19,6 +19,7 @@ import {
 export function fieldWork(r) {
   return (
     r?.delivery &&
+    r.job.key !== 'survey' &&
     r.phase === 'cruise' &&
     !r.helm &&
     r.sealed &&

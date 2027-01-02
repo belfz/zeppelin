@@ -3,6 +3,8 @@ import { pirateWatch } from '../defence/patrol.js'
 import { aisleFace, appointment, chosenCase, readyAt, split, wooden, workRate, workTicks } from './breakage.js'
 import { fitted, lockOf } from './drop/boreas.js'
 import { safeSite, siteRate, settlingTicks, rangeTo, breach } from './drop/station.js'
+import { castOff, surveying, surveyLoad } from './survey/contract.js'
+import { surveyHatch } from './survey/physics.js'
 import { earned, riskTicks } from './drop/release.js'
 import { coherentDrops, line, payDrops, paymentTime } from './drop/tally.js'
 import { ticketsAtMast, ticketTotal } from './passengers.js'
@@ -60,6 +62,7 @@ function same(x, y) {
 const orderId = (n) => 'AL-' + String(n).padStart(4, '0')
 
 export function cannotSave(run, handling) {
+  if (run?.deployment) return 'Wait for the scout bay to close before saving.'
   if (run?.freight?.some((f) => f.location === 'falling'))
     return 'Wait for the canopy to open and the hook to return before saving.'
   if (run?.freight?.some((f) => f.location === 'hook'))
@@ -538,6 +541,8 @@ function validateBooks(r) {
       mass: offer.lots.reduce((sum, l, i) => sum + (d.manifest.includes(cases[i]) ? l.mass : 0), 0),
       ...totals,
     }
+    if (offer.key === 'survey')
+      check((valid.cases[0].state !== 'returned') === Object.hasOwn(d, 'paidAt'), 'survey closure')
     if (offer.site && Object.hasOwn(d, 'paidAt')) {
       check(
         date(d.paidAt, d.captured ?? d.utc) &&
@@ -573,6 +578,28 @@ function validateBooks(r) {
     cash: history?.balance ?? account.balance,
     history,
   }
+}
+
+function validateSurvey(r, item, original) {
+  const d = item.drop
+  if (!d) return check(same(item, original), 'scout bay load')
+  // Flight time, the impact itself and its outcome are checked again by
+  // coherentDrops. Only the canonical measurement record may enter a save.
+  check(r.phase !== 'berth' && isObject(d) && isObject(d.origin) && isObject(d.velocity) &&
+    (d.hit || isObject(d.failure)) &&
+    number(d.separatedAt, d.start * tick - 1e-4, r.elapsed) &&
+    whole(d.weatherTick, 1, r.delivery.localTicks) &&
+    same(item, {
+      ...castOff(original),
+      location: d.hit ? 'delivered' : 'lost',
+      drop: {
+        ...fields(d, ['s', 't', 'altitude', 'seconds', 'range', 'hit', 'heading',
+          'start', 'end', 'separatedAt', 'weatherTick']),
+        origin: fields(d.origin, ['s', 't', 'altitude']),
+        velocity: fields(d.velocity, ['s', 't', 'up']),
+        failure: d.hit ? null : fields(d.failure, ['limit', 'margin', 'step']),
+      },
+    }), 'survey record')
 }
 
 function validateDrop(r, item, original) {
@@ -674,7 +701,7 @@ function validateOrder(r, plan, books) {
           whole(r.delivery.settled, 0, Math.min(settlingTicks, r.delivery.localTicks)) &&
           same(r.delivery, {
             ...fields(r.delivery, ['direct', 'localTicks', 'settled', 'heave']),
-            hatch: plan.loading,
+            hatch: surveying(r) ? surveyHatch : plan.loading,
             ...(Object.hasOwn(r.delivery, 'paidAt') ? { paidAt: r.delivery.paidAt } : {}),
             ...(lockOf(r) ? { lock: lockOf(r) } : {}),
           })
@@ -740,7 +767,10 @@ function validateOrder(r, plan, books) {
       lot = offer.lots[i]
     check(isObject(item) && item.id === id, 'cargo ID')
     const original = cargoItem(plan, id, offer.destination, lot)
-    if (item.drop) {
+    if (surveyLoad(lot)) {
+      validateSurvey(r, item, original)
+      if (!item.drop) checked.push(item)
+    } else if (item.drop) {
       validateDrop(r, item, original)
     } else if (item.location === 'delivered') {
       check(
@@ -762,12 +792,12 @@ function validateOrder(r, plan, books) {
   if (j.site) {
     if (lockOf(r)) validateLock(r)
     check(coherentDrops(r), 'release sequence')
-    if (!checked.some((item) => item.rig)) {
+    if (!checked.some((item) => item.rig || surveyLoad(item))) {
       check(r.delivery.direct, 'completed field')
       // Older voyages waited to credit all three cases at the mast.
       // Migrate only a fully reconciled, still-unpaid account.
       const expectedTime = paymentTime(r)
-      if (!j.route && !Object.hasOwn(r.delivery, 'paidAt')) check(payDrops(r, expectedTime), 'pending field payment')
+      if (!j.route && !surveying(r) && !Object.hasOwn(r.delivery, 'paidAt')) check(payDrops(r, expectedTime), 'pending field payment')
       const paid = r.delivery.paidAt
       check(
         date(paid, missionTime(r.clock)) && paid >= j.departed && Math.abs(paid - expectedTime) <= 1,

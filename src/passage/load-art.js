@@ -88,7 +88,7 @@ export function loadArt(ship, nav, registry, lighting) {
       }
     }
     for (const item of items || []) {
-      if (item.location !== 'secured') continue
+      if (item.location !== 'secured' || item.form === 'bathyscaphe') continue
       const node = skid(item)
       position(node, item)
       ship.add(node)

@@ -3,7 +3,7 @@ import { remaining } from './release.js'
 import { rangeTo, stationLimits } from './station.js'
 
 // Entry follows the same local wind clock as advanceStation. Once inside,
-// both the optics and the parking test are referenced to S04, not the helm.
+// both the optics and the parking test follow the active release station.
 export function sightLine(run) {
   if (
     !run?.upgrades?.sight ||
