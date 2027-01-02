@@ -14,6 +14,30 @@ const captures = 'artifacts/lounge/survey/' + name
 const film = process.argv.includes('--film')
 const proofs = process.argv.includes('--proofs')
 
+// As the boat settles, the wake is still against all three visible lenses.
+// Check the actual composite, including the separate transparent foam pass.
+async function checkViewports(page, shot) {
+  const [bow, side, aft, wake] = await page.evaluate(async (jpeg) => {
+    const image = new Image()
+    image.src = 'data:image/jpeg;base64,' + jpeg
+    await image.decode()
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    // The camera has a fixed vertical field of view. Sample small patches
+    // relative to the centre so the same check works on both aspect ratios.
+    const { width, height } = image
+    const patch = (x, y) => {
+      const r = Math.round(height * 0.008)
+      const u = Math.round(width / 2 + x * height)
+      const v = Math.round(height / 2 + y * height)
+      ctx.drawImage(image, u - r, v - r, r * 2, r * 2, 0, 0, 1, 1)
+      return [...ctx.getImageData(0, 0, 1, 1).data]
+    }
+    return [patch(-0.308, 0.094), patch(-0.045, 0.094), patch(0.165, 0.054), patch(-0.308, 0.16)]
+  }, shot.toString('base64'))
+  assert.ok(wake[1] > Math.max(bow[1], aft[1]) + 25, 'Foam should stay outside the viewports')
+  assert.ok(side[0] > 45 && side[1] < side[0] + 10, 'The seat should remain visible through the glass')
+}
+
 async function test(stage, offline) {
   const size =
     film || proofs
@@ -49,7 +73,8 @@ async function test(stage, offline) {
         animations.filter((a) => a.effect.getTiming().iterations === 1).map((a) => a.finished),
       )
     })
-    await page.screenshot({ path: folder + '/' + label + '.jpg', quality: 94 })
+    const frame = await page.screenshot({ path: folder + '/' + label + '.jpg', quality: 94 })
+    if (stage === 'hit' && label === 'settle') await checkViewports(page, frame)
     console.log(stage, label)
     assert.deepEqual(errors, [])
   }

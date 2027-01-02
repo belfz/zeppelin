@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, Vector3 } from 'three'
 import { loadModel } from '../../model-loader.js'
 import { deg, ramp, route } from '../route.js'
 import { surveying, hasLark } from './contract.js'
@@ -64,7 +64,23 @@ export function scoutBay(world, scout, camera) {
       surfaces.push({ node, exterior: node.material })
     })
     world.deckLighting.prepare(boat)
-    for (const part of surfaces) part.interior = part.node.material
+    for (const part of surfaces) {
+      part.interior = part.node.material
+      if (part.node.name !== 'BathyGlass') continue
+      // Blend the five lenses over the cabin (order 0) before the lake
+      // (20). Write their curved depth so water and foam behind the glass
+      // fail the depth test, while waves in front can still cover it.
+      part.node.renderOrder = 1
+      part.exterior = part.exterior.clone()
+      part.exterior.setValues({
+        transparent: false, // opaque queue, with the original glass alpha
+        blending: CustomBlending,
+        blendSrc: SrcAlphaFactor,
+        blendDst: OneMinusSrcAlphaFactor,
+        blendSrcAlpha: OneFactor,
+        depthWrite: true,
+      })
+    }
     workLamps(surfaces.find((p) => p.node === rotor).exterior, beam)
     rig.removeFromParent()
     exposure(true)
