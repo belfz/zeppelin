@@ -5,6 +5,8 @@ import { bridgeContact, bridgeShade } from './bridge-contact.js'
 import { bridgeNatural, bridgeUniforms, reflectLamps } from './bridge-light.js'
 import { saloonContact, saloonShade } from './saloon-contact.js'
 import { serviceContact, serviceShade } from './service-contact.js'
+import { holdContact, holdShade } from './hold-contact.js'
+import { holdNatural } from './hold-light.js'
 import { serviceNatural, serviceUniforms } from './service-light.js'
 import { saloonNatural } from './saloon-light.js'
 import { cabinLighting, cabinSpill, cabinUniforms } from './cabin-spill.js'
@@ -98,7 +100,15 @@ const shipLight = /* glsl */ `
     ${bridgeNatural}
   #endif
   ${serviceNatural}
-  float visibility = sunVisibility(shipPosition,n);
+  ${holdNatural}
+  // Skip the nine depth taps only where the night masks above have
+  // already removed all directional light. This matters on the long
+  // sightline through overlapping ribs, railings and loaded skids.
+  float visibility = 1.;
+  #ifdef ENCLOSED
+    if (watchLight.x < 1. || (watchLight.y > 0. && station > 146.))
+  #endif
+      visibility = sunVisibility(shipPosition,n);
   reflectedLight.directDiffuse *= visibility;
   reflectedLight.directSpecular *= visibility;
 `
@@ -118,13 +128,22 @@ const firelight = /* glsl */ `
 export function createDeckLighting(renderer, ship, nav, invalidate) {
   const plan = nav.electrical
   const apertures = cabinSpill(nav)
-  const { projections, stats, rebuild } = shipShadows(renderer, ship)
+  const { projections, stats, rebuild, hold } = shipShadows(renderer, ship)
   const settings = { ...defaultLight }
+  const holdFeed = { value: new T.Vector3() }
+  function updateFeed() {
+    const { cargoRows, litRows, cargoOutput } = circuits
+    const front = cargoRows[litRows - 1] ?? -22
+    const next = cargoRows[litRows] ?? 55
+    holdFeed.value.set(litRows === cargoRows.length ? next - 1 : front, next, cargoOutput)
+  }
   const circuits = new Circuits(plan, ({ sequencing } = {}) => {
     fixtures.refresh(settings.override ? settings.lamps / 100 : null)
+    updateFeed()
     // The hold has no local probe. Refresh distant reflections once at the end.
     if (!sequencing) invalidate()
   })
+  updateFeed()
   const emergency = beacons(ship)
   const fixtures = fixtureLight(plan, circuits)
   const work = workShadows(renderer, ship, fixtures.workLamps, stats)
@@ -138,6 +157,8 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     saloonShade: { value: saloonShade() },
   }
   const passage = {
+    holdFeed,
+    holdShade: { value: holdShade() },
     boardLamp: { value: false },
     servicePower: { value: new T.Vector4() },
     serviceShade: { value: serviceShade() },
@@ -156,7 +177,7 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     const deck = zone === 'deck'
     const region = projections[zone] ?? projections.hull
     Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms, wired && emergency.uniforms)
-    if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms)
+    if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms, hold.uniforms)
     if (deck) Object.assign(shader.uniforms, deckNight)
     else if (wired) Object.assign(shader.uniforms, passage)
     if (zone === 'bridge') Object.assign(shader.uniforms, helm)
@@ -186,17 +207,26 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
         vec3 worldPoint = (modelMatrix * objectPoint).xyz;
         shipPosition = transpose(mat3(shipWorld)) * (worldPoint - shipWorld[3].xyz);`,
       )
+    // At full night the opaque service and hold interiors replace both
+    // indirect terms entirely. Skip the sky probe and BRDF lookups together,
+    // keeping Three's original path through dusk and in manual comparisons.
+    const indoor = zone === 'inside'
     const light = deck ? lighting + saloonNatural : shipLight
     const lamps = wired ? electric + (deck ? cabinLighting : '') + redSweep : firelight
     shader.fragmentShader =
       declarations +
       (zone === 'bridge' ? bridgeUniforms + bridgeContact : '') +
       (deck ? saloonContact + cabinUniforms : wired ? serviceUniforms + serviceContact : '') +
+      (zone === 'inside' ? holdContact : '') +
       (wired ? fixtureUniforms + workVisibility + beaconUniforms : '') +
       shader.fragmentShader
         .replace(
+          '#include <lights_fragment_maps>',
+          (indoor ? 'if (watchLight.x < 1.) {\n' : '') + '#include <lights_fragment_maps>',
+        )
+        .replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n' + light + lamps,
+          '#include <lights_fragment_end>\n' + (indoor ? '}\n' : '') + light + lamps,
         )
         .replace('#include <tonemapping_fragment>', mapDisplay)
         .replace('#include <opaque_fragment>', (deck ? highlights : '') + '\n#include <opaque_fragment>')
@@ -325,8 +355,13 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     settings,
     bridgeGain: helm.bridgeGain,
     watchLight: uniforms.watchLight,
+    holdFeed,
+    ...(import.meta.env.MODE === 'baseline' && { hold: hold.uniforms, load: work.uniforms }),
     boardLamp: passage.boardLamp,
     updateDoors: apertures.update,
+    updateHold() {
+      if (hold.update()) apply()
+    },
     emergency,
     burnAge: uniforms.burnAge,
     circuits,

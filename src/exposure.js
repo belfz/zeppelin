@@ -13,7 +13,7 @@ function localCircuit(walk) {
   if (walk.level === 'stair' || walk.level === 'landing') return 'aisle'
   if (walk.level) return null
   if (walk.x < 64) return 'forward'
-  if (walk.x >= 94) return walk.x < 104 ? 'keel' : null
+  if (walk.x >= 94) return walk.x < 100 ? 'keel' : 'cargo'
   if (Math.abs(walk.y) >= 5.7) return walk.y < 0 ? 'lounge' : 'dining'
   if (walk.x > 90.4 && walk.y >= 2) return 'dining'
   if (walk.x >= 68 && walk.x < 90 && Math.abs(walk.y) > 1.58) {
@@ -49,8 +49,7 @@ export function meter(mode, walk, sky, circuits, openAir = 0) {
     x < 64 ? circuits.level('forward') : M.lerp(circuits.level('keel'), hold, M.smoothstep(x, 100, 108))
   // Bound dark adaptation even on a total loss of ordinary lighting.
   const ceiling = 0.58 + (1 - power) * 0.23
-  const sheltered = 1 - M.smoothstep(x, 101, 109)
-  const enclosed = M.lerp(ceiling, outside, sheltered * (1 - bridgeDay(diffuse)))
+  const enclosed = M.lerp(outside, ceiling, bridgeDay(diffuse))
   return M.lerp(M.lerp(enclosed, room, passenger), outside, openAir)
 }
 
@@ -96,16 +95,27 @@ export class Eyes {
     }
     const { diffuse, lunar } = naturalLight(sky)
     const dark = 1 - bridgeDay(diffuse)
+    const level =
+      room === 'cargo'
+        ? M.lerp(circuits.level('keel'), circuits.cargoLightAt(walk.x), M.smoothstep(walk.x, 100, 107))
+        : room
+          ? circuits.level(room)
+          : 0
     const available = walk.onBridge
       ? (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
-      : 1 - circuits.level(room)
-    const window = walk.onBridge || room === 'lounge' || room === 'dining'
+      : 1 - level
+    const window =
+      walk.onBridge || room === 'lounge' || room === 'dining' || (room === 'cargo' && walk.x >= 162)
     let availableDark = (window ? 1 - 0.42 * lunar : 1) * available
     if (walk.climb) {
       // Match the eased vertical part of Walk.climbFrame in both directions.
       const rise = M.smoothstep(walk.climb.time, 0.68, 2.85)
       const cabin = (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
-      availableDark = M.lerp(cabin * (1 - 0.42 * lunar), 1 - circuits.level('forward'), walk.onBridge ? rise : 1 - rise)
+      availableDark = M.lerp(
+        cabin * (1 - 0.42 * lunar),
+        1 - circuits.level('forward'),
+        walk.onBridge ? rise : 1 - rise,
+      )
     }
     const target = 2 * dark * availableDark
     // One stop after four real seconds in full darkness, nearly two by

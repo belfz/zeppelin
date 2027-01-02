@@ -131,5 +131,5 @@ export function loadArt(ship, nav, registry, lighting) {
     node.scale.setScalar(item.scale)
     return node
   }
-  return { plan, load, sync, move, airborne, repairs }
+  return { plan, load, sync, move, airborne, repairs, finishes: () => forms.values() }
 }

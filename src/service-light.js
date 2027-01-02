@@ -14,7 +14,7 @@ export const serviceNatural = /* glsl */ `
     #ifdef HELM
       float service = watchLight.x * smoothstep(-18.51,-18.22,shipPosition.y);
     #else
-      float service = watchLight.x * (1.-smoothstep(104.,110.,station));
+      float service = watchLight.x * (1.-smoothstep(107.,108.,station));
     #endif
     vec3 workContact = mix(vec3(1.), serviceContactAt(shipPosition,n), service);
     float well = 0.;

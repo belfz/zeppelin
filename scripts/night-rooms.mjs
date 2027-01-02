@@ -132,30 +132,33 @@ export async function inspectRooms(area, scenes, { save, check, setup, exercise,
   mkdirSync(folder, { recursive: true })
   if (publish) mkdirSync(docs, { recursive: true })
   const keys = option('shots', Object.keys(scenes).join(',')).split(',')
-  await watch(
-    async (page, errors) => {
-      await setupRooms(page)
-      await setup?.(page)
-      const result = {}
-      for (const key of keys) {
-        assert.ok(scenes[key], key)
-        const { publish: include, ...scene } = scenes[key]
-        const reading = await page.evaluate((opts) => visitRoom(opts), scene)
-        const { exposure, ...state } = reading
-        if (old) assert.deepEqual(state, old[key].state, key + ' must be matched')
-        await page.waitForTimeout(170)
-        await page.evaluate(() => framesOfGame(2))
-        assert.deepEqual(errors, [])
-        const light = await page.evaluate((rects) => readRoom(rects), probes[key] ?? {})
-        result[key] = { state, exposure, light }
-        console.log(key, JSON.stringify(light))
-        await page.screenshot({ path: join(folder, key + '.png') })
-        if (publish && include) await page.screenshot({ path: join(docs, key + '.jpg'), quality: 93 })
-      }
-      writeFileSync(join(folder, 'conditions.json'), JSON.stringify(result, null, 2))
-      if (!reference && keys.length === Object.keys(scenes).length) check?.(result, old)
-      if (!reference && exercise) await exercise(page, errors)
-    },
-    { save },
-  )
+  const result = {}
+  for (const key of keys) assert.ok(scenes[key], key)
+  const groups = Map.groupBy(keys, (key) => scenes[key].save ?? save)
+  for (const [path, views] of groups)
+    await watch(
+      async (page, errors) => {
+        await setupRooms(page)
+        await setup?.(page, path)
+        for (const key of views) {
+          const { publish: include, save: source, ...scene } = scenes[key]
+          const reading = await page.evaluate((opts) => visitRoom(opts), scene)
+          const { exposure, ...state } = reading
+          if (source) state.save = source
+          if (old) assert.deepEqual(state, old[key].state, key + ' must be matched')
+          await page.waitForTimeout(170)
+          await page.evaluate(() => framesOfGame(2))
+          assert.deepEqual(errors, [])
+          const light = await page.evaluate((rects) => readRoom(rects), probes[key] ?? {})
+          result[key] = { state, exposure, light }
+          console.log(key, JSON.stringify(light))
+          await page.screenshot({ path: join(folder, key + '.png') })
+          if (publish && include) await page.screenshot({ path: join(docs, key + '.jpg'), quality: 93 })
+        }
+        if (!reference && exercise) await exercise(page, errors, path)
+      },
+      { save: path },
+    )
+  writeFileSync(join(folder, 'conditions.json'), JSON.stringify(result, null, 2))
+  if (!reference && keys.length === Object.keys(scenes).length) check?.(result, old)
 }

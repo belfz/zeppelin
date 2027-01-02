@@ -119,9 +119,9 @@ export const saloonBounce = /* glsl */ `
 // Ray to the two ranks of opal diffusers above each rail. Intersect the
 // ceiling once and test the nearest pair, including the short forward bay.
 // This gives a moving reflection without drawing a second scene in the glass.
-export function panorama(glow, watchLight, shipWorld) {
+export function panorama(glow, holdFeed, watchLight, shipWorld) {
   return (shader) => {
-    Object.assign(shader.uniforms, { windowGlow: glow, watchLight, shipWorld })
+    Object.assign(shader.uniforms, { windowGlow: glow, holdFeed, watchLight, shipWorld })
     shader.vertexShader =
       'varying vec3 paneAt;\n' +
       shader.vertexShader.replace(
@@ -132,6 +132,7 @@ export function panorama(glow, watchLight, shipWorld) {
       /* glsl */ `
       varying vec3 paneAt;
       uniform vec2 windowGlow;
+      uniform vec3 holdFeed;
       uniform mat4 shipWorld;
       uniform vec4 watchLight;
     ` +
@@ -141,6 +142,9 @@ export function panorama(glow, watchLight, shipWorld) {
           /* glsl */ `
         #include <emissivemap_fragment>
         float sidePower = paneAt.z > 0. ? windowGlow.x : windowGlow.y;
+        if (paneAt.x > 0.) {
+          sidePower = .75 * holdFeed.z * (1.-smoothstep(holdFeed.x,holdFeed.y,paneAt.x));
+        }
         totalEmissiveRadiance *= sidePower;
       `,
         )
@@ -148,7 +152,9 @@ export function panorama(glow, watchLight, shipWorld) {
           '#include <opaque_fragment>',
           /* glsl */ `
         #ifdef TONE_MAPPING
-          if (watchLight.x>0. && paneAt.x<0.) {
+          if (watchLight.x>0. && paneAt.x>0.) {
+            diffuseColor.a *= mix(1.,.24+.32*sidePower,watchLight.x);
+          } else if (watchLight.x>0.) {
             diffuseColor.a *= mix(1.,.24+.32*sidePower,watchLight.x);
             vec3 ray = transpose(mat3(viewMatrix)*mat3(shipWorld)) * reflect(-geometryViewDir,geometryNormal);
             if (ray.y>.08 && sidePower>0.) {

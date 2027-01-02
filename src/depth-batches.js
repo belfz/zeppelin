@@ -1,3 +1,4 @@
+import { movingHoldPart } from './hold-occlusion.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -31,9 +32,7 @@ export function depthBatches(ship, blockers, opaque, include) {
       root.userData.doorBolt
     )
       continue
-    // Keep the parked hatch as the static occluder. Never bake the moving aircraft.
-    const part = root.userData.scoutPart
-    if (part && !part.startsWith('shell') && !part.startsWith('deck')) continue
+    if (movingHoldPart(root)) continue
     if (root.userData.switchCircuit || root.name.includes('Lining') || root.name.startsWith('Rotor'))
       continue
     root.traverse((node) => {
