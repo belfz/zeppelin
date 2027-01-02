@@ -100,7 +100,7 @@ function paper({ terrain, job: { site } }) {
   p.fillStyle = '#e3bc77'
   p.textAlign = 'center'
   p.font = 'bold 11px sans-serif'
-  p.fillText('m ASL', 228, 17)
+  p.fillText(site.water != null ? 'm WATER' : 'm ASL', 228, 17)
   for (let i = -6; i <= 6; i++) {
     const y = centre + i * 13.5
     line(p, [sh, y], [sh + (i % 2 === 0 ? 10 : 5), y], '#f4dfb692')
@@ -110,7 +110,7 @@ function paper({ terrain, job: { site } }) {
   for (const limit of [site.low, site.high]) {
     const y = tape(site, limit)
     line(p, [sh, y], [sw, y], '#88dfb7', 1.25)
-    p.fillText(limit, 229, y + (limit === site.high ? -5 : 15))
+    p.fillText(limit - (site.water ?? 0), 229, y + (limit === site.high ? -5 : 15))
   }
   return page
 }
@@ -248,7 +248,7 @@ export function printPlot(canvas) {
     c.fillStyle = ink
     c.textAlign = 'center'
     c.font = 'bold 13px sans-serif'
-    c.fillText(Math.round(altitude), 225, flag + 4.4)
+    c.fillText(Math.round(altitude - (site.water ?? 0)), 225, flag + 4.4)
     if (lock) arrow(c, 259, tape(site, lock.altitude), Math.PI, 10, '#ffcb59')
     c.restore()
   }

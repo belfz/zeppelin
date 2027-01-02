@@ -97,6 +97,24 @@ export function verifyJumps(data) {
     if (walk.x >= nav.scout.well[0]) assert.ok(h + 1.86 <= 2.212)
   })
 
+  // Pass underneath the BV-1 in both directions, including a running
+  // jump into the well. Only a genuinely empty berth has full headroom.
+  nav.scout.fitted = false
+  nav.scout.cradle = true
+  for (const dir of [-1, 1]) {
+    start(dir > 0 ? 137.5 : 148.5, 0, dir * Math.PI / 2)
+    walk.keys.add('KeyW')
+    walk.keys.add('ShiftLeft')
+    arc(60, (_, h) => {
+      if (walk.x >= nav.scout.well[0] && walk.x <= nav.scout.well[1]) assert.ok(h + 1.86 < 2.20)
+    })
+    for (let i = 0; i < 120; i++) walk.update(camera, 1 / 60)
+    assert.ok(dir > 0 ? walk.x > nav.scout.well[1] : walk.x < nav.scout.well[0])
+  }
+  nav.scout.cradle = false
+  start(nav.scout.station, 0)
+  close(arc(60).apex, 0.44145)
+
   // Full-speed attempts against a closed door, a rail and the end of the keel.
   nav.doors[0].open = 0
   for (const [x, y, yaw, check] of [

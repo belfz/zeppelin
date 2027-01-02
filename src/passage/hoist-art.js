@@ -132,7 +132,7 @@ export function cargoGear(world) {
     if (items) {
       ship.add(pad)
       for (const [i, item] of items.entries()) {
-        if (!item.bay) continue
+        if (!item.bay || item.form === 'bathyscaphe') continue
         const part = clamps[i]
         part.position.set(item.x - 125, item.z, -item.y)
         part.rotation.y = (item.rotation * Math.PI) / 2

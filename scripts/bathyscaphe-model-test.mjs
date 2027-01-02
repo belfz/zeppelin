@@ -51,7 +51,7 @@ assert.equal(surveyTravel, scout.drop)
 assert.ok(prop.position.distanceTo(new Vector3(2.91, -0.04, 0)) < 0.0001)
 assert.ok(bounds.min.x + x > left + 0.5 && bounds.max.x + x < right - 0.5)
 assert.ok(bounds.min.z - y > port + 0.5 && bounds.max.z - y < starboard - 0.5)
-assert.ok(z + bounds.min.y - floor > 2.1)
+assert.ok(Math.abs(z + bounds.min.y - floor - 2.2) < 0.0001)
 
 // The same geometry as the water prediction. The keel must strike the
 // surface at time of impact, after descending with the Lark's actual winch.

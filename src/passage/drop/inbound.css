@@ -30,6 +30,12 @@
   font-size: 13px;
   pointer-events: auto;
 }
+#drop-inbound button[data-field="survey"] {
+  color: #172f39;
+  font-weight: 800;
+  background: #ffe3a8;
+}
+#drop-inbound button[data-field="survey"]:hover { background: #fff1d2; }
 #drop-inbound button:hover {
   background: #d3efef38;
 }

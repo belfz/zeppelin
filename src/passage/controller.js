@@ -1,4 +1,8 @@
-import { boardPrompt } from '../sortie.js'
+import { canInspect, hasLark, surveying } from './survey/contract.js'
+import { scoutBay } from './survey/vessel.js'
+import { surveyDesk } from './survey/console.js'
+import { stationLimits } from './drop/station.js'
+import { besideScout, boardPrompt } from '../sortie.js'
 import { larkReason } from '../defence/lark.js'
 import { defence as bridgeDefence } from '../defence/controller.js'
 import { raidSheet } from './alerts.js'
@@ -157,6 +161,8 @@ export function passageControl({
       files.action('files')
     },
   })
+  const bay = scoutBay(world, scout, camera)
+  const survey = surveyDesk({ helm, pauseClock, ambience, audio, report })
   const { gear: gearArt } = loadingBay
   const { keys, draw } = quadrant(consolePanel, command)
   const watch = watchLoads(dock, controls)
@@ -205,6 +211,7 @@ export function passageControl({
     cabin,
     walk,
     book,
+    prepare: (saved) => surveying(saved) && bay.prepare(),
     restore: (saved) => begin(true, saved),
     run: () => trip,
     current: () => page,
@@ -252,7 +259,7 @@ export function passageControl({
   let interruptedChart = false
   let shopOrigin
   walk.onEscape = () => {
-    if (trip && !trip.impact && !book.open && !help.open && !loadingBay.active && $('#list').hidden)
+    if (trip && !trip.impact && !book.open && !help.open && !loadingBay.active && !survey.active && $('#list').hidden)
       show('pause')
   }
   help.addEventListener('close', () => {
@@ -472,7 +479,8 @@ export function passageControl({
     document.body.classList.toggle('on-passage', enabled)
     $('#field-guide').classList.toggle('freight', trip?.kind === 'freight')
     $('#crate-event').hidden = $('#pirate-event').hidden = trip?.kind !== 'freight'
-    scout.setFitted(trip?.kind !== 'freight' || !!trip.upgrades.lark)
+    survey.close()
+    bay.fit(trip)
     if (trip?.kind === 'freight') defence.prepare()
     $('#help').title = enabled ? 'Captain’s pocket guide' : 'Controls, ship details and random events'
     valley.reset()
@@ -517,8 +525,8 @@ export function passageControl({
     missions.reset()
     trip = nextTrip
     const moored = !!trip.port && !trip.sealed
-    gearArt.dock(moored || !!trip.delivery)
-    access.delivery(!!trip.delivery)
+    gearArt.dock(moored || (!!trip.delivery && !surveying(trip)))
+    access.delivery(!!trip.delivery && !surveying(trip))
     access.express(freight)
     access.apply(moored, 5, {})
     displayGame(true)
@@ -620,7 +628,14 @@ export function passageControl({
     if (trip.job?.route?.passengers.some((group) => group.from === trip.job.at))
       world.deckLighting.circuits.prepareLounge()
   }
+  function visitBay(operate = false) {
+    fold()
+    setMode('interior', 'Scout bay', false)
+    if (operate) survey.open(trip)
+    else report('Bathyscaphe secured · H to take the helm', 6)
+  }
   function hatch() {
+    if (surveying(trip)) return visitBay()
     fold()
     setMode('interior', 'Freight hatch', false)
     if (receiving(trip)) return report(unloadPrompt(trip) + ' · Lower through S04', 5)
@@ -641,8 +656,8 @@ export function passageControl({
     if (!trip.sealed) {
       if (!gear.lashings) return report('Stow the S04 tackle first.')
       if (!access.apply(false, 5, walk)) return report('Move inside before folding the stairs.')
-      gearArt.dock(!!trip.delivery)
-      access.delivery(!!trip.delivery)
+      gearArt.dock(!!trip.delivery && !surveying(trip))
+      access.delivery(!!trip.delivery && !surveying(trip))
       trip.sealed = true
       audio.sound('lock')
       report('Stairs stowed · Freight hatch sealed', 3)
@@ -657,6 +672,13 @@ export function passageControl({
   }
   quay.onclick = atMast
   function command(action) {
+    if (action === 'survey') {
+      if (!canInspect(trip)) return
+      if (trip.station.range > stationLimits.local)
+        return report('Fly within ' + stationLimits.local + ' m of the Lago Verde buoys to use the winch.')
+      visitBay(true)
+      return
+    }
     if (action === 'camera') {
       if (trip.helm) setView(walk.active ? 'exterior' : 'interior')
       return
@@ -722,7 +744,7 @@ export function passageControl({
     print($('#pace-detail'), paceDetail(trip))
     paceUntil = trip.realSeconds + 1.6
   }
-  book.onclick = (e) => {
+  book.onclick = async (e) => {
     if (tour.active) return
     const control = e.target.closest('[data-action]')
     const action = control?.dataset.action
@@ -737,7 +759,7 @@ export function passageControl({
       const { error, trade } = commitTrade(trip, offer)
       let ready
       if (trade) {
-        if (trade.id === 'lark') scout.setFitted(!selling)
+        if (trade.id === 'lark') bay.fit(trip)
         scope(trip, walk)
         ready = hardware.sync(trip, walk)
         files.checkpoint()
@@ -764,11 +786,31 @@ export function passageControl({
     if (page === 'dispatch' && !trip.job) {
       if (missions.browse(action, trip, chart)) return
       if (action === 'accept' && control.dataset.mission === missions.key) {
+        if (missions.key === 'survey') {
+          control.disabled = true
+          control.textContent = 'Preparing the bathyscaphe…'
+          try {
+            await bay.prepare()
+          } catch {
+            control.disabled = false
+            control.textContent = 'Could not load BV-1 · Retry'
+            return
+          }
+          // Changing the sheet, leaving the office or restoring a game
+          // while waiting cancels the request, even on a slow connection.
+          if (!control.isConnected || page !== 'dispatch' || trip.job) return
+        }
         files.firstPort()
         const reason = trip.book(missions.key, world.freightArt.plan, missions.destination)
-        if (reason) return report(reason)
+        if (reason) {
+          if (missions.key !== 'survey') return report(reason)
+          control.disabled = false
+          control.textContent = reason
+          return
+        }
         missions.reset()
         boardPassengers()
+        if (surveying(trip)) bay.fit(trip)
         return hatch()
       }
     }
@@ -890,7 +932,7 @@ export function passageControl({
         table = plotter(world.ship, nav, relief, chart, world.prepareInstrument)
       }
       if (flight.active || flight.raid || help.open) return false
-      if (which === 'continue') return files.resume(expected)
+      if (which === 'continue') return await files.resume(expected)
       if (which === 'load') files.action('files')
       else show('practice')
       return true
@@ -930,7 +972,7 @@ export function passageControl({
   function navigationShortcut(event) {
     if (event.repeat || event.defaultPrevented || event.isComposing) return
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
-    if (trip?.impact || flight.phase === 'crash') return
+    if (survey.active || trip?.impact || flight.phase === 'crash') return
     if (event.code === 'KeyT') {
       if (!page || page === 'pause' || chartPages.includes(page)) editClock()
       return
@@ -945,6 +987,7 @@ export function passageControl({
 
   function keydown(event) {
     const code = event.code
+    if (survey.keydown(event)) return true
     if (tour.active) {
       event.preventDefault()
       if (!event.repeat && ['Escape', 'Space', 'Enter'].includes(code)) tour.skip()
@@ -1042,6 +1085,11 @@ export function passageControl({
         if (!event.repeat && trip.phase !== 'casting') keys.down(code)
         return true
       }
+      if (code === 'Space' && canInspect(trip)) {
+        event.preventDefault()
+        if (!event.repeat) command('survey')
+        return true
+      }
       if (orders[code] || code === 'KeyE' || code === 'Space') {
         event.preventDefault()
         if (!event.repeat && code !== 'Space') command(code === 'KeyE' ? 'leave' : orders[code])
@@ -1052,7 +1100,7 @@ export function passageControl({
   }
   function byHoist() {
     return (
-      ((trip?.phase === 'berth' && trip.job && !trip.sealed) || receiving(trip) || fieldWork(trip)) &&
+      ((trip?.phase === 'berth' && trip.job && !surveying(trip) && !trip.sealed) || receiving(trip) || fieldWork(trip)) &&
       walk.active &&
       !walk.onBridge &&
       !walk.level &&
@@ -1060,7 +1108,7 @@ export function passageControl({
     )
   }
   function atScout() {
-    return trip?.upgrades?.lark && trip.phase === 'cruise' && boardPrompt(walk)
+    return hasLark(trip) && trip.phase === 'cruise' && boardPrompt(walk)
   }
 
   function finishSortie(aboard) {
@@ -1079,6 +1127,7 @@ export function passageControl({
   }
 
   function interact() {
+    if (canInspect(trip) && besideScout(walk)) return command('survey')
     if (atScout()) {
       const reason = larkReason(trip)
       if (reason) return report(reason)
@@ -1103,6 +1152,8 @@ export function passageControl({
     return helm()
   }
   function prompt() {
+    if (canInspect(trip) && besideScout(walk))
+      return trip.station.range <= stationLimits.local ? 'Operate bathyscaphe winch' : 'Bathyscaphe · Fly to Lago Verde'
     if (atScout()) return larkReason(trip) || 'Launch the Lark'
     if (trip && !trip.helm && !defence.raised && table.aimed(walk))
       return trip.phase === 'berth' ? 'Freight office' : 'Read the chart'
@@ -1158,7 +1209,7 @@ export function passageControl({
         setMode('exterior')
       }
     }
-    if (!document.hidden && !help.open && !loadingBay.active && !watch.target) defence.consider()
+    if (!document.hidden && !help.open && !loadingBay.active && !survey.active && !watch.target) defence.consider()
     if (trip.breakage?.stage === 'alert' && page !== 'spill') show('spill')
     if (trip.impact) {
       if (trip.impact.kind !== 'pirates') defence.clear()
@@ -1227,6 +1278,8 @@ export function passageControl({
     hardware.update(trip)
     table.update(trip)
     const scenery = terrain.update(trip, sky, world.deckLighting)
+    bay.update(trip, terrain.root, scenery.daylight)
+    survey.update(trip, terrain.root)
     const loads = canopies(trip, terrain.root)
     watch.frame(trip, terrain.root, loads, view() === 'exterior')
     shrouds(trip)
@@ -1311,6 +1364,8 @@ export function passageControl({
   function fieldHint() {
     if (!trip.delivery || trip.phase !== 'cruise') return ''
     if (!trip.helm) {
+      if (canInspect(trip) && trip.station.range <= stationLimits.local && walk.active && !besideScout(walk))
+        return 'Scout bay · E beside the bathyscaphe to operate the winch'
       if (split(trip) || !fieldWork(trip) || !trip.dropTarget || byHoist() || !walk.active) return ''
       if (walk.onBridge) return 'Ladder aft of the wheel · Climb to Forward service'
       if (walk.x < 104) return 'Take the centre aisle aft to the cargo hold'
@@ -1369,6 +1424,7 @@ export function passageControl({
       watch.cancel()
     },
     target() {
+      if (survey.active) return survey.camera
       if (tour.mode) return tour.camera
       if (shot.active) return shot.camera
       if (loadingBay.active) return loadingBay.camera
@@ -1379,10 +1435,10 @@ export function passageControl({
       return trip
     },
     get belowHatch() {
-      return !!loadingBay.below
+      return survey.outside || !!loadingBay.below
     },
     get cameraBusy() {
-      return book.open || loadingBay.active || shot.active || trip?.impact || trip?.paused
+      return book.open || loadingBay.active || survey.active || shot.active || trip?.impact || trip?.paused
     },
     get blocked() {
       return this.cameraBusy || trip?.helm || defence.raised

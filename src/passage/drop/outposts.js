@@ -74,7 +74,7 @@ export const outposts = {
 }
 
 export function approachSite(site, origin) {
-  if (origin === 'falkenau') {
+  if (origin === 'falkenau' || site.water != null) {
     const { legs, length } = airway(ports[origin], site)
     return { ...site, bearing: legs[0].course, distance: length, from: Math.round(legs.at(-1).course) }
   }
@@ -95,9 +95,9 @@ export function fieldBrief(site) {
     '° · ' +
     site.radius +
     ' m radius · ' +
-    site.low +
+    (site.low - (site.water ?? 0)) +
     '–' +
-    site.high +
-    ' m ASL'
+    (site.high - (site.water ?? 0)) +
+    (site.water == null ? ' m ASL' : ' m above water')
   )
 }

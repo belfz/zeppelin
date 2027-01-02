@@ -17,6 +17,8 @@ function description(r) {
   const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
   const due = r.phase === 'secured'
     ? ' · ' + dueCargo(r).length + ' to unload'
+    : r.job?.key === 'survey'
+      ? !r.freight[0].drop ? ' · Scout bay' : r.freight[0].drop.hit ? ' · Survey paid' : ' · Mission failed'
     : r.delivery && !r.port ? ' · ' + earned(r) + ' ℳ due · ' + remaining(r).length + ' aboard' : ''
   const repair = split(r)
     ? ' · ' +
@@ -31,7 +33,7 @@ function description(r) {
     (r.upgrades.trim ? ' · Trim assist' : '') +
     (fitted(r) ? ' · Boreas ' + fitted(r).name : '') +
     (r.upgrades.sight ? ' · S04 Drop Sight' : '') +
-    (r.upgrades.lark ? ' · Lark scout' : '')
+    (r.upgrades.lark ? (r.job?.key === 'survey' ? ' · Lark ashore' : ' · Lark scout') : '')
   const date = new Date(r.clock.utcMs).toISOString().slice(0, 10)
   return `<strong>${loc}</strong>
     <p>${date} &nbsp; ${clockTime(r.clock.utcMs)} UTC &nbsp; · &nbsp; ${r.balance} ℳ${kit}</p>
@@ -55,6 +57,7 @@ export function saveDesk({
   nav,
   cabin,
   walk,
+  prepare,
   restore,
   run,
   show,
@@ -208,11 +211,36 @@ export function saveDesk({
       feedback(e.message + ' No changes made.')
       return
     }
-    if (!run()) open()
-    else show('load')
+    if (!run()) return open()
+    show('load')
   }
   function open() {
     const saved = pending
+    const loading = prepare(saved.trip)
+    if (!loading) return apply(saved)
+    const marker = book.firstElementChild
+    const from = current()
+    const token = ++ticket
+    const active = () => token === ticket && pending === saved && from === current() &&
+      marker === book.firstElementChild
+    let note
+    if (book.open) {
+      note = book.querySelector('#file-result, [data-preparing]') ?? document.createElement('p')
+      note.dataset.preparing = ''
+      if (!note.isConnected) book.append(note)
+      note.className = 'save-warning'
+      note.setAttribute('role', 'status')
+      note.textContent = 'Preparing the bathyscaphe…'
+    }
+    return loading.then(() => {
+      if (active()) apply(saved)
+    }, (error) => {
+      if (!active()) return
+      if (!note) throw error
+      note.textContent = 'Could not load the bathyscaphe. Your voyage is unchanged. Try again.'
+    })
+  }
+  function apply(saved) {
     loaded = { raw: saved.raw, savedAt: saved.savedAt, slot: saved.slot }
     pending = null
     warning = ''
@@ -227,12 +255,12 @@ export function saveDesk({
     }
     return best
   }
-  function resume(expected) {
+  async function resume(expected) {
     // A second tab may have replaced or removed a slot while the menu was open.
     if (!expected) return false
     const entry = vault.entries().choices.find((e) => e.id === expected.id && e.raw === expected.raw)
     if (!entry?.trip || run()) return false
-    read(entry.raw)
+    await read(entry.raw)
     return !!run()
   }
   // Keep the validated source of an imported file in memory. An impact

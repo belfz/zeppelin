@@ -11,7 +11,7 @@ import { rangeTo, stationLimits } from '../passage/drop/station.js'
 // keep the contract independent of the fuse, cargo mishap and night sky.
 export const risk = {
   optics: 0.1, post: 0.25, cable: 0.15, machinery: 0.55, dairy: 0.1, trunks: 0.32,
-  valley: 0.1, alpine: 0.25, ridge: 0.65,
+  valley: 0.1, alpine: 0.25, ridge: 0.65, survey: 0.18,
 }
 
 // Reuse the departure draw. Below civil twilight a darkened hull is
@@ -42,7 +42,7 @@ export function pirateReason(r) {
   if (r.raid) return 'Raid in progress'
   if (r.sortie) return 'Bring the Lark aboard first'
   if (r.phase !== 'cruise' || r.impact) return 'Wait for cruise'
-  if (r.airCrane || r.freight.some((c) => ['hook', 'falling'].includes(c.location)))
+  if (r.deployment || r.airCrane || r.freight.some((c) => ['hook', 'falling'].includes(c.location)))
     return 'Finish the lift first'
   if (split(r)) return 'Repair the crate first'
   if (!r.ship.gyro) return 'Restore the gyropilot first'

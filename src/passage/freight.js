@@ -5,6 +5,9 @@ import { larkReason, MovingCarrier } from '../defence/lark.js'
 import { specification } from './fitting.js'
 import { appointment, checkLoad, mend } from './breakage.js'
 import { checkLock, disengage, regulate, switchBoreas } from './drop/boreas.js'
+import { advanceDeployment } from './survey/deployment.js'
+import { departureLevel, leavingLake, surveyClearance } from './survey/physics.js'
+import { surveying } from './survey/contract.js'
 import { payDrops } from './drop/tally.js'
 import { advanceRelease, remaining, unloadResponse } from './drop/release.js'
 import { advanceStation, breeze, observe, siteRate, stationOrder } from './drop/station.js'
@@ -71,6 +74,7 @@ export class FreightRun extends Crossing {
     this.exitedBy = null
     this.breakage = null
     this.delivery = null
+    this.deployment = null
     this.freight = []
     this.port = this.from
     this.phase = 'berth'
@@ -94,7 +98,7 @@ export class FreightRun extends Crossing {
     return this.delivery?.direct ? masts[this.to] : undefined
   }
   toggleTarget() {
-    if (this.job?.route) return false
+    if (this.job?.route || this.deployment) return false
     if (!this.delivery || this.phase !== 'cruise' || !remaining(this).length) return
     disengage(this)
     this.delivery.direct = !this.delivery.direct
@@ -105,6 +109,7 @@ export class FreightRun extends Crossing {
     if (
       !this.delivery ||
       this.job.route ||
+      this.deployment ||
       this.phase !== 'cruise' ||
       !Object.hasOwn(masts, id) ||
       (this.airCrane && this.delivery.paidAt == null)
@@ -131,7 +136,7 @@ export class FreightRun extends Crossing {
   }
 
   effectiveRate() {
-    if (this.compression === 1 || this.airCrane || this.raid || this.sortie) return 1
+    if (this.compression === 1 || this.deployment || this.airCrane || this.raid || this.sortie) return 1
     if (this.phase === 'circuit')
       return Math.min(this.compression, circuitRate(this.ship, this.loop))
     if (this.phase === 'cruise')
@@ -140,7 +145,7 @@ export class FreightRun extends Crossing {
   }
 
   beginRaid(nav, setup) {
-    if (this.raid || this.sortie) return
+    if (this.raid || this.sortie || this.deployment) return
     this.raid = new BridgeRaid(nav, setup, this.ship.airspeed, this.upgrades)
     this.pirateDue = null
     this.rate = this.effectiveRate()
@@ -218,6 +223,7 @@ export class FreightRun extends Crossing {
     if (this.phase !== 'cruise')
       return this.phase === 'berth' ? 'Undock first.' : 'The winches have control.'
     if (!this.helm) return 'Take the helm in the pilots’ cabin.'
+    if (this.deployment) return 'Wait for the scout bay to close.'
     const a = this.ship
     if (this.raid && ['line', 'wave'].includes(action)) return 'Drive off the pirates first.'
     if (action === 'boreas') return switchBoreas(this)
@@ -230,13 +236,17 @@ export class FreightRun extends Crossing {
       return stationOrder(this, action)
     if (action === 'slow') a.order = ridgeBrake(this) ? ridgeSpeed : slowAhead
     else if (action === 'pattern') {
+      if (leavingLake(this) && a.altitude < departureLevel)
+        return hold(a, 'altitude', true, departureLevel) ? '' : 'Gyropilot offline. Climb by hand.'
       if (this.fix.range > radioRange) return 'Wait for the approach radio beacon.'
       if (!hold(a, 'altitude', true, approachHeight(this)))
         return 'Gyropilot offline. Descend by hand.'
     } else if (this.dropTarget && this.job.route && (action === 'line' || action === 'wave')) {
       return 'Finish the drops at ' + this.dropTarget.name + ' first.'
     } else if (action === 'line') {
-      if (this.dropTarget) return 'Choose Return early on the chart. Undropped cases earn zero.'
+      if (this.dropTarget) return surveying(this)
+        ? 'Select an airport on the chart to return without deploying. No reward.'
+        : 'Choose Return early on the chart. Undropped cases earn zero.'
       // A captain flying by sight can take a valid line even if the
       // chart still shows a different airport. Keep every capture limit.
       if (this.delivery && !this.job.route) {
@@ -270,12 +280,14 @@ export class FreightRun extends Crossing {
     const pitch = a.pitch
     this.airCrane?.tick?.(dt)
     const load = unloadResponse(this, response(this.trim), voyage)
-    this.pilot(dt, voyage, input, regulate(this, input, load, dt), fieldClearance)
+    const protect = surveying(this) ? surveyClearance : fieldClearance
+    this.pilot(dt, voyage, input, regulate(this, input, load, dt), protect)
     if (this.impact) return disengage(this)
     a.pitchRate = (a.pitch - pitch) / dt
     if (this.delivery) {
       advanceStation(this)
-      if (advanceRelease(this)) payDrops(this)
+      const completed = surveying(this) ? advanceDeployment(this) : advanceRelease(this)
+      if (completed) payDrops(this)
       checkLock(this)
     }
     const f = this.approach

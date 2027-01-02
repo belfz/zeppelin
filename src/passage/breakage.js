@@ -11,6 +11,7 @@ import { tick } from './route.js'
 // this entry never schedules a new event halfway through the crossing.
 export function appointment(r) {
   const { skySeed: seed, serial, job } = r
+  if (job.key === 'survey') return null
   if (!passages[r.scenario]?.incidents || sample(seed, serial, 7) >= 0.2) return null
   const spread = sample(seed, serial, 8)
   const minutes = job.site ? 10 + 10 * spread : 18 + 40 * spread

@@ -1,4 +1,5 @@
 import { basinApproach, radioRange, ridgeTurn } from './approach.js'
+import { climbOrder, departureLevel, leavingLake } from './survey/physics.js'
 import { stationLimits } from './drop/station.js'
 import { faultReading } from './gyropilot.js'
 import { chartEdge } from './navigation.js'
@@ -63,6 +64,12 @@ export function legHint(run, nav) {
   const a = run.ship
   if (run.delivery?.direct) {
     const distance = run.station.range
+    if (leavingLake(run) && a.altitude < departureLevel - 20) {
+      if (!run.helm) return 'H · Return to the helm and climb to 2,050 m ASL'
+      if (!(a.holdAltitude && a.setAltitude >= departureLevel))
+        return climbOrder(a) + ' before crossing the shore'
+      return 'Climbing to 2,050 m ASL · V to cruise · C to steer for ' + nav.target.name
+    }
     if (distance < stationLimits.approach)
       return a.order <= run.job.site.wind + 1
         ? (run.job.route ? 'Continue' : 'Return') + ' · V to cruise · Climb to 2,050 m · C to steer'
@@ -133,13 +140,14 @@ export function chartWatch(run, nav) {
   if (run.dropTarget) {
     const site = run.dropTarget
     return [
-      'Parachute field · ' + site.name,
+      (site.water != null ? 'Survey site · ' : 'Parachute field · ') + site.name,
       site.radius +
         ' m radius · ' +
-        site.low +
+        (site.low - (site.water ?? 0)) +
         '–' +
-        site.high +
-        ' m ASL · Wind from ' +
+        (site.high - (site.water ?? 0)) +
+        (site.water != null ? ' m above water' : ' m ASL') +
+        ' · Wind from ' +
         site.from +
         '° at ' +
         site.wind +

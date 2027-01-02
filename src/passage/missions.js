@@ -8,6 +8,7 @@ import { passages } from './gyropilot.js'
 import { itineraryKinds, nameOf } from './itinerary.js'
 import { serviceSheet } from './service-sheet.js'
 import { boardKeys, forecastFor, offers, quotation } from './logistics.js'
+import { surveyArt } from './survey/engraving.js'
 import { missionArt } from './mission-art.js'
 import { masts } from './mooring.js'
 import { kmh, marks } from './readings.js'
@@ -17,7 +18,7 @@ import './missions.css'
 import './service-sheet.css'
 
 const kg = (n) => n.toLocaleString('en-GB') + ' kg'
-const kind = (q) => q.route ? itineraryKinds(q.route).join(' · ') : q.site ? 'Airdrop' : 'Freight'
+const kind = (q) => q.key === 'survey' ? 'Lake survey' : q.route ? itineraryKinds(q.route).join(' · ') : q.site ? 'Airdrop' : 'Freight'
 
 export const missionDesk = `
   <div class="dispatch-tools">
@@ -58,7 +59,14 @@ function briefing(q, upgrades) {
     <h3 id="freight-title">${q.title}</h3>
     <div class="mission-route">${s?.name || destination} &nbsp;·&nbsp; ${itinerary}</div>
     ${
-      s
+      s?.water != null
+        ? `<dl class="approach-brief">
+        <dt>Buoy circle</dt><dd>${Math.round(s.bearing)}° · ${s.radius} m radius</dd>
+        <dt>Above water</dt><dd>${s.low - s.water}–${s.high - s.water} m</dd>
+        <dt>Wind from ${s.from}°</dt><dd>${s.wind} m/s · gusts to ${s.gust} m/s</dd>
+      </dl>
+      <p>Hover over the buoys. Lower the bathyscaphe from the scout bay. One splash inside the circle pays immediately. A miss or an early return earns nothing.</p>`
+        : s
         ? `<dl class="approach-brief">
         <dt>Approach</dt><dd>${Math.round(s.bearing)}° · ${s.radius} m radius</dd>
         <dt>Altitude</dt><dd>${s.low}–${s.high} m ASL</dd>
@@ -90,7 +98,8 @@ function ledger(q, scenario, trip) {
   const full = drive.grade && estimate(q, scenario, tariff, airway, upgrades, drive.ahead)
   const n = q.lots.length
   const row = (title, value) => `<dt>${title}</dt><dd>${value}</dd>`
-  const cases = q.site
+  const survey = q.key === 'survey'
+  const cases = q.site && !survey
     ? q.lots
         .map((lot, i) => {
           const dye = `<i style="--cloth:#${lot.rig.colour.toString(16).padStart(6, '0')}"></i>`
@@ -101,7 +110,7 @@ function ledger(q, scenario, trip) {
   return `<section class="freight-ledger" aria-label="Payment estimate">
     <small>${q.site ? 'Maximum payout' : 'Freight fee'}</small>
     <strong class="mission-gross">${marks(q.fee)}</strong>
-    <div class="cargo-mass">${n} ${q.site ? 'parachute ' : ''}${n === 1 ? 'case' : 'cases'} · ${kg(q.mass)}</div>
+    <div class="cargo-mass">${survey ? '1 bathyscaphe' : n + (q.site ? ' parachute ' : ' ') + (n === 1 ? 'case' : 'cases')} · ${kg(q.mass)}</div>
     <dl class="mission-costs">
       ${q.site ? cases + row('Guaranteed', marks(0)) : ''}
       ${q.bonus ? row('Matched pair', '+' + marks(q.bonus)) : ''}
@@ -110,12 +119,15 @@ function ledger(q, scenario, trip) {
     </dl>
     ${full ? `<p class="mission-power">Fuel at ${drive.speed} km/h ≈ ${marks(full.fuel)}</p>` : ''}
     <p>${
-      q.site
+      survey
+        ? `Return to any airport. Estimate assumes a successful drop and a flight to ${ports[q.destination].name}.`
+        : q.site
         ? `${kg(rigMass)} of rigging per case. Return to any airport. Net assumes all ${n} drops succeed and you dock at ${ports[q.destination].name}.`
         : `${q.bonus ? 'The bonus applies if both cases arrive together. ' : ''}You pay only for fuel burned.`
     }</p>
+    ${survey && upgrades.lark ? '<p class="sea-berth">The bathyscaphe takes the Lark’s place. You can fly the Lark again after docking at any airport.</p>' : ''}
     <button class="take-mission" data-action="accept" data-mission="${q.key}" aria-describedby="freight-title">Accept mission <span aria-hidden="true">→</span></button>
-    <div class="load-point">Load at S04 · No deposit or deadline</div>
+    <div class="load-point">${survey ? 'Scout bay · Loaded by the crew' : 'Load at S04 · No deposit or deadline'}</div>
   </section>`
 }
 
@@ -125,7 +137,7 @@ function sheet(q, scenario, trip) {
   const risks = saddle + 'Pirates ' + Math.round(100 * risk[q.key]) + '%'
   return `<article class="mission-sheet" aria-labelledby="freight-title">
     <div class="mission-info">
-      <section class="mission-kind"><small>Kind</small>${missionArt(!!q.site)}<strong>${kind(q)}</strong></section>
+      <section class="mission-kind"><small>Kind</small>${q.key === 'survey' ? surveyArt() : missionArt(!!q.site)}<strong>${kind(q)}</strong></section>
       <section class="mission-danger"><small>Dangers</small><strong>${risks}</strong></section>
     </div>
     ${briefing(q, trip.upgrades)}

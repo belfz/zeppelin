@@ -31,6 +31,7 @@ function unload(run, job) {
   run.breakage = null
   run.pirateDue = run.raid = null
   run.delivery = null
+  run.deployment = null
   delete run.ship.slip
   delete run.airCrane
   dockService(run)
@@ -153,6 +154,7 @@ export function surrender(run) {
 // already paid, so close its running expenses even on recovery.
 export function recover(run) {
   const j = run.job
+  if (run.deployment && !run.impact && run.phase === 'cruise') return false
   if (!j || run.receipts.some((r) => r.id === j.id) || ['secured', 'hauling'].includes(run.phase))
     return false
   return returnToOrigin(run)

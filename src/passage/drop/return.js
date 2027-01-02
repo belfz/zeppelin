@@ -1,4 +1,5 @@
 import { calendarTime } from '../../voyage-clock.js'
+import { fix } from '../navigation.js'
 import { ports, rangeToPort } from '../route.js'
 import { distance, print, clockTime } from '../readings.js'
 import { earned } from './release.js'
@@ -9,12 +10,21 @@ export function feeStatus(trip) {
   return total + (total && trip.delivery.paidAt != null ? ' ℳ paid' : ' ℳ earned')
 }
 
+// A direct bearing to Falkenau from the lake cuts across the mountains.
+// Quote the remaining distance along the same valley legs the chart flies.
+function airportRange(trip, port) {
+  if (trip.job.site.water == null) return distance(rangeToPort(trip.ship, port))
+  const { ship, job, rate } = trip
+  const path = fix({ ship, job, rate, to: port.id, delivery: { direct: true } }, trip.wind)
+  return distance(path.remaining)
+}
+
 // The cargo seals are independent of this route. Keep the same list in
 // the crane and on the live chart, in chart order even as ranges change.
 export function portChoices(trip, control) {
   if (trip.job.route) return ''
   const buttons = Object.values(ports).map((port) => {
-    const range = distance(rangeToPort(trip.ship, port))
+    const range = airportRange(trip, port)
     return `<button type="button" data-${control}="port-${port.id}" data-port="${port.id}" aria-pressed="${trip.to === port.id}">
       ${port.name} <span>${range}</span>
     </button>`
@@ -26,7 +36,7 @@ export function updatePorts(root, trip) {
     const { port } = button.dataset
     const selected = String(trip.to === port)
     if (button.getAttribute('aria-pressed') !== selected) button.setAttribute('aria-pressed', selected)
-    print(button.lastElementChild, distance(rangeToPort(trip.ship, ports[port])))
+    print(button.lastElementChild, airportRange(trip, ports[port]))
   }
 }
 

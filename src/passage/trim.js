@@ -33,6 +33,10 @@ export function weigh(freight, fuel = balance.fuel, water = [], tuning = balance
   for (const item of freight) {
     if (item.location !== 'secured' && item.location !== 'hook') continue
     include(item)
+    // With the research cradle the shipyard transfers 300 kg of trim
+    // water 72 m forward. It stays in the tare and returns to the aft
+    // tank at separation. The full payload still affects fuel and lift.
+    if (item.form === 'bathyscaphe') longitudinal -= 300 * 72
     payload += item.mass
   }
   // Quantize at a gram·metre so an exact decimal limit (e.g. 4.7 m

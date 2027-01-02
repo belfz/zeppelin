@@ -32,8 +32,9 @@ export function airway(from, to, survey = bends) {
   if (from.id === basin.id || to.id === basin.id) {
     const outbound = from.id === basin.id
     const branch = outbound ? to : from
-    const junction = joins[branch.id]
-    const via = [bergtor, ...(survey[(junction ?? branch).name] ?? [])]
+    const junction = branch.via ?? joins[branch.id]
+    const valley = junction?.valley ?? (junction ?? branch).name
+    const via = [bergtor, ...(survey[valley] ?? [])]
     if (junction) via.push(junction)
     points.push(...(outbound ? via : via.reverse()))
   }

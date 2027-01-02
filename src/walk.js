@@ -72,8 +72,10 @@ function jumpLimit(nav, onBridge, level, x, y) {
   if (onBridge) return 1.99 - head // 2.13 m roof with pendant lamps
   if (level === 'landing' || level === 'galley') return 2.13 - head
   const [a, b, c, d] = nav.scout.well
-  if (nav.scout.fitted !== false && x >= a - radius && x <= b + radius && y >= c - radius && y <= d + radius)
-    return 2.20 - head // lowest point of parked Lark is 2.212 m
+  if (x >= a - radius && x <= b + radius && y >= c - radius && y <= d + radius) {
+    if (nav.scout.cradle) return 2.17 - head // BV-1 skids at 2.20 m
+    if (nav.scout.fitted !== false) return 2.20 - head // Lark wheels at 2.212 m
+  }
   if (x > 67.7 && x < 90.3 && Math.abs(y) > 1 && Math.abs(y) < 5.7)
     return 2.06 - head // cabin doors, luggage racks and shower heads
   if (Math.abs(x - 64) < 0.4 || Math.abs(x - 94) < 0.4) return 2.12 - head

@@ -11,6 +11,8 @@ import { lanes, laneSurface } from './lanes.js'
 import { yardSample } from './yard-shade.js'
 import { falkenau } from './falkenau.js'
 import { portArt } from './port-art.js'
+import { surveyWater } from './survey/water-art.js'
+import { contactAge } from './survey/deployment.js'
 import { outpostArt } from './drop/field.js'
 import { alpineAir } from './highlands.js'
 import { margins } from './margins.js'
@@ -585,6 +587,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   station.name = 'S04 · field and ground'
   surface.add(station)
   const field = outpostArt(station, relief, uniforms)
+  const water = surveyWater(station, uniforms, prepare)
   const settlements = villages(surface, relief, shipFrame, sites, renderer, plots)
   const streetsAt = plots.finish(renderer)
   const detail = margins(surface, uniforms, relief, sites)
@@ -612,6 +615,8 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     lines(here)
     surface.position.set(ship.s - here.s, here.altitude - ship.altitude, ship.t - here.t)
     field(here, run)
+    const contact = run.job?.site?.water != null ? run.freight[0]?.drop : null
+    water(here, run, contact, contact ? contactAge(run, contact) : -1)
     streetsAt(here)
     settlements(here, run)
     detail(here)
@@ -656,7 +661,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     root.quaternion
       .copy(attitude(ship))
       .multiply(yaw.setFromAxisAngle(up, (ship.heading - route.course) * deg))
-    return { airport, locomotive }
+    return { airport, locomotive, daylight: light.daylight }
   }
   // Render the same triangles through S04. Its orthographic frustum
   // clips the outer rings and still reaches the widest 650 m field.

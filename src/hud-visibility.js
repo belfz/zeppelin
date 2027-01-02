@@ -11,7 +11,8 @@ export function showHud() {
 // The working crane and the short fitting tour use modals for input.
 // Leave actual menus, alerts and receipts in control of the keyboard.
 const menus = [
-  'dialog[open]:not(#loading-desk, #logbook:has(#fitting-reveal.playing))',
+  'dialog[open]:not(#loading-desk, #survey-deck, #logbook:has(#fitting-reveal.playing))',
+  '#survey-deck .sea-result:not([hidden]) > div:not([hidden])',
   '.crane-pause:not([hidden])',
   '#drop-account:not([hidden])',
   ':not([hidden]) > .flight-menu:not([hidden])',
