@@ -18,7 +18,7 @@ import { sample } from '../src/seed.js'
 import { Sortie } from '../src/sortie.js'
 import { repair } from './breakage-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
-import { advance, checks, manualApproach, nav, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, manualApproach, nav, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { bays, record, restore } from './drop-fixture.mjs'
 import { cast, rigCrane, round, throughHatch } from './field-pilot.mjs'
 import { careers, careerSeed, jobFor, projectCareer } from './market-projections.mjs'
@@ -255,6 +255,7 @@ function shipment(r, path, key, { abandon = false, schedule, to, trial = 'career
   }
   assert.equal(r.phase, 'secured', JSON.stringify([row, r.approach]))
   const fuel = r.fuel
+  unloadDue(r)
   const { receipt, error } = settle(r, job.id)
   assert.ok(receipt, error)
   const { seconds, timings, net, relief, fee, bonus, bunker, kg, parts, balance, manifest } = receipt

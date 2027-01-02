@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { climb } from './departure-fixture.mjs'
 
 const viewport = { width: 1440, height: 900 }
@@ -144,6 +145,7 @@ await review(
     await advance(10)
     await sample('coupling', 2500)
     await advance(6)
+    await unloadAtMast(page, { advance })
     await page.waitForSelector('.invoice')
     const edits = await page.evaluate(() => lounge.yardEdits)
     assert.ok(edits.length >= 5)

@@ -1,6 +1,7 @@
 import { freightOffice } from './mission-fixture.mjs'
 import { climb } from './departure-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 
@@ -113,6 +114,7 @@ await review('delivery', async (page, out, errors) => {
     { timeout: 21000 },
   )
   await shot('val-dora')
+  await unloadAtMast(page, { advance })
   await page.waitForSelector('[data-action=dispatch]')
   await page.waitForTimeout(620)
   await shot('paid')

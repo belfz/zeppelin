@@ -35,6 +35,7 @@ export function dispatchPage(trip) {
       `
     <div class="dispatch-bottom">
     <details class="terms"><summary>Payment terms · Fuel at ${tariff.fuelPer100} ℳ / 100 kg</summary>
+      <p>Use the freight crane at the destination. The last handoff through S04 pays for the goods due at that stop.</p>
       <p>Parachute fees are paid together when the last canopy clears. On a standalone drop, an early return pays completed cases at the mast. The complete pair of turbine bearings adds 60 ℳ.</p>
       <p>Tickets earn a 5% tip up to ten minutes late. The tip shrinks to zero at thirty minutes. Each full five minutes after that costs 1% of tickets, up to 10%. Freight and drop payments stay the same.</p>
       <p>Freight and fuel share a ${kg(balance.maxMass - balance.tare)} allowance. The yard reserves space for every case before filling the tanks. Estimates use the route wind, load and 108 km/h cruise. You pay only for fuel burned, rounded to the nearest kg and then the nearest mark.</p>
@@ -145,7 +146,7 @@ export function receiptPage(trip) {
         ${button('dispatch', 'View return freight &nbsp; →', 'gold')}</div>`
   const row = (name, amt, style = '') =>
     `<tr class="${style}"><th colspan="${r.cases ? 2 : 1}">${name}</th><td>${marks(amt)}</td></tr>`
-  return `<div class="overline">Alpine Express &nbsp; / &nbsp; ${destination} · ${stamp(r.utc)} UTC</div>
+  return `<div class="overline">Freight office &nbsp; / &nbsp; ${destination} · ${stamp(r.utc)} UTC</div>
     <div class="receipt-title"><h2>${r.paidAt != null ? (r.captured == null ? 'Recovery account' : 'Port account') : r.complete ? 'Delivery complete' : !r.manifest.length ? 'Order closed' : 'Partial delivery'}</h2>${marketButton}</div>
     <article class="waybill slip">
       <div><small>${r.id} &nbsp; · &nbsp; ${ports[r.origin].name} → ${r.cases ? outposts[r.key].site.name + ' → ' : ''}${destination}</small>
@@ -161,7 +162,7 @@ export function receiptPage(trip) {
         ${row('Net earnings', r.net, 'net')}
         ${row('Opening funds', r.opening)}
         ${r.relief ? row('Yard assistance', r.relief) : ''}
-        ${row('Balance on arrival', r.balance, 'total')}
+        ${row('Balance after settlement', r.balance, 'total')}
       </tbody></table>
       <div class="difference">${comparison(r)}</div>
     </article>

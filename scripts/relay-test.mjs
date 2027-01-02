@@ -12,7 +12,7 @@ import { recover, settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
 import { weigh } from '../src/passage/trim.js'
 import { repair } from './breakage-fixture.mjs'
-import { advance, checks, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 
 // A return to the same mast is a new visit. The field releases a skid
@@ -166,6 +166,8 @@ const patch = structuredClone(r.breakage)
 const through = structuredClone(r.freight[1])
 assert.equal(patch.id, optics)
 const firstKg = capture(r)
+unloadDue(r)
+assert.equal(r.trim.payload, through.mass)
 r.port = 'valdora'
 assert.ok(settle(r, id).error)
 r.port = 'falkenau'
@@ -235,6 +237,7 @@ assert.equal(breakCrate(r), false)
 const secondLeg = record(r)
 
 const secondKg = capture(r)
+unloadDue(r)
 const { receipt } = settle(r, id)
 assert.equal(receipt.complete, true)
 assert.deepEqual(receipt.manifest, [mail, optics, dairy.id])
@@ -263,6 +266,7 @@ assert.equal(reload(r).job.terms.opening, receipt.balance)
 // and only a second leg actually begun incurs another fuel charge.
 const fresh = restore(firstLeg)
 capture(fresh)
+unloadDue(fresh)
 settle(fresh, id)
 for (const saved of [record(fresh), secondLeg]) {
   let retry = restore(saved)

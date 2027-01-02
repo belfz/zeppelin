@@ -68,7 +68,7 @@
 <section>
   <small>01 &nbsp; Morning glass</small>
   <h2>Seeburg to Valdora</h2>
-  <p>Watch without coaching. Time from order acceptance to payment. The optional stopwatch includes pauses. The receipt records active time.</p>
+  <p>Watch without coaching. Start at order acceptance and stop at payment, once the crew receives the last load. The optional stopwatch includes pauses. The receipt records active time.</p>
   <div class="actions watch" id="outward"></div>
   <label>What did the two trim gauges mean to them? What helped or hindered loading?
     <textarea id="trim"></textarea>
@@ -76,7 +76,7 @@
   <label>Did they leave the helm? Note the route, what caught their attention and when they returned.
     <textarea id="walk"></textarea>
   </label>
-  <label>What did they try on approach? Record missed turns, speed or height errors and any recovery.
+  <label>What did they try on approach? Record missed turns, speed or height errors and any recovery. How did they find the freight hatch and unload the case after docking?
     <textarea id="arrival"></textarea>
   </label>
 </section>
@@ -139,7 +139,7 @@
   <p id="result" role="status"></p>
   <pre id="legs"></pre>
   <label>Timings and differences from the plan
-    <span class="muted">Include actual settings and time spent away from the helm and on foot beyond the bridge. Compare routine acceptance-to-payment times to 10–15 minutes. Note missed approaches separately.</span>
+    <span class="muted">Include actual settings and time spent away from the helm and on foot beyond the bridge. Unload covers the time from secure docking to payment. Compare routine acceptance-to-payment times to 10–15 minutes. Note missed approaches separately.</span>
     <textarea id="times"></textarea>
   </label>
   <label>Readiness based on this session
@@ -258,7 +258,7 @@
       check(file.size <= 4 * 1024 * 1024)
       const data = JSON.parse(await file.text())
       if (e.target.files[0] !== file) return
-      check(data.format === 'aurelia.alpine' && data.version === 1)
+      check(data.format === 'aurelia.alpine' && [1,2,3].includes(data.version))
       const list = data.state.receipts
       check(Array.isArray(list) && list.length)
       const recent = list.slice(-2)
@@ -269,12 +269,12 @@
     } catch {
       if (e.target.files[0] !== file) return
       result.className = 'warning'
-      result.textContent = 'No usable receipt. Choose an Aurelia v1 JSON with a completed delivery, or copy the receipt timings below.'
+      result.textContent = 'No usable receipt. Choose an Aurelia JSON save with a completed optics or turbine bearings delivery, or copy the receipt timings below.'
     } finally { refresh() }
   }
   const questions = {
     build:'Build',setup:'Input, browser, screen and audio',trim:'Loading and trim',walk:'Exploration',
-    arrival:'Approach and recovery',upgrade:'Upgrade',choice:'Booking before invitation',
+    arrival:'Approach, recovery and unloading',upgrade:'Upgrade',choice:'Booking before invitation',
     choiceNotes:'What the player chose and why',earnings:'Understanding the payout',drift:'Wind and steering',
     fault:'Fault response',help:'Misses, confusion, deviations and help',quiet:'Quiet moments',
     automate:'First choice for automation',times:'Timings, actual settings and repeat runs',

@@ -1,6 +1,6 @@
 // Longer acceptance flights, separate from the fast deterministic suite.
 import assert from 'node:assert/strict'
-import { advance, prepared, terrain } from './dispatch-fixture.mjs'
+import { advance, prepared, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { contactWatch } from '../src/passage/contact.js'
 import { Crossing } from '../src/passage/crossing.js'
@@ -63,6 +63,7 @@ for (const from of ['seeburg', 'valdora'])
       assert.ok(low > 0 && !run.impact && run.phase === 'hauling' && !run.assisting)
       advance(run, 18)
       assert.equal(run.phase, 'secured')
+      unloadDue(run)
       assert.ok(settle(run, run.job.id).receipt.complete)
       assert.ok(run.crash && run.receipts.length === 1 && run.to === from)
       console.log(

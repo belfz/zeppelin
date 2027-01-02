@@ -6,7 +6,7 @@ import { commitPlacement } from '../src/passage/stowage.js'
 import { fitEquipment } from '../src/passage/fitting.js'
 import { settle } from '../src/passage/settlement.js'
 import { service } from '../src/passage/gyropilot.js'
-import { checks, advance, plan, terrain, manualApproach } from './dispatch-fixture.mjs'
+import { checks, advance, plan, terrain, manualApproach, unloadDue } from './dispatch-fixture.mjs'
 import { completeAlpine, flyToMast } from './tally-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
@@ -44,6 +44,7 @@ export function larkAccount() {
       advance(run, 0.1, run.phase === 'cruise' ? manualApproach(run) : {})
     }
     assert.equal(run.phase, 'secured')
+    unloadDue(run)
     const { receipt } = settle(run, run.job.id)
     assert.ok(receipt && receipt.net > 0)
   }

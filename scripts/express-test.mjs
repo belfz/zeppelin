@@ -6,7 +6,7 @@ import { scheduleForecast } from '../src/passage/forecast.js'
 import { fitEquipment } from '../src/passage/fitting.js'
 import { recover, settle } from '../src/passage/settlement.js'
 import { fuelCharge } from '../src/passage/accounts.js'
-import { advance, plan } from './dispatch-fixture.mjs'
+import { advance, plan, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 
 // Real short finals keep the normal test suite quick. Recreate both
@@ -19,6 +19,7 @@ function arrive(r) {
   advance(r, 18)
   assert.equal(r.phase, 'secured')
   assert.equal(passengerCount(r.job), 0)
+  unloadDue(r)
   return settle(r, id)
 }
 

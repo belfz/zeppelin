@@ -5,6 +5,7 @@ import { alpineRelief } from '../src/passage/relief.js'
 import { agreement } from '../src/passage/accounts.js'
 import { passages } from '../src/passage/gyropilot.js'
 import { FreightRun } from '../src/passage/freight.js'
+import { dueCargo, receiveCase } from '../src/passage/receiving.js'
 import { holdPlan, commitPlacement } from '../src/passage/stowage.js'
 import { masts } from '../src/passage/mooring.js'
 
@@ -14,6 +15,13 @@ export const terrain = alpineRelief(gunzipSync(readFileSync('public/relief.bin')
 export const { elevation } = terrain
 export const checks = { aboard: true, lashings: true, hatch: true }
 export const advance = (r, s, keys = {}) => r.advance(s, (dt, v) => r.step(dt, v, keys))
+
+// Simulate the crew taking each case at this mast. Keep invoicing separate
+// so the pilots can also exercise refusal, recovery and receipt replay.
+export function unloadDue(run) {
+  for (const item of dueCargo(run)) assert.equal(receiveCase(run, item), true, item.id)
+  assert.equal(dueCargo(run).length, 0)
+}
 
 // Replay signed orders from before forecasts belonged to missions. Keep
 // the old preset combinations in fixtures only, including the fixed fault.

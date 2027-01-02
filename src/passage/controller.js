@@ -37,6 +37,7 @@ import { FreightRun, castTime } from './freight.js'
 import { inbound } from './drop/inbound.js'
 import { dispatchPage, receiptPage, refusedPage, abandonPage } from './manifest-view.js'
 import { settle, surrender, recover } from './settlement.js'
+import { receiving, unloadPrompt } from './receiving.js'
 import { otherPort, ports, voyageRates } from './route.js'
 import { Crossing } from './crossing.js'
 import ChartPrinter from './print-chart.js?worker&inline'
@@ -47,7 +48,7 @@ import { countryside } from './terrain.js'
 import { winds } from './airship.js'
 import { legHint } from './pilotage.js'
 import { chartService, nextStop } from './itinerary.js'
-import { passengerCount, passengerGroups } from './passengers.js'
+import { passengerCount, passengerGroups, ticketsAtMast, ticketTotal } from './passengers.js'
 import { scheduleForecast } from './forecast.js'
 import { regionalChart } from './chart.js'
 import { drawScoutChart } from './scout-chart.js'
@@ -622,13 +623,15 @@ export function passageControl({
   function hatch() {
     fold()
     setMode('interior', 'Freight hatch', false)
+    if (receiving(trip)) return report(unloadPrompt(trip) + ' · Lower through S04', 5)
     report(touch ? 'Tap Operate hoist to load the freight.' : 'Press E to operate the freight hoist.', 6)
   }
   function atMast() {
-    if (trip?.phase !== 'berth') return
+    if (trip?.phase !== 'berth' && !receiving(trip)) return
     if (!trip.job) return show('dispatch')
     const gear = checkGear()
     if (!gear.aboard) return report('Step back aboard or use Helm before folding the stairs.')
+    if (trip.phase === 'secured') return hatch()
     const pending = loadingProblem(trip)
     if (pending) {
       hatch()
@@ -1012,7 +1015,7 @@ export function passageControl({
       return true
     }
     if (!event.repeat && panel.keydown(code)) return true
-    if (code === 'KeyK' && trip.phase === 'berth') {
+    if (code === 'KeyK' && (trip.phase === 'berth' || receiving(trip))) {
       if (!event.repeat) atMast()
       return true
     }
@@ -1049,7 +1052,7 @@ export function passageControl({
   }
   function byHoist() {
     return (
-      ((trip?.phase === 'berth' && trip.job && !trip.sealed) || fieldWork(trip)) &&
+      ((trip?.phase === 'berth' && trip.job && !trip.sealed) || receiving(trip) || fieldWork(trip)) &&
       walk.active &&
       !walk.onBridge &&
       !walk.level &&
@@ -1107,7 +1110,10 @@ export function passageControl({
     if (rifle) return rifle
     const work = repairs.prompt(trip)
     if (work) return work
-    if (byHoist()) return !trip.port ? 'Parachute crane · S04' : 'Operate hoist'
+    if (byHoist()) {
+      if (!trip.port) return 'Parachute crane · S04'
+      return receiving(trip) ? 'Unload freight · S04' : 'Operate hoist'
+    }
     const action = panel.prompt(trip)
     if (action) return action
     if (trip && !trip.helm && walk.onBridge && !walk.ladderAction) {
@@ -1169,35 +1175,40 @@ export function passageControl({
       if (!walk.active && !page) helm()
       report('Field ahead · Align the bow and descend by hand')
     }
-    if (trip.phase === 'secured' && !trip.paused) {
-      if (phase === 'hauling') doors.setPassengers(passengerCount(trip.job))
-      if (!nav.access.moored && !access.apply(true, 5, walk)) {
-        report('Clear the freight hatch to open the boarding doors.')
-      } else if (split(trip)) {
-        if (phase === 'hauling') {
-          gearArt.dock(true)
-          standDown()
-          report('Line secure · Repair the broken crate before the yard can unload', 8)
-        }
-      } else if (trip.phaseTime < 2.5) {
-        report('Line secure · Welcome to ' + ports[trip.port].name, 2)
-      } else {
-        gearArt.dock(true)
-        const { error, exchange } = settle(trip, trip.job.id)
-        if (!error) {
-          boardPassengers()
-          access.delivery(!!trip.delivery)
-          gearArt.sync(trip.freight)
-          audio.sound('stamp')
-        }
-        standDown()
-        if (!error && !exchange) files.checkpoint()
-        show(error ? 'refusal' : exchange ? 'dispatch' : 'receipt')
-      }
-    }
+    if (trip.phase === 'secured' && !trip.paused) alongsideMast()
     if (['arrived', 'outside', 'stranded'].includes(trip.phase) && (!page || page === 'chart'))
       show('pause')
     return trip.clock
+  }
+  function alongsideMast() {
+    // The quay opens once, before the first lift. A resumed voyage already
+    // has its inventory and barriers in place and must not replay arrival.
+    if (!nav.access.moored) {
+      doors.setPassengers(passengerCount(trip.job))
+      if (!access.apply(true, 5, walk)) return report('Clear the freight hatch to open the boarding doors.')
+      gearArt.dock(true)
+      gearArt.sync(trip.freight)
+      standDown()
+      if (page === 'chart') show('chart')
+      const fares = ticketsAtMast(trip.job)
+      const greeting = 'Line secure · ' + ports[trip.port].name
+      if (split(trip)) report(greeting + ' · Repair the broken crate before unloading', 8)
+      else if (fares.length) report(greeting + ' · Passenger fares credited · ' + marks(ticketTotal(fares)), 8)
+      else report(greeting, 3)
+    }
+    if (split(trip) || receiving(trip) || trip.phaseTime < 2.5) return
+
+    const { error, exchange } = settle(trip, trip.job.id)
+    if (!error) {
+      boardPassengers()
+      access.delivery(!!trip.delivery)
+      gearArt.sync(trip.freight)
+      audio.sound('stamp')
+    }
+    standDown()
+    until = 0
+    if (!error && !exchange) files.checkpoint()
+    show(error ? 'refusal' : exchange ? 'dispatch' : 'receipt')
   }
   function refresh(sky) {
     if (!trip) return
@@ -1235,20 +1246,18 @@ export function passageControl({
     }
     if (trip.helm) draw(trip, nav, walk.active)
     market.hidden = !atMarket(trip)
+    const unloading = receiving(trip)
     quay.hidden =
-      trip.phase !== 'berth' ||
-      (byHoist() && !!loadingProblem(trip)) ||
+      (!unloading && trip.phase !== 'berth') ||
+      (byHoist() && (unloading || !!loadingProblem(trip))) ||
       (!!trip.job && outboard(walk.level))
     if (!quay.hidden) {
-      const label = !trip.job
-        ? 'Freight office'
-        : loadingProblem(trip)
-          ? 'Freight hatch'
-          : !trip.helm
-            ? 'Return to helm'
-            : trip.sealed
-              ? 'Undock'
-              : 'Stow stairs & seal hatch'
+      let label
+      if (unloading) label = unloadPrompt(trip)
+      else if (!trip.job) label = 'Freight office'
+      else if (loadingProblem(trip)) label = 'Freight hatch'
+      else if (!trip.helm) label = 'Return to helm'
+      else label = trip.sealed ? 'Undock' : 'Stow stairs & seal hatch'
       print(quay, label + (touch ? '' : '  ·  K'))
     }
     const title = trip.phase === 'berth' ? 'Freight office (M)' : 'Chart (M)'
@@ -1263,7 +1272,7 @@ export function passageControl({
     print(speed, paceReading(trip))
     print(task, trip.phase === 'berth' ? ' · Freight' : ' · Chart')
     updateSchedule()
-    dropPaid.hidden = trip.delivery?.paidAt == null && !trip.job?.calls?.length
+    dropPaid.hidden = !unloading && trip.delivery?.paidAt == null && !trip.job?.calls?.length
     if (!dropPaid.hidden) print(dropPaid, marks(trip.balance) + ' balance')
     routeCard.classList.toggle('pace-change', trip.realSeconds < paceUntil)
     const caution =

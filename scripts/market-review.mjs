@@ -12,6 +12,7 @@ import { marketAccount } from './market-career-fixture.mjs'
 import { expansion, testEdition } from './market-edition.mjs'
 import { market } from './market-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { browseTo } from './mission-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
 import { releases } from '../src/passage/catalogue.js'
@@ -336,6 +337,7 @@ async function exercise(format, url) {
     await load({ name: 'last-line.json', mimeType: 'application/json', buffer: Buffer.from(line) })
     await wait('[data-landing=line]:enabled')
     await press('l')
+    await unloadAtMast(page)
     await page.waitForSelector('.receipt-title', { timeout: 42000 })
     assert.equal(await page.innerText('.invoice .total td'), marks(1445))
     assert.match(await page.innerText('.invoice'), /Equipment bought en route\s+−730 ℳ/)

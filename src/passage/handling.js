@@ -1,6 +1,7 @@
 import { carryHeight, aisleHalfWidth, commitPlacement, preview } from './stowage.js'
+import { dueCargo, receiveCase, receiving } from './receiving.js'
 import { weigh } from './trim.js'
-import { clamp, mix, ramp } from './route.js'
+import { clamp, mix, ports, ramp } from './route.js'
 
 // Coordinates are metres in the ship frame. The cross-travel stop keeps
 // even the diagonal of a turning skid inside the outer row of stores.
@@ -44,7 +45,11 @@ export class Handling {
     this.high = plan.deck + carryHeight
     this.top = this.high + access.hookHeight
     this.empty = plan.deck + 2.9
-    const origin = this.waiting ? this.quay : run.freight.find((f) => f.bay) || this.quay
+    // Keep an unloading session distinct from both the outward warehouse
+    // queue and an airborne drop, even after the last skid has been taken.
+    this.receiving = receiving(run)
+    const first = this.receiving ? this.due[0] : run.freight.find((f) => f.bay)
+    const origin = this.waiting ? this.quay : first || this.quay
     this.pose = {
       x: origin.x,
       y: origin.y,
@@ -61,8 +66,11 @@ export class Handling {
     this.reason = ''
     this.stop()
   }
+  get due() {
+    return dueCargo(this.run)
+  }
   get waiting() {
-    return this.run.freight.find((item) => !item.bay)
+    if (!this.receiving) return this.run.freight.find((item) => !item.bay)
   }
   get bay() {
     return Object.values(this.plan.stations).find((b) => distance(b, this.pose) <= reach)?.id
@@ -72,6 +80,7 @@ export class Handling {
   }
   get pickup() {
     const bay = this.bay
+    if (this.receiving) return bay && this.due.find((item) => item.bay === bay)
     return bay ? this.run.freight.find((i) => i.bay === bay) : this.atHatch ? this.waiting : undefined
   }
   get moving() {
@@ -90,6 +99,26 @@ export class Handling {
   }
   get goal() {
     const { plan, run, item, rotation, pose, player, bay } = this
+    if (this.receiving) {
+      if (this.stage === 'returning') return { trim: run.trim }
+      if (!this.attached && bay && !this.pickup) {
+        const through = run.freight.find((f) => f.bay === bay)
+        if (through)
+          return {
+            trim: run.trim,
+            error: 'Keep aboard for ' + ports[through.destination].name + '.',
+          }
+      }
+      if (this.attached && this.atHatch)
+        return {
+          error: rotation ? 'Turn lengthwise to clear S04.' : '',
+          trim: weigh(
+            run.freight.filter((f) => f !== item),
+            run.fuel,
+            run.ballast,
+          ),
+        }
+    }
     if (!this.attached) return { trim: run.trim }
     if (bay) {
       const test = preview(plan, run.freight, item.id, bay, rotation, player)
@@ -100,11 +129,13 @@ export class Handling {
     const live = run.freight.map((f) =>
       f === item ? { ...f, location: 'secured', x: pose.x, y: pose.y } : f,
     )
-    const error = this.atHatch
-      ? 'Keep S04 clear. Move over an outlined bay.'
-      : Math.abs(pose.y) < aisleHalfWidth
-        ? 'Keep the aisle clear. Move over an outlined bay.'
-        : 'Centre the hook over an outlined bay.'
+    const error = this.receiving
+      ? 'Move over S04 or a free bay.'
+      : this.atHatch
+        ? 'Keep S04 clear. Move over an outlined bay.'
+        : Math.abs(pose.y) < aisleHalfWidth
+          ? 'Keep the aisle clear. Move over an outlined bay.'
+          : 'Centre the hook over an outlined bay.'
     return { error, trim: weigh(live, run.fuel, run.ballast) }
   }
   stop() {
@@ -172,8 +203,8 @@ export class Handling {
   }
   operate() {
     if (this.moving) return 'Wait for the hook.'
-    if (this.run.phase !== 'berth' || this.run.sealed || !this.access.moored)
-      return 'Open the freight hatch in port.'
+    const open = this.receiving ? receiving(this.run) : this.run.phase === 'berth'
+    if (!open || this.run.sealed || !this.access.moored) return 'Open the freight hatch in port.'
     return this.operateHook()
   }
   operateHook() {
@@ -181,6 +212,7 @@ export class Handling {
     if (this.stage === 'idle') {
       if (this.access.stop !== 5 || !this.access.lashed) return 'The hook is already in use.'
       const item = this.pickup
+      if (!item && this.receiving) return this.goal.error || 'Move over a case due here.'
       if (!item) return this.waiting ? 'Move above S04 or a stowed case.' : 'Move above a stowed case.'
       this.item = item
       this.abortedPickup = false
@@ -202,13 +234,23 @@ export class Handling {
     if (this.stage !== 'raised' || this.turning) return 'Wait for the hook to finish turning.'
     const { error, candidate } = this.goal
     if (error) return error
-    const { x, y, z, bay } = candidate
     const path = stroke(p)
-    path.add('Aligning with ' + bay, distance(p, candidate) / 4, { x, y })
-    path.add('Lowering onto ' + bay, 0.86, { z, hook: z + this.access.hookHeight })
-    path.add('Fastening the skid', 0.24, { sling: 0 })
-    path.add('Retracting the hook', 0.45, { hook: this.empty })
-    this.target = bay
+    if (this.receiving && this.atHatch) {
+      const { x, y, z, id } = this.quay
+      // Even a centred trolley must damp its swing before descending.
+      path.add('Centring over S04', distance(p, this.quay) / 4 + 0.22, { x, y })
+      path.add('Lowering through S04', 2.45, { z, hook: z + this.access.hookHeight })
+      path.add('Releasing the sling', 0.38, { sling: 0 })
+      path.add('Retracting the hook', 1.35, { hook: this.empty })
+      this.target = id
+    } else {
+      const { x, y, z, bay } = candidate
+      path.add('Aligning with ' + bay, distance(p, candidate) / 4, { x, y })
+      path.add('Lowering onto ' + bay, 0.86, { z, hook: z + this.access.hookHeight })
+      path.add('Fastening the skid', 0.24, { sling: 0 })
+      path.add('Retracting the hook', 0.45, { hook: this.empty })
+      this.target = bay
+    }
     this.begin('lowering', path)
     return ''
   }
@@ -229,9 +271,19 @@ export class Handling {
           hook: home.z + this.access.hookHeight,
         })
     } else {
+      const quay = this.stage === 'lowering' && this.target === this.quay.id
+      if (quay && p.sling === 0) {
+        const hook = p.z + this.access.hookHeight
+        path.add('Lowering the hook', (p.hook - hook) / 6.5, { hook })
+      }
       if (p.sling < 1)
         path.add('Reattaching the sling', 0.4, { hook: p.z + this.access.hookHeight, sling: 1 })
-      if (p.z < this.high) path.add('Clearing the bay', 0.6, { z: this.high, hook: this.top })
+      if (p.z < this.high)
+        path.add(
+          quay ? 'Lifting through S04' : 'Clearing the bay',
+          quay ? (this.high - p.z) / 4.3 : 0.6,
+          { z: this.high, hook: this.top },
+        )
       path.add(
         'Returning the case',
         Math.max(distance(p, home) / 7, Math.abs(p.turn - item.rotation) * 0.42),
@@ -248,7 +300,23 @@ export class Handling {
     return true
   }
   store() {
-    return commitPlacement(this.plan, this.run, this.item.id, this.target, this.rotation, this.player)
+    const { plan, run, item, target, rotation, player, access } = this
+    if (!this.receiving) return commitPlacement(plan, run, item.id, target, rotation, player)
+    // Keep the original bed reserved through retraction. Both handoff
+    // and restow recheck the signed item at the end of the stroke.
+    if (!access.moored || access.stop !== 5) return 'The yard is no longer ready.'
+    if (this.stage !== 'lowering' || this.time !== this.path.end) return 'Wait for the hook.'
+    if (target === this.quay.id) {
+      const { pose, quay } = this
+      const gap = Math.hypot(distance(pose, quay), pose.z - quay.z, pose.hook - this.empty)
+      if (pose.sling || pose.turn || gap > 0.001) return 'Wait for the hook to clear S04.'
+      return receiveCase(run, item) ? '' : 'The crew could not accept this case.'
+    }
+    if (!receiving(run) || !this.due.includes(item)) return 'The yard is no longer ready.'
+    const { error, candidate } = preview(plan, run.freight, item.id, target, rotation, player)
+    if (error) return error
+    Object.assign(item, candidate)
+    return ''
   }
   advance(seconds, dx = 0, dy = 0) {
     if (!(seconds > 0) || !Number.isFinite(seconds)) return

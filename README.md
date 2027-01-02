@@ -40,6 +40,8 @@ The yard hands over after **10 seconds**. Order **V** for cruise, hold **↑** t
 
 While steering, **1** moves the camera outside and **3** returns to the wheel. **Shift+H** holds heading. The [altimeter](docs/passage/README.md#read-the-altimeter) shows height above ground in large type and altitude above sea level below. **E** leaves the helm, **M** opens the live chart and **?** on the toolbar opens the captain’s pocket guide. Press **`<`** for slower time or **`>`** for faster time. [Choose 1×, 5×, 10× or 20×](docs/passage/README.md#choose-the-pace) from any voyage view. Press **Esc** or **P** to pause, change settings, save or return to the main menu. Use **Tab** to release mouse look while you keep flying.
 
+After docking, [unload at the freight hatch](docs/passage/delivery.md#unload-at-s04). Walk there or press **K**, then **E** to operate the crane. Lift each marked case, carry it over **S04** and lower it to the platform. **M** shows which cases the yard has received. The last handoff pays for the stop. [Try the Lake mail approach](docs/passage/receiving/post.json) and press **L** as soon as the save opens.
+
 Press **5** on the number row to [quicksave](docs/passage/saves.md) without pausing or leaving fullscreen. **Voyage saved** confirms the write. This replaces the voyage slot and leaves your port checkpoint intact.
 
 If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** or [your workshop at P04](docs/passage/service-fittings/README.md) and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
@@ -59,7 +61,7 @@ The default **No crash** mode gives Aurelia reserve lift over rising ground. The
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
-- [Load a case, undock and catch the line](docs/passage/delivery.md)
+- [Load a case, undock, catch the line and unload at the next mast](docs/passage/delivery.md)
 - [Learn to fly in airborne practice](docs/passage/README.md)
 - [Repair the gyropilot](docs/passage/maintenance.md) and [save or resume a crossing](docs/passage/saves.md)
 - [Try one of seven saved passages](docs/passage/bookmarks/README.md) to practise just the final approach or jump straight to the repair

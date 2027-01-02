@@ -215,6 +215,20 @@ export function matchesLot(job, item, index) {
 export function matches(job, item, index) {
   return !!item.bay && item.location === 'secured' && matchesLot(job, item, index)
 }
+// Match the visit, not just the airport. A through load can be due on a
+// later visit to this mast, and parachute loads have their own ledger.
+export function dueAtMast(job, index) {
+  const lot = job.lots[index]
+  return !!lot && !lot.rig && (!job.route || lot.to === job.end)
+}
+
+export function receivedAtMast(job, item, index) {
+  return (
+    item.location === 'delivered' && item.bay === null && !item.drop &&
+    dueAtMast(job, index) && matchesLot(job, item, index)
+  )
+}
+
 export function stowageProblem(run) {
   const { job, freight } = run
   if (

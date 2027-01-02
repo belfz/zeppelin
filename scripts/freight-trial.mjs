@@ -3,6 +3,7 @@ import { market } from './market-fixture.mjs'
 import { airmail } from './airmail-trial.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 // Take two live contracts in the production game. No writes to the
 // simulation, debug controls or reload injection. --quick accelerates
 // only long waits between inputs for repeat runs. Never use it for FPS.
@@ -195,8 +196,8 @@ async function skipUntil(condition, ms = 1360) {
       const b = document.querySelector('.deviations b').textContent
       const d = document.querySelector('.beacon-action span').textContent
       const ok =
-        condition === 'bill'
-          ? shown('.invoice')
+        condition === 'arrival'
+          ? shown('#quay') || shown('.invoice')
           : condition === 'fuse'
             ? shown('#gyro-alert')
             : condition === 'missed'
@@ -359,7 +360,10 @@ async function approach(index) {
   await event('Taking line')
   await page.waitForTimeout(500)
   await shot(index + '-winch')
-  await skipUntil('bill', 370)
+  await skipUntil('arrival', 370)
+  // Field returns and archived builds can go straight to the invoice.
+  if (!drop && !(scenery && (await page.isVisible('.invoice')))) await unloadAtMast(page)
+  await page.waitForSelector('.invoice')
 }
 async function leg(index) {
   const name = index ? 'Return current' : 'Morning glass'

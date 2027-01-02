@@ -52,6 +52,7 @@ export function instruments(plan, view, touch) {
     <div class="bed-lamps" role="group" aria-label="Bay indicators">
       <div>${['S02', 'S03', 'S04', 'S05', 'S06'].map(frame).join('')}</div>
       <div>${['P02', 'P03'].map(frame).join('')}<span></span>${['P05', 'P06'].map(frame).join('')}</div>
+      <div class="yard-key"><span>↑ Due</span><span>↓ Crew</span><span>● Through</span></div>
     </div>
     <div class="crane-hint">
       <div role="status" tabindex="-1" autofocus><strong></strong><span></span></div>
@@ -132,32 +133,34 @@ export function instruments(plan, view, touch) {
     const bay = h.bay
     const aim = h.atHatch ? plan.transfer : bay
     const ready = !goal.error && (h.attached || h.pickup)
+    const due = h.receiving && h.due
+    if (due)
+      $('.yard-key').lastElementChild.hidden = !h.run.freight.some((f) => f.bay && !due.includes(f))
     for (const [id, el] of pads) {
-      const stored = h.run.freight.some((f) => f.bay === id && f !== h.item)
+      const stored = h.run.freight.find((f) => f.bay === id && f !== h.item)
+      const load = due && stored && due.includes(stored)
+      const receiver = h.receiving && id === plan.transfer
       const source =
         id === plan.transfer && (h.airborne ? h.door > 0 : !!h.waiting && h.waiting !== h.item)
       const valid = tip?.valid[id]
       const best = id === choice?.bay
       const turn = !!valid && valid.rotation !== (h.item ? h.rotation : 0)
-      el.classList.toggle('stored', stored)
+      el.classList.toggle('stored', !!stored)
+      el.classList.toggle('due', !!load)
+      el.classList.toggle('receiver', receiver)
       el.classList.toggle('source', source)
       el.classList.toggle('active', id === aim)
       el.classList.toggle('ok', id === aim && !!ready)
-      el.classList.toggle('wrong', !!(id === aim && bay && goal.error))
+      el.classList.toggle('wrong', !!(id === aim && (bay || receiver) && goal.error))
       el.classList.toggle('advised', best)
       el.classList.toggle('dim', !!tip && !valid && !stored && !source)
-      const number = h.airborne && stored ? h.run.freight.findIndex((f) => f.bay === id && f.rig) + 1 : 0
-      const mark = source
-        ? '↓'
-        : stored
-          ? String(number || '●')
-          : best
-            ? '★'
-            : turn
-              ? '↻'
-              : valid
-                ? '✓'
-                : ''
+      let mark = ''
+      if (source || receiver) mark = '↓'
+      else if (load) mark = '↑'
+      else if (stored) mark = h.airborne && stored.rig ? String(h.run.freight.indexOf(stored) + 1) : '●'
+      else if (best) mark = '★'
+      else if (turn) mark = '↻'
+      else if (valid) mark = '✓'
       print(el.querySelector('b'), mark)
     }
   }

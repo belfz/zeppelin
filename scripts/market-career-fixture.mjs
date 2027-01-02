@@ -9,7 +9,7 @@ import { alongside, fromYard, masts, pin } from '../src/passage/mooring.js'
 import { otherPort, route } from '../src/passage/route.js'
 import { settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
-import { advance, checks, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 
 // A short accounting fixture. Load and cast off normally, meter a steady
@@ -38,6 +38,7 @@ function bearings(run, to) {
   run.rate = run.effectiveRate()
   assert.equal(run.order('line'), '')
   advance(run, 17)
+  unloadDue(run)
   const { receipt, error } = settle(run, id)
   assert.ok(receipt?.complete && receipt.net > 0, error)
 }

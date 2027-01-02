@@ -7,7 +7,7 @@ import { dock } from './fuel-fixture.mjs'
 import { fuseDelay, watch, service } from '../src/passage/gyropilot.js'
 import { settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
-import { advance, checks, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { atField, record, restore, tamper } from './drop-fixture.mjs'
 import { flyToMast, sendCase } from './tally-fixture.mjs'
@@ -154,6 +154,7 @@ for (const skySeed of [1, 40078]) {
     assert.equal(reloaded.gyropilot.state, 'powered')
   }
   flyToMast(reloaded)
+  unloadDue(reloaded)
   const { receipt } = settle(reloaded, r.job.id)
   assert.equal(receipt.parts, skySeed === 1 ? 0 : 18)
   assert.equal(receipt.expected.parts, 0)

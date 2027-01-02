@@ -2,6 +2,7 @@ import { browseTo, freightOffice } from './mission-fixture.mjs'
 import { officeKeys } from '../src/passage/logistics.js'
 import { climb } from './departure-fixture.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import assert from 'node:assert/strict'
 
 // Use the public controls, with a shortened wait between orders in the
@@ -78,6 +79,7 @@ export async function captain(page, out, errors, touch = false) {
     await closer(57)
     await click('[data-landing=line]')
     await advance(21)
+    await unloadAtMast(page, { touch, advance })
     await page.waitForSelector('.invoice')
   }
   const stop = async (name) => {

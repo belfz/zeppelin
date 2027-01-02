@@ -23,7 +23,7 @@ import { recover, settle } from '../src/passage/settlement.js'
 import { tick } from '../src/passage/route.js'
 import { carryHeight } from '../src/passage/stowage.js'
 import { atCase, atFace, rack } from './breakage-fixture.mjs'
-import { advance, nav, plan } from './dispatch-fixture.mjs'
+import { advance, nav, plan, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 import { branch, drill, workshop } from './service-fittings-fixture.mjs'
 import { flyToMast } from './tally-fixture.mjs'
@@ -224,6 +224,7 @@ for (const [ids, source] of [
   advance(r, 0.4)
   advance(r, 2.55, { repair: work })
   assert.equal(r.breakage.stage, 'patched')
+  unloadDue(r)
   const { receipt } = settle(r, r.job.id)
   assert.deepEqual([receipt.parts, receipt.labour, receipt.sparesUsed], [0, 0, 0])
   assert.ok(!Object.hasOwn(receipt, 'kit'))

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { passageBrowser, openGame, recordCamera } from './passage-browser.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { storageKey } from '../src/save-file.js'
 import { strikes, workTicks } from '../src/passage/breakage.js'
 import './breakage-bookmarks.mjs'
@@ -309,6 +310,7 @@ async function exercise(offline, file) {
       await saveAndReload('tools')
       await repaired()
       await shot('repair-in-port')
+      await unloadAtMast(page)
       await wait('.receipt-title')
       await delay(750)
       await shot('delivered')

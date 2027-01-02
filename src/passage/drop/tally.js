@@ -2,7 +2,7 @@ import { missionTime } from '../../voyage-clock.js'
 import { split } from '../breakage.js'
 import { tick } from '../route.js'
 import { legOrder, services } from '../itinerary.js'
-import { cargoIds, matchesLot, quotation } from '../logistics.js'
+import { cargoIds, matchesLot, quotation, receivedAtMast } from '../logistics.js'
 import { earned, fieldLot, latestDrop, riskSeconds, riskTicks } from './release.js'
 
 // Check every seal, including the loads that stay aboard. A standalone
@@ -34,7 +34,9 @@ export function validAirbill(run) {
         item.suspension
       )
         return false
-      if (!item.drop) return !!item.bay && item.location === 'secured'
+      if (!item.drop)
+        return (!!item.bay && item.location === 'secured') ||
+          (run.phase === 'secured' && receivedAtMast(signed, item, i))
       return fieldLot(offer, i) && item.bay === null && ['delivered', 'lost'].includes(item.location)
     }) &&
     coherentDrops(run)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { nav, plan, terrain, advance, checks } from './dispatch-fixture.mjs'
+import { nav, plan, terrain, advance, checks, unloadDue } from './dispatch-fixture.mjs'
 import { consignment, record, restore, tamper } from './drop-fixture.mjs'
 import { inbound, release, rigCrane, returnFlight } from './field-pilot.mjs'
 import { rack, atCase, atFace, ahead, outbound, repair, spill, pair } from './breakage-fixture.mjs'
@@ -220,6 +220,7 @@ for (const underway of [true, false]) {
     advance(r, 3.2, { repair: station })
     assert.equal(r.breakage.stage, 'patched')
   }
+  unloadDue(r)
   const { receipt } = settle(r, id)
   assert.equal(receipt.fee, 480)
   assert.equal(settle(r, id).receipt, receipt)

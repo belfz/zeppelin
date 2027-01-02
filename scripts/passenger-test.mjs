@@ -8,7 +8,7 @@ import { passengerCount, passengerGroups, ticketsAtMast } from '../src/passage/p
 import { settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
 import { repair } from './breakage-fixture.mjs'
-import { advance, checks, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 
 // A delayed cargo repair tests the boundary between the passenger office
@@ -46,6 +46,7 @@ const off = missionTime(r.clock)
 capture(r, false)
 assert.equal(r.balance, 0)
 assert.equal(passengerCount(r.job), 8)
+unloadDue(r)
 const { exchange } = settle(r, id)
 assert.equal(exchange.fares, undefined)
 assert.equal(exchange.departed, off)
@@ -74,6 +75,7 @@ assert.equal(passengerCount(r.job), 0)
 tamper(r, (s) => (s.balance += fare.net))
 advance(r, 90)
 repair(r)
+unloadDue(r)
 const { receipt } = settle(r, id)
 assert.equal(receipt.tickets, fare.net)
 assert.deepEqual(receipt.calls[1].fares, [fare])

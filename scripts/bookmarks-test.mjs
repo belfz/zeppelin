@@ -2,7 +2,7 @@
 // newly changed functions cannot. Exercise the next action after loading.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { advance, checks, elevation, nav, plan } from './dispatch-fixture.mjs'
+import { advance, checks, elevation, nav, plan, unloadDue } from './dispatch-fixture.mjs'
 import { decode, encode } from '../src/passage/snapshot.js'
 import { observerAt, wrap } from '../src/passage/route.js'
 import { settle } from '../src/passage/settlement.js'
@@ -76,6 +76,7 @@ for (const name of ['03-final', '06-crosswind', '07-missed']) {
   }
   assert.equal(trip.order('line'), '', name)
   advance(trip, 19)
+  unloadDue(trip)
   const { receipt } = settle(trip, id)
   assert.ok(receipt.complete)
   assert.equal(settle(trip, id).receipt, receipt)
