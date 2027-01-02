@@ -13,6 +13,8 @@ const stops = [
   'stars/dipper',
   'stars/cassiopeia',
   'band/cygnus',
+  'band/rift',
+  'band/scutum',
   'band/south',
   'band/starboard',
 ]
@@ -32,12 +34,16 @@ function checkSky() {
       )
       if (domes.length !== 1) return
       const { eqToShip, milkyWay } = domes[0].material.uniforms
+      const stars = domes[0].parent.children.find(
+        (node) => node.isPoints && node.geometry.attributes.photometry,
+      )
       const image = milkyWay.value.image
       window.starMap = {
         inline: image.src.startsWith('data:image/webp'),
         matrix: eqToShip.value.toArray(),
         width: image.width,
         height: image.height,
+        points: stars.geometry.drawRange.count,
       }
     }
   })
@@ -83,14 +89,22 @@ try {
       )
       const restored = await page.evaluate(() => window.starMap)
       assert.ok(restored?.inline)
-      assert.deepEqual([restored.width, restored.height], [3072, 480])
+      assert.deepEqual([restored.width, restored.height], [6144, 960])
+      assert.equal(restored.points, 5070)
       // Allow the live cruise to cover the first metres after loading.
       const initial = skyAt(state.clock).stars
       const error = Math.max(...initial.map((v, i) => Math.abs(v - restored.matrix[i])))
       assert.ok(error < 0.002, name + ' celestial rotation drift ' + error)
-      if (name === 'stars/sisters') {
+      if (['stars/sisters', 'band/rift', 'band/scutum'].includes(name)) {
         await page.keyboard.press('b')
         await page.waitForFunction(() => pose.zoom === 7)
+        assert.equal(await page.evaluate(() => starMap.points), 99049)
+        if (name.startsWith('band/')) {
+          await page.screenshot({ path: path + '/' + name.split('/')[1] + '-7x.png' })
+          await page.keyboard.press('b')
+          await page.waitForFunction(() => pose.zoom === 1)
+          assert.equal(await page.evaluate(() => starMap.points), 5070)
+        }
       }
       await page.screenshot({ path: path + '/' + name.split('/')[1] + '.png' })
       assert.deepEqual(failures, [])

@@ -96,6 +96,21 @@ export async function starChecks(page, shots, output) {
     camera.zoom = 7
     camera.updateProjectionMatrix()
     results.glasses = group('binoculars', 15, 24)
+    // HIP 17900 (V = 6.17) near the Pleiades belongs only to the
+    // field-glass extension. Check its actual light at its J2000 position.
+    const ra = 3.828758 * 15 * rad
+    const dec = 23.711855 * rad
+    const faint = new T.Vector3(Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec))
+      .applyMatrix3(new T.Matrix3().fromArray(lounge.sky.stars))
+      .multiplyScalar(1090)
+      .add(camera.position)
+      .project(camera)
+    const x = ((faint.x + 1) * gl.drawingBufferWidth) / 2
+    const y = ((faint.y + 1) * gl.drawingBufferHeight) / 2
+    const u = Math.floor(x) - 5
+    const v = Math.floor(y) - 5
+    draw()
+    results.hip17900 = aperture(difference(u, v, 10, 10), 10, x - u, y - v, 3)
     // An actual HYG star at 03h 56m 52s, +22.478° passes behind the
     // waning Moon. A lunar glare fade alone leaves a glowing speck.
     clock.setCalendar(Date.parse('1936-09-07T02:00:00Z'))
@@ -164,6 +179,7 @@ export async function starChecks(page, shots, output) {
   assert.equal(occultation, 0)
   for (const [name, { peak, error }] of Object.entries(glasses))
     assert.ok(peak > 50 && error < 2, name + ' in glasses')
+  assert.ok(photometry.hip17900.peak > 40 && photometry.hip17900.error < 2, 'HIP 17900 in glasses')
   assert.ok(
     orion.dim > orion.bright && orionMoon.dim < 0.6 * orion.dim && orionDusk.dim < 0.6 * orion.dim,
   )

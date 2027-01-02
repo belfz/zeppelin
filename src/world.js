@@ -10,6 +10,8 @@ import { createDeckLighting } from './deck-lighting.js'
 import { attitude } from './ship-shadows.js'
 import { curtains } from './curtains.js'
 import { daylightRig, loadSky } from './daylight.js'
+import band from '../assets/milky-way.webp?inline'
+import binocularStars from '../assets/binocular-stars.bin?url&inline'
 import { runningLights } from './position-lights.js'
 import { assignLayers, cockpitLayer, countrysideLayer, distantExterior, horizonLayer, visibleLayers } from './visibility.js'
 import { batchSeating } from './seating.js'
@@ -24,7 +26,7 @@ export async function makeWorld(renderer, progress) {
   const display = curtains(lighting.edge)
   const [gltf, sky, nav] = await Promise.all([
     loadModel('/aurelia.glb', 'model-gzip', progress),
-    loadSky(display),
+    loadSky(band, { curtains: display, binocularStars }),
     fetch('/deck.json').then((r) => r.json()),
   ])
   const ship = gltf.scene

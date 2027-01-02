@@ -19,6 +19,8 @@ const shots = {
   orionMoon: [6, 180.36, 31, -28, -40, 95],
   orionDusk: [8, 180.36, 31, -28, -40, 95],
   cygnus: [0, 100, 54, -34, -44],
+  rift7x: [0, 96.95, 67.23, -34, -44],
+  scutum7x: [0, 177.38, 36.06, -34, 44],
   north: [0, 49, 37, -34, -44],
   south: [0, 177, 32, -34, 44],
   moon: [5, 100, 54, -34, -44],
@@ -160,12 +162,13 @@ await watch(
     for (const [name, values] of Object.entries(shots)) {
       if (only.length && !only.includes(name)) continue
       assert.ok(clearApron(values[3], values[4]))
-      if (name === 'binoculars') {
+      const glasses = name === 'binoculars' || name.endsWith('7x')
+      if (glasses) {
         await page.keyboard.press('b')
         await page.evaluate(() => dome.draw(12))
       }
       const info = await page.evaluate(([values, name]) => dome.stage(values, name), [values, name])
-      if (name === 'binoculars') {
+      if (glasses) {
         assert.equal(info.zoom, 7)
         await page.evaluate(() => dome.draw())
         await page.screenshot({ path: join(destination, name + '.png') })
@@ -200,7 +203,7 @@ await watch(
       // Include submission and GPU work, excluding vsync, encoding and file I/O.
       const timings = await page.evaluate(
         ({ shots, bench }) => {
-          const { renderer } = lounge
+          const { camera, renderer } = lounge
           const { stage, draw, clock } = dome
           const gl = renderer.getContext()
           const pixel = new Uint8Array(4)
@@ -209,9 +212,13 @@ await watch(
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
           }
           const result = {}
-          for (const name of ['cygnus', 'dipper', 'day']) {
+          for (const name of ['cygnus', 'dipper', 'day', 'rift7x']) {
             stage(name === 'day' ? shots.dipper : shots[name], name)
             if (name === 'day') clock.setCalendar(Date.parse('1936-01-20T11:00:00Z'))
+            if (name === 'rift7x') {
+              camera.zoom = 7
+              camera.updateProjectionMatrix()
+            }
             for (let i = 0; i < 60; i++) frame()
             const durations = []
             for (let i = 0; i < bench; i++) {
