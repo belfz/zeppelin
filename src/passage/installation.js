@@ -45,6 +45,7 @@ function location(id) {
   if (id === 'meter') return 'Fault meter fitted beside the helm.'
   if (id === 'spares' || id === 'bench') return itemById(id).name + ' fitted at P04 in the cargo hold.'
   if (id === 'armour') return 'Bridge armour fitted to the pilots’ cabin.'
+  if (id === 'helium') return 'Helium conversion · All 16 gas cells refitted.'
   if (id === 'auto-trim' || id === 'gauge') return itemById(id).name + ' fitted at the S04 controls.'
   if (itemById(id).release === 'airframes') return itemById(id).name + ' fitted to the Lark in the cargo bay.'
   if (nacelle(id)) return itemById(id).name + ' fitted to all four engine cars.'
@@ -56,9 +57,10 @@ function location(id) {
 // Hardware stays aboard independently of the inspection. Each optional
 // assembly owns its own loading, reuse and clean removal on a later sale.
 export function shipFittings(world, scout, scope, regulator) {
+  const defence = defenceFittings(world, scout)
   const modules = [
     missionFittings(world), propulsionFittings(world), trimInstruments(world),
-    defenceFittings(world, scout), serviceFittings(world),
+    defence, serviceFittings(world),
   ]
   function sync(run, buyer) {
     if (run?.kind !== 'freight') {
@@ -90,7 +92,7 @@ export function shipFittings(world, scout, scope, regulator) {
   function update(run) {
     for (const hardware of modules) hardware.update?.(run)
   }
-  return { sync, subject, update }
+  return { sync, subject, update, tint: defence.tint }
 }
 
 export const orbitSeconds = 4
@@ -119,6 +121,7 @@ export function installationTour(book, hardware, pauseClock) {
   function finish(fallback = false) {
     if (!visit) return
     const { panel, notice, focus, run, message, paused } = visit
+    visit.animate?.(1)
     visit = null
     document.body.classList.remove('installing')
     notice.remove()
@@ -146,6 +149,10 @@ export function installationTour(book, hardware, pauseClock) {
       <button>Skip <kbd>Esc</kbd></button>`
     const shot = visit = { run, panel, message, notice, focus: document.activeElement,
       paused: run.paused, requested: performance.now(), id }
+    if (id === 'helium') {
+      shot.animate = hardware.tint
+      shot.animate(0)
+    }
     pauseClock(true)
     panel.inert = true
     book.append(notice)
@@ -181,6 +188,7 @@ export function installationTour(book, hardware, pauseClock) {
     if (t >= 1) return finish()
     try {
       visit.pose(camera, reduced.matches ? 0.72 : t)
+      visit.animate?.(t)
       visit.framed = true
       observer.x = camera.position.x + 125
       observer.y = -camera.position.z

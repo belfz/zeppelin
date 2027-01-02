@@ -1,3 +1,4 @@
+import { Color, MathUtils } from 'three'
 import { bridgeArmour, bridgeLiners } from '../defence/armour.js'
 import { frameFinish, larkFrame } from '../defence/frames.js'
 
@@ -12,6 +13,11 @@ const frameShots = [
   [[19.36, -11.53, 4.19], [17.96, -12.35, 0.24], 31],
 ]
 export const defenceShots = {
+  helium: [
+    [[46, -11.1, 8], [22, -2.35, 1.3], 68],
+    [[41.8, -9.83, 0.6], [19, -2.25, 0], 66],
+    [[37.4, -10.88, -7.3], [16, -3.2, -1.4], 64],
+  ],
   armour: [
     [[-92.7, -22.6, 9.91], [-81.5, -19.79, 0], 30],
     [[-86.71, -21.76, 6.41], [-82.85, -20.01, 1.15], 26],
@@ -26,6 +32,26 @@ export const defenceShots = {
 // The airframe owns its hardware through launch, aerobatics and recovery.
 export function defenceFittings(world, scout) {
   const kits = new Map()
+  // The brown dye is baked into canvas.jpg (scripts/textures.py). Rebalance
+  // its linear RGB channels, leaving the stitches and the lighting shader
+  // intact. Several cells can share one material after deck preparation.
+  const dye = new Color(0.65, 2.78, 13.2)
+  const silk = new Map()
+  let cell, helium = false
+  for (const root of world.ship.children) {
+    if (!root.name.startsWith('Cell_')) continue
+    root.traverse(({ material }) => {
+      if (material?.name !== 'Gas cell silk' || silk.has(material)) return
+      cell = root
+      const brown = material.color.clone()
+      silk.set(material, { brown, blue: brown.clone().multiply(dye) })
+    })
+  }
+  function tint(t) {
+    const fraction = helium ? MathUtils.smootherstep(t, 0.1, 0.83) : 0
+    for (const [material, { brown, blue }] of silk)
+      material.color.lerpColors(brown, blue, fraction)
+  }
   function make(id) {
     const plane = id !== 'armour'
     const light = id === 'light-frame'
@@ -49,11 +75,14 @@ export function defenceFittings(world, scout) {
     return kit
   }
   function get(id) {
+    if (id === 'helium') return helium && cell
     const root = kits.get(id)?.root
     return root?.parent ? root : null
   }
   let frame = null
   function sync(ids) {
+    helium = ids.has('helium')
+    tint(1)
     const next = ids.has('light-frame') ? 'light-frame' : ids.has('armoured-frame') ? 'armoured-frame' : null
     if (frame !== next) {
       get(frame)?.removeFromParent()
@@ -89,5 +118,5 @@ export function defenceFittings(world, scout) {
     }
     kits.clear()
   }
-  return { sync, get, update, clear, dispose }
+  return { sync, get, update, clear, dispose, tint }
 }

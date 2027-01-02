@@ -122,7 +122,7 @@ export const catalogue = [
     'The standard lifting gas in Aurelia’s cells.', standard),
   other('helium', 'Helium conversion', 12000, ['hydrogen'], { gas: 'Helium', hull: 140 },
     'Replace hydrogen with helium to withstand more damage during a raid.',
-    { replaces: 'hydrogen', release: 'defence', fitting: null }),
+    { replaces: 'hydrogen', release: 'defence' }),
   other('repair-kit', 'Repair kit', 0, [], { tools: true },
     'Replace a fuse in forward service or fetch tools in the aft gallery to mend a split case.', standard),
   other('spares', 'Spare parts', 600, ['repair-kit'], { spares: true },
