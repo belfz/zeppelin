@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { galleySimmer } from '../src/galley-simmer.js'
+import { knocks } from '../src/simmer-sound.js'
 
 // Use the runtime rack and lid volumes from the exported ship. Work on
 // copies so the other model tests still receive the original GLB.
@@ -48,6 +49,10 @@ export function audio() {
 }
 
 export function verifySimmer(gltf, glb) {
+  // Both pans share this timeline. The lid can rock about only one edge
+  // at a time, and each lift must begin with the rim back on the pan.
+  for (let i = 1; i < knocks.length; i++)
+    assert.ok(knocks[i].from >= knocks[i - 1].at, 'Overlapping lid motions at ' + knocks[i].from)
   const rack = cookware(gltf, glb)
   const original = rack.children.map(({ geometry }) => geometry.clone())
   const ambience = audio()

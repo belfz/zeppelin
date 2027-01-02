@@ -5,7 +5,7 @@ import { sample } from './seed.js'
 export const duration = 4.25
 const vents = [
   { at: 0.12, angle: -0.96, force: 0.57 },
-  { at: 0.95, angle: 0.78, force: 0.95 },
+  { at: 0.90, angle: 0.78, force: 0.95 },
   { at: 1.57, angle: -0.44, force: 0.66 },
   { at: 2.15, angle: 0.87, force: 1 },
   { at: 2.91, angle: -1.08, force: 0.87 },
