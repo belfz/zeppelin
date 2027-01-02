@@ -1,4 +1,5 @@
 import { mapDisplay } from './exposure.js'
+import { eclipseSky, updateEclipse } from './eclipse-sky.js'
 import * as T from 'three'
 import { Rotation_EQJ_GAL } from 'astronomy-engine'
 
@@ -56,6 +57,7 @@ const skyFragment = (curtains) => /* glsl */ `
   uniform vec2 phase;
   varying vec3 ray;
   varying vec3 galacticRay;
+  ${eclipseSky}
   ${curtains?.fragment ?? ''}
 
   // Diffuse light only. Galactic centre in the middle, longitude increasing left.
@@ -76,7 +78,7 @@ const skyFragment = (curtains) => /* glsl */ `
 
   // Project a lit hemisphere. The light is in the local vertical frame,
   // while selenographic north sets the independent rotation of the albedo.
-  vec3 moonDisc(vec3 d, float separation, float aa) {
+  vec4 moonDisc(vec3 d, float separation, float aa) {
     vec3 right = normalize(cross(toMoon, vec3(0.,1.,0.)));
     vec3 up = cross(right,toMoon);
     vec2 xy = vec2(dot(d,right),dot(d,up))/radius.y;
@@ -88,7 +90,12 @@ const skyFragment = (curtains) => /* glsl */ `
     float incidence = dot(xy,limb)*phase.x + z*phase.y;
     float beam = smoothstep(-.045,.045,incidence)*(.6+.4*max(incidence,0.));
     float edge = 1.-smoothstep(radius.y-aa,radius.y+aa,separation);
-    return detail*detail*1.46*edge*(beam+.065*(1.-civil));
+    vec3 surfaceLight = detail*detail*1.46*edge*(beam+.065*(1.-civil));
+    if (earthShadow.w == 0.) return vec4(surfaceLight,0.);
+    vec3 tint = lunarTint(xy);
+    // Avoid adding the entire blue night background through the
+    // shadowed disc. Twilight still scatters in front of the Moon.
+    return vec4(surfaceLight*tint,.61*edge*(1.-tint.b)*(1.-civil));
   }
 
   void main() {
@@ -98,7 +105,7 @@ const skyFragment = (curtains) => /* glsl */ `
     float h = max(0.,d.y);
     float sd = distance(d,toSun);
     float md = distance(d,toMoon);
-    float aa = max(.0001,.55*length(fwidth(d)));
+    float aa = max((transit.x > 0. || earthShadow.w > 0.) ? .00001 : .0001,.55*length(fwidth(d)));
     float forwardGlow = exp(-2.2*sd);
     vec3 base = panorama(geo,el);
     vec2 uv = .5+.6164*geo.xz/(1.-min(geo.y,0.));
@@ -140,6 +147,14 @@ const skyFragment = (curtains) => /* glsl */ `
       clamp(diffuse+sunset*(.3+.38*forwardGlow),0.,1.));
     vec3 foreground = mix(terrain,veil,smoothstep(-.01,.16,el));
     vec3 colour = mix(foreground,air,mask);
+    if (transit.y > 0.) {
+      // The sky overhead cools first. Distant air beyond the shadow
+      // continues to scatter a warm band around the entire horizon.
+      vec3 dusk = mix(vec3(.027,.047,.106),vec3(.155,.211,.326),exp(-h*4.8));
+      dusk += vec3(.76,.30,.055)*exp(-11.*abs(el))*(.19+.81*max(transit.z,1.-daylight));
+      dusk += vec3(.43,.139,.028)*exp(-sd*4.)*(1.-daylight)*(1.-transit.z);
+      colour = mix(colour,mix(night+value*vec3(.057,.061,.084),dusk,mask),transit.y);
+    }
     // At the Lark's ceiling, continue the terrain's haze below the
     // astronomical horizon instead of exposing the old painted valleys.
     if (scouting && el < .11) {
@@ -149,18 +164,22 @@ const skyFragment = (curtains) => /* glsl */ `
     float visible = smoothstep(-.004,.003,el)*mask;
     float halo = .22*exp(-sd*6.)+.51*exp(-sd*31.)+.42*exp(-sd*120.);
     vec3 sunlight = mix(vec3(1.,.53,.21),vec3(1.,.98,.91),daylight);
-    colour += sunlight*halo*(.38*civil+.62*solar)*(.52+.48*mask);
-    colour = mix(colour, mix(vec3(1.,.92,.68),vec3(1.),daylight),
-      (1.-smoothstep(radius.x-aa,radius.x+aa,sd))*visible);
+    vec3 glare = sunlight*halo*(.38*civil+.62*solar)*(.52+.48*mask);
+    vec3 disc = mix(vec3(1.,.92,.68),vec3(1.),daylight);
+    vec3 sky = colour;
+    colour = mix(sky+glare,disc,(1.-smoothstep(radius.x-aa,radius.x+aa,sd))*visible);
     colour += vec3(.19,.21,.26)*lunar*(exp(-md*14.)+.42*exp(-md*70.))*mask;
     if (md < radius.y + aa) {
-      vec3 moon = moonDisc(d,md,aa)*visible;
-      colour += moon*mix(vec3(1.,.66,.35),vec3(1.,.98,.91),smoothstep(.0,.22,h))
+      vec4 moon = moonDisc(d,md,aa)*visible;
+      colour *= 1.-moon.a;
+      colour += moon.rgb*mix(vec3(1.,.66,.35),vec3(1.,.98,.91),smoothstep(.0,.22,h))
         *(1.-.55*daylight);
       // Compress the brightest highlands without losing the dark maria.
       vec3 peak = max(colour-.65, vec3(0.));
       colour = min(colour,vec3(.65)) + peak/(1.+peak/.35);
     }
+    if (transit.x > 0.)
+      colour = mix(colour,occultation(sky,glare,disc,d,sd,md,aa,visible),transit.x);
     gl_FragColor = sRGBTransferEOTF(vec4(clamp(colour,0.,1.),1.));
     ${mapDisplay}
     #include <colorspace_fragment>
@@ -206,6 +225,7 @@ function starField(catalog, uniforms, binocularStars) {
       uniform mat3 eqToShip;
       uniform float pixelRatio;
       uniform float aperture;
+      uniform vec4 transit;
       uniform vec4 viewport;
       uniform vec2 radius;
       varying vec3 flux;
@@ -227,9 +247,11 @@ function starField(catalog, uniforms, binocularStars) {
         float glare = lunar*exp(-5.*md);
         // A rising sky floor takes the faintest stars first. Extinction
         // stays continuous even as the last bright stars disappear at dawn.
+        // Only bright stars above the residual twilight during totality.
         float limit = 7.1 - 1.65*twilight - 3.8*nautical - 2.45*lunar - 2.1*haze - 4.5*glare;
+        float contrast = 1.-nautical + .52*transit.z;
         float transmission = smoothstep(-1.,1.,limit-mag)*smoothstep(.0,.125,d.y)
-          *(1.-nautical)*(1.-.16*twilight)*(1.-.28*lunar)*(1.-.38*haze)*(1.-.85*glare);
+          *contrast*(1.-.16*twilight)*(1.-.28*lunar)*(1.-.38*haze)*(1.-.85*glare);
         // Ease the fainter catalogue into the same draw as the glasses rise.
         if (photometry.x > 6.) transmission *= smoothstep(1.16,3.,aperture);
         if (transmission <= 0.) {
@@ -309,6 +331,10 @@ export function createSky(map, clouds, moonMap, catalog, band, { curtains, binoc
     bearing: { value: new T.Vector2() },
     pole: { value: new T.Vector3() },
     radius: { value: new T.Vector2() },
+    solarPole: { value: new T.Vector3() },
+    glint: { value: new T.Vector4() },
+    transit: { value: new T.Vector4() },
+    earthShadow: { value: new T.Vector4() },
     limb: { value: new T.Vector2() },
     phase: { value: new T.Vector2() },
     eqToShip: { value: new T.Matrix3() },
@@ -357,6 +383,7 @@ export function createSky(map, clouds, moonMap, catalog, band, { curtains, binoc
     uniforms.toSun.value.fromArray(sun.direction)
     uniforms.toMoon.value.fromArray(moon.direction)
     uniforms.pole.value.fromArray(moon.north)
+    updateEclipse(uniforms, sun, moon)
     uniforms.radius.value.set(sun.angularRadius * rad, moon.angularRadius * rad)
     uniforms.limb.value.set(Math.sin(moon.limb * rad), Math.cos(moon.limb * rad))
     uniforms.phase.value.set(Math.sin(moon.phaseAngle * rad), Math.cos(moon.phaseAngle * rad))
@@ -365,7 +392,7 @@ export function createSky(map, clouds, moonMap, catalog, band, { curtains, binoc
     // backdrop already accounts for the carrier's pitch and roll.
     uniforms.shipToGalactic.value.copy(uniforms.eqToShip.value).transpose().premultiply(galacticFromEq)
     uniforms.pixelRatio.value = pixelRatio
-    stars.visible = light.nautical < 1
+    stars.visible = light.nautical < 1 || uniforms.transit.value.z > 0
   }
   return { backdrop, update }
 }

@@ -284,8 +284,18 @@ export async function makeWorld(renderer, progress) {
 
   // Keep the distant lighting cheap during accelerated time. Both probes
   // are static between appreciable changes in brightness or colour.
-  function changed(a, b) {
-    return !b || ['diffuse', 'lunar', 'sunset'].some((key) => Math.abs(a[key] - b[key]) > 0.12)
+  function eclipsePhase({ sun, moon }) {
+    if (sun.eclipse?.obscuration) return sun.eclipse.obscuration === 1 ? 'total' : 'partial'
+    if (moon.shadow) return moon.shadow.transmission === 0 ? 'umbra' : 'penumbra'
+  }
+  function changed(a, b, sample) {
+    if (!b) return true
+    // Always catch the last step into totality and the return to normal
+    // light, even when the brightness change alone is below threshold.
+    const eclipse = eclipsePhase(sample)
+    if (eclipse !== eclipsePhase(capturedSky)) return true
+    const threshold = eclipse ? 0.045 : 0.12
+    return ['diffuse', 'lunar', 'sunset'].some((key) => Math.abs(a[key] - b[key]) > threshold)
   }
   function illuminate(sample, mode, openAir, arc, aurora) {
     const walk = mode === 'interior'
@@ -318,7 +328,7 @@ export async function makeWorld(renderer, progress) {
     const rotated =
       !capturedSky ||
       ['heading', 'pitch', 'roll'].some((key) => Math.abs(capturedSky[key] - sample[key]) >= 3)
-    if (arc !== capturedArc || rotated || changed(light, capturedLight) || lastDirection.distanceToSquared(direction) > 0.025) {
+    if (arc !== capturedArc || rotated || changed(light, capturedLight, sample) || lastDirection.distanceToSquared(direction) > 0.025) {
       ship.visible = false
       skyProbe.position.copy(backdrop.position)
       skyProbe.update(renderer, scene)

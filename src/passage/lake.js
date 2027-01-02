@@ -138,7 +138,7 @@ export const lakes = /* glsl */ `
   }
 
   vec3 lakeWater(vec2 p, vec3 v, float water, float cliff, float distanceM,
-                 float height, float closeUp, float pixelM, vec3 sky,
+                 float height, float closeUp, float pixelM, vec3 sky, float solar, float diffuse,
                  vec4 wide, vec4 fold, vec4 tuft, vec4 detail, vec4 speck) {
     float fetch = smoothstep(0.,141.,-water);
     float shelter = 1.-fetch*(.71+.29*fold.g);
