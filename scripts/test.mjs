@@ -280,6 +280,23 @@ function verifyClearances() {
   verifyDumbwaiter(gltf, data)
   verifyOpenPanes(nav, gltf, data)
   verifyHoldOcclusion(nav, gltf, data)
+  // Only the moving covers may carry fittings over the hatch openings.
+  const wells = [nav.access.well, nav.scout.well].map(
+    ([a, b, c, d]) => new Box3(new Vector3(a - 125, nav.floor, -d), new Vector3(b - 125, nav.floor + 2, -c)),
+  )
+  const fittings = gltf.meshes.find((mesh) => mesh.name === 'Cargo bay fittings')
+  assert.ok(fittings?.primitives.length, 'Missing cargo bay fittings')
+  for (const part of fittings.primitives) {
+    const xyz = new BufferAttribute(data(part.attributes.POSITION), 3)
+    const indices = data(part.indices)
+    for (let i = 0; i < indices.length; i += 3) {
+      triangle.setFromAttributeAndIndices(xyz, indices[i], indices[i + 1], indices[i + 2])
+      for (const well of wells) {
+        if (well.intersectsTriangle(triangle))
+          assert.fail('Fixed fitting over an open hatch at ' + triangle.a.toArray())
+      }
+    }
+  }
   for (const mesh of gltf.meshes) {
     const ring = /^Ring \d+$/.test(mesh.name)
     if (!ring && !/^(Cabins saloon|Galley lining|Galley dumbwaiter)/.test(mesh.name)) continue

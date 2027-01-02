@@ -279,7 +279,7 @@ class Freight(Workshop):
         return self.mesh.finish("Cargo " + kind, pivot=(0, 0, 0), weld=True)
 
 
-def build_freight(mesh, material, place, furniture, floor):
+def build_freight(mesh, material, place, furniture, floor, wells):
     shop = Freight(mesh, material)
     models, bays, loads = {}, [], []
     # Inboard and outboard skid positions. Leave S04 entirely clear.
@@ -331,6 +331,8 @@ def build_freight(mesh, material, place, furniture, floor):
                 footprint["consignment"] = shipment
                 footprint["height"] = round(obj.bound_box[6][2], 4)
                 loads.append({"id": shipment, "bay": bay, "kind": kind, "position": [x, y, floor]})
+    plate = (0.22, 0.126, 0.024)
+    dx, dy = plate[0] / 2, plate[1] / 2
     for i, bay in enumerate(bays):
         x = bay["start"] + 2.5
         s = -1 if i < 8 else 1
@@ -342,9 +344,11 @@ def build_freight(mesh, material, place, furniture, floor):
             shop.box((x + u, s * 9.96, floor + 1.20), (0.04, 0.04, 0.48), STEEL)
         for u in (-0.92, 0.92):
             for v in (2.61, 4.31, 6.02, 7.72):
-                if x>139 and v<5: continue
-                c = (x + u, s * v, floor + 0.018)
-                shop.box(c, (0.22, 0.126, 0.024), STEEL)
-                shop.hoop((c[0], c[1], floor + 0.038), (0.066, 0, 0), (0, 0.037, 0.005), 0.009, ALLOY, 10)
+                px, py = x + u, s * v
+                # The entire tie-down plate must sit on fixed deck, clear of both sliding hatches.
+                if any(a - dx < px < b + dx and c - dy < py < d + dy for a, b, c, d in wells):
+                    continue
+                shop.box((px, py, floor + 0.018), plate, STEEL)
+                shop.hoop((px, py, floor + 0.038), (0.066, 0, 0), (0, 0.037, 0.005), 0.009, ALLOY, 10)
     mesh.finish("Cargo bay fittings", weld=True)
     return {"bays": bays, "loads": loads}

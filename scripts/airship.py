@@ -1890,7 +1890,7 @@ bpy.data.objects.remove(prototype)
 
 
 group("13   •   Freight and removable loads")
-freight = build_freight(M, work_finish, place, furniture, floor)
+freight = build_freight(M, work_finish, place, furniture, floor, (boarding.WELL, scout.WELL))
 group("14   •   Hold lighting")
 marker = material("Reserve amber", "ffc879", emit=1.5)
 services(M, work_finish, fixtures, box, bulb, marker, floor)

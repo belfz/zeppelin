@@ -1,13 +1,13 @@
 {
   "desktop": {
-    "bytes": 79331652,
+    "bytes": 79323812,
     "textureBytes": 20343886,
-    "geometryBytes": 58167278,
+    "geometryBytes": 58159438,
     "textureMiB": 423.93,
     "images": 69,
     "nodes": 513,
     "primitives": 1720,
-    "triangles": 1903177
+    "triangles": 1903065
   },
   "exterior": {
     "triangles": 246118,
@@ -22,14 +22,14 @@
     "nodes": 28
   },
   "cutaway": {
-    "triangles": 318838,
-    "vertices": 503135,
+    "triangles": 318824,
+    "vertices": 502879,
     "primitives": 98,
-    "geometryBytes": 4624664,
-    "decodedGeometryBytes": 13886232,
+    "geometryBytes": 4619021,
+    "decodedGeometryBytes": 13878896,
     "textureBytes": 534215,
     "textureMiB": 10.29,
-    "bytes": 5292200,
+    "bytes": 5286556,
     "images": 16,
     "nodes": 9
   }
