@@ -55,6 +55,7 @@ Buy the [Lark scout](docs/scout/freight/README.md) for **4,200 ℳ** while docke
 The default **No crash** mode gives Aurelia reserve lift over rising ground. The Lark can always crash. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
 - [Find the winter stars](docs/stargazing/stars/README.md) from the Seeburg apron, then press **B** for a closer look at the Pleiades
+- [Follow the Milky Way through Cygnus](docs/stargazing/band/README.md) from the starboard windows or load the [Great Rift](docs/stargazing/band/rift.json) and press **B** to see fainter stars and the pink clouds around Deneb
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach
@@ -101,7 +102,9 @@ Follow the aisle aft past the service pipes into the 40 × 20 m cargo hold and o
 
 At the aft end of the lounge, descend **Saloon stairs** to B Deck. Select **Help → Ship state → Docked preview** to walk down to the boarding platform. At **Freight hatch**, use **[** and **]** or the hoist slider in Help to inspect loading bay S04. See the [boarding route, ship sections and hoist clearances](docs/boarding/README.md).
 
-Walk straight across the B Deck landing from the foot of the stairs into the **Galley**. The switch inside the door powers the whole kitchen. Upstairs the **Serving pantry** is beside the dining sideboard. See [the kitchen, service lift and sections](docs/galley/README.md).
+Walk straight across the B Deck landing from the foot of the stairs into the **Galley**. The switch inside the door powers the whole kitchen. Face a covered pan and press **E** to [bring it to a simmer](docs/crossing/simmer/README.md). Aim at the service hatch to [send the tray upstairs](docs/crossing/lift/README.md). The **Serving pantry** beside the dining sideboard has the other end of the lift. See [the kitchen and sections](docs/galley/README.md).
+
+Press **E** by a [lounge or dining chair](docs/crossing/seats/README.md) to sit. Look out the windows while the crossing continues. Press **E** again to stand. If you bought the [helium conversion](docs/crossing/helium/README.md), look up in the hold or switch to cutaway to see the pale blue cells.
 
 ## Rendering
 

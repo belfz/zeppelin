@@ -1,5 +1,9 @@
 import { mapDisplay } from './exposure.js'
 import * as T from 'three'
+import { Rotation_EQJ_GAL } from 'astronomy-engine'
+
+// Astronomy Engine stores successive columns, just like Three's fromArray.
+const galacticFromEq = new T.Matrix3().fromArray(Rotation_EQJ_GAL().rot.flat())
 
 // Shared by the survey's outer terrain rings and the high-altitude sky.
 export const horizonColour = /* glsl */ `
@@ -45,12 +49,30 @@ const skyFragment = (curtains) => /* glsl */ `
   uniform bool scouting;
   uniform sampler2D ground;
   uniform sampler2D luna;
+  uniform sampler2D milkyWay;
   uniform vec3 pole;
   uniform vec2 radius;
   uniform vec2 limb;
   uniform vec2 phase;
   varying vec3 ray;
+  varying vec3 galacticRay;
   ${curtains?.fragment ?? ''}
+
+  // Diffuse light only. Galactic centre in the middle, longitude increasing left.
+  vec3 starClouds(float h, float md, float aa) {
+    if (twilight >= 1. || h < .03) return vec3(0.);
+    vec3 g = normalize(galacticRay);
+    if (abs(g.z) > .48) return vec3(0.);
+    // Only the non-empty strip from -28.125° to +28.125° is stored.
+    vec2 uv = vec2(.5-atan(g.y,g.x)/(2.*pi),.5+asin(g.z)/radians(56.25));
+    // Measure the pixel's angular footprint on the sphere. Differentiating
+    // u would select the coarsest mip at the Galactic longitude seam.
+    float span = aa * float(textureSize(milkyWay,0).x) / (2.*pi);
+    vec3 light = textureLod(milkyWay,uv,log2(span)+.55).rgb;
+    float dark = (1.-twilight)*(1.-.91*lunar)*(1.-lunar*exp(-6.*md));
+    dark *= smoothstep(.03,.46,h)*smoothstep(radius.y,radius.y+2.*aa,md);
+    return .44*light*dark;
+  }
 
   // Project a lit hemisphere. The light is in the local vertical frame,
   // while selenographic north sets the independent rotation of the albedo.
@@ -111,7 +133,8 @@ const skyFragment = (curtains) => /* glsl */ `
     terrain += value*amber*civil*(.69+.66*forwardGlow);
     terrain += cloud*sunset*vec3(.34,.107,.04)*(.2+forwardGlow);
     terrain = mix(terrain,day,daylight);
-    // The same foreground and cirrus mask covers auroras and both discs.
+    // Both layers sit behind the same foreground, cirrus and lunar limb.
+    air += starClouds(h,md,aa);
     ${curtains ? 'air += northernLights(geo,el,md,aa * 1.82);' : ''}
     vec3 veil = mix(night*(.8+value*.4), mix(vec3(.94,.49,.28),vec3(1.),daylight),
       clamp(diffuse+sunset*(.3+.38*forwardGlow),0.,1.));
@@ -144,18 +167,32 @@ const skyFragment = (curtains) => /* glsl */ `
   }
 `
 
-function starField(catalog, uniforms) {
-  const vertices = [],
-    photometry = []
-  for (const [hours, degrees, magnitude, bv] of catalog) {
+function starField(catalog, uniforms, binocularStars) {
+  const unaided = catalog.length
+  const magnified = unaided + (binocularStars?.byteLength ?? 0) / 8
+  const vertices = new T.BufferAttribute(new Float32Array(magnified * 3), 3)
+  const photometry = new T.BufferAttribute(new Float32Array(magnified * 2), 2)
+  let index = 0
+  function add(hours, degrees, magnitude, bv) {
     const ra = (hours * Math.PI) / 12
     const dec = (degrees * Math.PI) / 180
-    vertices.push(Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec))
-    photometry.push(magnitude, bv)
+    vertices.setXYZ(index, Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec))
+    photometry.setXY(index++, magnitude, bv)
+  }
+  for (const row of catalog) add(...row)
+  if (binocularStars) {
+    // scripts/star-catalog.py packs one coordinate and one photometric
+    // value into each 32-bit word. Decode straight into the point buffers.
+    const data = new DataView(binocularStars)
+    for (let i = 0; i < data.byteLength; i += 8) {
+      const x = data.getUint32(i)
+      const y = data.getUint32(i + 4)
+      add((x >>> 10) / 100000, (y >>> 10) / 10000 - 90, (x & 1023) / 100, (y & 1023) / 100 - 1)
+    }
   }
   const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  geometry.setAttribute('photometry', new T.Float32BufferAttribute(photometry, 2))
+  geometry.setAttribute('position', vertices)
+  geometry.setAttribute('photometry', photometry)
   const points = new T.Points(
     geometry,
     new T.ShaderMaterial({
@@ -177,6 +214,10 @@ function starField(catalog, uniforms) {
       varying vec3 viewStar, viewMoon;
       void main() {
         vec3 d = eqToShip*position;
+        // Most catalogue points lie outside the narrow field of the glasses.
+        gl_Position = projectionMatrix*modelViewMatrix*vec4(d*1090.,1.);
+        gl_Position.z = gl_Position.w;
+        if (any(greaterThan(abs(gl_Position.xy), gl_Position.ww))) return;
         float el = asin(clamp(d.y,-1.,1.));
         // Field glasses collect more starlight without moving the sources.
         float mag = photometry.x - aperture;
@@ -189,6 +230,8 @@ function starField(catalog, uniforms) {
         float limit = 7.1 - 1.65*twilight - 3.8*nautical - 2.45*lunar - 2.1*haze - 4.5*glare;
         float transmission = smoothstep(-1.,1.,limit-mag)*smoothstep(.0,.125,d.y)
           *(1.-nautical)*(1.-.16*twilight)*(1.-.28*lunar)*(1.-.38*haze)*(1.-.85*glare);
+        // Ease the fainter catalogue into the same draw as the glasses rise.
+        if (photometry.x > 6.) transmission *= smoothstep(1.16,3.,aperture);
         if (transmission <= 0.) {
           gl_Position = vec4(3.,3.,3.,1.);
           gl_PointSize = 1.;
@@ -210,8 +253,6 @@ function starField(catalog, uniforms) {
         float width = (.50+1.20*light)*pixelRatio;
         float sigma = max(.54,width);
         core *= pow(width/sigma,1.2);
-        gl_Position = projectionMatrix*modelViewMatrix*vec4(d*1090.,1.);
-        gl_Position.z = gl_Position.w;
         gl_PointSize = 2.*ceil(sigma*(3.25+4.5*smoothstep(.06,.52,light)))+2.;
         // Keep sub-pixel positions when a driver rounds the point bounds.
         centre.xy = viewport.xy + viewport.zw*(.5+.5*gl_Position.xy/gl_Position.w);
@@ -246,18 +287,23 @@ function starField(catalog, uniforms) {
   points.renderOrder = -9
   points.onBeforeRender = (renderer, _scene, camera) => {
     renderer.getCurrentViewport(uniforms.viewport.value)
-    uniforms.aperture.value = 0.62 * Math.log2(T.MathUtils.clamp(camera.zoom, 1, 7))
+    uniforms.aperture.value = 1.15 * Math.log2(T.MathUtils.clamp(camera.zoom, 1, 7))
+    geometry.setDrawRange(0, camera.zoom > 2 ? magnified : unaided)
   }
   return points
 }
 
-export function createSky(map, clouds, moonMap, catalog, curtains) {
+export function createSky(map, clouds, moonMap, catalog, band, { curtains, binocularStars } = {}) {
   map.wrapS = T.MirroredRepeatWrapping
+  // Both the viewer and the full-resolution band wrap across the anticentre.
+  band.wrapS = T.RepeatWrapping
+  band.minFilter = T.LinearMipmapLinearFilter
   const uniforms = {
     ...curtains?.uniforms,
     alps: { value: map },
     ground: { value: clouds },
     luna: { value: moonMap },
+    milkyWay: { value: band },
     toSun: { value: new T.Vector3() },
     toMoon: { value: new T.Vector3() },
     bearing: { value: new T.Vector2() },
@@ -266,6 +312,7 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     limb: { value: new T.Vector2() },
     phase: { value: new T.Vector2() },
     eqToShip: { value: new T.Matrix3() },
+    shipToGalactic: { value: new T.Matrix3() },
     viewport: { value: new T.Vector4() },
     aperture: { value: 0 },
     pixelRatio: { value: 1 },
@@ -278,9 +325,12 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `
+      uniform mat3 shipToGalactic;
       varying vec3 ray;
+      varying vec3 galacticRay;
       void main(){
         ray = position;
+        galacticRay = shipToGalactic * position;
         gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
         // The scout can see the carrier beyond the 1.1 km sky sphere.
         gl_Position.z = gl_Position.w;
@@ -296,7 +346,7 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
   dome.onBeforeRender = (_renderer, _scene, camera) => {
     uniforms.scouting.value = !!camera.userData.scouting
   }
-  const stars = starField(catalog, uniforms)
+  const stars = starField(catalog, uniforms, binocularStars)
   const backdrop = new T.Group()
   backdrop.add(dome, stars)
   const rad = Math.PI / 180
@@ -311,6 +361,9 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     uniforms.limb.value.set(Math.sin(moon.limb * rad), Math.cos(moon.limb * rad))
     uniforms.phase.value.set(Math.sin(moon.phaseAngle * rad), Math.cos(moon.phaseAngle * rad))
     uniforms.eqToShip.value.fromArray(rotation)
+    // Undo exactly the rotation that places the HYG points. The common
+    // backdrop already accounts for the carrier's pitch and roll.
+    uniforms.shipToGalactic.value.copy(uniforms.eqToShip.value).transpose().premultiply(galacticFromEq)
     uniforms.pixelRatio.value = pixelRatio
     stars.visible = light.nautical < 1
   }

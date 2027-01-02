@@ -1,15 +1,17 @@
 import * as T from 'three'
 import { createSky } from './sky.js'
 
-export async function loadSky(curtains) {
+export async function loadSky(band, { curtains, binocularStars } = {}) {
   const loader = new T.TextureLoader()
-  const assets = await Promise.all([
+  const [panorama, clouds, moon, catalog, milkyWay, faint] = await Promise.all([
     loader.loadAsync('/alps.jpg'),
     loader.loadAsync('/clouds.jpg'),
     loader.loadAsync('/moon.jpg'),
     fetch('/stars.json').then((r) => r.json()),
+    loader.loadAsync(band),
+    binocularStars && fetch(binocularStars).then((r) => r.arrayBuffer()),
   ])
-  return createSky(...assets, curtains)
+  return createSky(panorama, clouds, moon, catalog, milkyWay, { curtains, binocularStars: faint })
 }
 
 // Both experiences use the same physical directions, twilight colours and

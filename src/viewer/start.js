@@ -3,6 +3,7 @@ import { RenderScale } from '../render-scale.js'
 import { makeRenderer } from '../airframe-view.js'
 import { tailRig } from '../airframe-rig.js'
 import { loadSky } from '../daylight.js'
+import band from '../../assets/milky-way-viewer.webp?inline'
 import { propellers } from '../propellers.js'
 import { viewingModel } from './model.js'
 import { previewSky } from './lighting.js'
@@ -24,7 +25,7 @@ export async function start(cover) {
       label.textContent =
         bar.value >= 1 ? 'Preparing the sky' : 'Loading exterior · ' + Math.floor(bar.value * 100) + '%'
     }),
-    loadSky(),
+    loadSky(band),
   ])
   const navigation = orbit(canvas)
   const scene = new T.Scene()

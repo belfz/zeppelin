@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { review } from './review.mjs'
 import { stops } from '../src/walk.js'
 import { arrivals } from '../src/boarding.js'
 
-const destinations = { ...stops, ...arrivals }
+// The free cabin shortcut uses the exported door station at full precision.
+const { doors } = JSON.parse(readFileSync('public/deck.json'))
+const destinations = {
+  ...stops,
+  ...arrivals,
+  'Cabin 01': [doors.find((d) => d.number === 1).station, ...stops['Cabin 01'].slice(1)],
+}
 
 // Render a frame twice with identical lighting and transforms. Compare the
 // instanced colour pass to the individual fittings retained for the mirrors.

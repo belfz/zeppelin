@@ -9,8 +9,25 @@ import { review } from './review.mjs'
 
 const utc = Date.parse('1936-01-20T21:00:00Z')
 const catalog = JSON.parse(readFileSync('public/stars.json'))
-// Identify a group in Canis Major and a low star in Pegasus by HYG J2000 RA (hours).
-const anchors = { Sirius: 6.75248, Adhara: 6.9771, Wezen: 7.13986, Aludra: 7.40158, Matar: 22.7167 }
+// Identify each HYG point by J2000 RA (hours).
+const anchors = {
+  Sirius: 6.75248,
+  Adhara: 6.9771,
+  Wezen: 7.13986,
+  Aludra: 7.40158,
+  Matar: 22.7167,
+  'Alpha Lacertae': 22.52152,
+}
+
+// Build an independent Galactic basis from the XEphem plane at 0° and 90°.
+function equatorial([hours, degrees]) {
+  const a = (hours * Math.PI) / 12,
+    b = (degrees * Math.PI) / 180
+  return new Vector3(Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b))
+}
+const { plane } = JSON.parse(readFileSync('docs/stargazing/reference/xephem.json'))
+const [gx, gy] = [0, 90].map((lon) => equatorial(plane.find(([l]) => l === lon)[1]))
+const gz = gx.clone().cross(gy)
 
 // Predict directions from the observer and the source catalogue, independently of
 // the renderer’s object matrices, uniforms and point buffer. See planetarium-test.mjs
@@ -23,11 +40,9 @@ function directions(clock, names) {
   return names.map((name) => {
     const matches = catalog.filter(([h]) => h === anchors[name])
     assert.equal(matches.length, 1, name)
-    const [[h, d]] = matches
-    const a = (h * Math.PI) / 12,
-      b = (d * Math.PI) / 180
-    const v = new Vector3(Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b))
-    return { name, dir: v.applyMatrix3(matrix).applyQuaternion(tilt).toArray() }
+    const v = equatorial(matches[0])
+    const galactic = [v.dot(gx), v.dot(gy), v.dot(gz)]
+    return { name, galactic, dir: v.applyMatrix3(matrix).applyQuaternion(tilt).toArray() }
   })
 }
 
@@ -40,10 +55,11 @@ function capture({ points, remove }) {
       const { T, ship, camera, renderer } = lounge
       const scene = ship.parent
       const hidden = []
-      let stars
+      let stars, dome
       try {
         scene.traverseVisible((node) => {
           if (node.isPoints && node.material.uniforms?.eqToShip) stars = node
+          if (node.isMesh && node.material.uniforms?.shipToGalactic) dome = node
           if (remove && node.material?.name === remove) hidden.push(node)
         })
         if (remove === 'hull') hidden.push(ship)
@@ -51,7 +67,7 @@ function capture({ points, remove }) {
           const clouds = scene.getObjectByName('Valley mist and cumulus')
           if (clouds?.visible) hidden.push(clouds)
         }
-        if (!stars || (remove && !hidden.length)) throw Error('Missing star field or ' + remove)
+        if (!stars || !dome || (remove && !hidden.length)) throw Error('Missing sky or ' + remove)
         const canvas = renderer.domElement
         const { width, height } = canvas
         const png = canvas.toDataURL('image/png').split(',')[1]
@@ -62,13 +78,26 @@ function capture({ points, remove }) {
           ctx.drawImage(canvas, 0, 0)
           return ctx.getImageData(0, 0, width, height).data
         }
+        function delta(a, b) {
+          return (i) => Math.max(0, a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2])
+        }
         function signal() {
           const lit = pixels()
           stars.visible = false
           renderer.render(scene, camera)
-          const dark = pixels()
-          stars.visible = true
-          return (i) => Math.max(0, lit[i] - dark[i], lit[i + 1] - dark[i + 1], lit[i + 2] - dark[i + 2])
+          const diffuse = pixels()
+          // A black sampler removes only the diffuse light, preserving the
+          // actual exposure, cloud mask, glass and depth-tested foreground.
+          const band = dome.material.uniforms.milkyWay
+          const map = band.value
+          try {
+            band.value = null
+            renderer.render(scene, camera)
+            return { point: delta(lit, diffuse), band: delta(diffuse, pixels()) }
+          } finally {
+            band.value = map
+            stars.visible = true
+          }
         }
         const original = signal()
         let clear
@@ -78,7 +107,7 @@ function capture({ points, remove }) {
           clear = signal()
         }
         const report = {}
-        for (const { name, dir } of points) {
+        for (const { name, dir, galactic } of points) {
           const p = new T.Vector3(...dir).multiplyScalar(1090).add(camera.position).project(camera)
           if (Math.abs(p.x) > 0.98 || Math.abs(p.y) > 0.98 || Math.abs(p.z) > 1)
             throw Error(name + ' outside frame')
@@ -86,22 +115,54 @@ function capture({ points, remove }) {
             v = ((1 - p.y) * height) / 2
           let total = 0,
             bare = 0,
+            band = 0,
+            bareBand = 0,
             x = 0,
             y = 0
           // Measure the light centroid relative to the predicted subpixel centre.
           for (let j = Math.floor(v) - 3; j <= Math.floor(v) + 3; j++) {
             for (let i = Math.floor(u) - 3; i <= Math.floor(u) + 3; i++) {
               const offset = (j * width + i) * 4
-              const weight = original(offset)
+              const weight = original.point(offset)
               total += weight
-              if (clear) bare += clear(offset)
+              band += original.band(offset)
+              if (clear) {
+                bare += clear.point(offset)
+                bareBand += clear.band(offset)
+              }
               x += weight * (i + 0.5 - u)
               y += weight * (j + 0.5 - v)
             }
           }
-          report[name] = { u, v, total, bare, error: total ? Math.hypot(x, y) / total : null }
+          // Unproject the observed point centroid onto the actual dome. The
+          // shader must address the same Galactic ray XEphem predicts for it.
+          let arcsec = null
+          if (total) {
+            p.x += (2 * x) / (total * width)
+            p.y -= (2 * y) / (total * height)
+            const g = dome.worldToLocal(p.unproject(camera))
+            g.applyMatrix3(dome.material.uniforms.shipToGalactic.value)
+            arcsec = (g.angleTo(new T.Vector3(...galactic)) * 648000) / Math.PI
+          }
+          report[name] = {
+            u,
+            v,
+            total,
+            bare,
+            band,
+            bareBand,
+            arcsec,
+            error: total ? Math.hypot(x, y) / total : null,
+          }
         }
-        resolve({ report, png, width, height })
+        // Foreground coverage varies across the field. Count the pixels
+        // where it measurably attenuates the band in the 8-bit output.
+        let dimmed = 0
+        if (clear)
+          for (let i = 0; i < width * height * 4; i += 4) {
+            if (clear.band(i) > original.band(i)) dimmed++
+          }
+        resolve({ report, png, width, height, dimmed })
       } catch (e) {
         reject(e)
       } finally {
@@ -172,17 +233,26 @@ await review('sky-views', async (page, out, errors) => {
     if (label.startsWith('helm')) assert(clock.helm)
     if (label === 'lark') assert(clock.phase === 'flying' && Math.abs(clock.bank) > 1)
     const points = directions(clock, blocked ? [...names, blocked] : names)
-    const { report, png, width, height } = await page.evaluate(capture, { points, remove })
+    const { report, png, width, height, dimmed } = await page.evaluate(capture, { points, remove })
     assert.deepEqual([width, height], [1280, 800])
-    views[label] = { ...clock, width, height, remove, blocked, report }
+    views[label] = { ...clock, width, height, remove, blocked, report, dimmed }
     writeFileSync(out + '/' + label + '.png', Buffer.from(png, 'base64'))
     for (const name of names) {
-      const { total, error } = report[name]
-      assert(total > 30 && error < 0.65, label + ' ' + name + ' ' + JSON.stringify(report[name]))
+      const { total, error, arcsec } = report[name]
+      assert(
+        total > 30 && error < 0.65 && arcsec < 90,
+        label + ' ' + name + ' ' + JSON.stringify(report[name]),
+      )
     }
+    assert(
+      names.some((n) => report[n].band > 49),
+      label + ' lacks diffuse light at the stars',
+    )
+    if (remove) assert(dimmed > 50, label + ' does not attenuate the Milky Way')
     if (blocked) {
-      const { total, bare } = report[blocked]
+      const { total, bare, band, bareBand } = report[blocked]
       assert(bare > 100 && total < 0.02 * bare, blocked + ' leaks through the hull')
+      assert(bareBand > 49 && band === 0, 'Diffuse leak through hull at ' + blocked)
     } else if (remove) {
       const { total, bare } = report[names[0]]
       assert(
@@ -196,8 +266,11 @@ await review('sky-views', async (page, out, errors) => {
       : ''
     console.log(
       label,
-      names.map((n) => n + ' ' + report[n].error.toFixed(2) + 'px').join(', '),
+      names
+        .map((n) => n + ' ' + report[n].error.toFixed(2) + 'px / ' + report[n].arcsec.toFixed(1) + '″')
+        .join(', '),
       transmission,
+      remove ? dimmed + ' band pixels dimmed' : '',
     )
     return report
   }
@@ -221,7 +294,7 @@ await review('sky-views', async (page, out, errors) => {
   await pose(70, { roll: 6, pitch: 2, orbit: [100, -35, 200] })
   await shot('banked', ['Adhara', 'Wezen'], 'hull', 'Aludra')
   await pose(240, { orbit: [60, -40, 240] })
-  await shot('cloudscape', ['Matar'], 'clouds')
+  await shot('cloudscape', ['Matar', 'Alpha Lacertae'], 'clouds')
 
   // Launch directly from the saved cruise. Restore the exact same UTC after
   // advancing only the launch and first turn, and use the pilot’s new position.
