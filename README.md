@@ -132,6 +132,8 @@ Each cabin has a switch just inside its door. The two switches at opposite ends 
 
 The [master switch](docs/raid/rifle.md) beside the gyropilot fuses in **Forward service** turns off room and work lights. Gyropilot lights, bridge dials and alarm beacons work independently of the switch.
 
+Try a [night watch in the pilots’ cabin](docs/night-watch/README.md). With both switches off, follow the amber floor markers to the wheel. Give your eyes about 20 seconds to adjust. Back at the chart table, aim at **DIALS** and press **E** to cycle through bright, dim and off. The **BRIDGE** switch controls the ceiling lamps. Run `python3 scripts/playtest-pack.py --night-watch` after building for the offline game and three short playable watches.
+
 See the [switch locations and noon and midnight comparisons](docs/circuits/README.md). Run `npm run baseline` to reproduce the fixed 80% bow light and 75% lamp reference, plus the stern and lamps-only views.
 
 The [lounge lighting study](docs/lounge/lighting/README.md) includes the three original camera views before and after this pass, furniture dimensions, lighting settings and walking performance.

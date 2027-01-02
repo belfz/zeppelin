@@ -1,4 +1,5 @@
 import './experience-test.mjs'
+import './night-eyes-test.mjs'
 import './propeller-test.mjs'
 import { verifyOpenPanes } from './casement-test.mjs'
 import { verifyWheels } from './undercarriage-test.mjs'

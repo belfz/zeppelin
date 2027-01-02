@@ -1,6 +1,10 @@
 import { MathUtils as M } from 'three'
 import { naturalLight } from './natural-light.js'
 
+// Fade the daylight meter into a separate shadow response at dusk. Changing
+// a cabin switch in darkness must leave the terrain beyond the glass alone.
+export const bridgeDay = (diffuse) => M.smoothstep(diffuse, 0.02, 0.3)
+
 // Estimate the broad field of view from the deck plan. A bulb, passing
 // mullion or the crosshair never becomes a metering sample. Positive EV
 // brightens. The HUD is DOM and never passes through this transform.
@@ -12,7 +16,7 @@ export function meter(mode, walk, sky, circuits, openAir = 0) {
   const { x, y, yaw, pitch, onBridge } = walk
   if (onBridge) {
     const lit = Math.max(circuits.level('bridge'), circuits.level('instruments'))
-    return night + 0.19 * (1 - lit) - 0.17 * diffuse * Math.max(0, Math.cos(pitch))
+    return night + 0.19 * bridgeDay(diffuse) * (1 - lit) - 0.17 * diffuse * Math.max(0, Math.cos(pitch))
   }
   const passenger = M.smoothstep(x, 61, 67) * (1 - M.smoothstep(x, 91, 97))
   const window = M.smoothstep(Math.abs(y), 5.5, 12)
@@ -31,14 +35,45 @@ export class Eyes {
   mode = 'adaptive'
   offset = 0
   ev = 0
+  bridgeEV = 0
+
+  get response() {
+    return this.mode === 'fixed' ? 0 : this.mode === 'reduced' ? 0.4 : 1
+  }
+
   update(target, seconds, jump = false) {
-    const goal = this.mode === 'fixed' ? 0 : target * (this.mode === 'reduced' ? 0.4 : 1)
+    const goal = target * this.response
     if (jump || this.mode === 'fixed') this.ev = goal
     else {
       const dt = M.clamp(seconds, 0, 0.1)
       this.ev = M.damp(this.ev, goal, goal < this.ev ? 2.15 : 0.79, dt)
     }
     return 2 ** (this.ev + M.clamp(this.offset, -0.5, 0.5))
+  }
+
+  // Local to the shaded surfaces in the control car. Meter broad sources
+  // using their actual power, including a cut master or an emergency trip.
+  bridgeGain(onBridge, sky, circuits, seconds) {
+    const dt = M.clamp(seconds, 0, 0.1)
+    if (this.mode === 'fixed' || (!onBridge && this.bridgeEV < 0.0001)) {
+      this.bridgeEV = 0
+      return 1
+    }
+    if (!onBridge) {
+      // A glance outside preserves some adaptation. A longer absence clears
+      // it. Never apply the cabin gain itself to an exterior or deck view.
+      this.bridgeEV = M.damp(this.bridgeEV, 0, 0.7, dt)
+      return 1
+    }
+    const { diffuse, lunar } = naturalLight(sky)
+    const dark = 1 - bridgeDay(diffuse)
+    const available = (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
+    const target = 2 * dark * (1 - 0.42 * lunar) * available
+    // One stop after four real seconds in full darkness, nearly two by
+    // twenty seconds. Restoring the lamps takes about a second to settle.
+    const rate = target < this.bridgeEV ? 2.8 : Math.LN2 / 4
+    this.bridgeEV = Math.min(2 * dark, M.damp(this.bridgeEV, target, rate, dt))
+    return 2 ** (this.bridgeEV * this.response)
   }
 }
 

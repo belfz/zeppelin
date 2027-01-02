@@ -251,7 +251,7 @@ export async function makeWorld(renderer, progress) {
     room.radiance = filter.fromCubemap(target.texture, room.radiance)
     for (const m of room.materials) {
       m.envMap = room.radiance.texture
-      m.envMapIntensity = m.transparent ? 0.43 : 0.84
+      if (m.name !== 'Bridge glass') m.envMapIntensity = m.transparent ? 0.43 : 0.84
     }
     for (const panel of hidden) panel.visible = false
     room.mode = mode
@@ -308,8 +308,11 @@ export async function makeWorld(renderer, progress) {
       // The glass shader applies each room’s switch to its side of the panorama.
       const power = pane.name === 'Panorama glass' ? Number(circuits.powered) : 0.75 * circuits.level('bridge')
       if (pane.name === 'Bridge glass' && walk) {
-        pane.opacity = .035 + .085 * diffuse
-        pane.envMapIntensity = .08 + .92 * diffuse
+        // Use the room probe for a faint return from the illuminated glass.
+        // Keep the landscape clear even when the ceiling lamps are on.
+        const lit = (1 - diffuse) * power
+        pane.opacity = .035 + .085 * diffuse + .026 * lit
+        pane.envMapIntensity = .08 + .35 * diffuse + .52 * lit
       } else pane.envMapIntensity = 1
       pane.emissive.setHex(0xffbf73)
       pane.emissiveIntensity = mode === 'exterior' ? power * (1 - diffuse) * 0.78 : 0
@@ -330,7 +333,7 @@ export async function makeWorld(renderer, progress) {
       lastDirection.copy(direction)
       for (const room of rooms) room.dirty = true
     }
-    deckLighting.follow({ light, color: sun.color, sun: sun.position, moon: moonlight.position })
+    deckLighting.follow({ light, walk, color: sun.color, sun: sun.position, moon: moonlight.position })
   }
   function update(mode, camera, dt, sample, shipState, openAir = 0, aurora, tune) {
     // Refresh the static reflection probes once at the end of a fade.

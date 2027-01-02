@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { skyAt } from '../src/astronomy.js'
+import { Circuits } from '../src/circuits.js'
+import { Eyes, meter } from '../src/exposure.js'
+import { origin } from '../src/voyage-clock.js'
+
+const { electrical } = JSON.parse(readFileSync('public/deck.json', 'utf8'))
+const switches = new Circuits(electrical)
+const sky = (utcMs) => skyAt({ utcMs, observer: origin })
+const dark = sky(Date.UTC(1936, 2, 22, 3))
+const full = sky(Date.UTC(1936, 5, 5, 0))
+const noon = sky(Date.UTC(1936, 5, 1, 12))
+const bridge = { onBridge: true, pitch: 0 }
+
+function watch(eyes, seconds, { hz = 60, scene = dark, aboard = true } = {}) {
+  let gain
+  for (let frame = 0; frame < seconds * hz; frame++)
+    gain = eyes.bridgeGain(aboard, scene, switches, 1 / hz)
+  return gain
+}
+
+for (const scene of [dark, full]) {
+  // Neither dimming the gauges nor turning off room power should change
+  // the exposure of the landscape and stars outside the windows.
+  const outside = meter('exterior', null, scene)
+  for (const master of [true, false]) {
+    switches.setMaster(master)
+    for (const level of [0.24, 1, 0]) {
+      switches.setLevel('instruments', level)
+      assert.equal(meter('interior', bridge, scene, switches), outside)
+    }
+  }
+}
+
+// Check the times in real seconds at several render rates, including a
+// pause at the first silhouette and quick recovery after relighting.
+const eyes = new Eyes()
+for (const hz of [20, 30, 60, 144]) {
+  switches.setMaster(false)
+  assert.equal(eyes.bridgeGain(true, dark, switches, 0), 1)
+  const glimpse = watch(eyes, 4, { hz })
+  assert.ok(Math.abs(glimpse - 2) < 0.001)
+  assert.equal(eyes.bridgeGain(true, dark, switches, 0), glimpse)
+  const settled = watch(eyes, 16, { hz })
+  assert.ok(settled > 3.8 && settled < 4)
+  switches.setMaster(true)
+  assert.ok(watch(eyes, 1, { hz }) < 1.1)
+  assert.equal(watch(eyes, 1, { hz, scene: noon }), 1)
+}
+
+switches.setMaster(false)
+const moonlight = watch(eyes, 20, { scene: full })
+assert.ok(moonlight > 2 && moonlight < 2.4)
+switches.toggle('instruments')
+assert.equal(switches.level('instruments'), 1)
+const bright = watch(eyes, 2)
+assert.ok(bright > 1 && bright < 1.4)
+switches.toggle('instruments')
+const dim = watch(eyes, 20)
+assert.ok(dim > 2.8 && dim < 3.2)
+switches.blackout(true)
+assert.ok(watch(eyes, 4) > dim)
+switches.blackout(false)
+assert.equal(switches.level('instruments'), 0.24)
+
+// A brief glance outside preserves some adaptation. A longer look clears
+// it. Neither orbit nor any other deck receives the local gain.
+assert.equal(watch(eyes, 1, { aboard: false }), 1)
+const glance = eyes.bridgeGain(true, dark, switches, 0)
+assert.ok(glance > 1 && glance < dim)
+assert.equal(watch(eyes, 20, { aboard: false }), 1)
+assert.equal(eyes.bridgeGain(true, dark, switches, 0), 1)
+
+switches.toggle('instruments')
+eyes.mode = 'reduced'
+const reduced = watch(eyes, 20)
+assert.ok(reduced > 1.6 && reduced < 1.8)
+eyes.mode = 'fixed'
+eyes.offset = -0.5
+assert.equal(watch(eyes, 20), 1)
+assert.equal(eyes.update(1, 0), 2 ** -0.5)
+eyes.mode = 'adaptive'
+assert.equal(eyes.bridgeGain(true, dark, switches, 0), 1)
+assert.equal(watch(eyes, 20, { scene: noon }), 1)
+console.log('Verified bridge adaptation timing, camera changes, dimmer, blackout, Moon, terrain and brightness.')

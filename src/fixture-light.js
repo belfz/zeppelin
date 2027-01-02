@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bridgeFixture, bridgeBounce } from './bridge-light.js'
 
 // Rasterise the deck plan once. A tile contains up to four one-based indices,
 // independent of the camera and electrical state. Index zero is unoccupied.
@@ -151,6 +152,7 @@ export const electric = /* glsl */ `
         }
       #endif
       float intensity = outputPower/(d2 + min(.16*outputPower,2.4));
+      ${bridgeFixture}
       directLight.direction = shipView*ray;
       directLight.color = warm * (intensity*cone*pool);
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
@@ -175,6 +177,7 @@ export const electric = /* glsl */ `
         }
       }
     #endif
+    ${bridgeBounce}
     reflectedLight.indirectDiffuse += material.diffuseColor*bounce;
     #ifdef DIFFUSER
       float power = texelFetch(lampTable,ivec2(2,int(fixtureIndex+.5)),0).a;

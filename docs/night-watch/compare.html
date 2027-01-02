@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Aurelia • Night watch</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #fff3d8; background: #070f17; font: 15px/1.5 system-ui, sans-serif }
+    main { width: min(96%, 1600px, max(700px, calc((100vh - 156px) * 16 / 9))); margin: 20px auto }
+    header, nav, footer { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap }
+    header, footer { justify-content: space-between; gap: 1rem }
+    h1 { margin: 0; font: 1.65rem Georgia, serif; font-variant: small-caps; letter-spacing: .04em }
+    button, select { font: inherit; color: inherit; border-radius: 6px; border: 1px solid #536775; background: #102430; padding: 5px 10px }
+    button, select { cursor: pointer }
+    button:hover, select:hover { background: #213e4a }
+    button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #ffc270 }
+    figure { position: relative; margin: 14px 0; aspect-ratio: 16/9; overflow: hidden; border-radius: 8px; --split: 41% }
+    img { position: absolute; inset: 0; display: block; width: 100%; user-select: none }
+    #before { clip-path: inset(0 calc(100% - var(--split)) 0 0) }
+    input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y }
+    .line { position: absolute; top: 0; bottom: 0; left: var(--split); border-left: 1px solid white; box-shadow: 0 0 6px #000b }
+    .line::after { content: '‹ ›'; display: grid; place-items: center; width: 38px; height: 38px; font-size: 22px;
+      position: absolute; top: 50%; transform: translate(-50%,-50%); border-radius: 50%; background: #112734; border: 1px solid }
+    figure:focus-within .line::after { outline: 3px solid #ffc270; outline-offset: 3px }
+    b { position: absolute; top: 14px; padding: 4px 13px; font-size: .85rem; background: #04101cdc; border: 1px solid #ffffff50; border-radius: 40px }
+    #left { left: 14px }
+    #right { right: 14px }
+    footer, p { color: #adc2ce; font-size: .875rem }
+    a { color: #ffe2aa; text-underline-offset: 4px; padding: 2px }
+    p { margin: 6px 0 }
+    output { font-variant-numeric: tabular-nums }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Aurelia · Night watch</h1>
+    <nav aria-label="Comparison views">
+      <select aria-label="Choose a view" id="scene">
+        <option value="moonless">Ladder · Moonless</option>
+        <option value="moon-across" data-time="1 Sep · 20:30">Ladder · Turn at 055°</option>
+        <option value="wheel">Wheel · Moonless</option>
+        <option value="dim-wheel">Wheel · Dim</option>
+        <option value="bright-wheel">Wheel · Bright</option>
+        <option value="chart">Chart · Off</option>
+        <option value="dim-chart">Chart · Dim</option>
+        <option value="bright-chart">Chart · Bright</option>
+        <option value="lamps">Ladder · All lamps</option>
+        <option value="moon" data-time="5 Jun · 00:00">Ladder · Full Moon</option>
+        <option value="moon-wheel" data-time="5 Jun · 00:00">Wheel · Full Moon</option>
+        <option value="dusk" data-time="1 Jun · 19:45">Ladder · Twilight</option>
+        <option value="dusk-wheel" data-time="1 Jun · 19:45">Wheel · Twilight</option>
+        <option value="day" data-time="1 Jun · 11:20">Ladder · Noon</option>
+        <option value="day-wheel" data-time="1 Jun · 11:20">Wheel · Noon</option>
+      </select>
+      <button id="prev" aria-label="Previous view">←</button>
+      <button id="next" aria-label="Next view">→</button>
+    </nav>
+  </header>
+  <figure id="view" aria-label="Compare the pilots’ cabin">
+    <img id="after" alt="Night watch">
+    <img id="before" alt="Original lighting">
+    <b id="left">Before</b><b id="right">After</b>
+    <span class="line" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" step="1" value="41" id="wipe" aria-label="Percentage of original view">
+  </figure>
+  <footer>
+    <output id="time"></output>
+    <span>Drag the divider or use the arrow keys. Home shows the new view. End shows the original.</span>
+  </footer>
+  <p><a href="switch.mp4">Uncut switch test · 27 s</a> &nbsp; <a href="showcase.mp4">Showcase · 55 s</a> &nbsp; The showcase includes a flashing red alarm and siren at 00:45.</p>
+</main>
+<script>
+  const el = (id) => document.getElementById(id)
+  const scene = el('scene')
+  function change(step) {
+    scene.selectedIndex = (scene.selectedIndex + step + scene.length) % scene.length
+    const selected = scene.selectedOptions[0]
+    for (const edition of ['before', 'after']) {
+      const shot = el(edition)
+      shot.src = edition + '/' + selected.value + '.jpg'
+      shot.alt = selected.textContent + ', ' + edition
+    }
+    el('time').textContent = '1936 · ' + (selected.dataset.time || '19 Jun · 23:15') + ' UTC'
+  }
+  function split() {
+    const x = el('wipe').valueAsNumber
+    el('view').style.setProperty('--split', x + '%')
+    el('left').hidden = x < 12
+    el('right').hidden = x > 88
+  }
+  el('prev').onclick = () => change(-1)
+  el('next').onclick = () => change(1)
+  scene.onchange = () => change(0)
+  el('wipe').oninput = split
+  change(0)
+  split()
+</script>
+</body>
+</html>

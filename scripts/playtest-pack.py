@@ -7,6 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 parser = argparse.ArgumentParser(description=__doc__)
 kit = parser.add_mutually_exclusive_group()
+kit.add_argument("--night-watch", action="store_true", help="Three night watches in the pilots' cabin.")
 kit.add_argument("--express", action="store_true", help="Alpine Express with on-time and delayed passage saves.")
 kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
 kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
@@ -41,7 +42,47 @@ def observer(path):
 
 
 files = {"Aurelia.html": data}
-if args.express:
+if args.night_watch:
+    target = output / "Aurelia-Night-Watch.zip"
+    intro += """NIGHT WATCH
+
+Choose Load Game → Import JSON and pick a file in Watches. Each opens
+the same flight at 1×. P pauses it. Try a fresh browser profile if you
+want to keep these test flights separate from your usual saves.
+
+01  Ladder     Both switches are off. Give your eyes a few seconds.
+               Follow the amber markers with W. Press E at the wheel.
+               To try the instruments, leave the helm and walk back to
+               the chart. Aim at DIALS and press E for bright, dim, off.
+
+02  Switch     Leave the mouse still. Press E to switch the cabin off.
+               Watch the wheel and the woodwork for 20 seconds. Press E
+               again. Check how quickly the lamps settle.
+
+03  Moonlight  You are at the wheel, heading 038° towards a ridge. Start
+               turning within a minute. Hold D for about 11 seconds and
+               release near 087° to fly east up the valley. Look left or
+               back as you turn to catch the shadows sweeping the boards.
+               Press 1 to orbit and 3 to return to the helm.
+
+Try comparing the same watch with Reduced or Fixed eye adaptation.
+Check the view through the windows when the room lights come on.
+
+Open Review/compare.html to slide between the original and new lighting
+or watch the films. The showcase includes a flashing red alarm and siren
+at 00:45. The uncut switch test has no alarm.
+"""
+    watch = root / "docs/night-watch"
+    for name in ("01-ladder", "02-switch", "03-moonlight"):
+        sample = watch / "saves" / (name + ".json")
+        files["Watches/" + sample.name] = sample.read_bytes()
+    for name in ("compare.html", "showcase.mp4", "switch.mp4"):
+        files["Review/" + name] = (watch / name).read_bytes()
+    for shot in sorted((watch / "before").glob("*.jpg")):
+        for edition in ("before", "after"):
+            path = watch / edition / shot.name
+            files["Review/" + edition + "/" + shot.name] = path.read_bytes()
+elif args.express:
     target = output / "Aurelia-Express-Service.zip"
     source = root / "docs/express"
     intro += """ALPINE EXPRESS

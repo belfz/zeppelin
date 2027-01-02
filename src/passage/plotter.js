@@ -82,7 +82,7 @@ function print(chart, relief, path, site, returning, service) {
   return mapTexture
 }
 
-export function plotter(ship, nav, relief, chart) {
+export function plotter(ship, nav, relief, chart, prepareInstrument) {
   const sheet = ship.getObjectByName('Helm_navigation_chart')
   const base = sheet.material
   const material = base.clone()
@@ -131,7 +131,7 @@ export function plotter(ship, nav, relief, chart) {
   const index = new T.Mesh(new T.BoxGeometry(0.035, 0.008, 0.006), enamel)
   slide.add(cursor)
   frame.add(index)
-  frame.traverse((n) => (n.layers.mask = sheet.layers.mask))
+  prepareInstrument(frame)
   ship.add(frame)
 
   function active(enabled) {
