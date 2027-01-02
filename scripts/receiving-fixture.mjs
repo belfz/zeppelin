@@ -4,6 +4,17 @@ import { crane } from './crane-fixture.mjs'
 // Operate the real desk. Only pads flagged for this visit may be lifted.
 // The instrumented reviews can advance the yard winch between inputs.
 const desk = '#loading-desk.receiving[open]'
+
+// Sample on each animation frame. The sling release lasts only 380 ms,
+// shorter than a selector retry interval, and can happen with the HUD hidden.
+export async function waitForStroke(page, label) {
+  await page.waitForFunction(
+    (label) => document.querySelector('#loading-desk [role=status] strong')?.textContent === label,
+    label,
+    { timeout: 14000 },
+  )
+}
+
 export async function openYard(page, { touch = false } = {}) {
   const unload = page.locator('#quay', { hasText: 'Unload' })
   await unload.waitFor({ timeout: 42000 })

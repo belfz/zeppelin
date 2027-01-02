@@ -10,7 +10,7 @@ import { ticketTotal, ticketsAtMast } from '../src/passage/passengers.js'
 import { crane } from './crane-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 import { openGame, passageBrowser } from './passage-browser.mjs'
-import { lowerOne, openYard } from './receiving-fixture.mjs'
+import { lowerOne, openYard, waitForStroke } from './receiving-fixture.mjs'
 import { secured, shortFinal } from './receiving-run.mjs'
 
 const { browser, name } = await passageBrowser()
@@ -102,7 +102,7 @@ async function review(key, offline) {
       await wait('[data-pad=S04].ok')
       await shot('over-hatch')
       await hook.operate()
-      await wait('[role=status] strong:has-text("Releasing the sling")')
+      await waitForStroke(page, 'Releasing the sling')
       await shot('platform')
       await wait('[data-load=operate]:visible')
       assert.notEqual(await read('.weight strong'), weight)
@@ -149,7 +149,7 @@ async function review(key, offline) {
       await hook.raise()
       await hook.travel('S04')
       await hook.operate()
-      await wait('[role=status] strong:has-text("Retracting the hook")')
+      await waitForStroke(page, 'Retracting the hook')
       await press('Escape')
       await page.waitForSelector('#loading-desk', { state: 'hidden' })
       await wait('#ladder:has-text("Unload")')
