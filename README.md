@@ -55,7 +55,7 @@ Buy the [Lark scout](docs/scout/freight/README.md) for **4,200 ℳ** while docke
 The default **No crash** mode gives Aurelia reserve lift over rising ground. The Lark can always crash. Choose **Pause → Collision mode → Crash** for manual clearance, including while you walk away. The double horn warns of a strike. Return with **H** and hold **↑** to climb.
 
 - [Find the winter stars](docs/stargazing/stars/README.md) from the Seeburg apron, then press **B** for a closer look at the Pleiades
-- [Follow the Milky Way through Cygnus](docs/stargazing/band/README.md) on a summer night or watch it from the starboard windows during a crossing
+- [Follow the Milky Way through Cygnus](docs/stargazing/band/README.md) from the starboard windows or load the [Great Rift](docs/stargazing/band/rift.json) and press **B** to see fainter stars and the pink clouds around Deneb
 - [Watch the northern lights](docs/aurora/README.md) from the promenade four seconds before midnight in a playable save
 - [Try four impacts and a close pass](docs/passage/incidents/README.md) with playable saves and short films
 - [Print the two-sided flight card](docs/passage/flight-card.pdf) with the route profile, controls and mast approach

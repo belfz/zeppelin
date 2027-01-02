@@ -11,12 +11,25 @@ const start = Date.parse('1936-07-21T22:00:00Z')
 const ease = (t) => 0.5 - 0.5 * Math.cos(Math.min(1, Math.max(0, t)) * Math.PI)
 let total = 0
 
-async function take(page, seconds, pose) {
+async function take(page, seconds, pose, glasses = false) {
   const count = record ? seconds * 30 : 5
   for (let i = 0; i < count; i++) {
     const settings = pose(i / (count - 1))
-    const data = await page.evaluate((values) => summerFrame(values), settings)
-    writeFileSync(join(dir, String(total++).padStart(4, '0') + '.png'), Buffer.from(data, 'base64'))
+    const path = join(dir, String(total++).padStart(4, '0') + '.png')
+    if (glasses) {
+      // Include the actual optical mask and the normal raise/lower animation.
+      if (i === (record ? 39 : 1) || i === (record ? count - 43 : 4)) await page.keyboard.press('b')
+      const zoom = await page.evaluate((v) => summerFrame(v), {
+        ...settings,
+        fieldFrames: record ? 1 : 12,
+      })
+      if (i === Math.floor(count / 2) && zoom !== 7) throw Error('Field glasses did not open')
+      if (i === count - 1 && zoom !== 1) throw Error('Field glasses did not close')
+      await page.screenshot({ path })
+    } else {
+      const data = await page.evaluate((values) => summerFrame(values), settings)
+      writeFileSync(path, Buffer.from(data, 'base64'))
+    }
   }
   console.log(total, 'frames in', dir)
 }
@@ -38,7 +51,7 @@ async function prepare(page, exterior) {
     // Keep an absolute sightline in the heading shot, without the hull-following
     // perspective adjustment moving the stars across the screen.
     if (exterior) lounge.beginRender = () => camera.clearViewOffset()
-    window.summerFrame = ({ az, el, heading, utc, seconds, auroraOn, distance, lift }) => {
+    window.summerFrame = ({ az, el, heading, utc, seconds, auroraOn, distance, lift, fieldFrames }) => {
       Object.assign(trip.ship, { heading, setHeading: heading, pitch: 0, roll: 0 })
       trip.steps = steps + Math.round(seconds * 60)
       clock.setObserver({ latitude: 47.65, longitude: 9.48, altitude: 1500, heading })
@@ -61,14 +74,14 @@ async function prepare(page, exterior) {
       } else {
         Object.assign(walk, { x: -28, y: -40, yaw: rel - Math.PI / 2, pitch: y })
       }
-      frameCallback((stamp += 1000 / 30))
+      for (let i = 0; i < (fieldFrames ?? 1); i++) frameCallback((stamp += 1000 / 30))
       if (
         Math.abs(lounge.sky.heading - heading) > 0.01 ||
         forward.angleTo(camera.getWorldDirection(new T.Vector3())) > 1e-5 ||
         clock.utcMs !== utc
       )
         throw Error('Review camera or UTC drifted')
-      return renderer.domElement.toDataURL('image/png').split(',')[1]
+      return fieldFrames ? camera.zoom : renderer.domElement.toDataURL('image/png').split(',')[1]
     }
   }, exterior)
 }
@@ -76,6 +89,19 @@ async function prepare(page, exterior) {
 await watch(
   async (page) => {
     await prepare(page, false)
+    await page.addStyleTag({ content: 'body > :not(canvas,#binoculars) { opacity:0!important }' })
+    await take(
+      page,
+      10,
+      (t) => ({
+        az: 101 - 13 * ease((t - 0.18) / 0.62),
+        el: 67.2,
+        heading: 95,
+        seconds: t * 10,
+        utc: start,
+      }),
+      true,
+    )
     await take(page, 10, (t) => ({
       az: 177,
       el: 32,

@@ -4,6 +4,8 @@
 
 **Try the four views unaided.** Open [A](cassiopeia-after.webp), [B](sisters-after.webp), [C](dipper-after.webp) and [D](orion-after.webp) at full size. Can you pick out a tilted W, a tiny cluster of blue stars, a bowl with a curved handle and a hunter with three stars at his waist? The film uses the normal walking camera and raises the field glasses only at the end. There are no constellation lines or added stars.
 
+These comparisons show the first pass on the point stars. The [summer watch](../band/README.md) adds the Milky Way and 93,979 fainter stars through the field glasses. [See the Pleiades at 7× with the deeper catalogue](../band/pleiades.webp).
+
 ## On the apron
 
 Choose **Load Game → Import JSON** with any of the four files below. The ship is moored, the clock runs at 1× and the captain is already facing the right way. For clear skies, turn the aurora chance down to zero if you previously raised it. Try **B** twice at the last stop.
