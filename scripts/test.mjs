@@ -85,6 +85,7 @@ import { verifyRaids } from './raid-test.mjs'
 import { verifyJumps } from './jump-test.mjs'
 import { verifyDirections } from './evening-test.mjs'
 import { verifySeats } from './seat-test.mjs'
+import { verifySimmer } from './simmer-test.mjs'
 import './lark-sortie-test.mjs'
 import './radial-test.mjs'
 import './airfield-audio-test.mjs'
@@ -174,6 +175,7 @@ verifyBathrooms(nav, gltf)
 verifyAccess(nav, gltf)
 verifyDirections(nav, gltf)
 verifySeats(nav)
+verifySimmer(gltf, glb)
 verifyScout(nav, gltf, glb)
 verifyScoutBerth(nav, gltf, glb)
 verifyScarf(nav, gltf)

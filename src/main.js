@@ -1,4 +1,5 @@
 import { binoculars } from './binoculars.js'
+import { galleySimmer } from './galley-simmer.js'
 import { inspectionPoints } from './inspection-points.js'
 import { titleScreen, titleFrame } from './title.js'
 import { passageControl } from './passage/controller.js'
@@ -149,6 +150,8 @@ async function start() {
   const { circuits } = world.deckLighting
   const doors = roomDoors(world.ship, world.nav, walk)
   const switches = shipSwitches(world.ship, circuits)
+  const simmer = galleySimmer(world.ship, ambience, circuits)
+  let galleyTrip
   const relay = (station, on) => ambience.relay(station, walk, on)
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
   const scout = flightDeck(world, walk, camera, ambience, voyage, touch, () => {
@@ -204,6 +207,7 @@ async function start() {
     }
     const seat = walk.chairFocus(camera)
     if (seat) return { label: seat.label, position: seat.position, use: () => walk.useChair(seat) }
+    if (!walk.seat) return simmer.focus(camera, walk)
   }
   function interact() {
     if (!available() || walk.air || outboard(walk.level)) return
@@ -581,13 +585,14 @@ async function start() {
   if (import.meta.env.MODE === 'baseline') {
     setMode('interior', 'Promenade')
     window.lounge = {
-      walk, camera, renderer, eyes, voyage, aurora, controls, passage, doors, lighting: world.deckLighting,
+      walk, camera, renderer, eyes, voyage, aurora, controls, passage, doors, simmer, lighting: world.deckLighting,
       flight, scout, encounter, ambience, ship: world.ship, setLoaded: world.setLoaded, freightArt: world.freightArt, switches, T,
     }
   } else {
     title = titleScreen({
       passage, ambience,
       standby() {
+        simmer.reset()
         ambience.silenced = true
         ambience.sync()
         encounter.stop()
@@ -629,6 +634,10 @@ async function start() {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
     const clock = passage.beforeFrame(time)
+    if (galleyTrip !== passage.trip) {
+      galleyTrip = passage.trip
+      simmer.reset()
+    }
     if (clock || document.hidden) voyage.disconnect()
     else voyage.tick(time)
     const observer = flight.carrier?.skyClock(clock) ?? clock ?? voyage
@@ -722,7 +731,9 @@ async function start() {
       world.configure(view)
       preparedBridge = true
     }
-    world.update(view, frameCamera, passage.trip?.paused ? 0 : dt, sky, passage.trip?.ship, openAir, aurora, tune)
+    const elapsed = passage.trip?.paused ? 0 : dt
+    simmer.update(elapsed, frameCamera, view === 'interior' && !tour.mode)
+    world.update(view, frameCamera, elapsed, sky, passage.trip?.ship, openAir, aurora, tune)
     const observerPose = tour.mode ? tour.observer : walk
     const eyeTime = passage.trip?.paused || document.hidden ? 0 : dt
     renderer.toneMappingExposure = eyes.update(meter(view, observerPose, sky, circuits, openAir), eyeTime, resetExposure)
