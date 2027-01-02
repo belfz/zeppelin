@@ -41,6 +41,25 @@ body {
 #view.walking {
   cursor: crosshair;
 }
+/* The flight and raid layers also host pause, charts and recovery. */
+body.hud-hidden > :not(#view, dialog, #sortie, #raid) {
+  display: none !important;
+}
+/* Keep the crane's layout intact. Its camera frames the space between
+   the controls. Show the full desk for pause and payout decisions. */
+body.hud-hidden :is(#sortie, #raid),
+body.hud-hidden #loading-desk:not(:has(.crane-pause:not([hidden]), #drop-account:not([hidden]))),
+body.hud-hidden.installing #fitting-reveal {
+  visibility: hidden;
+}
+body.hud-hidden :is(.flight-menu, #scout-map) {
+  visibility: visible;
+}
+body.hud-hidden #view,
+body.hud-hidden #loading-desk::backdrop,
+body.hud-hidden.installing #logbook {
+  cursor: none !important;
+}
 #shade {
   pointer-events: none;
   background:

@@ -1,4 +1,5 @@
 import { binoculars } from './binoculars.js'
+import { showHud, toggleHud } from './hud-visibility.js'
 import { galleySimmer } from './galley-simmer.js'
 import { dumbwaiter } from './dumbwaiter.js'
 import { inspectionPoints } from './inspection-points.js'
@@ -153,7 +154,7 @@ async function start() {
   const switches = shipSwitches(world.ship, circuits)
   const simmer = galleySimmer(world.ship, ambience, circuits)
   const lift = dumbwaiter(world.ship, ambience)
-  let galleyTrip
+  let previousTrip
   const relay = (station, on) => ambience.relay(station, walk, on)
   const voyage = new VoyageClock({ rate: import.meta.env.MODE === 'baseline' ? 0 : 1 })
   const scout = flightDeck(world, walk, camera, ambience, voyage, touch, () => {
@@ -546,6 +547,7 @@ async function start() {
   window.addEventListener('keydown', (e) => {
     if (dial.active || encounter.lost || help.open || e.altKey || e.ctrlKey || e.metaKey) return
     if (title?.keydown(e)) return
+    if (e.code === 'F2') return toggleHud(e, closeMenus)
     if (e.code === 'Digit5' || e.key === '5') return passage.quicksave(e)
     if (e.code === 'KeyM' || e.code === 'KeyT') return passage.navigationShortcut(e)
     if (flight.active) return scout.keydown(e)
@@ -594,6 +596,7 @@ async function start() {
     title = titleScreen({
       passage, ambience,
       standby() {
+        showHud()
         simmer.reset()
         lift.reset()
         ambience.silenced = true
@@ -637,8 +640,9 @@ async function start() {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
     const clock = passage.beforeFrame(time)
-    if (galleyTrip !== passage.trip) {
-      galleyTrip = passage.trip
+    if (previousTrip !== passage.trip) {
+      previousTrip = passage.trip
+      showHud()
       simmer.reset()
       lift.reset()
     }
