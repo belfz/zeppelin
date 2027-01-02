@@ -334,6 +334,7 @@ export function switchboardArt({ nav, ship, deckLighting }) {
   })
   const obstacle = { name: 'Gyropilot', x: panel.x, y: 1.84, width: 1.11, depth: 0.63, angle: 0 }
   function mount(on) {
+    deckLighting.boardLamp.value = on
     if (!!cabinet.parent === on) return
     if (on) {
       nav.furniture = [...nav.furniture, obstacle]

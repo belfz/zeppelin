@@ -135,3 +135,34 @@ for (const { id, station, side } of JSON.parse(readFileSync('public/deck.json'))
   assert.ok(room(bed, 2) < 1.01)
   switches.setLevel('aisle', 1)
 }
+
+// A continuous climb leaves the camera at the same gain as the next
+// walk frame. Reversing the climb must not reverse the eye response.
+switches.setMaster(false)
+switches.setLevel('instruments', 0)
+const landing = { x: 91, y: -1, level: 'landing' }
+const galley = { x: 91, y: 3, level: 'galley' }
+const fore = { x: 56, y: 0 }
+const aft = { x: 99, y: 0 }
+const stairs = { x: 91, y: -3, level: 'stair' }
+for (const place of [fore, aft, stairs, landing, galley]) {
+  assert.equal(meter('interior', { ...place, yaw: 0, pitch: 0 }, dark, switches), meter('exterior', null, dark))
+  assert.ok(room(place, 24) > 3.8)
+}
+switches.setMaster(true)
+switches.setLevel('galley', 0)
+assert.ok(room(galley, 5) > 3.8)
+assert.ok(room(landing, 1) < 1.1)
+switches.setLevel('forward', 0)
+switches.setLevel('bridge', 1)
+for (const up of [true, false]) {
+  let gain = room(up ? bridge : fore, 22)
+  for (let frame = 0; frame < 210; frame++) {
+    const next = room({ ...fore, onBridge: up, climb: { time: frame / 60 } }, 1 / 60)
+    assert.ok(Math.abs(next - gain) < 0.07, 'exposure jump on ladder')
+    gain = next
+  }
+  assert.equal(room(up ? fore : bridge, 0), gain)
+  assert.ok(up ? gain > 1.3 : gain < 1.1)
+}
+console.log('Verified both ladder directions, master cutoff and independent stair and galley lighting.')

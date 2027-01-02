@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { cabinSurface } from './cabin-spill.js'
+import { serviceFixture, serviceBounce } from './service-light.js'
 import { saloonFixture, saloonBounce } from './saloon-light.js'
 import { bridgeFixture, bridgeBounce } from './bridge-light.js'
 
@@ -157,6 +158,7 @@ export const electric = /* glsl */ `
       float intensity = outputPower/(d2 + min(.16*outputPower,2.4));
       ${bridgeFixture}
       ${saloonFixture}
+      ${serviceFixture}
       directLight.direction = shipView*ray;
       directLight.color = warm * (intensity*cone*pool);
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
@@ -183,6 +185,7 @@ export const electric = /* glsl */ `
     #endif
     ${bridgeBounce}
     ${saloonBounce}
+    ${serviceBounce}
     reflectedLight.indirectDiffuse += material.diffuseColor*bounce;
     #ifdef DIFFUSER
       float power = texelFetch(lampTable,ivec2(2,int(fixtureIndex+.5)),0).a;

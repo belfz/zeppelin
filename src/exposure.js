@@ -8,8 +8,12 @@ export const bridgeDay = (diffuse) => M.smoothstep(diffuse, 0.02, 0.3)
 // A Deck has two independent lamp circuits beside the windows. The
 // serving pantry is just inboard of the starboard dining room.
 const cabins = Array.from({ length: 12 }, (_, i) => 'cabin-' + String(i + 1).padStart(2, '0'))
-function passengerRoom(walk) {
-  if (walk.level || walk.x < 64 || walk.x >= 94) return null
+function localCircuit(walk) {
+  if (walk.level === 'galley') return 'galley'
+  if (walk.level === 'stair' || walk.level === 'landing') return 'aisle'
+  if (walk.level) return null
+  if (walk.x < 64) return 'forward'
+  if (walk.x >= 94) return walk.x < 104 ? 'keel' : null
   if (Math.abs(walk.y) >= 5.7) return walk.y < 0 ? 'lounge' : 'dining'
   if (walk.x > 90.4 && walk.y >= 2) return 'dining'
   if (walk.x >= 68 && walk.x < 90 && Math.abs(walk.y) > 1.58) {
@@ -44,7 +48,9 @@ export function meter(mode, walk, sky, circuits, openAir = 0) {
   const power =
     x < 64 ? circuits.level('forward') : M.lerp(circuits.level('keel'), hold, M.smoothstep(x, 100, 108))
   // Bound dark adaptation even on a total loss of ordinary lighting.
-  const enclosed = 0.58 + (1 - power) * 0.23
+  const ceiling = 0.58 + (1 - power) * 0.23
+  const sheltered = 1 - M.smoothstep(x, 101, 109)
+  const enclosed = M.lerp(ceiling, outside, sheltered * (1 - bridgeDay(diffuse)))
   return M.lerp(M.lerp(enclosed, room, passenger), outside, openAir)
 }
 
@@ -75,7 +81,7 @@ export class Eyes {
   // One running value follows the player between rooms. Small bright
   // objects, glances at the windows and clock compression don't drive it.
   watchGain(walk, sky, circuits, seconds) {
-    const room = walk && !walk.onBridge && passengerRoom(walk)
+    const room = walk && !walk.onBridge && localCircuit(walk)
     const aboard = walk?.onBridge || room
     const dt = M.clamp(seconds, 0, 0.1)
     if (this.mode === 'fixed' || (!aboard && this.bridgeEV < 0.0001)) {
@@ -94,7 +100,14 @@ export class Eyes {
       ? (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
       : 1 - circuits.level(room)
     const window = walk.onBridge || room === 'lounge' || room === 'dining'
-    const target = 2 * dark * (window ? 1 - 0.42 * lunar : 1) * available
+    let availableDark = (window ? 1 - 0.42 * lunar : 1) * available
+    if (walk.climb) {
+      // Match the eased vertical part of Walk.climbFrame in both directions.
+      const rise = M.smoothstep(walk.climb.time, 0.68, 2.85)
+      const cabin = (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
+      availableDark = M.lerp(cabin * (1 - 0.42 * lunar), 1 - circuits.level('forward'), walk.onBridge ? rise : 1 - rise)
+    }
+    const target = 2 * dark * availableDark
     // One stop after four real seconds in full darkness, nearly two by
     // twenty seconds. Restoring the lamps takes about a second to settle.
     const rate = target < this.bridgeEV ? 2.8 : Math.LN2 / 4

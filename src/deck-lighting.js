@@ -4,7 +4,9 @@ import * as T from 'three'
 import { bridgeContact, bridgeShade } from './bridge-contact.js'
 import { bridgeNatural, bridgeUniforms, reflectLamps } from './bridge-light.js'
 import { saloonContact, saloonShade } from './saloon-contact.js'
-import { saloonNatural, saloonUniforms } from './saloon-light.js'
+import { serviceContact, serviceShade } from './service-contact.js'
+import { serviceNatural, serviceUniforms } from './service-light.js'
+import { saloonNatural } from './saloon-light.js'
 import { cabinLighting, cabinSpill, cabinUniforms } from './cabin-spill.js'
 import { bridgeDay, mapDisplay } from './exposure.js'
 import { Circuits } from './circuits.js'
@@ -24,6 +26,7 @@ const declarations = /* glsl */ `
   varying vec3 shipPosition;
   uniform vec2 shadowOffset;
   uniform float daylight;
+  uniform vec4 watchLight; // night fraction, lunar irradiance, eye gain, bridge lamp power
   uniform float burnAge;
   uniform vec3 beamColor;
   uniform vec3 toSun;
@@ -94,6 +97,7 @@ const shipLight = /* glsl */ `
   #ifdef HELM
     ${bridgeNatural}
   #endif
+  ${serviceNatural}
   float visibility = sunVisibility(shipPosition,n);
   reflectedLight.directDiffuse *= visibility;
   reflectedLight.directSpecular *= visibility;
@@ -131,10 +135,15 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
   }
   const deckNight = {
     ...apertures.uniforms,
-    watchLight: { value: new T.Vector4(0, 0, 1, 0) },
     saloonShade: { value: saloonShade() },
   }
+  const passage = {
+    boardLamp: { value: false },
+    servicePower: { value: new T.Vector4() },
+    serviceShade: { value: serviceShade() },
+  }
   const uniforms = {
+    watchLight: { value: new T.Vector4(0, 0, 1, 0) },
     daylight: { value: settings.daylight / 100 },
     burnAge: { value: -1 },
     beamColor: { value: new T.Color() },
@@ -149,6 +158,7 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     Object.assign(shader.uniforms, uniforms, region.uniforms, wired && fixtures.uniforms, wired && emergency.uniforms)
     if (zone === 'inside') Object.assign(shader.uniforms, work.uniforms)
     if (deck) Object.assign(shader.uniforms, deckNight)
+    else if (wired) Object.assign(shader.uniforms, passage)
     if (zone === 'bridge') Object.assign(shader.uniforms, helm)
     if (shader.defines.DIFFUSER) {
       shader.vertexShader =
@@ -181,7 +191,7 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     shader.fragmentShader =
       declarations +
       (zone === 'bridge' ? bridgeUniforms + bridgeContact : '') +
-      (deck ? saloonUniforms + saloonContact + cabinUniforms : '') +
+      (deck ? saloonContact + cabinUniforms : wired ? serviceUniforms + serviceContact : '') +
       (wired ? fixtureUniforms + workVisibility + beaconUniforms : '') +
       shader.fragmentShader
         .replace(
@@ -252,8 +262,11 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     const { light, color, sun, moon, walk } = sampled
     const natural = walk && settings.automatic && !settings.override
     const night = natural ? 1 - bridgeDay(light.diffuse) : 0
-    deckNight.watchLight.value.x = night
-    deckNight.watchLight.value.y = light.lunar
+    const watch = uniforms.watchLight.value
+    watch.set(night, light.lunar, watch.z, circuits.level('bridge'))
+    passage.servicePower.value.set(
+      circuits.level('forward'), circuits.level('aisle'), circuits.level('galley'), circuits.level('keel'),
+    )
     helm.bridgeNight.value.set(
       night,
       light.lunar,
@@ -311,7 +324,8 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     follow,
     settings,
     bridgeGain: helm.bridgeGain,
-    watchLight: deckNight.watchLight,
+    watchLight: uniforms.watchLight,
+    boardLamp: passage.boardLamp,
     updateDoors: apertures.update,
     emergency,
     burnAge: uniforms.burnAge,

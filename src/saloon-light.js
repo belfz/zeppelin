@@ -1,10 +1,6 @@
 // The direction and visibility of the lunar beam come from the full
 // hull depth pass. Only diffuse sky and grazing reflections use the
 // smaller opening model here. Coordinates are metres above A Deck.
-export const saloonUniforms = /* glsl */ `
-  uniform vec4 watchLight; // night fraction, lunar irradiance, eye gain, spare
-`
-
 export const saloonNatural = /* glsl */ `
   float watch = 0.;
   float adaptation = 1.;

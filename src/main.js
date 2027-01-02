@@ -706,7 +706,7 @@ async function start() {
       circuits,
       passage.trip?.paused || document.hidden ? 0 : dt,
     )
-    world.deckLighting.bridgeGain.value = observerPose.onBridge ? gain : 1
+    world.deckLighting.bridgeGain.value = observerPose.onBridge || observerPose.climb ? gain : 1
     world.deckLighting.watchLight.value.z = gain
     resetExposure = false
     renderer.render(world.scene, frameCamera)
