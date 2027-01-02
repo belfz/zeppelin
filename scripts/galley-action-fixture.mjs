@@ -54,11 +54,11 @@ export async function appliances({ page, step, still }, duration) {
   }
   let frame = 0
   const samples = []
-  const advance = async (n) => {
+  const advance = async (n, hud = true) => {
     if (!film) return step(n)
     for (let i = 0; i < n; i++) {
-      await step()
-      await still('film-' + String(frame++).padStart(3, '0'), true)
+      if (hud) await step()
+      await still('film-' + String(frame++).padStart(3, '0'), hud)
     }
   }
   const cue = async () => {

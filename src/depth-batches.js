@@ -24,10 +24,13 @@ export function depthBatches(ship, blockers, opaque, include) {
   }
   for (const root of ship.children) {
     if (!include(root)) continue
-    // Exclude the travelling leaves in the enclosed passage from static joins.
+    // Keep moving doors and the service lift out of the frozen depth mesh.
     if (
       root.userData.flightEffect ||
       root.userData.movingInstrument ||
+      root.userData.liftShutter ||
+      root.userData.liftCarriage ||
+      root.userData.trayId === 'lift-01' ||
       root.userData.slidingDoor ||
       root.userData.doorBolt
     )

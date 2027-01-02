@@ -5,6 +5,7 @@ import './propeller-test.mjs'
 import { verifyHoldOcclusion } from './hold-occlusion-test.mjs'
 import { verifyOpenPanes } from './casement-test.mjs'
 import { verifyWheels } from './undercarriage-test.mjs'
+import { verifyDumbwaiter } from './dumbwaiter-test.mjs'
 import { verifyTail } from './tail-test.mjs'
 import './departure-test.mjs'
 import './relay-test.mjs'
@@ -269,6 +270,7 @@ function verifyClearances() {
   }
   verifyElevator(data)
   verifyWheels(gltf, data)
+  verifyDumbwaiter(gltf, data)
   verifyOpenPanes(nav, gltf, data)
   verifyHoldOcclusion(nav, gltf, data)
   for (const mesh of gltf.meshes) {
