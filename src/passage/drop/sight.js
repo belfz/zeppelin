@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { hudHidden } from '../../hud-visibility.js'
 import { alignSight, sightLine } from './sight-line.js'
 import './sight.css'
 
@@ -84,7 +85,7 @@ export function dropSight(parent, renderer) {
   })
   return (run, terrain) => {
     const frame = sightLine(run)
-    if (!frame) {
+    if (!frame || hudHidden()) {
       if (!el.hidden) el.hidden = true
       return
     }

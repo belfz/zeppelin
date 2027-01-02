@@ -44,6 +44,8 @@ After docking, [unload at the freight hatch](docs/passage/delivery.md#unload-at-
 
 Press **5** on the number row to [quicksave](docs/passage/saves.md) without pausing or leaving fullscreen. **Voyage saved** confirms the write. This replaces the voyage slot and leaves your port checkpoint intact.
 
+Press **F2** to [hide the interface for a screenshot](docs/hud/README.md). Take the shot with your usual screenshot tool, then press **F2** again. The ship keeps flying, even when you change cameras. Pause and required decisions stay visible.
+
 If a crate splits, check your course before leaving the helm. [Inspect the spill](docs/passage/repair/README.md) with **E**, collect tools from the **Aft gallery** or [your workshop at P04](docs/passage/service-fittings/README.md) and **hold E** at the crate to repack it. The ship keeps flying. [Try a save five seconds before the crash](docs/passage/repair/helm.json).
 
 An incoming pirate attack pauses the flight and lists your available defenses. Choose **Resume flight** to start the encounter. Watch the **red skulls** on the overhead map. The bow points up.
@@ -85,6 +87,7 @@ To see the [northern lights](docs/aurora/README.md), set **Aurora chance per nig
 | 2 · Cutaway | Orbit to peel back the near side of the hull. Select a location marker to walk there. |
 | 3 · Interior | Your first walk starts beside the Lark in Scout bay. From Exterior or Cutaway, choose **Interior** or press **3** to resume where you stood, facing the same way. Move with WASD, hold Shift to hurry, and move the mouse to look around. Press Esc to use the menus and click the scene to resume. Arrow keys also turn the camera. On touch screens, move with the stick and swipe to look. |
 | Walking and orbit | Use the speaker button to mute or restore interior sound. R resets the current view. F toggles full screen on supported browsers. |
+| Screenshots | **F2** hides or shows the interface. On keyboards with media keys, try **Fn+F2**. |
 
 **Jump** with Space or the touch Jump button. Jump from a standstill, walk or Shift-run. You carry your speed through the jump and can steer a little in the air. Lower overhead fittings shorten the jump. Release and press again after landing. You can use the ladder or board the Lark once your feet are back on deck.
 
@@ -190,6 +193,7 @@ In the Alps, engine pitch tracks the tachometer. Wind follows airspeed inside Au
 - `node scripts/bathroom-review.mjs` checks the latches, measures mirror cost and compares the four bathrooms with their lights on and off at night.
 - `npm run test:viewer` checks the hosted defaults, phone controls, tour, transfer and cold request budget after a build. See the [release checklist and physical test protocol](docs/viewer/release/README.md).
 - `npm run test:browser` runs the offline smoke test after a build using Playwright Chromium or locally installed Chrome. It measures the Web Audio output and checks mute, volume, frame cues, camera switches and passenger deck lighting.
+- `npm run test:hud` checks the [F2 shortcut](docs/hud/README.md) in both builds, including fullscreen, the Lark, the S04 crane, held inputs and pause menus.
 - `node scripts/defence-review.mjs` plays both [rifle encounters](docs/raid/rifle.md#verification) and exercises defeat, retry and recovery. After a build, `node scripts/defence-offline.mjs` checks live input and sound over HTTP and in the offline HTML.
 - `node scripts/lark-review.mjs`, `node scripts/lark-free-review.mjs` and `node scripts/lark-landscape-review.mjs` check Freight combat, both aircraft’s flight paths, purchases and scenery. After a build, `node scripts/lark-offline.mjs` flies both missions over HTTP and in the standalone file.
 - To regenerate geometry from the existing images, run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 --python scripts/airship.py` from the project root.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { hudHidden } from './hud-visibility.js'
 
 // A temporary practice course fixed in the air mass. All gates share the
 // heading at entry. Crossing the plane between steps counts at any frame rate.
@@ -60,8 +61,8 @@ export function practiceMarkers(ship) {
   ring.visible = false
   ship.add(ring)
   return (course) => {
-    ring.visible = !!course
-    if (!course) return
+    ring.visible = !!course && !hudHidden()
+    if (!ring.visible) return
     ring.position.copy(course.gates[course.index])
     ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), course.forward)
   }
