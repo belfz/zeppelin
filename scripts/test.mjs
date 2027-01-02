@@ -1,4 +1,5 @@
 import './experience-test.mjs'
+import './planetarium-test.mjs'
 import './night-eyes-test.mjs'
 import './cabin-spill-test.mjs'
 import './propeller-test.mjs'

@@ -168,24 +168,75 @@ function starField(catalog, uniforms) {
       attribute vec2 photometry;
       uniform mat3 eqToShip;
       uniform float pixelRatio;
+      uniform float aperture;
+      uniform vec4 viewport;
+      uniform vec2 radius;
       varying vec3 flux;
+      varying vec4 profile;
+      varying vec3 centre;
+      varying vec3 viewStar, viewMoon;
       void main() {
         vec3 d = eqToShip*position;
         float el = asin(clamp(d.y,-1.,1.));
-        float transmission = skyMask(el,panorama(geographic(d),el))*smoothstep(.0,.18,d.y);
-        float brightness = clamp((6.4-photometry.x)/6.,0.,1.);
-        vec3 hue = mix(vec3(.67,.82,1.),vec3(1.,.76,.52),smoothstep(.0,1.8,photometry.y));
-        flux = hue*(.25+brightness*.98)*transmission*(1.-nautical)*(1.-.6*lunar)
-          *smoothstep(.005,.012,distance(d,toMoon));
+        // Field glasses collect more starlight without moving the sources.
+        float mag = photometry.x - aperture;
+        float bv = photometry.y;
+        float md = distance(d,toMoon);
+        float haze = 1.-smoothstep(.025,.43,d.y);
+        float glare = lunar*exp(-5.*md);
+        // A rising sky floor takes the faintest stars first. Extinction
+        // stays continuous even as the last bright stars disappear at dawn.
+        float limit = 7.1 - 1.65*twilight - 3.8*nautical - 2.45*lunar - 2.1*haze - 4.5*glare;
+        float transmission = smoothstep(-1.,1.,limit-mag)*smoothstep(.0,.125,d.y)
+          *(1.-nautical)*(1.-.16*twilight)*(1.-.28*lunar)*(1.-.38*haze)*(1.-.85*glare);
+        if (transmission <= 0.) {
+          gl_Position = vec4(3.,3.,3.,1.);
+          gl_PointSize = 1.;
+          return;
+        }
+        transmission *= skyMask(el,panorama(geographic(d),el));
+        // Compress apparent magnitude for a display. The brightest stars
+        // carry more light in their wings after the core approaches white.
+        float light = clamp((6.2-mag)/7.7,0.,1.);
+        float core = 1./(1.+exp2(2.08*(mag-4.34)));
+        float wing = .19*smoothstep(.045,.86,light);
+        vec3 hue = mix(vec3(.78,.875,1.),vec3(1.),smoothstep(-.3,.52,bv));
+        hue = mix(hue,vec3(1.,.72,.5),smoothstep(.42,1.84,bv));
+        hue = mix(vec3(.94,.96,1.),hue,core);
+        flux = hue*hue*.86;
+
+        // Work in drawing-buffer pixels. Band-limit the core at economy
+        // resolution and reduce the peak to compensate for the extra area.
+        float width = (.50+1.20*light)*pixelRatio;
+        float sigma = max(.54,width);
+        core *= pow(width/sigma,1.2);
         gl_Position = projectionMatrix*modelViewMatrix*vec4(d*1090.,1.);
         gl_Position.z = gl_Position.w;
-        gl_PointSize = (2.1+3.3*brightness*brightness)*pixelRatio;
+        gl_PointSize = 2.*ceil(sigma*(3.25+4.5*smoothstep(.06,.52,light)))+2.;
+        // Keep sub-pixel positions when a driver rounds the point bounds.
+        centre.xy = viewport.xy + viewport.zw*(.5+.5*gl_Position.xy/gl_Position.w);
+        viewStar = mat3(modelViewMatrix)*d;
+        viewMoon = mat3(modelViewMatrix)*toMoon;
+        centre.z = -2.*viewStar.z/(projectionMatrix[1][1]*viewport.w);
+        float limb = smoothstep(radius.y,radius.y+centre.z,md);
+        profile = vec4(1./sigma,wing,core*transmission*limb,md-radius.y);
       }`,
       fragmentShader: /* glsl */ `
       varying vec3 flux;
+      varying vec4 profile;
+      varying vec3 centre;
+      varying vec3 viewStar, viewMoon;
+      uniform vec2 radius;
       void main() {
-        vec2 p = (gl_PointCoord-.5)*2.;
-        gl_FragColor = vec4(flux,exp(-dot(p,p)*3.2));
+        vec2 p = gl_FragCoord.xy-centre.xy;
+        float r2 = dot(p,p)*profile.x*profile.x;
+        float energy = mix(exp(-.5*r2),exp(-.073*r2),profile.y)*profile.z;
+        // A close approach must not spill the wings over the dark limb.
+        if (profile.w < .05) {
+          vec3 ray = normalize(viewStar+vec3(p*centre.z,0.));
+          energy *= smoothstep(radius.y,radius.y+centre.z,distance(ray,viewMoon));
+        }
+        gl_FragColor = vec4(flux,energy);
         ${mapDisplay}
         #include <colorspace_fragment>
       }`,
@@ -193,6 +244,10 @@ function starField(catalog, uniforms) {
   )
   points.frustumCulled = false
   points.renderOrder = -9
+  points.onBeforeRender = (renderer, _scene, camera) => {
+    renderer.getCurrentViewport(uniforms.viewport.value)
+    uniforms.aperture.value = 0.62 * Math.log2(T.MathUtils.clamp(camera.zoom, 1, 7))
+  }
   return points
 }
 
@@ -211,6 +266,8 @@ export function createSky(map, clouds, moonMap, catalog, curtains) {
     limb: { value: new T.Vector2() },
     phase: { value: new T.Vector2() },
     eqToShip: { value: new T.Matrix3() },
+    viewport: { value: new T.Vector4() },
+    aperture: { value: 0 },
     pixelRatio: { value: 1 },
     scouting: { value: false },
   }
