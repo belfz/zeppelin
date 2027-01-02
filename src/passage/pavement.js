@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { sunlit } from './highlands.js'
 import { apron } from './apron.js'
+import { apronPools, windowCast } from './apron-pools.js'
 import { yardSample } from './yard-shade.js'
 
 // Local metres keep the repair and rubber marks fixed to the concrete as
@@ -8,8 +9,10 @@ import { yardSample } from './yard-shade.js'
 const markings = /* glsl */ `
   varying vec3 yard, inShip;
   uniform sampler2D aggregate;
-  uniform vec3 raySun;
-  uniform float powerSun, yardDay, boarding;
+  uniform vec3 raySun, rayMoon;
+  uniform vec3 shipWindows, gallery;
+  uniform float powerSun, powerMoon, yardDay, boarding, mastUp;
+  ${windowCast}
 
   float padEdge(vec2 p, vec2 extent){
     vec2 d=abs(p)-extent;
@@ -89,7 +92,8 @@ const finish = /* glsl */ `
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.731,.59)*(1.+wear),white*pigment);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.39,.069)*(1.+wear),yellow*pigment);
   vec3 p=inShip/vec3(125.,21.,21.);
-  vec3 d=normalize(raySun/vec3(125.,21.,21.));
+  vec3 source = powerSun>0. ? raySun : rayMoon;
+  vec3 d=normalize(source/vec3(125.,21.,21.));
   float separation=length(p+max(0.,dot(-p,d))*d);
   float occlusion=1.-smoothstep(.87,1.08,separation);
   float contact=(1.-smoothstep(0.,12.,length(site-vec2(-8.,0.))))*.34
@@ -110,15 +114,17 @@ const finish = /* glsl */ `
     float jack=contactAt(vec2(abs(site.x-130.)-87.,site.y),vec2(.96,.54),.54);
     contact+=.62*max(ramp,max(stand,jack))+.16*contactAt(foot+vec2(0.,1.45),vec2(3.4,3.58),1.2);
   }
-  float dusk=1.-smoothstep(.025,.56,yardDay);
-  if(dusk>0.){
-    vec3 amber=vec3(1.,.51,.19), mint=vec3(.29,1.,.74);
-    vec3 spill=mix(amber,mint,step(144.,site.x))*row*.69*exp(-.51*pool);
-    vec2 gate=vec2(abs(foot.x)-1.52,foot.y);
-    spill+=boarding*mint*(.3*exp(-.235*dot(gate,gate))+.12*exp(-.07*dot(gate,gate)));
-    totalEmissiveRadiance += spill*diffuseColor.rgb*dusk;
-  }
-  diffuseColor.rgb *= max(.1,1.-contact)*(1.-.57*max(occlusion,groundShadow(site))*powerSun);
+  ${apronPools}
+  // The lunar shadow follows the tilted ship. The deep shade directly
+  // under the gas cells is diffuse and remains even on a moonless night.
+  float projected=max(occlusion,groundShadow(site));
+  float covered=1.-smoothstep(.78,1.35,length(p.xz));
+  float shade=dusk*covered*(1.-smoothstep(24.,48.,-inShip.y));
+  diffuseColor.rgb *= max(.1,1.-contact)*(1.-.57*projected*powerSun);
+  diffuseColor.rgb *= 1.-.31*dusk-.43*shade;
+  // A floor of cool light at the clear edge of the yard. Keep the
+  // light from the windows and shore lamps out of this sky shadow.
+  totalEmissiveRadiance+=diffuseColor.rgb*vec3(.015,.023,.042)*dusk*powerMoon*(1.-projected);
 `
 
 export function pavement(root, uniforms) {
@@ -130,6 +136,11 @@ export function pavement(root, uniforms) {
       aggregate: uniforms.grain,
       raySun: uniforms.raySun,
       powerSun: uniforms.solar,
+      rayMoon: uniforms.rayMoon,
+      powerMoon: uniforms.lunar,
+      shipWindows: uniforms.shipWindows,
+      gallery: uniforms.gallery,
+      mastUp: uniforms.mast,
       yardDay: uniforms.diffuse,
       boarding,
       fieldMask: uniforms.fieldMask,
@@ -148,6 +159,24 @@ export function pavement(root, uniforms) {
       markings +
       shader.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + finish)
+        .replace(
+          '#include <lights_fragment_end>',
+          `
+        #include <lights_fragment_end>
+        // A rising Moon can add light or be obscured. It cannot remove
+        // diffuse sky light or darken a patch lit by a shore lamp.
+        float lunarShade=projected*smoothstep(0.,.04,powerMoon)*(1.-step(.0001,powerSun));
+        reflectedLight.directDiffuse*=1.-lunarShade;
+        reflectedLight.directSpecular*=1.-lunarShade;
+        // Wet aggregate still picks up the sky, but the warm underside
+        // of a cloud in the sky probe is not an apron-sized light source.
+        vec3 ambient=vec3(.035,.044,.063)+powerMoon*vec3(.017,.024,.034);
+        float night=1.-smoothstep(.007,.15,yardDay);
+        reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,
+          diffuseColor.rgb*ambient,night*.93);
+        reflectedLight.indirectSpecular*=1.-.78*night;
+      `,
+        )
         .replace(
           '#include <roughnessmap_fragment>',
           `

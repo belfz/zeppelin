@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // The fields share a single 8-bit imprint. Project the actual rail cars,
-// roof ribs and mast trusses onto the flat yard along today's solar ray.
+// roof ribs and mast trusses onto the flat yard along the active solar or lunar ray.
 // It survives changes to the ship frame and can sit still for many seconds.
 const size = new T.Vector2(704, 384)
 const tile = new T.Vector2(64, 0)
@@ -85,10 +85,10 @@ export function yardShade(renderer, uniforms, fields) {
     }
     field.shadow = { base, tower, gear }
   }
-  const lamp = uniforms.lamp.value
   let previous
   const next = new T.Vector2()
-  return (field) => {
+  return (field, { solar, lunar }) => {
+    const lamp = solar > 0 || !lunar ? uniforms.lamp.value : uniforms.moonbeam.value
     if (!field) {
       uniforms.fieldSite.value.set(0, 0, 0, 0)
       return

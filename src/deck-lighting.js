@@ -6,6 +6,7 @@ import { bridgeNatural, bridgeUniforms, reflectLamps } from './bridge-light.js'
 import { saloonContact, saloonShade } from './saloon-contact.js'
 import { serviceContact, serviceShade } from './service-contact.js'
 import { holdContact, holdShade } from './hold-contact.js'
+import { boardingPools } from './passage/apron-pools.js'
 import { holdNatural } from './hold-light.js'
 import { serviceNatural, serviceUniforms } from './service-light.js'
 import { saloonNatural } from './saloon-light.js'
@@ -167,6 +168,7 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     watchLight: { value: new T.Vector4(0, 0, 1, 0) },
     daylight: { value: settings.daylight / 100 },
     burnAge: { value: -1 },
+    atField: { value: false },
     beamColor: { value: new T.Color() },
     toSun: { value: new T.Vector3() },
     shipWorld: { value: ship.matrixWorld },
@@ -188,6 +190,13 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
           '#include <begin_vertex>',
           '#include <begin_vertex>\nfixtureIndex = _fixture;',
         )
+    }
+    if (shader.defines.BOARDING) {
+      shader.fragmentShader = 'uniform bool atField;\n' +
+        shader.fragmentShader.replace('#include <opaque_fragment>', `
+          if (atField) ${boardingPools}
+          #include <opaque_fragment>
+        `)
     }
     if (shader.defines.GANGWAY) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -258,7 +267,9 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
       // sky probe on both sides of the last step.
       const onApron = zone === 'hull' && root.userData.berthState === 'moored' &&
         original.userData.loungeReflection
-      const key = zone + ':' + original.uuid + ':' + diffuser + (onApron ? ':apron' : '')
+      const stairs = /^Boarding (?:stair [123]|stage)$/.test(root.userData.accessPart)
+      const key = zone + ':' + original.uuid + ':' + diffuser + (onApron ? ':apron' : '') +
+        (stairs ? ':stairs' : '')
       if (!finishes.has(key)) {
         const finish = original.clone()
         if (onApron) {
@@ -268,6 +279,7 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
             finish.roughness *= 0.56
           }
         }
+        if (stairs) finish.defines.BOARDING = 1
         if (diffuser) finish.defines.DIFFUSER = 1
         if (zone === 'deck') finish.defines.SALOON = 1
         if (zone === 'inside') finish.defines.ENCLOSED = 1
@@ -360,6 +372,7 @@ export function createDeckLighting(renderer, ship, nav, invalidate) {
     boardLamp: passage.boardLamp,
     updateDoors: apertures.update,
     updateHold() {
+      uniforms.atField.value = !!nav.access.field
       if (hold.update()) apply()
     },
     emergency,

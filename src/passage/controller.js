@@ -1215,7 +1215,7 @@ export function passageControl({
     rig(a, trip)
     hardware.update(trip)
     table.update(trip)
-    const scenery = terrain.update(trip, sky)
+    const scenery = terrain.update(trip, sky, world.deckLighting)
     const loads = canopies(trip, terrain.root)
     watch.frame(trip, terrain.root, loads, view() === 'exterior')
     shrouds(trip)

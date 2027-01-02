@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { apronFittings } from './apron-pools.js'
 import { gate, gateEnd } from './roadbed.js'
 import { sunlit } from './highlands.js'
 import { railLight, railBrass } from './rail-light.js'
@@ -228,7 +229,7 @@ export function customs(root, kit, side, paint, port) {
 
 // Uneven runoff on stucco, corrugations on the hangar skin and
 // contrasting sill wear. Sample at fixed yard coordinates in all views.
-export function weathering(material, { grain, diffuse }) {
+export function weathering(material, { grain, diffuse, mast }) {
   material.onBeforeCompile = (shader) => {
     sunlit(shader)
     shader.uniforms.soot = grain
@@ -295,10 +296,11 @@ export function weathering(material, { grain, diffuse }) {
           outgoingLight += vec3(.95,.595,.24) * (dusk*curtains);
           outgoingLight += vec3(.14,.226,.255)*skylight*sash*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
         }
+        ${mast ? apronFittings : ''}
         #include <opaque_fragment>`,
     )
   }
-  material.customProgramCacheKey = () => 'railway paint'
+  material.customProgramCacheKey = () => mast ? 'airfield paint' : 'railway paint'
 }
 
 // Roads converge on the customs gate, fading into cultivated ground.

@@ -540,6 +540,9 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     airship: { value: new T.Vector3() },
     lamp: { value: new T.Vector3() },
     raySun: { value: new T.Vector3() },
+    rayMoon: { value: new T.Vector3() },
+    shipWindows: { value: new T.Vector3() },
+    gallery: { value: new T.Vector3(0, 1, 0) },
     bridge: { value: new T.Vector4() },
     landmarks: { value: new T.Vector2(1, 1) },
     span: { value: new T.Vector4() },
@@ -598,7 +601,7 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
   surface.add(horizon)
   const up = new T.Vector3(0, 1, 0)
   const yaw = new T.Quaternion()
-  function update(run, sky) {
+  function update(run, sky, lighting) {
     const { ship, sortie, clock, realSeconds: seconds, elapsed: voyage, port, sealed, impact } = run
     // The highest-resolution terrain rings, cloud banks and local scenery
     // travel together. The root still anchors cargo, the crane and the ship.
@@ -630,8 +633,20 @@ export function countryside(scene, relief, renderer, maps, models, prepare) {
     const [mx, my, mz] = shipDirection(sky.moon.azimuth, sky.moon.elevation, route.course)
     uniforms.moonbeam.value.set(-mx, my, -mz)
     uniforms.sailing.value = voyage % 65536
-    const airport = fields(here, clock.utcMs, seconds, sealed ? null : port, ship)
-    uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(attitude(ship))
+    // One directional imprint serves both the Sun and the Moon. The yard
+    // uses chart axes, while the ship shadow on the concrete uses the
+    // same light directions as the scene's tilted exterior camera.
+    const airport = fields(here, clock.utcMs, seconds, sealed ? null : port, ship, light)
+    const rotation = attitude(ship)
+    uniforms.raySun.value.fromArray(sun.direction).applyQuaternion(rotation)
+    uniforms.rayMoon.value.fromArray(sky.moon.direction).applyQuaternion(rotation)
+    if (airport && lighting) {
+      const { circuits, holdFeed } = lighting
+      uniforms.shipWindows.value.set(
+        circuits.level('lounge'), circuits.level('dining'), circuits.level('bridge'),
+      )
+      uniforms.gallery.value.copy(holdFeed.value)
+    }
     const heading = (ship.heading - route.course) * deg
     uniforms.forward.value.set(Math.cos(heading), Math.sin(heading))
     uniforms.airship.value.set(ship.s, ship.altitude, ship.t)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { masts, berthHeight, yardPosition } from './mooring.js'
+import { lanterns } from './apron-pools.js'
 import { apron } from './apron.js'
 import { boardingRamp, edgeLamp, fieldBoundary } from './apron-art.js'
 import { yardShade } from './yard-shade.js'
@@ -96,8 +97,8 @@ export function yardKit(
   return { box, rod, tube, lamp, place, finish }
 }
 
-function rampTower(frame, paint) {
-  const { box, rod, tube, lamp, finish } = yardKit(frame)
+function rampTower(frame, paint, uniforms) {
+  const { box, rod, tube, lamp, finish } = yardKit(frame, uniforms)
   const height = berthHeight
   const side = (i, y) => {
     const r = 4.2 - y * 0.12
@@ -189,7 +190,10 @@ function depotSign(root, port, x, y, z) {
   root.add(s)
 }
 
-function portScene(site, uniforms, windows, fleet) {
+function portScene(site, shared, windows, fleet) {
+  // The telescoping head and its spill retreat together on a low overrun.
+  const mast = { value: 1 }
+  const uniforms = { ...shared, mast }
   const root = new T.Group()
   const frame = new T.Group()
   const kit = yardKit(root, uniforms)
@@ -213,10 +217,11 @@ function portScene(site, uniforms, windows, fleet) {
   }
   root.name = site.id + ' · mast and customs apron'
   root.add(frame)
-  rampTower(frame, paint)
+  rampTower(frame, paint, uniforms)
   // A low raised apron, concrete expansion joints and the concentric
   // capstan rails. The two timber stages rest on this surface.
   const lamps = pavement(root, uniforms)
+  const glow = lanterns(root, lamps, uniforms.diffuse)
   fieldBoundary(kit)
   apronVerge(root, apron.surface)
   const margins = meadowMargin(root)
@@ -361,7 +366,7 @@ function portScene(site, uniforms, windows, fleet) {
     rampGroup.visible = open
     lamps.value = open ? 1 : 0
   }
-  return { root, side, frame, rampGroup, animate, boarding, margins }
+  return { root, side, frame, rampGroup, animate, boarding, margins, mast, glow }
 }
 
 export function portArt(parent, uniforms, renderer, fleet) {
@@ -373,7 +378,7 @@ export function portArt(parent, uniforms, renderer, fleet) {
     return { m, ...field }
   })
   const shadow = yardShade(renderer, uniforms, fields)
-  return (here, utc, seconds, openPort, ship) => {
+  return (here, utc, seconds, openPort, ship, light) => {
     let nearest
     for (const field of fields) {
       const { m, root, frame } = field
@@ -382,6 +387,7 @@ export function portArt(parent, uniforms, renderer, fleet) {
       if (!root.visible) continue
       field.boarding(openPort === m.id)
       field.margins.visible = range < 3200
+      field.glow.visible = range < 990 && light.diffuse < .56
       if (range < 8000) nearest = field
       field.animate(utc, seconds)
       root.position.set(here.s - m.s, m.ground - here.altitude, here.t - m.t)
@@ -395,8 +401,9 @@ export function portArt(parent, uniforms, renderer, fleet) {
         proximity *
         (1 - ramp(26, 64, ship.altitude - m.ground)) *
         (1 - ramp(29, 48, Math.abs(z)))
+      field.mast.value = ramp(-10, -1, frame.position.y)
     }
-    shadow(nearest)
+    shadow(nearest, light)
     return nearest
   }
 }

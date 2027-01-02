@@ -205,3 +205,36 @@ assert.ok(room(hold, 1) < 1.1)
 console.log(
   'Verified local eye response along the cargo sequence, mid-stroke reversal and alarm recovery.',
 )
+
+// From a full blackout the seven metres of lit stairs return the viewer
+// gradually to the exterior response. The yard is never on the ship bus.
+switches.setMaster(false)
+const stairEyes = new Eyes()
+const step = {
+  x: 93,
+  y: -1.6,
+  level: 'landing',
+  nav: { access: { threshold: [93, -1.6, -18.88], foot: -8.8 } },
+}
+const adapt = () => stairEyes.watchGain(step, dark, switches, 1 / 60)
+for (let t = 0; t < 1400; t++) adapt()
+const sill = adapt()
+assert.ok(sill > 3.8)
+step.level = 'boarding'
+assert.ok(Math.abs(sill - adapt()) < 0.001)
+let value = sill
+for (let n = 1; n <= 180; n++) {
+  step.y = -1.6 - n * 0.04
+  const next = adapt()
+  assert.ok(Math.abs(next - value) < 0.05)
+  value = next
+}
+assert.ok(value < 1.15)
+step.level = 'stage'
+assert.equal(adapt(), 1)
+step.level = 'apron'
+assert.equal(adapt(), 1)
+switches.setMaster(true)
+step.level = 'boarding'
+assert.ok(adapt() < 1.15)
+console.log('Verified the B Deck exit, independent platform and return to the stairs.')
