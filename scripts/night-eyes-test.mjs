@@ -118,3 +118,20 @@ for (const scene of [dark, full]) {
   assert.equal(meterAtRail, meter('interior', { ...starboard, yaw: 3 }, scene, switches))
 }
 console.log('Verified night vision at the promenade rails and serving pantry.')
+
+// There is no view of the Moon behind a closed cabin door. Both banks
+// have separate switches and two aisle levers share their own circuit.
+switches.setMaster(true)
+for (const { id, station, side } of JSON.parse(readFileSync('public/deck.json')).passengerRooms) {
+  const bed = { x: station, y: side === 'port' ? -3.1 : 3.1 }
+  const adjacent = { x: station, y: -bed.y }
+  const corridor = { x: station, y: 0 }
+  switches.setLevel(id, 0)
+  assert.ok(room(bed, 20, full) > 3.8, id)
+  assert.ok(room(adjacent, 2, full) < 1.01, id)
+  switches.setLevel(id, 1)
+  switches.setLevel('aisle', 0)
+  assert.ok(room(corridor, 20, full) > 3.8)
+  assert.ok(room(bed, 2) < 1.01)
+  switches.setLevel('aisle', 1)
+}

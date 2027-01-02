@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cabinSurface } from './cabin-spill.js'
 import { saloonFixture, saloonBounce } from './saloon-light.js'
 import { bridgeFixture, bridgeBounce } from './bridge-light.js'
 
@@ -120,6 +121,7 @@ export const electric = /* glsl */ `
   {
     mat3 shipView = mat3(viewMatrix)*mat3(shipWorld);
     vec3 surface = shipPosition + .04 * (transpose(shipView)*geometryNormal);
+    ${cabinSurface}
     ivec2 tile = ivec2(floor((surface.xz - vec2(${left}.,-18.))*${scale}.));
     if (surface.y < -17. || (surface.x >= -61. && surface.x <= -31. && surface.y < -16.15)) tile.y += ${height};
     uvec4 list = texelFetch(lampCells,clamp(tile,ivec2(0),textureSize(lampCells,0)-1),0);

@@ -7,11 +7,16 @@ export const bridgeDay = (diffuse) => M.smoothstep(diffuse, 0.02, 0.3)
 
 // A Deck has two independent lamp circuits beside the windows. The
 // serving pantry is just inboard of the starboard dining room.
-function saloon(walk) {
+const cabins = Array.from({ length: 12 }, (_, i) => 'cabin-' + String(i + 1).padStart(2, '0'))
+function passengerRoom(walk) {
   if (walk.level || walk.x < 64 || walk.x >= 94) return null
   if (Math.abs(walk.y) >= 5.7) return walk.y < 0 ? 'lounge' : 'dining'
   if (walk.x > 90.4 && walk.y >= 2) return 'dining'
-  return null
+  if (walk.x >= 68 && walk.x < 90 && Math.abs(walk.y) > 1.58) {
+    const pair = Math.floor(((walk.x - 68) * 6) / 22)
+    return cabins[pair * 2 + Number(walk.y > 0)]
+  }
+  return 'aisle'
 }
 
 // Estimate the broad field of view from the deck plan. A bulb, passing
@@ -70,7 +75,7 @@ export class Eyes {
   // One running value follows the player between rooms. Small bright
   // objects, glances at the windows and clock compression don't drive it.
   watchGain(walk, sky, circuits, seconds) {
-    const room = walk && !walk.onBridge && saloon(walk)
+    const room = walk && !walk.onBridge && passengerRoom(walk)
     const aboard = walk?.onBridge || room
     const dt = M.clamp(seconds, 0, 0.1)
     if (this.mode === 'fixed' || (!aboard && this.bridgeEV < 0.0001)) {
@@ -88,7 +93,8 @@ export class Eyes {
     const available = walk.onBridge
       ? (1 - circuits.level('bridge')) * (1 - 0.8 * circuits.level('instruments'))
       : 1 - circuits.level(room)
-    const target = 2 * dark * (1 - 0.42 * lunar) * available
+    const window = walk.onBridge || room === 'lounge' || room === 'dining'
+    const target = 2 * dark * (window ? 1 - 0.42 * lunar : 1) * available
     // One stop after four real seconds in full darkness, nearly two by
     // twenty seconds. Restoring the lamps takes about a second to settle.
     const rate = target < this.bridgeEV ? 2.8 : Math.LN2 / 4
