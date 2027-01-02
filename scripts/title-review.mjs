@@ -232,7 +232,8 @@ async function exercise(offline) {
         if (!i) {
           await action('receipt')
           await wait('.receipt-title')
-          assert.match(await page.textContent('#logbook .overline'), /Alpine Express.*Valdora/)
+          assert.match(await page.textContent('#logbook .overline'), /Freight office.*Valdora/)
+          assert.match(await page.textContent('#logbook .waybill strong'), /Survey optics/)
         }
         await action('close')
       } else await resumeManual()
