@@ -10,7 +10,10 @@ export const saloonNatural = /* glsl */ `
     mat3 shipView = mat3(viewMatrix) * mat3(shipWorld);
     vec3 n = transpose(shipView) * geometryNormal;
     float side = abs(p.z);
-    float outer = smoothstep(5.64,5.74,abs(p.z+.046*n.z));
+    // At the two open ends of the cabin block the same carpet crosses
+    // both lighting zones. Keep the narrow transition only at the wall.
+    float width = .05+1.24*smoothstep(0.,.82,abs(p.x-79.)-11.);
+    float outer = smoothstep(5.69-width,5.69+width,abs(p.z+.046*n.z));
     float inner = 1.-outer;
     watch = watchLight.x;
     #ifdef TONE_MAPPING
@@ -70,6 +73,12 @@ export const saloonNatural = /* glsl */ `
 // globes and the smaller fittings. Both direct terms use live switch power.
 export const saloonFixture = /* glsl */ `
   #ifdef SALOON
+    // Feather the shadow of each end partition where a centre globe
+    // shines past its corner onto the outboard strip of carpet.
+    if (abs(bulb.z)<5.7 && abs(surface.z)>5.6 && abs(bulb.x+46.)>11.) {
+      float end = smoothstep(0.,.72,abs(surface.x+46.)-11.);
+      warm *= mix(1.,end,smoothstep(5.6,5.81,abs(surface.z)));
+    }
     if (watch>0.) {
       bool globe = bulb.y > -13.5;
       bool writing = bulb.w < 1.5 && bulb.z > 5.7;

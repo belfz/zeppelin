@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 parser = argparse.ArgumentParser(description=__doc__)
 kit = parser.add_mutually_exclusive_group()
-kit.add_argument("--night-watch", action="store_true", help="Three night watches in the pilots' cabin.")
+kit.add_argument("--night-watch", action="store_true", help="Night walk, bridge trials and comparison gallery.")
 kit.add_argument("--express", action="store_true", help="Alpine Express with on-time and delayed passage saves.")
 kit.add_argument("--airmail", action="store_true", help="Air post drills, chart and anonymous observer sheet.")
 kit.add_argument("--captain", action="store_true", help="Include tips and sample passages instead of the observer's notes.")
@@ -46,9 +46,21 @@ if args.night_watch:
     target = output / "Aurelia-Night-Watch.zip"
     intro += """NIGHT WATCH
 
-Choose Load Game → Import JSON and pick a file in Watches. Each opens
-the same flight at 1×. P pauses it. Try a fresh browser profile if you
-want to keep these test flights separate from your usual saves.
+Choose Load Game → Import JSON and pick a file in Watches. P pauses play.
+Try a fresh browser profile to keep these flights separate from your saves.
+
+00  Apron      Docked at Seeburg. Look down to your right for the green
+               lamps. Walk up the ramp to the galley and climb to the
+               lounge. Walk forward past the bookcase. Try the door of
+               Cabin 01 with E. Latch it from inside and let your eyes
+               adjust, then open it again.
+
+               Follow the centre aisle forward to the ladder. Use E to
+               descend, take and release the helm, then climb back up.
+               Walk aft down the aisle. Just before the hold, look right
+               for the lever on the post. Press E and watch the rows of
+               lamps. Try reversing them before the last row goes dark.
+               Continue past the Lark to the inspection lamp at the tail.
 
 01  Ladder     Both switches are off. Give your eyes a few seconds.
                Follow the amber markers with W. Press E at the wheel.
@@ -65,23 +77,42 @@ want to keep these test flights separate from your usual saves.
                back as you turn to catch the shadows sweeping the boards.
                Press 1 to orbit and 3 to return to the helm.
 
+04  Dim        Master off, instruments dim. Press E to leave the wheel.
+               Find the chart and cycle DIALS. In Help, Pirate attack
+               triggers a raid with flashing beacons and a siren.
+
+05  Blackout   Both feeds are dark. Wait four seconds, then twenty.
+06  Moon       Hold D for five seconds and watch the ground to starboard.
+07  Approach   Check the lit mast marker on short final into Valdora.
+
 Try comparing the same watch with Reduced or Fixed eye adaptation.
 Check the view through the windows when the room lights come on.
 
-Open Review/compare.html to slide between the original and new lighting
-or watch the films. The showcase includes a flashing red alarm and siren
-at 00:45. The uncut switch test has no alarm.
+Open Review/rollout/compare.html to slide between the bridge build and
+the whole-ship pass. Its walk is a continuous take without an alarm.
+Its showcase contains flashing beacons and a siren at 00:49–00:53.
+The original bridge comparisons remain in Review/compare.html. Their
+showcase includes a flashing red alarm and siren at 00:45.
 """
     watch = root / "docs/night-watch"
+    route = watch / "rollout"
+    for i, name in enumerate(("dim", "blackout", "moon", "approach"), start=4):
+        files[f"Watches/{i:02}-{name}.json"] = (route / "saves" / (name + ".json")).read_bytes()
+    files["Watches/00-apron.json"] = (route / "saves/apron.json").read_bytes()
+    for name in ("compare.html", "walk.mp4", "showcase.mp4", "night-results.md", "night-results.json"):
+        files["Review/rollout/" + name] = (route / name).read_bytes()
+    for sample in sorted((watch / "apron/saves").glob("*.json")):
+        files["Airports/" + sample.name] = sample.read_bytes()
     for name in ("01-ladder", "02-switch", "03-moonlight"):
         sample = watch / "saves" / (name + ".json")
         files["Watches/" + sample.name] = sample.read_bytes()
     for name in ("compare.html", "showcase.mp4", "switch.mp4"):
         files["Review/" + name] = (watch / name).read_bytes()
-    for shot in sorted((watch / "before").glob("*.jpg")):
-        for edition in ("before", "after"):
-            path = watch / edition / shot.name
-            files["Review/" + edition + "/" + shot.name] = path.read_bytes()
+    for area in ("", "apron", "saloon", "cabins", "service", "hold", "airborne"):
+        for shot in sorted((watch / area / "before").glob("*.jpg")):
+            for edition in ("before", "after"):
+                path = watch / area / edition / shot.name
+                files["Review/" + path.relative_to(watch).as_posix()] = path.read_bytes()
 elif args.express:
     target = output / "Aurelia-Express-Service.zip"
     source = root / "docs/express"

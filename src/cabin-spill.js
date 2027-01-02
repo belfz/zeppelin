@@ -127,7 +127,7 @@ export const cabinLighting = /* glsl */ `
         } else {
           transfer = cabinTransfer(lampTable,int(port ? lamps.z : lamps.w),local,n,gap);
         }
-        float edge = 1.-smoothstep(5.2,5.7,local.z);
+        float edge = (1.-smoothstep(5.2,5.7,local.z)) * (1.-smoothstep(1.86,2.2,local.y));
         reflectedLight.indirectDiffuse += material.diffuseColor * transfer
           * watchLight.x * smoothstep(0.,.16,gap) * contact.x * edge;
       }

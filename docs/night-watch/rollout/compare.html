@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aurelia · Night watch comparisons</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --gold: #ffda99;
+        --paper: #fff3dc;
+        --line: #354855;
+        --ink: #07131c;
+        --soft: #adc1cd;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse at 42% -20%, #193a45, transparent 58%), var(--ink);
+        min-height: 100vh;
+        color: var(--paper);
+      }
+      main {
+        margin: auto;
+        padding: 21px 0 15px;
+        width: min(96vw, 1440px, max(700px, calc((100vh - 211px) * 16 / 9)));
+      }
+      header,
+      nav,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header {
+        margin-bottom: 18px;
+      }
+      h1 {
+        font:
+          500 27px/1.1 Georgia,
+          serif;
+        letter-spacing: 0.045em;
+        margin: 0 10px 0 0;
+      }
+      label,
+      button,
+      select {
+        font: inherit;
+      }
+      #tag {
+        font-weight: 620;
+        font-size: 12px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      #wings {
+        height: 32px;
+        width: 62px;
+        flex: none;
+        color: var(--gold);
+      }
+      nav {
+        gap: 4px;
+        margin-left: auto;
+      }
+      select,
+      button {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #102633;
+        color: inherit;
+        min-height: 35px;
+        padding: 4px 11px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      nav button {
+        border-color: transparent;
+        background: transparent;
+        color: var(--soft);
+      }
+      nav button[aria-pressed='true'] {
+        color: var(--gold);
+        border-color: #907650;
+        background: #40392b66;
+      }
+      button:hover,
+      select:hover {
+        border-color: #d6be8f;
+        color: white;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #68dfd0;
+        outline-offset: 3px;
+      }
+      #choose {
+        max-width: min(100%, 440px);
+        flex: auto;
+      }
+      #number {
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: var(--soft);
+        min-width: 4.7em;
+        text-align: center;
+      }
+      #state {
+        margin-left: auto;
+        color: var(--soft);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      #frame {
+        border: 1px solid #425764;
+        isolation: isolate;
+        position: relative;
+        margin: 12px 0 10px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #030a11;
+        aspect-ratio: 16/9;
+        --split: 43%;
+      }
+      img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        user-select: none;
+        pointer-events: none;
+      }
+      #past {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+      }
+      #bar {
+        position: absolute;
+        left: var(--split);
+        top: 0;
+        bottom: 0;
+        border-left: 2px solid #fff4d9;
+        pointer-events: none;
+        filter: drop-shadow(0 1px 5px #000b);
+      }
+      #bar svg {
+        position: absolute;
+        top: 50%;
+        transform: translate(-52%, -50%);
+        border-radius: 50%;
+        background: #10222f;
+        border: 1px solid #ffe4b1;
+        width: 36px;
+        height: 36px;
+      }
+      #frame:focus-within #bar svg {
+        outline: 2px solid #68dfd0;
+        outline-offset: 2px;
+      }
+      figure small {
+        position: absolute;
+        top: 14px;
+        padding: 5px 13px;
+        border: 1px solid #ffffff44;
+        border-radius: 22px;
+        background: #07131cdc;
+        color: white;
+        letter-spacing: 0.025em;
+        pointer-events: none;
+        font-size: 13px;
+      }
+      #left {
+        left: 15px;
+      }
+      #right {
+        right: 15px;
+      }
+      footer {
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      footer button {
+        padding: 3px 12px;
+        min-height: 31px;
+        background: transparent;
+        font-size: inherit;
+      }
+      a {
+        color: var(--gold);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      #films {
+        display: flex;
+        column-gap: 13px;
+        flex-wrap: wrap;
+      }
+      #films small {
+        font-size: inherit;
+      }
+      @media (max-width: 1080px) {
+        nav {
+          width: 100%;
+          justify-content: space-between;
+        }
+        #state {
+          width: 100%;
+          text-align: right;
+        }
+        main {
+          padding-top: 14px;
+        }
+        header {
+          margin-bottom: 8px;
+        }
+      }
+      @media (max-width: 640px) {
+        main {
+          width: 94vw;
+        }
+        nav {
+          justify-content: start;
+        }
+        nav button {
+          padding: 3px 8px;
+        }
+        #state {
+          font-size: 12px;
+        }
+        #choose {
+          width: 100%;
+          max-width: none;
+        }
+        figure small {
+          font-size: 11px;
+          top: 6px;
+          padding: 3px 6px;
+        }
+        #left {
+          left: 6px;
+        }
+        #right {
+          right: 6px;
+        }
+        footer {
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg id="wings" viewBox="0 0 64 34" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="32" cy="17" r="13" />
+          <path d="M32 0l2 15 13 2-13 2-2 15-2-15-13-2 13-2Z" fill="currentColor" stroke="none" />
+          <path d="M1 11h18m26 0h18M6 16h12m28 0h12M11 21h7m28 0h7" stroke-width="2.6" />
+        </svg>
+        <h1>Night Watch</h1>
+        <span id="tag">LZ 131</span>
+        <nav id="areas" aria-label="Areas"></nav>
+      </header>
+      <div class="row">
+        <select id="choose" aria-label="Choose a view"></select>
+        <button id="back" aria-label="Previous view">←</button><span id="number"></span>
+        <button id="next" aria-label="Next view">→</button><span id="state" aria-live="polite"></span>
+      </div>
+      <figure id="frame" aria-label="Compare matching game captures">
+        <img id="now" alt="After" /><img id="past" alt="Before" /> <small id="left">Before · #356</small
+        ><small id="right">After</small>
+        <div id="bar">
+          <svg
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+            aria-hidden="true"
+          >
+            <path d="m12 11-5 5 5 5m8-10 5 5-5 5" />
+          </svg>
+        </div>
+        <input
+          id="split"
+          type="range"
+          min="0"
+          max="100"
+          step=".1"
+          value="43"
+          aria-label="Amount of the original view visible"
+        />
+      </figure>
+      <footer>
+        <div class="row">
+          <button id="allBefore">Before</button><button id="both">Split</button
+          ><button id="allAfter">After</button><span>Drag to compare · J / K to browse</span>
+        </div>
+        <div id="films">
+          <a href="walk.mp4">Uncut walk · 2:26</a><a href="showcase.mp4">Showcase · 1:06</a
+          ><small>Flashing beacons and siren at 00:49–00:53</small>
+        </div>
+      </footer>
+    </main>
+    <script>
+      const groups = [
+        {
+          area: 'apron',
+          title: 'Apron',
+          rows: [
+            ['exit', 'Leave B Deck', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['steps', 'Steps down', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['gate', 'Green boarding lights', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['gateDark', 'Moonless, ship power off', '1936-09-15 · 20:30:00', '270°', '-32.8°'],
+            ['entry', 'Back up to the hatch', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['edge', 'From the perimeter', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['mast', 'Seeburg', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['mastDark', 'Moonless Seeburg', '1936-09-15 · 20:30:00', '270°', '-32.8°'],
+            ['underpost', 'Mast foot', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['low', 'Lights under the bow', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['lamp', 'Lamp and base', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['port', 'Lounge on', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['portOff', 'Lounge off', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['bridge', 'Control car', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['rear', 'Aft gallery', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['beneath', 'Under the keel, full Moon', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['shelter', 'Same paving, moonless', '1936-09-15 · 20:30:00', '270°', '-32.8°'],
+            ['twilight', 'Mast at dusk', '1936-06-01 · 19:45:00', '270°', '23.8°'],
+            ['lastLight', 'Steps at dusk', '1936-06-01 · 19:45:00', '270°', '23.8°'],
+            ['day', 'Daylight', '1936-06-01 · 11:20:00', '270°', '-41.6°'],
+            ['orbit', 'Exterior orbit', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['home', 'Back at the wheel', '1936-09-01 · 20:30:00', '270°', '25.7°'],
+            ['valdora', 'Valdora', '1936-09-01 · 20:30:00', '090°', '27.8°'],
+            ['valdoraDark', 'Moonless Valdora', '1936-09-15 · 20:30:00', '090°', '-34.8°'],
+            ['valdoraGate', 'Valdora boarding', '1936-09-01 · 20:30:00', '090°', '27.8°'],
+            ['falkenau', 'Falkenau', '1936-09-01 · 20:30:00', '000°', '26.1°'],
+            ['falkenauDark', 'Moonless Falkenau', '1936-09-15 · 20:30:00', '000°', '-33.1°'],
+            ['falkenauGate', 'Falkenau boarding', '1936-09-01 · 20:30:00', '000°', '26.1°'],
+            ['approach-wheel', '45 m from the mast', '1936-09-01 · 20:30:02', '000°', '26.1°'],
+            ['approach-winch', 'Winch at 26 m', '1936-09-01 · 20:30:06', '000°', '26.1°'],
+            ['approach-secured', 'Mooring secured', '1936-09-01 · 20:30:17', '000°', '26.2°'],
+          ],
+        },
+        {
+          area: 'saloon',
+          title: 'Promenades',
+          rows: [
+            ['moon', 'Port rail in moonlight', '1936-06-05 · 00:00:00', '284°', '16.3°'],
+            ['rail', 'The same rail on a moonless night', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['lights', 'Ceiling lamps and sconces', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['writing', 'Desk lamps on', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['paper', 'Desk lamps off', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['lounge', 'Reading room and Atlantic mural', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['dining', 'Dining room', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['linen', 'Moonlight across the linen', '1936-06-05 · 00:00:00', '104°', '16.3°'],
+            ['pantry', 'Serving pantry', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['dusk', 'Evening twilight', '1936-06-01 · 19:45:00', '090°', '23.9°'],
+            ['day', 'Midday', '1936-06-01 · 11:20:00', '090°', '-41.0°'],
+          ],
+        },
+        {
+          area: 'cabins',
+          title: 'Cabins',
+          rows: [
+            ['inOpen', 'Cabin 01, open to the lit aisle', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['inPart', 'Half-open leaf', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['inClosed', 'Door closed', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['outside', 'Opposite angle from the aisle', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['darkAisle', 'Light from six open rooms', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['corridor', 'Aisle lit', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['lit', 'Reading light and berths', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['basin', 'Cabin washstand', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['bath', 'WC 05', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['shower', 'Shower and towel rail', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['reflectedOpen', 'Aisle in the mirror', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            [
+              'reflectedClosed',
+              'Reflection with the panel closed',
+              '1936-06-19 · 23:15:00',
+              '090°',
+              '-19.2°',
+            ],
+            ['mirror', 'Light above the basin', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['mirrorOff', 'Latched and switched off', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['moon', 'Sheltered on a moonlit night', '1936-06-05 · 00:00:00', '284°', '16.3°'],
+            ['dusk', 'Twilight', '1936-06-01 · 19:45:00', '090°', '23.9°'],
+            ['day', 'Midday', '1936-06-01 · 11:20:00', '090°', '-41.0°'],
+          ],
+        },
+        {
+          area: 'service',
+          title: 'Service',
+          rows: [
+            ['ladder', 'Ladder mouth', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['ladderDark', 'Luminous handgrips', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['board', 'Forward service', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['independent', 'Fuse board on battery power', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['valves', 'Valve and local switch', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['forward', 'Toward A Deck', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['unlit', 'Dark passage after 24 s', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['approach', 'First view of the hold', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['steps', 'From the top step', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['stairsOut', 'Blackout on the stair', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['galley', 'B Deck work lights', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['dark', 'Kitchen with no power', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['prep', 'Under the work tubes', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['moon', 'Sheltered keel, 5 June', '1936-06-05 · 00:00:00', '284°', '16.4°'],
+            ['dusk', 'Last light, 1 June', '1936-06-01 · 19:45:00', '090°', '23.9°'],
+            ['day', 'Daylight control, 1 June', '1936-06-01 · 11:20:00', '090°', '-41.3°'],
+          ],
+        },
+        {
+          area: 'hold',
+          title: 'Cargo',
+          rows: [
+            ['approach', 'HOLD + AFT', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['entrance', 'Loaded', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['empty', 'Empty', '1936-06-19 · 23:15:00', '090°', '-19.6°'],
+            ['dark', 'After 24 seconds', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['moon', 'Moonlit', '1936-06-05 · 00:00:00', '258°', '16.3°'],
+            ['sunset', 'Twilight', '1936-06-01 · 19:45:00', '090°', '23.9°'],
+            ['day', 'Daylight', '1936-06-01 · 11:20:00', '090°', '-41.1°'],
+            ['nose', 'Forward sightline', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['crates', 'Freight', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['space', 'Empty bay', '1936-06-19 · 23:15:00', '090°', '-19.6°'],
+            ['s04', 'Drop well', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['scout', 'Lark', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['wing', 'Under the wing', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['scoutDark', 'Lark, lamps off', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['vacant', 'Scout bay without a Lark', '1936-06-19 · 23:15:00', '090°', '-19.6°'],
+            ['gallery', 'Gallery', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['windows', 'Gallery by moonlight', '1936-06-05 · 00:00:00', '258°', '16.3°'],
+            ['work', 'Inspection desk', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['outside', 'Aft panes on', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+            ['outsideOff', 'Aft panes off', '1936-06-19 · 23:15:00', '090°', '-19.2°'],
+          ],
+        },
+        {
+          area: 'airborne',
+          title: 'Airborne',
+          rows: [
+            ['bright', 'Instruments bright', '1936-06-19 · 23:15:02', '090°', '-19.2°'],
+            ['dim', 'Instruments dim', '1936-06-19 · 23:15:02', '090°', '-19.2°'],
+            ['blackout', 'Power cut', '1936-06-19 · 23:15:08', '090°', '-19.2°'],
+            ['alarm', 'Raid blackout', '1936-06-19 · 23:15:03', '090°', '-19.2°'],
+            ['all-clear', 'All clear', '1936-06-19 · 23:15:08', '090°', '-19.2°'],
+            ['moon', 'Moonlight at the helm', '1936-06-05 · 00:00:00', '090°', '16.4°'],
+            ['turn', 'Turning to starboard', '1936-06-05 · 00:00:05', '110°', '16.4°'],
+            ['approach', 'Valdora on final approach', '1936-06-19 · 23:15:02', '090°', '-19.6°'],
+          ],
+        },
+      ]
+      const el = (id) => document.getElementById(id)
+      const select = el('choose'),
+        areas = el('areas')
+      const scenes = []
+      for (const { area, title, rows } of groups) {
+        const button = document.createElement('button')
+        button.textContent = title
+        button.dataset.area = area
+        const start = scenes.length
+        button.onclick = () => show(start)
+        areas.append(button)
+        const group = document.createElement('optgroup')
+        group.label = title
+        for (const [key, name, time, heading, moon] of rows) {
+          group.append(new Option(name, area + '/' + key))
+          scenes.push({ area, key, name, time, heading, moon })
+        }
+        select.append(group)
+      }
+      let version = 0
+      async function show(index) {
+        const id = ++version
+        const i = (index + scenes.length) % scenes.length
+        const { area, key, name, time, heading, moon } = scenes[i]
+        select.selectedIndex = i
+        for (const button of areas.children)
+          button.setAttribute('aria-pressed', String(button.dataset.area === area))
+        el('number').textContent = i + 1 + ' / ' + scenes.length
+        const files = ['before', 'after'].map((p) => {
+          const image = new Image()
+          image.src = '../' + area + '/' + p + '/' + key + '.jpg'
+          image.alt = name + ' · ' + p
+          return image
+        })
+        try {
+          await Promise.all(files.map((im) => im.decode()))
+          if (id !== version) return
+          for (const [j, key] of ['past', 'now'].entries()) {
+            const slot = el(key)
+            files[j].id = key
+            slot.replaceWith(files[j])
+          }
+          el('state').textContent = time + ' UTC   ·   HDG ' + heading + '   ·   Moon ' + moon
+        } catch {
+          if (id === version)
+            el('state').textContent = 'Could not load this pair. Keep the Review folder together.'
+        }
+      }
+      function wipe(n) {
+        el('split').value = n
+        el('left').hidden = n < 21
+        el('right').hidden = n > 83
+        el('frame').style.setProperty('--split', n + '%')
+      }
+      el('split').oninput = (e) => wipe(+e.target.value)
+      el('allBefore').onclick = () => wipe(100)
+      el('both').onclick = () => wipe(50)
+      el('allAfter').onclick = () => wipe(0)
+      el('back').onclick = () => show(select.selectedIndex - 1)
+      el('next').onclick = () => show(select.selectedIndex + 1)
+      select.onchange = () => show(select.selectedIndex)
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey || e.target === select) return
+        if (e.key === 'j' || e.key === 'k') show(select.selectedIndex + (e.key === 'j' ? -1 : 1))
+      })
+      show(
+        Math.max(
+          0,
+          scenes.findIndex((s) => s.area + '/' + s.key === location.hash.slice(1)),
+        ),
+      )
+    </script>
+  </body>
+</html>

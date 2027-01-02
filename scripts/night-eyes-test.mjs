@@ -238,3 +238,39 @@ switches.setMaster(true)
 step.level = 'boarding'
 assert.ok(adapt() < 1.15)
 console.log('Verified the B Deck exit, independent platform and return to the stairs.')
+
+// Compare the largest change in a single frame on the way out of a dark
+// room. Standing on the centreline must not pick up a neighbour's lamp.
+const nav = JSON.parse(readFileSync('public/deck.json'))
+const crossing = (point, distance) => {
+  const eyes = new Eyes()
+  const at = (p) => eyes.watchGain(p, dark, switches, 1 / 30)
+  let prev
+  for (let i = 0; i < 720; i++) prev = at(point(0))
+  assert.ok(prev > 3.8)
+  let peak = 0
+  for (let d = 0; d < distance; d += 0.08) {
+    const next = at(point(d))
+    assert.ok(next <= prev + 0.001)
+    peak = Math.max(peak, Math.abs(Math.log2(next / prev)))
+    prev = next
+  }
+  assert.ok(prev < 1.5)
+  assert.ok(peak < 0.11, 'Abrupt recovery of ' + peak + ' EV')
+}
+switches.setLevel('aisle', 1)
+for (const d of nav.doors) {
+  const id = 'cabin-' + String(d.number).padStart(2, '0')
+  const point = (m) => ({ nav, x: d.station, y: Math.sign(d.y) * (3.1 - m) })
+  switches.setLevel(id, 0)
+  d.open = 0
+  assert.ok(room(point(1.05), 24) > 3.8)
+  d.open = 1
+  crossing(point, 3.1)
+  switches.setLevel(id, 1)
+}
+for (const side of [-1, 1]) {
+  switches.setLevel(side < 0 ? 'forward' : 'keel', 0)
+  crossing((d) => ({ nav, x: 79 + side * (17 - d), y: 0 }), 4.9)
+}
+console.log('Verified eye adjustment at both keel entrances and all twelve doorways.')
