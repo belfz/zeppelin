@@ -25,16 +25,22 @@ These are optical checks from the same window. After the timed benchmark the tes
 | --- | --- | --- | --- |
 | ![Waxing gibbous](moon-03T02.png) | ![Nearly full](moon-07T04.png) | ![Waning near last quarter](moon-16T03.png) | ![Waxing crescent](moon-25T20.png) |
 
+## Eclipses
+
+[Four playable saves, a short film and timing checks](eclipse/README.md) cover a sunset on Alpine Express, totality over Falkenau and Hochgrat, and a lunar eclipse at Seeburg. The [astronomy model](../astronomy.md#eclipse-geometry-and-independent-checks) uses the current position and clock throughout. Try the same instant at a different airport.
+
+The Sun and Moon have smooth, circular edges. The contact flash, solar corona, sky colours and copper light on the Moon are artistic approximations. The scene uses adaptive exposure by default. Local terrain and clouds can hide the view without changing the calculated times. Ground and cloud lighting near totality uses a parallax estimate over a small, flat patch of the Alpine map.
+
 ## Sources and limits
 
-- The [astronomical solution](../astronomy.md) supplies apparent directions, angular sizes, phase, bright-limb angle and a rotation from J2000 to local sky coordinates. The Moon’s projected north pole orients the texture. A lit hemisphere gives the curved terminator. This approximates the visible near side without lunar libration, eclipses or detailed terrain shadows.
+- The [astronomical solution](../astronomy.md) supplies apparent directions, angular sizes, phase, bright-limb angle and a rotation from J2000 to local sky coordinates. The Moon’s projected north pole orients the texture. A lit hemisphere gives the curved terminator. This approximates the visible near side without lunar libration or detailed terrain shadows.
 - The [NASA CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) by Ernie Wright supplies the LRO colour map. The [HYG v4.1 catalogue](https://github.com/astronexus/HYG-Database/tree/main/hyg) supplies 5,070 stars through magnitude 6. The field glasses reveal 93,979 more through magnitude 9.5. For the diffuse light and observing saves, see [the Milky Way guide](../stargazing/band/README.md). To reproduce both CC BY-SA 4.0 subsets, run `python3 scripts/star-catalog.py /path/to/hygdata_v41.csv` from the repository root. See [asset credits and licensing](../../public/sky-credits.txt). Magnitude and colour index control point size and tint. Proper motion and star refraction are omitted.
-- The atmospheric gradient, twilight bands and light levels are tuned for a fixed exposure. The existing Alpine textures supply cloud shapes, ridgelines and valley detail. A colour mask separates clouds from the original blue sky, fading the celestial objects behind cloud and horizon. Cloud placement and terrain stay Alpine at other coordinates. There is no live weather or geographic terrain.
+- The atmospheric gradient, twilight bands and light levels are tuned for the display before exposure adaptation. The existing Alpine textures supply cloud shapes, ridgelines and valley detail. A colour mask separates clouds from the original blue sky, fading the celestial objects behind cloud and horizon. Cloud placement and terrain stay Alpine at other coordinates. There is no live weather or geographic terrain.
 - The natural-light pass updates the shared sky, distant environment, hull and passenger deck while keeping the lamp control separate. The deck reuses a single shadow projection for the dominant natural source. Reflections refresh in steps. Full moving-hull occlusion and reflection work belongs to [#25](https://github.com/belfz/zeppelin/issues/25).
 
 ## Verification
 
-Run `npm test`, `npm run build`, `npm run test:browser`, `npm run test:sky` and `npm run baseline`. The sky test exercises the six presets through the actual controls with the overlay hidden, compares camera readouts, verifies night brightness and advances a full day in each build. It measures the mean absolute RGB change between downsampled frames about five simulated minutes apart, including the UTC date boundary. This checks for large flashes. It cannot rule out every local artefact.
+Run `npm test`, `npm run build`, `npm run test:browser`, `npm run test:sky`, `npm run test:eclipse` and `npm run baseline`. The sky test exercises the six presets through the actual controls with the overlay hidden, compares camera readouts, verifies night brightness and advances a full day in each build. It measures the mean absolute RGB change between downsampled frames about five simulated minutes apart, including the UTC date boundary. This checks for large flashes. It cannot rule out every local artefact.
 
 The [offline run](offline.json) at 3,600× recorded 1,440 frames in a simulated day. The largest sampled change was 9.39 levels out of 255. Across midnight it was 0.65. The Moon increased mean exterior brightness from 21.85 to 40.71 in the two night references. The [site run](site.json) used the same six times and camera poses.
 

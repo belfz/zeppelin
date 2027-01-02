@@ -14,6 +14,7 @@
     "test:light": "node scripts/light-review.mjs",
     "test:aurora": "node scripts/aurora-review.mjs && node scripts/aurora-profile.mjs",
     "test:sky": "node scripts/sky-review.mjs",
+    "test:eclipse": "node scripts/eclipse-test.mjs && node scripts/eclipse-saves.mjs && node scripts/eclipse-review.mjs && node scripts/eclipse-offline.mjs",
     "test:stargazing": "node scripts/stargazing-saves.mjs && node scripts/stargazing-review.mjs --label=starlight --check && node scripts/sky-views.mjs && node scripts/stargazing-offline.mjs",
     "test:viewer": "node scripts/experience-review.mjs && node scripts/viewer-review.mjs && node scripts/tour-review.mjs && node scripts/transfer-review.mjs && node scripts/orbit-profile.mjs --auto",
     "test:browser": "node scripts/browser.mjs",

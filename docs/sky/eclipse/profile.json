@@ -1,0 +1,535 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "observer": {
+    "pitch": 0,
+    "roll": 0,
+    "latitude": 48.72806177509508,
+    "longitude": 11.516937434046758,
+    "altitude": 984.78,
+    "heading": 0
+  },
+  "port": "falkenau",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "rows": [
+    {
+      "view": "binoculars",
+      "utc": "1999-08-12T10:38:00.000Z",
+      "stepMs": 0,
+      "frames": 181,
+      "cameraPose": [
+        -159,
+        -22.892500000000002,
+        -44,
+        0.3764703451207435,
+        -0.5216325002231631,
+        0.2748111927982993,
+        0.7145966850387538,
+        69,
+        7
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 1.4,
+        "p95": 1.5,
+        "p99": 1.7,
+        "max": 1.8
+      },
+      "fencedMs": {
+        "median": 6.6,
+        "p95": 9.8,
+        "p99": 10.9,
+        "max": 10.9
+      },
+      "calls": {
+        "median": 30,
+        "p95": 30,
+        "p99": 30,
+        "max": 30
+      },
+      "triangles": {
+        "median": 742330,
+        "p95": 742330,
+        "p99": 742330,
+        "max": 742330
+      },
+      "refreshes": {
+        "sky": 0,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1276,
+        "textures": 123,
+        "shaders": 200
+      },
+      "exposure": [
+        0.946062844641664,
+        0.949351384472397
+      ],
+      "obscuration": [
+        0,
+        0
+      ],
+      "totalFrames": 0
+    },
+    {
+      "view": "binoculars",
+      "utc": "1999-08-11T10:38:00.000Z",
+      "stepMs": 0,
+      "frames": 181,
+      "cameraPose": [
+        -159,
+        -22.892500000000002,
+        -44,
+        0.3764703451207435,
+        -0.5216325002231631,
+        0.2748111927982993,
+        0.7145966850387538,
+        69,
+        7
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 1.4,
+        "p95": 1.6,
+        "p99": 1.8,
+        "max": 1.9
+      },
+      "fencedMs": {
+        "median": 6.4,
+        "p95": 9.6,
+        "p99": 10.9,
+        "max": 10.9
+      },
+      "calls": {
+        "median": 32,
+        "p95": 32,
+        "p99": 32,
+        "max": 32
+      },
+      "triangles": {
+        "median": 742382,
+        "p95": 742382,
+        "p99": 742382,
+        "max": 742382
+      },
+      "refreshes": {
+        "sky": 0,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        1.0684381405185717,
+        1.1684432041819768
+      ],
+      "obscuration": [
+        1,
+        1
+      ],
+      "totalFrames": 181
+    },
+    {
+      "view": "binoculars",
+      "utc": "1999-08-11T10:38:00.000Z",
+      "stepMs": 2000,
+      "frames": 181,
+      "cameraPose": [
+        -159,
+        -22.892500000000002,
+        -44,
+        0.3764703451207435,
+        -0.5216325002231631,
+        0.2748111927982993,
+        0.7145966850387538,
+        69,
+        7
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 1.6,
+        "p95": 2.3,
+        "p99": 3.5,
+        "max": 3.8
+      },
+      "fencedMs": null,
+      "calls": {
+        "median": 32,
+        "p95": 140,
+        "p99": 310,
+        "max": 357
+      },
+      "triangles": {
+        "median": 742382,
+        "p95": 1642874,
+        "p99": 2422025,
+        "max": 3080259
+      },
+      "refreshes": {
+        "sky": 7,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        1.1439653555215907,
+        1.1664713592033165
+      ],
+      "obscuration": [
+        0.975858816150316,
+        1
+      ],
+      "totalFrames": 51
+    },
+    {
+      "view": "binoculars",
+      "utc": "1999-08-12T10:38:00.000Z",
+      "stepMs": 2000,
+      "frames": 181,
+      "cameraPose": [
+        -159,
+        -22.892500000000002,
+        -44,
+        0.3764703451207435,
+        -0.5216325002231631,
+        0.2748111927982993,
+        0.7145966850387538,
+        69,
+        7
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 1.5,
+        "p95": 2,
+        "p99": 2.3,
+        "max": 2.3
+      },
+      "fencedMs": null,
+      "calls": {
+        "median": 30,
+        "p95": 97,
+        "p99": 308,
+        "max": 356
+      },
+      "triangles": {
+        "median": 742330,
+        "p95": 1642822,
+        "p99": 2421973,
+        "max": 3080207
+      },
+      "refreshes": {
+        "sky": 0,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        0.9460904593971682,
+        0.9670382735635972
+      ],
+      "obscuration": [
+        0,
+        0
+      ],
+      "totalFrames": 0
+    },
+    {
+      "view": "helm",
+      "utc": "1999-08-12T10:38:00.000Z",
+      "stepMs": 0,
+      "frames": 181,
+      "cameraPose": [
+        -83.63,
+        -18.98,
+        -0.34,
+        -0.018382705029396432,
+        0.7068677925579876,
+        0.018382705029396432,
+        0.7068677925579877,
+        69,
+        1
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 1.9,
+        "p95": 2,
+        "p99": 2.2,
+        "max": 2.2
+      },
+      "fencedMs": {
+        "median": 10,
+        "p95": 11.1,
+        "p99": 12,
+        "max": 12
+      },
+      "calls": {
+        "median": 111,
+        "p95": 111,
+        "p99": 111,
+        "max": 111
+      },
+      "triangles": {
+        "median": 1058040,
+        "p95": 1058040,
+        "p99": 1058040,
+        "max": 1058040
+      },
+      "refreshes": {
+        "sky": 0,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        0.8889842646843418,
+        0.8889842646843418
+      ],
+      "obscuration": [
+        0,
+        0
+      ],
+      "totalFrames": 0
+    },
+    {
+      "view": "helm",
+      "utc": "1999-08-11T10:38:00.000Z",
+      "stepMs": 0,
+      "frames": 181,
+      "cameraPose": [
+        -83.63,
+        -18.98,
+        -0.34,
+        -0.018382705029396432,
+        0.7068677925579876,
+        0.018382705029396432,
+        0.7068677925579877,
+        69,
+        1
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 1.9,
+        "p95": 2.1,
+        "p99": 2.2,
+        "max": 2.3
+      },
+      "fencedMs": {
+        "median": 9,
+        "p95": 11.4,
+        "p99": 12.1,
+        "max": 12.1
+      },
+      "calls": {
+        "median": 113,
+        "p95": 113,
+        "p99": 113,
+        "max": 113
+      },
+      "triangles": {
+        "median": 1058092,
+        "p95": 1058092,
+        "p99": 1058092,
+        "max": 1058092
+      },
+      "refreshes": {
+        "sky": 0,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        1.0367515059289607,
+        1.1608950586625635
+      ],
+      "obscuration": [
+        1,
+        1
+      ],
+      "totalFrames": 181
+    },
+    {
+      "view": "helm",
+      "utc": "1999-08-11T10:38:00.000Z",
+      "stepMs": 2000,
+      "frames": 181,
+      "cameraPose": [
+        -83.63,
+        -18.98,
+        -0.34,
+        -0.018382705029396432,
+        0.7068677925579876,
+        0.018382705029396432,
+        0.7068677925579877,
+        69,
+        1
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 2,
+        "p95": 2.7,
+        "p99": 11.8,
+        "max": 11.9
+      },
+      "fencedMs": null,
+      "calls": {
+        "median": 113,
+        "p95": 391,
+        "p99": 1200,
+        "max": 1200
+      },
+      "triangles": {
+        "median": 1058092,
+        "p95": 2737735,
+        "p99": 4368179,
+        "max": 4368179
+      },
+      "refreshes": {
+        "sky": 7,
+        "rooms": 7,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        1.1302396379184587,
+        1.158419593369039
+      ],
+      "obscuration": [
+        0.975858816150316,
+        1
+      ],
+      "totalFrames": 51
+    },
+    {
+      "view": "helm",
+      "utc": "1999-08-12T10:38:00.000Z",
+      "stepMs": 2000,
+      "frames": 181,
+      "cameraPose": [
+        -83.63,
+        -18.98,
+        -0.34,
+        -0.018382705029396432,
+        0.7068677925579876,
+        0.018382705029396432,
+        0.7068677925579877,
+        69,
+        1
+      ],
+      "fps": 60,
+      "frameMs": {
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "submitMs": {
+        "median": 2,
+        "p95": 2.4,
+        "p99": 2.7,
+        "max": 2.9
+      },
+      "fencedMs": null,
+      "calls": {
+        "median": 111,
+        "p95": 178,
+        "p99": 389,
+        "max": 437
+      },
+      "triangles": {
+        "median": 1058040,
+        "p95": 1958532,
+        "p99": 2737683,
+        "max": 3395917
+      },
+      "refreshes": {
+        "sky": 0,
+        "rooms": 0,
+        "mirror": 0
+      },
+      "resources": {
+        "geometries": 1278,
+        "textures": 123,
+        "shaders": 202
+      },
+      "exposure": [
+        0.8890232305643126,
+        0.9139771005185865
+      ],
+      "obscuration": [
+        0,
+        0
+      ],
+      "totalFrames": 0
+    }
+  ]
+}
