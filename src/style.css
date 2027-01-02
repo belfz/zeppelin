@@ -391,6 +391,27 @@ dd {
 .pin:hover {
   background: #16334f;
 }
+/* A fine brass ring identifies one target without labelling the furniture. */
+#focus-point {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px;
+  border: 2px solid #ffdfa3;
+  border-radius: 50%;
+  background: #10233480;
+  box-shadow: 0 0 0 1px #0e1e2db8, 0 1px 5px #0b1528aa;
+  pointer-events: none;
+}
+#focus-point::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  background: #fff7dd;
+}
 #ladder {
   white-space: nowrap;
   gap: 9px;
