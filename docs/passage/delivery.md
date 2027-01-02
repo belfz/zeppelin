@@ -87,7 +87,7 @@ Use **`<`** and **`>`** or **Esc → Time compression** to [choose the maximum p
 
 ## If a crate breaks
 
-The crash alert pauses the flight. When you resume, the ship keeps moving. Check your course before leaving the bridge. [Inspect the damage and fetch the tools](repair/README.md) or finish the repair after docking. You can take the line as usual. The crew waits to unload and pay until the last nail is in.
+The crash alert pauses the flight. When you resume, the ship keeps moving. Check your course before leaving the bridge. [Inspect the damage and fetch the tools](repair/README.md) or finish the repair after docking. You can take the line as usual. Finish the repair before unloading at S04.
 
 ## Fly the last mile
 
@@ -114,11 +114,38 @@ Use the five readings at the top. They follow the tip of the nose, 125 m ahead o
 
 The line requires full-scale motion, the approach side, closing speed 0.18–6.7 m/s, offset within 17 m, height within 7 m and yaw within 13°. It also checks lateral and vertical speeds of the bow. Crossing the marker alone earns nothing. A missed pass leaves the consignment aboard. The default mode provides reserve lift near terrain.
 
+## Unload at S04
+
+Once the bow is secure, press **M** to see the receiving manifest. The ship keeps its cargo and the order stays open. Passengers leave at their destination and the fare arrives straight away.
+
+1. Walk to **Freight hatch** or press **K**. Press **E** to operate the crane. It starts over a case for this airport.
+2. Press **E** to lift. Use **WASD** to carry the case to the blue corners at **S04**. If it is sideways, press **R** to turn it lengthwise.
+3. Press **E** to lower it. The view switches below the hull and the platform lights turn green on touchdown. Let the hook retract to finish the handoff.
+4. Move to the next marked case. **M** shows the bay, case number, weight aboard and any payments already credited. Leave through cargo in place.
+
+[Watch a 14-second handoff at Valdora](receiving/handoff.mp4). The first rack leaves the hold and the manifest updates with one rack still in S05.
+
+| Over the hatch | On the receiving platform |
+| --- | --- |
+| ![Suspended mail rack over the open S04 hatch](receiving/hatch.webp) | ![The sling releases as the two signal lamps turn green](receiving/platform.webp) |
+
+Press **Esc** during a lift to return the case to its bay. You can also lower it onto another free bed. Neither action counts as delivery. Between lifts, press **Esc** to leave and **5** to save. You can also press **P** at the idle crane and choose the save option.
+
+### Try a single arrival
+
+Choose **Load Game → Import JSON**. These saves open within reach of the mast. Press **L** promptly to take the line. Export your own saves first if you want to keep them.
+
+| Approach | What to check |
+| --- | --- |
+| [Lake mail at Valdora](receiving/post.json) | Unload one rack, save, then reload. The [manifest](receiving/manifest.webp) shows one received and one still aboard. Finish the second to collect the fee. |
+| [Mountain relay at Falkenau](receiving/relay.json) | Deliver the mail from P03. The crane [leaves the instruments in S05](receiving/through.webp) for Valdora. Collect the dairy churns on the same contract. |
+| [Turbine bearings at Falkenau](receiving/machinery.json) | Watch the trim change between lifts. Both cases earn the pair bonus. |
+| [Alpine Express at Valdora](../express/saves/express/line.json) | Check the [fare and field payment](receiving/credit.webp) before lowering the instruments from P05. Turn them lengthwise over the hatch. |
+| [Alpine Express at Falkenau](../express/saves/express/last-line.json) | Unload both drums and check that each earlier payment appears once on the final slip. |
+
 ## At the receiving office
 
-On a scheduled service the yard unloads only the freight for this mast. Through cargo keeps its bay. Collect any new goods at S04, then return to the helm. The final receipt includes payments already credited along the route.
-
-On a direct job the warehouse checks the order against the hold after the ship is secured. A successful delivery clears the case, stamps the receipt and credits that order once. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
+The last handoff settles this stop and opens either the next pickup or the final receipt. A mast with no freight due needs no crane work. On a scheduled service, through cargo keeps its bay. Stay in port or inspect a fresh order for the trip home. Open **Last slip** from the office to check a payment.
 
 Fuel comes from the same clock that moves the ship. The standard tank holds 4,100 kg. [Upgraded tanks](../market/propulsion/README.md) can carry 4,500 or 5,300 kg when the cargo leaves enough lift. Check **M** for the current rate and bill. The stock engine uses (21 + 322 × squared engine demand) kg each voyage hour, multiplied by 1 + payload / 30,000. Faster drives use airspeed and the fitted tune. These are game values. The estimate assumes 108 km/h in the selected wind. Different orders and detours affect the bill. Loading, pausing and reading a receipt at the mast consume no fuel. Flight continues with the chart open.
 
@@ -130,7 +157,7 @@ A complete calm optics delivery typically pays 480 ℳ less 138 ℳ for 765 kg o
 
 ## Airship Equipment Market
 
-While docked at any airport, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **M** still opens the freight office at the mast and **K** handles port duties.
+Before departure or after settling a stop, press **O** or choose **Airship Equipment Market**. You can shop from aboard the ship, on the apron, at the freight office or on the arrival receipt. **Esc** returns you to the same place. **M** still opens the freight office at the mast and **K** handles port duties.
 
 The [five trees](../market/README.md) grow from the bottom. Click a fitting to compare it with your ship and check the remaining funds. With the keyboard, use **Tab** to move between sections, arrows to browse and **Enter** to pin a card. Choose **Buy & fit** to install it and save a [port checkpoint](saves.md). You can spend the proceeds of an intermediate stop before the next departure. Press **O** during loading to shop, then close the market to resume the lift.
 
@@ -148,7 +175,8 @@ The [Lark scout](../scout/freight/README.md) costs **4,200 ℳ** including the l
 
 ## Check the run
 
-- `npm test` exercises all three mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. A receipt follows about 2.5 seconds later.
+- `npm test` exercises all three mast datums, changing rates under wind, repeated approaches, departure interlocks, capture limits, the circuit, loss of a case, duplicate callbacks, a serialized receipt and two round trips. The preloaded exercise takes about 11 min 11 s from release through capture with the calm test inputs. Unloading time depends on the operator.
+- After `npm run build`, run `npm run test:receiving` to try the final approach and S04 controls in the hosted game and standalone file. The checks cover partial saves, cancellation, through cargo, fares, field credits and the final slip.
 - `node scripts/go-around-test.mjs` rejoins from 32 early and late requests including headings away from the pin, astern motion, high entries and a badly missed track. It checks every tangent, the speed of the turn, the load at handover and the manual return to the line.
 - `node scripts/accounts-test.mjs` reconciles six invoices, 1×/5×/20× consumption, partial delivery, retries and shortfalls. `node scripts/recovery-review.mjs` runs the fuel and recovery UI from Valdora.
 - `node scripts/delivery-review.mjs` records the berth, departure, bridge approach, winch, slip and return offer. It also checks presence of the mesh and collision footprint.

@@ -29,7 +29,7 @@ With [spare parts or a service bench](../service-fittings/README.md#pick-up-a-pa
 
 ## Deliver the order
 
-The crew will take the line even if a crate is still open. They wait to unload and pay until you finish the repair. You can move around the ship and save normally once the winch stops. The receipt and automatic port checkpoint follow the last tap.
+The crew will take the line even if a crate is still open. You can move around the ship and save normally once the winch stops. Finish the repair, then [unload at S04](../delivery.md#unload-at-s04). The last handoff on the final leg gives you a receipt and updates the automatic port checkpoint.
 
 On a [parachute job](../../parachute/README.md), look for **Broken** on the chart. The crane will leave that case in its bay until you fix it. Send the other cases if you wish. An early return preserves the fees for successful drops. You can finish the repair at any receiving mast.
 
@@ -46,7 +46,7 @@ At Auenhof you can see [the crane refusing P06](blocked.jpg) and [the final 660 
 | [At the helm](helm.json) | Press **M** before the crash to see the alert interrupt the chart. Resume to return to the chart. |
 | [Walking aft](walking.json) | Mute the audio. Stay in the aisle until the message appears. Continue to S05 on the starboard side. |
 | [Tools in hand](tools.json) | Continue from 41%. Release **E**, save and reload. The same nails remain in place. |
-| [Valdora final](short.json) | Take the line with **L** when it lights up. The survey optics still need a repair at P02. Check for one receipt after the last strike. |
+| [Valdora final](short.json) | Take the line with **L** when it lights up. The survey optics still need a repair at P02. After the last strike, turn the case lengthwise and lower it through S04 to collect the receipt. |
 | [Two deliveries down](two-down.json) | At Auenhof, **M** shows 400 ℳ earned. Repair P06 and send the last case, or return early with the first two fees intact. |
 
 ## Reproduce the checks

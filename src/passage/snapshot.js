@@ -20,7 +20,8 @@ import { fuse, fuseDelay, nextOperation, passages, progress } from './gyropilot.
 import { agreement, invoice } from './accounts.js'
 import { equipmentLedger, legacyTrades } from './equipment-ledger.js'
 import { specification } from './fitting.js'
-import { cargoIds, cargoItem, quotation, offers, matches, forecastFor } from './logistics.js'
+import { cargoIds, cargoItem, quotation, offers, matches, dueAtMast, forecastFor } from './logistics.js'
+import { receiving } from './receiving.js'
 import { legOrder, services } from './itinerary.js'
 import { portCall, serviceReceipt } from './service-account.js'
 import { preview, marks } from './stowage.js'
@@ -69,7 +70,7 @@ export function cannotSave(run, handling) {
   if (handling) return 'Leave the freight crane between lifts to save.'
   if (run?.kind !== 'freight') return 'Only freight voyages can be saved.'
   if (run.breakage?.stage === 'alert') return 'Acknowledge the crash before saving.'
-  if (run.phase === 'secured' && split(run)) return ''
+  if (run.phase === 'secured' && (split(run) || receiving(run))) return ''
   switch (run.phase) {
     case 'cruise':
     case 'berth':
@@ -80,7 +81,7 @@ export function cannotSave(run, handling) {
       return 'Wait for the helm to return after the circuit.'
     case 'hauling':
     case 'secured':
-      return 'Wait for the mast winch and the receipt. The yard then saves a checkpoint.'
+      return 'Wait for the mast winch or the current handoff to finish.'
     default:
       return 'Recover at a port or load a previous voyage.'
   }
@@ -233,15 +234,16 @@ function validateBreakage(r) {
   check(
     item &&
       b.id === item.id &&
-      ((patched && (r.job.site || r.job.route)) || b.face === aisleFace(item)) &&
-      (item.location === 'secured' || (patched && item.drop?.start > earliest)),
+      ((patched && (r.job.site || r.job.route || r.phase === 'secured')) || b.face === aisleFace(item)) &&
+      (item.location === 'secured' ||
+        (patched && (item.drop?.start > earliest || (r.phase === 'secured' && !item.drop)))),
     'damaged cargo',
   )
 }
 
 function validateFlight(r, elevation) {
   const docked = r.phase === 'berth',
-    awaiting = r.phase === 'secured' && split(r),
+    awaiting = r.phase === 'secured',
     a = r.ship
   check(
     r.kind === 'freight' &&
@@ -740,6 +742,12 @@ function validateOrder(r, plan, books) {
     const original = cargoItem(plan, id, offer.destination, lot)
     if (item.drop) {
       validateDrop(r, item, original)
+    } else if (item.location === 'delivered') {
+      check(
+        r.phase === 'secured' && !split(r) && dueAtMast(j, i) &&
+          same(item, { ...original, location: 'delivered' }),
+        'yard handoff',
+      )
     } else if (item.bay === null) {
       check(!j.route || lot.from === j.at, 'through cargo left aboard')
       check(!r.sealed && r.phase === 'berth' && same(item, original), 'warehouse inventory')
@@ -930,6 +938,7 @@ export function decode(raw, { plan, terrain, elevation = terrain?.elevation, nav
   check(r.ship.airspeed <= ahead && r.ship.order <= ahead, 'motion')
   validateOrder(r, plan, books)
   validateBreakage(r)
+  if (r.phase === 'secured') check(split(r) || receiving(r), 'pending handoff')
   if (r.pirateDue !== null)
     check(r.job?.departed != null && r.pirateDue === pirateWatch(r), 'pending pirate raid')
   const paid = r.delivery?.paidAt != null ? earned(r) : 0

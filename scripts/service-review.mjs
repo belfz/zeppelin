@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { openGame, passageBrowser } from './passage-browser.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { browseTo } from './mission-fixture.mjs'
 import { itineraryKinds, nameOf, services } from '../src/passage/itinerary.js'
 import { marks } from '../src/passage/readings.js'
@@ -79,6 +80,7 @@ async function inspect(url, offline) {
     await load(id)
     await wait('[data-landing=line]:enabled')
     await press('l')
+    await unloadAtMast(page)
     await page.waitForSelector(target, { timeout: 42000 })
   }
   async function checkClock() {

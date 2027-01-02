@@ -1,4 +1,4 @@
-import { legacyBooking } from './dispatch-fixture.mjs'
+import { legacyBooking, unloadDue } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -182,7 +182,8 @@ for (const weather of ['calm', 'crosswind']) {
       advance(r, 0.5, keys)
     }
     assert.equal(r.phase, 'secured')
-    assert.ok(settle(r, 'wrong').error)
+    assert.ok(settle(r, id).error)
+    assert.equal(surrender(r), false)
     for (const alter of [
       (q) => (q.port = q.from),
       (q) => (q.job.captured = null),
@@ -201,9 +202,12 @@ for (const weather of ['calm', 'crosswind']) {
     }
     const spare = copy(r)
     spare.freight.push({ id: 'ship-stores' })
+    unloadDue(spare)
     assert.ok(settle(spare, id).receipt)
     assert.deepEqual(spare.freight, [{ id: 'ship-stores' }])
     const manifest = r.job.manifest
+    unloadDue(r)
+    assert.ok(settle(r, 'wrong').error)
     const { receipt } = settle(r, id)
     assert.deepEqual(receipt.manifest, manifest)
     assert.equal(receipt.mass, leg ? 2600 : 420)

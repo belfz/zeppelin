@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { market } from './market-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { openGame, passageBrowser } from './passage-browser.mjs'
 
 const { browser, name } = await passageBrowser()
@@ -87,6 +88,7 @@ async function tour(url, offline) {
     await page.waitForSelector('[data-landing=line]:enabled', { timeout: 90000 })
     await shot('line')
     await press('l')
+    await unloadAtMast(page)
     await page.waitForSelector('.receipt-title', { timeout: 40000 })
     assert.equal(await page.textContent('.receipt-title h2'), 'Delivery complete')
     await shot('first-receipt')

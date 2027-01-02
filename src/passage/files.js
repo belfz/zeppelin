@@ -1,3 +1,4 @@
+import { dueCargo } from './receiving.js'
 import { split, workTicks } from './breakage.js'
 import { fitted } from './drop/boreas.js'
 import { earned, remaining } from './drop/release.js'
@@ -14,8 +15,9 @@ function description(r) {
     ? ports[r.port].name + ' · Docked'
     : r.fix.destination.name + ' · ' + distance(r.fix.range) + ' left'
   const goods = r.job ? [r.job.id, r.job.title].join(' · ') : 'Hold clear'
-  const due =
-    r.delivery && !r.port ? ' · ' + earned(r) + ' ℳ due · ' + remaining(r).length + ' aboard' : ''
+  const due = r.phase === 'secured'
+    ? ' · ' + dueCargo(r).length + ' to unload'
+    : r.delivery && !r.port ? ' · ' + earned(r) + ' ℳ due · ' + remaining(r).length + ' aboard' : ''
   const repair = split(r)
     ? ' · ' +
       (r.breakage.stage === 'tools'

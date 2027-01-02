@@ -1,9 +1,13 @@
 import * as T from 'three'
 import { gantry, dockLights } from './gantry.js'
+import { receivingStage } from './receiving-art.js'
 import { framing } from './drop/lens.js'
 import { age, riskSeconds, underway } from './drop/release.js'
 import { ramp } from './route.js'
 import { bench, brass, steel, ebony, enamel, ivory, red } from './hardware.js'
+
+const belowDeck = (p) => p.hook < -17.75
+
 function strikingPlates(stations) {
   const b = bench('Cargo_express_stops')
   for (const spot of Object.values(stations)) {
@@ -108,7 +112,8 @@ export function cargoGear(world) {
   const crane = gantry(world)
   const lights = dockLights(freightArt.plan)
   const park = { x: 126, y: 4.55, hook: -12.95 }
-  let fitted = false
+  let fitted = false,
+    yard
   function mount(active) {
     if (fitted === active) return
     fitted = active
@@ -165,6 +170,11 @@ export function cargoGear(world) {
     }
     access.tackle(p, item)
     crane.draw(p)
+    if (h.receiving) {
+      yard ??= receivingStage(h.quay, deckLighting)
+      if (!yard.root.parent) ship.add(yard.root)
+      yard.show(p, belowDeck(p))
+    }
     if (item) freightArt.move(item, h.load)
     grip.rotation.x = (h.stage === 'returning' ? -1 : 1) * p.travel * 0.55
   }
@@ -174,6 +184,7 @@ export function cargoGear(world) {
     if (active) ship.add(lights.root)
     else {
       body.removeFromParent()
+      yard?.root.removeFromParent()
       lights.root.removeFromParent()
       stow()
       grip.rotation.x = 0
@@ -226,17 +237,22 @@ export function hoistCamera() {
     // Looking diagonally from P03 put the empty hook directly in
     // front of the opening. Look more squarely across the aisle from
     // the forward beds, blending back to the oblique view at the well.
-    const forward = h.airborne ? ramp(125, 120, p.x) * ramp(116, 120, p.x) * ramp(2, -2, p.y) : 0
+    const toHatch = h.airborne || (h.receiving && !narrow)
+    const forward = toHatch ? ramp(125, 120, p.x) * ramp(116, 120, p.x) * ramp(2, -2, p.y) : 0
     const dx = (4.12 - close * 1.1 - forward * 2.85) * back
     const dz = (5.4 - close * 1.8) * back
-    const aft = h.airborne ? ramp(126, 135, p.x) : 0
+    const aft = toHatch ? ramp(126, 135, p.x) : 0
     const z = Math.min(8.95, -p.y * 0.87 + dz + forward * 0.55 + aft * 3.1)
     eye.set(x - dx - aft * 3.9, -11.72 - close * 0.94, z)
     target.set(x - aft * 4.5, -13.55 - close * 1.44 - forward * 0.22, -p.y * 0.93)
     // Cut cleanly across the skin. A continuous camera path through a
     // two-metre well would pass through the sling and deck plating.
-    const bottom = !!h.airborne && !fall && h.door === 1 && p.hook < -17.75
-    if (bottom) {
+    const bottom = belowDeck(p) && (h.receiving || (!!h.airborne && !fall && h.door === 1))
+    if (bottom && h.receiving) {
+      const { x, y, z } = h.quay
+      eye.set(x - 125 - 3.2 * back, z + 2.85, -y - 4.2 * back)
+      target.set(x - 125, z + 1.65 + ramp(z, z + 4, p.z) * 0.6, -y)
+    } else if (bottom) {
       eye.set(-2.8, -24.75, -9.6)
       target.set(1, Math.max(-25.05, p.hook - 1.08), -4.55)
     }

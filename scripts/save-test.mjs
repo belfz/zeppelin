@@ -1,6 +1,15 @@
 import { flyDeparture } from './departure-fixture.mjs'
 import assert from 'node:assert/strict'
-import { advance, prepared, plan, nav, elevation, manualApproach, checks } from './dispatch-fixture.mjs'
+import {
+  advance,
+  prepared,
+  plan,
+  nav,
+  elevation,
+  manualApproach,
+  checks,
+  unloadDue,
+} from './dispatch-fixture.mjs'
 import { Passage } from '../src/passage/route.js'
 import { FreightRun } from '../src/passage/freight.js'
 import { commitPlacement } from '../src/passage/stowage.js'
@@ -163,9 +172,16 @@ to(60.5)
 for (const item of [r, trips]) {
   assert.equal(item.order('line'), '')
   assert.match(cannotSave(item), /mast winch/)
-  advance(item, 20)
   assert.throws(() => save(item))
+  advance(item, 20)
   assert.equal(item.phase, 'secured')
+  assert.match(cannotSave(item, true), /lift/)
+  assert.throws(() => encode(item, atPort, 'port'), /berth/)
+}
+r = load(save(r))
+assert.equal(save(r), save(trips))
+for (const item of [r, trips]) {
+  unloadDue(item)
   settle(item, item.job.id)
   item.helm = false
 }

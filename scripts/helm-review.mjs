@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { review } from './review.mjs'
 import { captain } from './captain-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { aglReading, airKmh, altitudeASL, degrees, side } from '../src/passage/readings.js'
 import { storageKey } from '../src/passage/storage.js'
 
@@ -333,6 +334,7 @@ await review(
     await click('[data-landing=line]')
     await page.waitForSelector('#quadrant', { state: 'hidden' })
     await advance(21)
+    await unloadAtMast(page, { touch, advance })
     await page.waitForSelector('.invoice')
     assert.equal(await page.evaluate(() => lounge.passage.trip.receipts.length), 1)
     await action('close')

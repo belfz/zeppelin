@@ -10,7 +10,7 @@ import {
   nextOperation,
 } from '../src/passage/gyropilot.js'
 import { settle } from '../src/passage/settlement.js'
-import { prepared, manualApproach, advance } from './dispatch-fixture.mjs'
+import { prepared, manualApproach, advance, unloadDue } from './dispatch-fixture.mjs'
 
 const logs = []
 for (const fps of [20, 30, 60, 144]) {
@@ -130,6 +130,7 @@ for (const from of ['seeburg', 'valdora']) {
   }
   assert.ok(manual && !r.ship.gyro)
   assert.equal(r.phase, 'secured')
+  unloadDue(r)
   const { receipt } = settle(r, r.job.id)
   assert.equal(receipt.fuse, 'blown')
   assert.equal(receipt.sparesUsed, 0)

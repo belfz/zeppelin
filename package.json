@@ -17,6 +17,7 @@
     "test:stargazing": "node scripts/stargazing-saves.mjs && node scripts/stargazing-review.mjs --label=starlight --check && node scripts/sky-views.mjs && node scripts/stargazing-offline.mjs",
     "test:viewer": "node scripts/experience-review.mjs && node scripts/viewer-review.mjs && node scripts/tour-review.mjs && node scripts/transfer-review.mjs && node scripts/orbit-profile.mjs --auto",
     "test:browser": "node scripts/browser.mjs",
+    "test:receiving": "node scripts/receiving-review.mjs",
     "test:express": "node scripts/express-trial.mjs && node scripts/service-review.mjs express && node scripts/service-review.mjs late --720 && node scripts/passenger-service-review.mjs lakes express",
     "test:working": "node scripts/working-review.mjs",
     "test:performance": "node scripts/performance.mjs",

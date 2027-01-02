@@ -10,6 +10,8 @@ import { instruments, units, pct } from './hoist-desk.js'
 import { craneControls } from './crane-controls.js'
 import { imbalance } from './trim.js'
 import { print } from './readings.js'
+import { receiving } from './receiving.js'
+import { ports } from './route.js'
 
 export function loadingProblem(trip) {
   if (trip?.phase !== 'berth' || !trip.job || trip.sealed) return ''
@@ -119,9 +121,11 @@ export function cargoStation({
     }
     const goal = h.goal
     ui.track(h, goal)
-    const rotation = planMove(cycle)
-    const guideTo = choice?.bay || loadingExample(run, waiting, rotation)
-    const keys = attached && guideTo ? directions(plan.stations[guideTo]) : directions(h.quay)
+    const rotation = h.receiving ? h.rotation : planMove(cycle)
+    const guideTo = !h.receiving && (choice?.bay || loadingExample(run, waiting, rotation))
+    const target =
+      h.receiving && !attached ? h.pickup || h.due[0] : guideTo && attached && plan.stations[guideTo]
+    const keys = directions(target || h.quay)
     const key = [
       stage,
       pose.label,
@@ -138,15 +142,7 @@ export function cargoStation({
     guide(rotation)
     ui.place(h, tip, choice, goal)
     gear.indicate(h, choice, goal)
-    const complete = !loadingProblem(run)
-    const piece = h.item || h.pickup || waiting
-    const n = run.freight.filter((f) => f.bay && f !== h.item).length
-    const lot = run.job.route && piece && run.job.lots[run.freight.indexOf(piece)]
-    print($('.cargo-title strong'), lot ? lot.name + ' → ' + nameOf(run.job.route.stops[lot.to]) : run.job.title)
-    print(
-      $('.cargo-title span'),
-      n + ' / ' + run.freight.length + ' secure' + (piece ? ' · ' + units(piece.mass) : ''),
-    )
+    const complete = !h.receiving && !loadingProblem(run)
     print(button('mute'), ambience.muted ? 'Unmute' : 'Mute')
     print(button('close').firstChild, attached ? 'Cancel' : 'Leave')
     button('close').disabled = stage === 'returning'
@@ -156,6 +152,18 @@ export function cargoStation({
     const action = button('operate')
     action.hidden = h.moving
     action.disabled = attached ? !!goal.error || !!h.turning : !h.pickup
+    if (h.receiving) return unload(goal, keys)
+    const piece = h.item || h.pickup || waiting
+    const n = run.freight.filter((f) => f.bay && f !== h.item).length
+    const lot = run.job.route && piece && run.job.lots[run.freight.indexOf(piece)]
+    print(
+      $('.cargo-title strong'),
+      lot ? lot.name + ' → ' + nameOf(run.job.route.stops[lot.to]) : run.job.title,
+    )
+    print(
+      $('.cargo-title span'),
+      n + ' / ' + run.freight.length + ' secure' + (piece ? ' · ' + units(piece.mass) : ''),
+    )
     print(
       action.firstChild,
       attached
@@ -211,6 +219,62 @@ export function cargoStation({
     desk.classList.toggle('obstructed', !!detail || !!(attached && bay && goal.error))
   }
 
+  function unload(goal, keys) {
+    const { run, due, atHatch, attached, bay, item, pickup, stage, moving } = h
+    const piece = item || pickup || due[0]
+    const lot = run.job.lots[run.freight.indexOf(piece)]
+    const destination = ports[run.port].name
+    const direction = keys ? 'Hold ' + keys : move
+    print($('.cargo-title strong'), lot?.name || run.job.title)
+    print($('.cargo-title span'), due.length + ' to unload · ' + units(piece.mass))
+    const handoff = atHatch && attached && stage !== 'returning'
+    print($('.weight span'), handoff ? '│ Now  ◆ After handoff' : '│ Now  ◆ Projected  ·  ±100%')
+    print(
+      button('operate').firstChild,
+      attached
+        ? atHatch
+          ? 'Lower · S04'
+          : bay && !goal.error
+            ? 'Restow · ' + bay
+            : 'Lower'
+        : pickup
+          ? 'Lift · ' + bay
+          : 'Lift',
+    )
+    let title, hint
+    if (moving) {
+      title = h.pose.label || 'Moving the hook'
+      hint =
+        stage === 'returning'
+          ? h.reason || 'Returning the case to ' + item.bay + '.'
+          : stage === 'lowering'
+            ? h.target === h.quay.id
+              ? destination + ' crew · Platform below S04'
+              : 'Securing the case in ' + h.target + '.'
+            : 'Wait for the case to clear the rails.'
+    } else if (attached && atHatch) {
+      title = goal.error || 'Lower to the ' + destination + ' crew'
+      hint = goal.error ? 'Give the case a quarter turn.' : 'The crew will take it below the hatch.'
+    } else if (attached) {
+      title = 'Carry to S04 · ' + direction
+      hint = h.rotation
+        ? 'Turn lengthwise before lowering through S04.'
+        : bay && !goal.error
+          ? 'You can also restow in ' + bay + '.'
+          : 'Line up over the blue corners.'
+    } else if (pickup) {
+      title = bay + ' · Unload at ' + destination
+      hint = 'Lift the case, then use ' + (touch ? 'the arrows' : 'WASD') + ' to reach S04.'
+    } else {
+      title =
+        goal.error || (atHatch && h.target === h.quay.id ? 'Case received' : 'Move to a marked case')
+      hint = direction + ' toward ' + piece.bay + '.'
+    }
+    print(headline, title)
+    print(sub, detail && detail !== title ? detail : hint)
+    desk.classList.toggle('obstructed', !!detail || !!(!moving && (atHatch || !attached) && goal.error))
+  }
+
   function close(bridge = false) {
     if (!h) return
     input.clear()
@@ -246,14 +310,15 @@ export function cargoStation({
         !world.access.clearWell(walk)
       )
         return
-    } else if (run.phase !== 'berth' || !nav.access.moored || run.sealed) return
+    } else if ((run.phase !== 'berth' && !receiving(run)) || !nav.access.moored || run.sealed) return
     release()
     if (!airborne) walk.go('Freight hatch')
     lastTime = run.realSeconds
     h = airborne ? new AirCrane(plan, nav.access, run, walk) : new Handling(plan, nav.access, run, walk)
     if (airborne) h.controls = input.read
     desk.classList.toggle('air-crane', !!airborne)
-    print($('.cargo-title small'), 'Freight crane')
+    desk.classList.toggle('receiving', h.receiving)
+    print($('.cargo-title small'), h.receiving ? 'S04 · ' + ports[run.port].name : 'Freight crane')
     print($('.weight span'), '│ Now  ◆ Projected  ·  ±100%')
     print(button('rotate').firstChild, '↻ Turn')
     button('operate').classList.remove('release')
@@ -263,6 +328,7 @@ export function cargoStation({
     lifted = toBridge = false
     detail = ''
     advised = null
+    tip = choice = null
     rolling = false
     ui.show()
     gear.operate(true)
@@ -273,7 +339,7 @@ export function cargoStation({
   }
   function use(code) {
     if (!h) return
-    const canExit = h.airborne && h.stage === 'idle' && !h.attached && !h.pending
+    const canExit = (h.airborne || h.receiving) && h.stage === 'idle' && !h.attached && !h.pending
     if (code === 'files' && h.run.paused && canExit) {
       ui.pause(false)
       close()
@@ -286,9 +352,9 @@ export function cargoStation({
       h.stop()
       pauseClock(!h.run.paused)
       const note = $('.crane-pause p')
-      note.hidden = !h.airborne
+      note.hidden = !h.airborne && !h.receiving
       button('files').hidden = !canExit
-      if (h.airborne)
+      if (!note.hidden)
         print(
           note,
           canExit
@@ -323,7 +389,7 @@ export function cargoStation({
       return
     }
     if (h.moving || (h.airborne && h.run.delivery.paidAt != null)) return
-    if (code === 'bridge' && !h.attached && !loadingProblem(h.run)) {
+    if (code === 'bridge' && !h.receiving && !h.attached && !loadingProblem(h.run)) {
       close()
       helm()
       return
@@ -392,6 +458,7 @@ export function cargoStation({
       }
       if (!h.airborne || (before !== 'watching' && !['reeling', 'watching'].includes(h.stage)))
         audio.sound('lock', 0.78)
+      if (h.receiving && h.stage === 'idle' && !h.due.length) return close()
     } else if (h.moving && tick !== Math.floor(h.time * 4) && p.travel > 0.22)
       audio.sound('ratchet', 0.15 + 0.38 * p.travel)
     gear.draw(h)

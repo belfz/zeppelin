@@ -5,7 +5,8 @@ import { fitted } from './drop/boreas.js'
 import { remaining } from './drop/release.js'
 import { infringement } from './drop/station.js'
 import { nextStop } from './itinerary.js'
-import { serviceManifest } from './service-sheet.js'
+import { receivingManifest, serviceManifest } from './service-sheet.js'
+import { receiving } from './receiving.js'
 import { chartWatch } from './pilotage.js'
 import { currentFlow, fuelCharge } from './accounts.js'
 import { airKmh, clockTime, degrees, distance, duration, print, side, paceReading } from './readings.js'
@@ -95,7 +96,7 @@ function chartNotes(trip) {
       ' m ASL. Operate the freight hatch to drop medical supplies.'
   if (trip.job?.route)
     return nextStop(trip.job, trip.delivery) === trip.job.route.stops.length - 1
-      ? 'Follow the solid line to the last stop. Take the line at the mast to settle the contract.'
+      ? 'Follow the solid line to the last stop. Take the line at the mast, then unload any freight due at S04.'
       : 'Follow the solid line to the next stop. The dashed line shows the rest of the service.'
   if (trip.delivery) return routing(trip)
   return 'The arrow follows the bow. The green line shows 15 voyage minutes on this track. A held heading still drifts in wind.'
@@ -110,9 +111,20 @@ function chartTitle(trip) {
   return from + ' → ' + to
 }
 
+function yardChart(trip, crane) {
+  const action = crane
+    ? button('close', 'Back to crane &nbsp; M', 'gold')
+    : button('close', 'Fold chart') + button('hatch', 'Freight hatch', 'gold')
+  return `<div class="overline with-clock">${crane ? 'Crane paused' : 'Receiving yard'}${dateButton}</div>
+    <h2>${ports[trip.port].name} · ${trip.job.title}</h2>
+    <div class="map-spread">${map}${receivingManifest(trip)}</div>
+    <div class="foot">${action}</div>`
+}
+
 // Keep the hook attached. The full chart and freight office offer actions
 // that would move the captain away from the crane mid-lift.
 export function craneChart(trip) {
+  if (receiving(trip)) return yardChart(trip, true)
   return `<div class="overline with-clock">Crane paused${dateButton}</div>
     <h2>${chartTitle(trip)}</h2>
     ${trip.job?.route ? '<div class="map-spread">' + map + serviceManifest(trip) + '</div>' : map}
@@ -120,6 +132,7 @@ export function craneChart(trip) {
 }
 
 export function chartPage(trip) {
+  if (receiving(trip)) return yardChart(trip, false)
   const readings = '<div class="numbers" id="chart-fix"></div>'
   return `
     <div class="overline with-clock">Navigation &nbsp; / &nbsp; ${trip.weather === 'calm' ? 'Calm air' : trip.weather === 'foehn' ? 'Föhn' : 'Crosswind passage'}${dateButton}</div>
@@ -140,6 +153,7 @@ export function chartPage(trip) {
       ${button('bridge', 'Take the helm &nbsp; H', 'gold')}</div>`
 }
 export function chartReadings(book, trip, nav = trip.fix, touch = false) {
+  if (receiving(trip)) return
   if (trip.delivery?.direct) updatePorts(book, trip)
   if (!trip.job?.route && trip.delivery?.paidAt != null) print(book.querySelector('.drop-tally > b'), feeLabel(trip))
   const leg = book.querySelector('.chart-line')
@@ -293,11 +307,13 @@ export function pausePage(trip) {
           ? '<p><b>G</b> Field ASL · <b>Z</b> Match wind' +
             (fitted(trip) ? ' · <b>U</b> Boreas' : '') +
             ' · <b>E</b> Crane at Freight hatch</p>'
-          : trip.phase === 'berth'
-            ? '<p><b>M</b> Freight office · <b>O</b> Airship Equipment Market · <b>K</b> Port duties</p>'
-            : trip.kind === 'freight'
-              ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
-              : ''
+          : receiving(trip)
+            ? '<p><b>K</b> Freight hatch · <b>E</b> Operate crane · <b>M</b> Cargo manifest</p>'
+            : trip.phase === 'berth'
+              ? '<p><b>M</b> Freight office · <b>O</b> Airship Equipment Market · <b>K</b> Port duties</p>'
+              : trip.kind === 'freight'
+                ? '<p><b>K</b> Port duties · <b>G</b> Approach ASL · <b>Z</b> Slow ahead · <b>L</b> Take line · <b>Y</b> Go around</p>'
+                : ''
       }`
     }
     ${trip.gyropilot && !trip.ship.gyro ? '<p><b>N</b> Silence bell · <b>I</b> Visit Forward service · <b>E</b> Use the switchboard</p>' : ''}

@@ -8,7 +8,7 @@ import { ports } from '../src/passage/route.js'
 import { recover, settle } from '../src/passage/settlement.js'
 import { commitPlacement } from '../src/passage/stowage.js'
 import { workshopLoad } from './boreas-fixture.mjs'
-import { advance, checks, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { record, restore, tamper } from './drop-fixture.mjs'
 import { deliverDrums } from './express-pilot.mjs'
@@ -44,7 +44,8 @@ import { flyToMast } from './tally-fixture.mjs'
   assert.equal(ship.leave(checks), '')
   assert.ok(fitEquipment(ship, 'gauge'))
   flyDeparture(ship)
-  const { receipt, error } = settle(flyToMast(ship), id)
+  unloadDue(flyToMast(ship))
+  const { receipt, error } = settle(ship, id)
   assert.ok(receipt?.complete, error)
   assert.equal(receipt.fee, fee)
   assert.equal(receipt.opening, 1200)

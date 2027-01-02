@@ -1,7 +1,10 @@
 import { earned } from './drop/release.js'
 import { fuelPlan } from './accounts.js'
 import { itineraryKinds, journeys, nameOf, nextStop, services } from './itinerary.js'
-import { passengerGroups, ticketTotal } from './passengers.js'
+import { passengerGroups, ticketTotal, ticketsAtMast } from './passengers.js'
+import { dueAtMast } from './logistics.js'
+import { unloadPrompt } from './receiving.js'
+import { ports } from './route.js'
 import { missionBadge, serviceArt } from './mission-badges.js'
 import { marks } from './readings.js'
 import { quotationLegs } from './service-account.js'
@@ -150,6 +153,33 @@ function callSummary(route, call) {
     <span>${nameOf(route.stops[call.end])} · ${marks(call.fee)} freight · ${marks(costs)} costs</span>
     ${adjustments}
     <b>${marks(earnings - costs + call.relief)} net at this mast</b>
+  </div>`
+}
+
+// A signed load stays on this sheet after it has left the hold. Keep
+// money already credited distinct from the pending mast settlement.
+export function receivingManifest(trip) {
+  const { job, freight } = trip
+  const fares = ticketsAtMast(job)
+  const cleared = []
+  if (trip.delivery?.paidAt != null) cleared.push('Airdrops · ' + marks(earned(trip)))
+  if (fares.length) cleared.push('Passenger fares · ' + marks(ticketTotal(fares)))
+  const rows = job.lots.map((lot, i) => {
+    if (lot.rig) return ''
+    const item = freight.find((f) => f.id === job.manifest[i])
+    if (!item) return ''
+    const action = item.location === 'delivered'
+      ? 'Received'
+      : dueAtMast(job, i) ? 'Unload here' : 'Keep for ' + ports[item.destination].name
+    return `<tr><th>${lot.name || job.title}<small>${item.id} · ${kg(item.mass)}</small></th>
+      <td>${item.bay || 'Yard'}</td><td>${action}</td></tr>`
+  })
+  return `<div class="service-manifest">
+    <strong>${unloadPrompt(trip)}</strong>
+    <table aria-label="Cargo manifest"><tbody>${rows.join('')}</tbody></table>
+    <p class="terms">${job.id} · ${kg(trip.trim.payload)} aboard</p>
+    ${cleared.length ? '<div class="call-net"><b>Already credited</b>' + cleared.join('<br>') + '</div>' : ''}
+    <p class="chart-key">Lower each marked load through S04. The last handoff settles this stop.</p>
   </div>`
 }
 

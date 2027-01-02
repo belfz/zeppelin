@@ -1,17 +1,16 @@
-import { ticketsAtMast, ticketTotal } from './passengers.js'
+import { arrivalProblem, dueCargo, unloadPrompt } from './receiving.js'
 import { missionTime } from '../voyage-clock.js'
-import { brokenCase, needsRepair, split } from './breakage.js'
+import { split } from './breakage.js'
 import { agreement, invoice } from './accounts.js'
 import { specification } from './fitting.js'
 import { equip } from './airship.js'
 import { dockService } from './gyropilot.js'
-import { observerAt, otherPort, ports, tick } from './route.js'
-import { legInventory, matches, matchesLot } from './logistics.js'
+import { observerAt, otherPort, tick } from './route.js'
+import { legInventory, matchesLot } from './logistics.js'
 import { legOrder } from './itinerary.js'
 import { portCall, serviceReceipt } from './service-account.js'
 import { station } from './drop/station.js'
-import { statement, validAirbill } from './drop/tally.js'
-import { earned } from './drop/release.js'
+import { statement } from './drop/tally.js'
 import { alongside } from './mooring.js'
 
 // The signed order is separate from the movable inventory. An arrival
@@ -21,49 +20,8 @@ export function delivered(run, job) {
     const candidates = run.freight.filter((item) => item.id === id)
     if (candidates.length !== 1) return false
     const [item] = candidates
-    return job.lots[i].rig ? item.location === 'delivered' && matchesLot(job, item, i) : matches(job, item, i)
+    return item.location === 'delivered' && matchesLot(job, item, i)
   })
-}
-
-function validate(run, id) {
-  const j = run.job
-  if (!j || id !== j.id) return 'No matching order.'
-  if (split(run)) return needsRepair(brokenCase(run))
-  if (run.phase !== 'secured' || !j.captured) return 'Catch the line before claiming the order.'
-  if (
-    !Object.hasOwn(ports, run.port) ||
-    run.port !== run.to ||
-    (!j.site && (run.port === j.origin || run.port !== j.destination))
-  )
-    return 'This is not the receiving mast.'
-  const berth = alongside(run.port)
-  if (Math.hypot(run.ship.s - berth.s, run.ship.t - berth.t, run.ship.altitude - berth.altitude) > 0.01)
-    return 'Wait for the nose to meet the mast.'
-  if (j.site) {
-    const paid = run.delivery?.paidAt != null
-    const valid =
-      !run.airCrane &&
-      validAirbill(run) &&
-      (!j.route || (paid && run.port === j.destination)) &&
-      paid === run.freight.every((f) => !f.rig || f.drop?.end != null) &&
-      run.balance === j.terms.opening + (paid ? earned(run) : 0) + ticketTotal(ticketsAtMast(j))
-    return valid ? '' : 'The parachute record does not match the order.'
-  }
-  const count = delivered(run, j).length
-  if (j.route && count !== j.lots.length) return 'Missing through cargo or delivery.'
-  // A genuinely missing case can earn a partial fee. A conflicting
-  // destination, duplicate lot, broken seal or incorrect ID needs review.
-  const cargo = run.freight.filter(
-    (item) => j.manifest.includes(item.id) || j.lots.some((l) => l.asset === item.asset),
-  )
-  if (
-    !count ||
-    count !== cargo.length ||
-    j.manifest.length !== j.lots.length ||
-    new Set(j.manifest).size !== j.manifest.length
-  )
-    return 'Freight refused. The sealed case does not match the order.'
-  return ''
 }
 
 function unload(run, job) {
@@ -87,15 +45,16 @@ function unload(run, job) {
 export function settle(run, id) {
   const previous = run.receipts.find((receipt) => receipt.id === id)
   if (previous) return { receipt: previous }
-  const error = validate(run, id)
+  const error = arrivalProblem(run, id)
   if (error) return { error }
+  if (dueCargo(run).length) return { error: unloadPrompt(run) }
   if (run.job.route) return settleService(run)
   const receipt = closeAccount(run)
   unload(run, run.job)
   return { receipt }
 }
 
-// A port call is atomic. Only the due lots leave, then the new waybill,
+// Once the crew has all due lots, the new waybill,
 // tank fill, hoist queue, target and balance all change together.
 function settleService(run, recovery = false) {
   const j = run.job
@@ -183,7 +142,7 @@ function closeAccount(run, recovered = false) {
 
 // A rejected case can be returned to the warehouse without payment.
 export function surrender(run) {
-  if (split(run) || !run.port || run.phase !== 'secured' || !run.job || !validate(run, run.job.id))
+  if (split(run) || !run.port || run.phase !== 'secured' || !run.job || !arrivalProblem(run, run.job.id))
     return false
   if (run.job.route) return returnToOrigin(run)
   unload(run, run.job)

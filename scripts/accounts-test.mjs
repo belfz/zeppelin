@@ -7,7 +7,7 @@ import { balance } from '../src/passage/trim.js'
 import { limits } from '../src/passage/airship.js'
 import { route } from '../src/passage/route.js'
 import { service } from '../src/passage/gyropilot.js'
-import { advance, prepared, plan, manualApproach } from './dispatch-fixture.mjs'
+import { advance, prepared, plan, manualApproach, unloadDue } from './dispatch-fixture.mjs'
 
 const burn = []
 for (const rate of [1, 5, 20]) {
@@ -69,6 +69,7 @@ for (const [scenario, repair, count, delay] of [
     r.freight.splice(0, 1)
   }
   const terms = r.job.terms
+  unloadDue(r)
   const { receipt: d } = settle(r, id)
   assert.equal(d.opening, terms.opening)
   assert.equal(d.kg, kg)
@@ -132,6 +133,7 @@ for (let i = 0; i < 1800 && debt.phase !== 'secured'; i++)
   advance(debt, 0.5, debt.phase === 'cruise' ? manualApproach(debt) : {})
 assert.equal(debt.phase, 'secured')
 debt.fuel = 1
+unloadDue(debt)
 const slip = settle(debt, debt.job.id).receipt
 assert.equal(slip.relief, -slip.net)
 assert.ok(slip.relief > 0)

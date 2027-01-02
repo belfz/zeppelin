@@ -104,7 +104,8 @@ export function chartWatch(run, nav) {
       distance(Math.max(0, run.loop.length - run.loop.at)) +
         ' to handover. Take the line by hand on final.',
     ]
-  if (['hauling', 'secured'].includes(run.phase))
+  if (run.phase === 'secured') return ['Docked', 'Aurelia is secure at the mast.']
+  if (run.phase === 'hauling')
     return ['Line fast', 'The winch is bringing the bow onto the pin.']
   if (!a.gyro) {
     const reading = faultReading(run)

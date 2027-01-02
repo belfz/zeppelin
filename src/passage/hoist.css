@@ -240,6 +240,38 @@
 .cargo-pad.active.wrong {
   background: var(--coral);
 }
+.bed-lamps .yard-key {
+  display: none;
+}
+.receiving .yard-key {
+  display: flex;
+  justify-content: space-evenly;
+  color: #b7cbd4;
+  font-size: 11px;
+  font-weight: 760;
+}
+.receiving .cargo-pad:not(.active) {
+  color: #adc0c9;
+  border-color: #70858d66;
+}
+.receiving .cargo-pad.stored b {
+  color: #b7cbd4;
+}
+.receiving .yard-key span:first-child,
+.receiving .cargo-pad.due b,
+.receiving .cargo-pad.due:not(.active) {
+  color: var(--gold);
+  border-color: #ffcd72;
+}
+.receiving .yard-key span:nth-child(2),
+.receiving .cargo-pad.receiver b,
+.receiving .cargo-pad.receiver:not(.active) {
+  color: #8de5ff;
+  border-color: #74dfff;
+}
+.receiving .cargo-pad:is(.due, .receiver) b {
+  font-size: 13px;
+}
 .axis-readings {
   position: absolute;
   width: 1px;

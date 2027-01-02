@@ -1,6 +1,7 @@
 import { browseTo, freightOffice } from './mission-fixture.mjs'
 import { takeoff } from './takeoff.mjs'
 import { crane } from './crane-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 // Drive the same portable file as a player. Only the time supplied to
 // requestAnimationFrame changes. No simulation internals or test hooks.
 import assert from 'node:assert/strict'
@@ -52,7 +53,7 @@ try {
           const text = dial?.textContent || ''
           const range = parseFloat(text) * (text.endsWith('km') ? 1000 : 1)
           if (
-            (threshold === 0 && document.querySelector('[data-action=dispatch]')) ||
+            (threshold === 0 && document.querySelector('#quay')?.offsetWidth) ||
             (threshold > 0 && dial?.offsetWidth && range <= threshold)
           )
             window.sailTo = null
@@ -134,6 +135,8 @@ try {
   await shot('capture')
   await use('[data-landing=line]')
   await until(0, 550)
+  await unloadAtMast(page, { touch: mobile })
+  await page.waitForSelector('[data-action=dispatch]')
   await page.waitForTimeout(650)
   await shot('paid')
   assert.match(await page.locator('#logbook').textContent(), /AL-0001/)
@@ -172,7 +175,7 @@ try {
   console.log(
     'Offline ' +
       (mobile ? 'touch' : 'keyboard') +
-      ' · booking, departure, capture, receipt, apron, return offer and inspection.',
+      ' · booking, departure, capture, unloading, receipt, apron, return offer and inspection.',
   )
 } catch (e) {
   await shot('problem')

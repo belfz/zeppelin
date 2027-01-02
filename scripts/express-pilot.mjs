@@ -8,7 +8,7 @@ import { services } from '../src/passage/itinerary.js'
 import { passengerCount } from '../src/passage/passengers.js'
 import { angle } from '../src/passage/route.js'
 import { settle } from '../src/passage/settlement.js'
-import { advance, checks, nav, plan, terrain } from './dispatch-fixture.mjs'
+import { advance, checks, nav, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { approachField, levelOff, matchWind, release, returnFlight, travelHook } from './field-pilot.mjs'
@@ -202,6 +202,7 @@ export function flyService(
       passes: r.passes - passes,
     })
     advance(r, 2.5)
+    unloadDue(r)
     const { error } = settle(r, id)
     assert.ok(!error, error)
     const balance = r.balance

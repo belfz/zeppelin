@@ -3,6 +3,7 @@ import { equip } from '../src/passage/airship.js'
 import { alongside, fromYard, masts, pin } from '../src/passage/mooring.js'
 import { storageKey } from '../src/save-file.js'
 import { captain } from './captain-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 import { market } from './market-fixture.mjs'
 import { browseTo, freightOffice } from './mission-fixture.mjs'
 import { review } from './review.mjs'
@@ -166,6 +167,7 @@ await review('passenger-service', async (page, out, errors) => {
     }, ship)
     assert.equal(result, '')
     await advance(21)
+    await unloadAtMast(page, { advance })
     await page.waitForSelector('#logbook[open]')
     assert.equal(await page.evaluate(() => lounge.passage.trip.port), port)
   }
@@ -293,6 +295,8 @@ await review('passenger-service', async (page, out, errors) => {
         // though the same job continues to Falkenau with fresh cargo.
         assert.equal(await page.evaluate(() => lounge.passage.trip.order('line')), '')
         await advance(21)
+        await party(false, 1)
+        await unloadAtMast(page, { advance })
         await page.waitForSelector('#logbook[open]')
         await party(false, 1)
         await shot('express-release')

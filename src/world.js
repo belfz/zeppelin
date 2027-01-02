@@ -263,7 +263,11 @@ export async function makeWorld(renderer, progress) {
         for (const m of room.materials) m.envMap = room.radiance.texture
       } else room.dirty = true
     }
-    for (const node of inside) node.visible = mode !== 'exterior'
+    // At the cut to the receiving platform, the working case has already
+    // moved through S04. Keep it visible on that first exterior frame.
+    for (const node of inside)
+      node.visible = mode !== 'exterior' ||
+        (nav.access.moored && !!node.userData.orderId && node.position.y < nav.access.secured[2])
     for (const node of panels) node.visible = mode !== 'exterior' || !node.name.includes('Lining')
     for (const pane of glazing) {
       pane.opacity = mode === 'exterior' ? 0.89 : 0.12

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { prepared, advance, manualApproach } from './dispatch-fixture.mjs'
+import { prepared, advance, manualApproach, unloadDue } from './dispatch-fixture.mjs'
 import { settle } from '../src/passage/settlement.js'
 import { encode } from '../src/passage/snapshot.js'
 
@@ -18,6 +18,9 @@ for (const options of [
   flyDeparture(r)
   for (let i = 0; i < 9000 && !r.port; i++) advance(r, 0.1, manualApproach(r))
   assert.equal(r.phase, 'secured')
+  r.helm = false
+  advance(r, 12, { onDeck: true })
+  unloadDue(r)
   receipts.push(settle(r, r.job.id).receipt)
 }
 const sample = JSON.parse(
@@ -60,18 +63,21 @@ try {
     await page.waitForSelector('#result.warning')
     assert.equal(await page.textContent('#legs'), '')
   }
-  await upload(sample)
+  await upload({ ...sample, version: 1 })
   const leg = 'Valdora → Seeburg · Turbine bearings · Crosswind'
   await page.waitForFunction(text => document.querySelector('#legs').textContent.includes(text), leg)
   const legacy = await page.textContent('#legs')
   sample.state.receipts[0].scenario = 'calm'
   sample.state.receipts[1].scenario = 'crosswind'
-  await upload({ ...sample, state: { receipts: [] } })
-  await page.waitForSelector('#result.warning')
-  await upload(sample)
-  await page.waitForFunction(text => document.querySelector('#legs').textContent.includes(text), leg)
+  for (const version of [2, sample.version]) {
+    await upload({ ...sample, state: { receipts: [] } })
+    await page.waitForSelector('#result.warning')
+    await upload({ ...sample, version })
+    await page.waitForFunction(text => document.querySelector('#legs').textContent.includes(text), leg)
+    assert.equal(await page.textContent('#legs'), legacy)
+  }
   const copy = await page.textContent('#legs')
-  assert.equal(copy, legacy)
+  assert.match(copy, /Unload 0m 12s/)
   assert.match(copy, /Seeburg → Valdora · Survey optics · Calm/)
   assert.match(copy, /Valdora → Seeburg · Turbine bearings/)
   assert.match(copy, /On foot beyond bridge/)

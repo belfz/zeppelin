@@ -4,7 +4,7 @@ import { fuelCharge } from '../src/passage/accounts.js'
 import { commitTrade, quote, specification } from '../src/passage/fitting.js'
 import { alongside, fromYard, masts, pin } from '../src/passage/mooring.js'
 import { settle } from '../src/passage/settlement.js'
-import { advance } from './dispatch-fixture.mjs'
+import { advance, unloadDue } from './dispatch-fixture.mjs'
 import { restore } from './drop-fixture.mjs'
 
 // Eight paid passages, enough for both grades without a cash injection.
@@ -34,6 +34,7 @@ export function dock(r) {
   advance(r, 17)
   assert.equal(r.phase, 'secured')
   const kg = Math.round(r.job.terms.fuel - r.fuel)
+  unloadDue(r)
   const { receipt } = settle(r, r.job.id)
   assert.equal(receipt.kg, kg)
   assert.equal(receipt.bunker, fuelCharge(kg))

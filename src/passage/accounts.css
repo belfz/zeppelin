@@ -170,21 +170,21 @@
     padding-block: 7px;
   }
   #logbook:has(.drop-tally):has(.hints),
-  #logbook:has(.slip-case) {
+  #logbook:has(.receipt-title) {
     padding: 18px 24px;
   }
-  #logbook .slip:has(.slip-case) {
+  #logbook .slip:not(.service-receipt) {
     padding: 16px 21px;
     row-gap: 5px;
   }
-  #logbook:has(.slip-case) :is(.numbers,.journey,.yard-ready,h2) {
+  #logbook:has(.receipt-title) :is(.numbers, .journey, .yard-ready, h2) {
     margin: 6px 0;
   }
-  #logbook:has(.slip-case) .invoice td {
+  #logbook:has(.receipt-title) .invoice td {
     padding-block: 2px;
   }
   #logbook:has(.drop-tally):has(.hints) .foot,
-  #logbook:has(.slip-case) .foot {
+  #logbook:has(.receipt-title) .foot {
     margin-top: 9px;
     padding-top: 9px;
   }

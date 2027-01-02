@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { checks, advance, plan, terrain } from './dispatch-fixture.mjs'
+import { checks, advance, plan, terrain, unloadDue } from './dispatch-fixture.mjs'
 import { record, restore } from './drop-fixture.mjs'
 import { flyDeparture } from './departure-fixture.mjs'
 import { commitPlacement } from '../src/passage/stowage.js'
@@ -72,6 +72,7 @@ export function arrive(
     if (r.phase === 'secured') {
       if (stopBeforeSettlement) return r
       const { id } = r.job
+      unloadDue(r)
       const { receipt, error } = settle(r, id)
       assert.ok(receipt && !error, error)
       assert.equal(settle(r, id).receipt, receipt)

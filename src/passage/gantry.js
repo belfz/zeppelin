@@ -294,23 +294,20 @@ export function dockLights(plan) {
   const lens = indicator(well)
   root.add(well)
   function show(h, choice, goal) {
-    well.visible = !!h.airborne && h.door >= 0.25
+    const due = h.receiving && h.due
+    well.visible = h.receiving || (!!h.airborne && h.door >= 0.25)
     if (well.visible)
-      lens.color.setHex(h.atHatch && h.attached ? (goal.error ? 0xff7350 : 0x74ffce) : 0xffbc48)
+      lens.color.setHex(
+        h.atHatch && h.attached ? (goal.error ? 0xff7350 : 0x74ffce) : h.receiving ? 0x74dfff : 0xffbc48,
+      )
     const id = h.bay
     for (const lamp of indicators) {
-      const occupied = h.run.freight.some((f) => f !== h.item && f.bay === lamp.id)
+      const occupied = h.run.freight.find((f) => f !== h.item && f.bay === lamp.id)
       const aligned = lamp.id === id
-      const color =
-        aligned && (h.attached || occupied)
-          ? goal.error
-            ? 0xff7350
-            : 0x74ffce
-          : occupied
-            ? 0x705543
-            : lamp.id === choice?.bay
-              ? 0x8eedff
-              : 0xf7cb77
+      let color
+      if (aligned && (h.attached || occupied)) color = goal.error ? 0xff7350 : 0x74ffce
+      else if (due) color = !occupied ? 0xad8750 : due.includes(occupied) ? 0xffcb68 : 0x758790
+      else color = occupied ? 0x705543 : lamp.id === choice?.bay ? 0x8eedff : 0xf7cb77
       lamp.mat.color.setHex(color)
     }
   }

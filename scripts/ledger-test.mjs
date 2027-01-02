@@ -2,7 +2,16 @@ import { flyDeparture } from './departure-fixture.mjs'
 // Endurance check. Keep one account, the same ship and a continuous UTC
 // through repeated crossings. All steering goes through the normal axes.
 import assert from 'node:assert/strict'
-import { advance, checks, elevation, legacyBooking, manualApproach, nav, plan } from './dispatch-fixture.mjs'
+import {
+  advance,
+  checks,
+  elevation,
+  legacyBooking,
+  manualApproach,
+  nav,
+  plan,
+  unloadDue,
+} from './dispatch-fixture.mjs'
 import { Circuits } from '../src/circuits.js'
 import { FreightRun } from '../src/passage/freight.js'
 import { changePassage, service } from '../src/passage/gyropilot.js'
@@ -79,6 +88,7 @@ for (let i = 0; i < 10; i++) {
   }
   assert.equal(run.phase, 'secured')
   advance(run, 2.5)
+  unloadDue(run)
   const { receipt } = settle(run, id)
   assert.equal(receipt.id, id)
   assert.equal(receipt.opening, cash)

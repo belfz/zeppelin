@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { passageBrowser, openGame } from './passage-browser.mjs'
 import { browseTo } from './mission-fixture.mjs'
+import { unloadAtMast } from './receiving-fixture.mjs'
 
 const root = 'artifacts/lounge/region/'
 const { browser, name } = await passageBrowser()
@@ -141,6 +142,7 @@ async function exercise(offline, label) {
         if (film) await range(55)
         await key('l')
         note('lock')
+        await unloadAtMast(page)
         await wait('.receipt-title')
         assert.match(await read('.receipt-title'), /Delivery complete/)
         assert.match(await read('.slip'), /Falkenau/)
